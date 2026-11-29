@@ -2,84 +2,89 @@ package io.github.piotr_janczukowicz.github.api.dependabot;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.dependabotApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubDependabotRunnerSettingsApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String RUNNER_SETTINGS_PATH = "/repos/octocat/Hello-World/dependabot/runner-settings";
-    private static final String SETTINGS_FIXTURE = "dependabot-runner-settings.json";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubDependabotRunnerSettingsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubDependabotRunnerSettingsApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void getRepositoryRunnerSettings_shouldReturnSettings_whenResponseIsOk() throws Exception {
+    void getRepositoryRunnerSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                RUNNER_SETTINGS_PATH,
-                okJson(jsonBytes(GitHubDependabotRunnerSettingsApiIntegrationTest.class, SETTINGS_FIXTURE)));
+                "/repos/owner/repo/dependabot/runner-settings",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubDependabotRunnerSettings.class, "dependabot-runner-settings.json")));
 
-        final GitHubDependabotRunnerSettings settings;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            settings = dependabot.api().runnerSettings().getRepositoryRunnerSettings(OWNER, REPO);
-        }
+        final GitHubDependabotRunnerSettings result = call(api -> api.getRepositoryRunnerSettings("owner", "repo"));
 
-        final GitHubDependabotRunnerSettings expected = CODEC.decode(
-                jsonBytes(GitHubDependabotRunnerSettingsApiIntegrationTest.class, SETTINGS_FIXTURE),
-                GitHubDependabotRunnerSettings.class);
-
-        assertThat(settings).isEqualTo(expected);
-        HTTP.verifyRequested(GET, RUNNER_SETTINGS_PATH);
+        assertThat(result).isEqualTo(DependabotCatalogFixtures.dependabotRunnerSettings());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependabot/runner-settings");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/dependabot/runner-settings");
     }
 
     @Test
-    void getRepositoryRunnerSettings_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, RUNNER_SETTINGS_PATH, notFound());
+    void getRepositoryRunnerSettings_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/dependabot/runner-settings", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubDependabotRunnerSettingsApi, Object> request =
+                api -> api.getRepositoryRunnerSettings("owner", "repo");
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            final GitHubDependabotRunnerSettingsApi runnerSettings =
-                    dependabot.api().runnerSettings();
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-            thrown = catchThrowable(() -> runnerSettings.getRepositoryRunnerSettings(OWNER, REPO));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependabot/runner-settings");
     }
 
     @Test
-    void setRepositoryRunnerSettings_shouldSendPayload_whenResponseIsOk() throws Exception {
+    void setRepositoryRunnerSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                RUNNER_SETTINGS_PATH,
-                okJson(jsonBytes(GitHubDependabotRunnerSettingsApiIntegrationTest.class, SETTINGS_FIXTURE)));
-        final GitHubSetRepositoryRunnerSettingsPayload payload =
-                DependabotCatalogFixtures.setRepositoryRunnerSettingsPayload();
+                "/repos/owner/repo/dependabot/runner-settings",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubDependabotRunnerSettings.class, "dependabot-runner-settings.json")));
 
-        final GitHubDependabotRunnerSettings settings;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            settings = dependabot.api().runnerSettings().setRepositoryRunnerSettings(OWNER, REPO, payload);
-        }
+        final GitHubDependabotRunnerSettings result = call(api -> api.setRepositoryRunnerSettings(
+                "owner", "repo", DependabotCatalogFixtures.setRepositoryRunnerSettingsPayload()));
 
-        assertThat(settings).isEqualTo(DependabotCatalogFixtures.dependabotRunnerSettings());
-        HTTP.verifyRequested(PUT, RUNNER_SETTINGS_PATH);
-        HTTP.verifyBody(PUT, RUNNER_SETTINGS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(DependabotCatalogFixtures.dependabotRunnerSettings());
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/dependabot/runner-settings");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/dependabot/runner-settings",
+                GitHubApiStubSupport.json(DependabotCatalogFixtures.setRepositoryRunnerSettingsPayload()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/dependabot/runner-settings", "Content-Type", "application/json");
+    }
+
+    @Test
+    void setRepositoryRunnerSettings_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/repos/owner/repo/dependabot/runner-settings", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubDependabotRunnerSettingsApi, Object> request = api -> api.setRepositoryRunnerSettings(
+                "owner", "repo", DependabotCatalogFixtures.setRepositoryRunnerSettingsPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/dependabot/runner-settings");
     }
 }

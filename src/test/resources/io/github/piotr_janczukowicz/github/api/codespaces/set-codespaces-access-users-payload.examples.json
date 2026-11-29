@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1codespaces~1access~1selected_users/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "selected_usernames": [
+          "johnDoe",
+          "atomIO"
+        ]
+      }
+    }
+  ]
+}

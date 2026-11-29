@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1orgs~1{org}~1organization-roles~1{role_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "description": "Permissions to manage custom roles within an org."
+      }
+    }
+  ]
+}

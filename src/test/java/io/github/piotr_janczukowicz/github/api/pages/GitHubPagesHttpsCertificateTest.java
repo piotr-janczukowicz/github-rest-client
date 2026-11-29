@@ -4,25 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubPagesHttpsCertificateTest {
 
-    @Test
-    void constructor_shouldCopyDomains_whenPresent() {
-        final GitHubPagesHttpsCertificate certificate = new GitHubPagesHttpsCertificate(
-                GitHubPagesHttpsCertificateState.APPROVED, "ok", List.of("example.com"), null);
-
-        assertThat(certificate.domains()).containsExactly("example.com");
+    private static GitHubPagesHttpsCertificateBuilder valid() {
+        return GitHubPagesHttpsCertificateBuilder.builder(PagesCatalogFixtures.pagesHttpsCertificate());
     }
 
-    @Test
-    void constructor_shouldThrow_whenDomainsNull() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubPagesHttpsCertificate(GitHubPagesHttpsCertificateState.APPROVED, "ok", null, null));
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("state", valid().state(null)),
+                Arguments.of("description", valid().description(null)),
+                Arguments.of("domains", valid().domains(null)));
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("domains");
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubPagesHttpsCertificateBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

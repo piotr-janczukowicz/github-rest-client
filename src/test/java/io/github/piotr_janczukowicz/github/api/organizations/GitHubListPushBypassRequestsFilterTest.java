@@ -2,6 +2,7 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -10,22 +11,43 @@ import org.junit.jupiter.api.Test;
 class GitHubListPushBypassRequestsFilterTest {
 
     @Test
-    void empty_shouldHaveNoQueryParameters() {
-        assertThat(GitHubListPushBypassRequestsFilter.empty().toQueryParameters())
-                .isEmpty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListPushBypassRequestsFilter filter = GitHubListPushBypassRequestsFilterBuilder.builder()
+                .repositoryName("repository_name")
+                .reviewer("reviewer")
+                .requester("requester")
+                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .requestStatus(GitHubBypassRequestStatus.COMPLETED)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("repository_name", "repository_name"),
+                        Map.entry("reviewer", "reviewer"),
+                        Map.entry("requester", "requester"),
+                        Map.entry("time_period", "hour"),
+                        Map.entry("request_status", "completed"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeEverySet_whenAllSet() {
-        final Map<String, String> query =
-                OrganizationsCatalogFixtures.listPushBypassRequestsFilter().toQueryParameters();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListPushBypassRequestsFilter filter = GitHubListPushBypassRequestsFilterBuilder.builder()
+                .repositoryName("repository_name")
+                .build();
 
-        assertThat(query)
-                .hasSize(5)
-                .containsEntry("repository_name", "octo-repo")
-                .containsEntry("reviewer", "octocat")
-                .containsEntry("requester", "hubot")
-                .containsEntry("time_period", "week")
-                .containsEntry("request_status", "open");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("repository_name", "repository_name"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListPushBypassRequestsFilter filter = GitHubListPushBypassRequestsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

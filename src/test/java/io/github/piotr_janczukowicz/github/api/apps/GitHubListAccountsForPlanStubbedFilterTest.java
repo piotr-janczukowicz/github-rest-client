@@ -10,20 +10,34 @@ import org.junit.jupiter.api.Test;
 class GitHubListAccountsForPlanStubbedFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters_whenCalled() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListAccountsForPlanStubbedFilter filter = GitHubListAccountsForPlanStubbedFilterBuilder.builder()
+                .sort(GitHubSort.CREATED)
+                .direction(GitHubListAccountsForPlanDirection.ASC)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("sort", "created"), Map.entry("direction", "asc"));
+    }
+
+    @Test
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListAccountsForPlanStubbedFilter filter = GitHubListAccountsForPlanStubbedFilterBuilder.builder()
+                .sort(GitHubSort.CREATED)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("sort", "created"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
         final GitHubListAccountsForPlanStubbedFilter filter = GitHubListAccountsForPlanStubbedFilter.empty();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeSetFields_whenFilterFilled() {
-        final GitHubListAccountsForPlanStubbedFilter filter = AppsCatalogFixtures.listAccountsForPlanStubbedFilter();
-
-        final Map<String, String> query = filter.toQueryParameters();
-
-        assertThat(query).containsEntry("sort", "updated").containsEntry("direction", "asc");
     }
 }

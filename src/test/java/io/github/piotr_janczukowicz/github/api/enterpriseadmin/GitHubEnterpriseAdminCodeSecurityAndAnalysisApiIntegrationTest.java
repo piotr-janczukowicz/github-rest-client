@@ -3,72 +3,149 @@ package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.enterpriseAdminCodeSecurityAndAnalysisApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubEnterpriseAdminCodeSecurityAndAnalysisApiIntegrationTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final Class<?> RESOURCES = GitHubEnterpriseAdminCodeSecurityAndAnalysisApiIntegrationTest.class;
-    private static final String SECURITY_ANALYSIS_PATH = "/enterprises/octo-enterprise/code_security_and_analysis";
-    private static final String ENABLEMENT_PATH = "/enterprises/octo-enterprise/advanced_security/enable_all";
-    private static final String SECURITY_ANALYSIS_JSON = "enterprise-security-analysis-settings.json";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void getSecurityAnalysisSettingsForEnterprise_shouldReturnSettings_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, SECURITY_ANALYSIS_PATH, okJson(jsonBytes(RESOURCES, SECURITY_ANALYSIS_JSON)));
-
-        final GitHubEnterpriseSecurityAnalysisSettings settings;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCodeSecurityAndAnalysisApiClient api =
-                enterpriseAdminCodeSecurityAndAnalysisApi(HTTP)) {
-            settings = api.api().getSecurityAnalysisSettingsForEnterprise(ENTERPRISE);
+    private static <R> R call(final IoFunction<GitHubEnterpriseAdminCodeSecurityAndAnalysisApi, R> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubEnterpriseAdminCodeSecurityAndAnalysisApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(settings).isEqualTo(EnterpriseAdminCatalogFixtures.enterpriseSecurityAnalysisSettings());
-        HTTP.verifyRequested(GET, SECURITY_ANALYSIS_PATH);
+    private static void run(final IoConsumer<GitHubEnterpriseAdminCodeSecurityAndAnalysisApi> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubEnterpriseAdminCodeSecurityAndAnalysisApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void patchSecurityAnalysisSettingsForEnterprise_shouldSendPatch_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PATCH, SECURITY_ANALYSIS_PATH, noContent());
+    void getSecurityAnalysisSettingsForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/code_security_and_analysis",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubEnterpriseSecurityAnalysisSettings.class, "enterprise-security-analysis-settings.json")));
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCodeSecurityAndAnalysisApiClient api =
-                enterpriseAdminCodeSecurityAndAnalysisApi(HTTP)) {
-            api.api()
-                    .patchSecurityAnalysisSettingsForEnterprise(
-                            ENTERPRISE,
-                            EnterpriseAdminCatalogFixtures.patchSecurityAnalysisSettingsForEnterprisePayload());
-        }
+        final GitHubEnterpriseSecurityAnalysisSettings result =
+                call(api -> api.getSecurityAnalysisSettingsForEnterprise("enterprise"));
 
-        HTTP.verifyRequested(PATCH, SECURITY_ANALYSIS_PATH);
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.enterpriseSecurityAnalysisSettings());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/code_security_and_analysis");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/code_security_and_analysis");
     }
 
     @Test
-    void postSecurityProductEnablementForEnterprise_shouldSendPost_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(POST, ENABLEMENT_PATH, noContent());
+    void getSecurityAnalysisSettingsForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/code_security_and_analysis", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminCodeSecurityAndAnalysisApi, Object> request =
+                api -> api.getSecurityAnalysisSettingsForEnterprise("enterprise");
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCodeSecurityAndAnalysisApiClient api =
-                enterpriseAdminCodeSecurityAndAnalysisApi(HTTP)) {
-            api.api()
-                    .postSecurityProductEnablementForEnterprise(
-                            ENTERPRISE,
-                            GitHubEnterpriseSecurityProduct.ADVANCED_SECURITY,
-                            GitHubEnterpriseSecurityProductEnablement.ENABLE_ALL);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(POST, ENABLEMENT_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/code_security_and_analysis");
+    }
+
+    @Test
+    void patchSecurityAnalysisSettingsForEnterprise_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PATCH, "/enterprises/enterprise/code_security_and_analysis", GitHubApiStubSupport.noContent());
+
+        run(api -> api.patchSecurityAnalysisSettingsForEnterprise(
+                "enterprise", EnterpriseAdminCatalogFixtures.patchSecurityAnalysisSettingsForEnterprisePayload()));
+
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/code_security_and_analysis");
+        HTTP.verifyBody(
+                PATCH,
+                "/enterprises/enterprise/code_security_and_analysis",
+                GitHubApiStubSupport.json(
+                        EnterpriseAdminCatalogFixtures.patchSecurityAnalysisSettingsForEnterprisePayload()));
+        HTTP.verifyHeader(
+                PATCH, "/enterprises/enterprise/code_security_and_analysis", "Content-Type", "application/json");
+    }
+
+    @Test
+    void patchSecurityAnalysisSettingsForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/enterprises/enterprise/code_security_and_analysis", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminCodeSecurityAndAnalysisApi> request =
+                api -> api.patchSecurityAnalysisSettingsForEnterprise(
+                        "enterprise",
+                        EnterpriseAdminCatalogFixtures.patchSecurityAnalysisSettingsForEnterprisePayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/code_security_and_analysis");
+    }
+
+    @Test
+    void patchSecurityAnalysisSettingsForEnterpriseWithoutBody_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        HTTP.stub(PATCH, "/enterprises/enterprise/code_security_and_analysis", GitHubApiStubSupport.noContent());
+
+        run(api -> api.patchSecurityAnalysisSettingsForEnterprise("enterprise"));
+
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/code_security_and_analysis");
+        HTTP.verifyAbsentBody(PATCH, "/enterprises/enterprise/code_security_and_analysis");
+    }
+
+    @Test
+    void patchSecurityAnalysisSettingsForEnterpriseWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/enterprises/enterprise/code_security_and_analysis", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminCodeSecurityAndAnalysisApi> request =
+                api -> api.patchSecurityAnalysisSettingsForEnterprise("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/code_security_and_analysis");
+    }
+
+    @Test
+    void postSecurityProductEnablementForEnterprise_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/enterprises/enterprise/advanced_security/enable_all", GitHubApiStubSupport.noContent());
+
+        run(api -> api.postSecurityProductEnablementForEnterprise(
+                "enterprise",
+                GitHubEnterpriseSecurityProduct.ADVANCED_SECURITY,
+                GitHubEnterpriseSecurityProductEnablement.ENABLE_ALL));
+
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/advanced_security/enable_all");
+        HTTP.verifyAbsentBody(POST, "/enterprises/enterprise/advanced_security/enable_all");
+    }
+
+    @Test
+    void postSecurityProductEnablementForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/enterprises/enterprise/advanced_security/enable_all", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminCodeSecurityAndAnalysisApi> request =
+                api -> api.postSecurityProductEnablementForEnterprise(
+                        "enterprise",
+                        GitHubEnterpriseSecurityProduct.ADVANCED_SECURITY,
+                        GitHubEnterpriseSecurityProductEnablement.ENABLE_ALL);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/advanced_security/enable_all");
     }
 }

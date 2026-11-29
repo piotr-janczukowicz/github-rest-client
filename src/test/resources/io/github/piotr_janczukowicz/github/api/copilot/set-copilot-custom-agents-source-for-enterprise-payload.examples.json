@@ -1,0 +1,17 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1custom-agents~1source/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "organization_id": 123
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1custom-agents~1source/put/requestBody/content/application~1json/examples/without_ruleset/value",
+      "json": {
+        "organization_id": 123,
+        "create_ruleset": false
+      }
+    }
+  ]
+}

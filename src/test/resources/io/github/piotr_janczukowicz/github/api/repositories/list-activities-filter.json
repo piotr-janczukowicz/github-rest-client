@@ -1,7 +1,7 @@
 {
-  "direction": "desc",
-  "ref": "main",
-  "actor": "octocat",
-  "time_period": "week",
+  "direction": "asc",
+  "ref": "ref",
+  "actor": "actor",
+  "time_period": "day",
   "activity_type": "push"
 }

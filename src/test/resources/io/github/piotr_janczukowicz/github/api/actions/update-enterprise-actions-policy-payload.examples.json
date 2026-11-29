@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1actions~1policies~1{policy_id}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Updated policy name",
+        "enforcement": "active"
+      }
+    }
+  ]
+}

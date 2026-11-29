@@ -1,642 +1,258 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRuleSuiteTimePeriod;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.users.UsersCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
 import io.github.piotr_janczukowicz.json.OptionalNull;
 import java.time.Instant;
 import java.util.List;
 
 public final class SecretScanningCatalogFixtures {
 
-    static final String CUSTOM_PATTERN_VERSION = "0ujsswThIGTUYm2K8FjOOfXtY1K";
-    static final String START_DELIMITER = "\\A|[^0-9A-Za-z]";
-    static final String END_DELIMITER = "\\z|[^0-9A-Za-z]";
-
     private SecretScanningCatalogFixtures() {}
 
-    static GitHubBypassResponse bypassResponse() {
-        return GitHubBypassResponseBuilder.builder()
-                .id(1L)
-                .reviewer(bypassResponseReviewer())
-                .status(GitHubBypassResponseStatus.APPROVED)
-                .createdAt(Instant.parse("2026-08-01T10:15:30Z"))
+    public static GitHubBulkCreateEnterpriseCustomPatternsPayload bulkCreateEnterpriseCustomPatternsPayload() {
+        return GitHubBulkCreateEnterpriseCustomPatternsPayloadBuilder.builder()
+                .patterns(List.of(secretScanningCustomPatternToCreate()))
                 .build();
     }
 
-    static GitHubBypassResponseReviewer bypassResponseReviewer() {
-        return GitHubBypassResponseReviewerBuilder.builder()
-                .actorId(583_231L)
-                .actorName("octocat")
+    public static GitHubBulkCreateEnterpriseCustomPatternsResult bulkCreateEnterpriseCustomPatternsResult() {
+        return GitHubBulkCreateEnterpriseCustomPatternsResultBuilder.builder()
+                .createdPatterns(List.of(secretScanningCustomPattern()))
                 .build();
     }
 
-    public static GitHubPushRuleBypassRequest pushRuleBypassRequest() {
-        return GitHubPushRuleBypassRequestBuilder.builder()
-                .id(1L)
-                .number(1)
-                .repository(pushRuleBypassRequestRepository())
-                .organization(pushRuleBypassRequestOrganization())
-                .requester(pushRuleBypassRequestRequester())
-                .requestType("push_rule")
-                .data(List.of(pushRuleBypassRequestData()))
-                .resourceIdentifier("827efc6d56897b048c772eb4087f854f46256132")
-                .status(GitHubPushRuleBypassRequestStatus.PENDING)
-                .requesterComment("Needed for the release.")
-                .expiresAt(Instant.parse("2026-08-08T10:15:30Z"))
-                .createdAt(Instant.parse("2026-08-01T10:15:30Z"))
-                .responses(List.of(bypassResponse()))
-                .url("https://api.github.com/repos/octo-org/smile/bypass-requests/push-rules/1")
-                .htmlUrl("https://github.com/octo-org/smile/exemptions/1")
+    public static GitHubBulkCreateSecretScanningCustomPatternsPayload bulkCreateSecretScanningCustomPatternsPayload() {
+        return GitHubBulkCreateSecretScanningCustomPatternsPayloadBuilder.builder()
+                .patterns(List.of(secretScanningCustomPatternToCreate()))
                 .build();
     }
 
-    static GitHubPushRuleBypassRequestRepository pushRuleBypassRequestRepository() {
-        return GitHubPushRuleBypassRequestRepositoryBuilder.builder()
-                .id(1_296_269L)
-                .name("smile")
-                .fullName("octo-org/smile")
+    public static GitHubBulkCreateSecretScanningCustomPatternsResult bulkCreateSecretScanningCustomPatternsResult() {
+        return GitHubBulkCreateSecretScanningCustomPatternsResultBuilder.builder()
+                .createdPatterns(List.of(secretScanningCustomPattern()))
                 .build();
     }
 
-    static GitHubPushRuleBypassRequestOrganization pushRuleBypassRequestOrganization() {
-        return GitHubPushRuleBypassRequestOrganizationBuilder.builder()
-                .id(2000L)
-                .name("octo-org")
+    public static GitHubBulkDeleteEnterpriseCustomPatternsPayload bulkDeleteEnterpriseCustomPatternsPayload() {
+        return GitHubBulkDeleteEnterpriseCustomPatternsPayloadBuilder.builder()
+                .patterns(List.of(secretScanningCustomPatternToDelete()))
+                .postDeleteAction(GitHubBulkDeleteEnterpriseCustomPatternsPostDeleteAction.DELETE_ALERTS)
                 .build();
     }
 
-    static GitHubPushRuleBypassRequestRequester pushRuleBypassRequestRequester() {
-        return GitHubPushRuleBypassRequestRequesterBuilder.builder()
-                .actorId(1001L)
-                .actorName("monalisa")
+    public static GitHubBulkDeleteSecretScanningCustomPatternsPayload bulkDeleteSecretScanningCustomPatternsPayload() {
+        return GitHubBulkDeleteSecretScanningCustomPatternsPayloadBuilder.builder()
+                .patterns(List.of(secretScanningCustomPatternToDelete()))
+                .postDeleteAction(GitHubSecretScanningCustomPatternPostDeleteAction.DELETE_ALERTS)
                 .build();
     }
 
-    static GitHubPushRuleBypassRequestData pushRuleBypassRequestData() {
-        return GitHubPushRuleBypassRequestDataBuilder.builder()
-                .rulesetId(42L)
-                .rulesetName("protect main")
-                .totalViolations(1)
-                .ruleType("commit_message_pattern")
+    public static GitHubCreatePushProtectionBypassPayload createPushProtectionBypassPayload() {
+        return GitHubCreatePushProtectionBypassPayloadBuilder.builder()
+                .reason(GitHubSecretScanningPushProtectionBypassReason.FALSE_POSITIVE)
+                .placeholderId("placeholder_id")
                 .build();
     }
 
-    static GitHubSecretScanningCustomPatternToCreate customPatternToCreate() {
-        return new GitHubSecretScanningCustomPatternToCreate(
-                "My custom pattern",
-                "a_string",
-                START_DELIMITER,
-                END_DELIMITER,
-                List.of("[a-z]+"),
-                List.of("password"));
-    }
-
-    static GitHubSecretScanningLocationCommit firstDetectedLocation() {
-        return new GitHubSecretScanningLocationCommit(
-                "/example/secrets.txt",
-                1,
-                1,
-                1,
-                40,
-                "af5626b4a114abcb82d63db7c8082c3c4756e51b",
-                "https://api.github.com/repos/octocat/Hello-World/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b",
-                "af5626b4a114abcb82d63db7c8082c3c4756e51b",
-                "https://api.github.com/repos/octocat/Hello-World/git/commits/af5626b4a114abcb82d63db7c8082c3c4756e51b",
-                "https://github.com/octocat/Hello-World/blob/af5626b4a114abcb/example/secrets.txt#L1-L1");
-    }
-
-    static GitHubSecretScanningLocation commitLocation() {
-        return new GitHubSecretScanningLocation(GitHubSecretScanningLocationType.COMMIT, firstDetectedLocation());
-    }
-
-    static GitHubSecretScanningPatternOverride githubPersonalAccessTokenOverride() {
-        return new GitHubSecretScanningPatternOverride(
-                "GITHUB_PERSONAL_ACCESS_TOKEN",
-                "1a2b3c4d5e6f7g8h9i0jKLMNOPq",
-                "github_personal_access_token",
-                "GitHub Personal Access Token",
-                10,
-                50,
-                2,
-                20,
-                5,
-                GitHubSecretScanningCustomPatternPushProtectionSetting.DISABLED,
-                GitHubSecretScanningPatternPushProtectionSetting.ENABLED,
-                GitHubSecretScanningPatternPushProtectionSetting.ENABLED);
-    }
-
-    static GitHubSecretScanningPatternOverride customApiKeyOverride() {
-        return new GitHubSecretScanningPatternOverride(
-                "cp_2",
-                CUSTOM_PATTERN_VERSION,
-                "custom-api-key",
-                "Custom API Key",
-                15,
-                36,
-                3,
-                20,
-                20,
-                GitHubSecretScanningCustomPatternPushProtectionSetting.DISABLED,
-                GitHubSecretScanningPatternPushProtectionSetting.NOT_SET,
-                GitHubSecretScanningPatternPushProtectionSetting.ENABLED);
-    }
-
-    static GitHubSecretScanningAlert repoSecretScanningAlert() {
-        return new GitHubSecretScanningAlert(
-                2,
-                Instant.parse("2020-11-06T18:48:51Z"),
-                Instant.parse("2020-11-06T19:00:00Z"),
-                "https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2",
-                "https://github.com/owner/private-repo/security/secret-scanning/2",
-                "https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2/locations",
-                GitHubSecretScanningAlertState.RESOLVED,
-                GitHubSecretScanningAlertResolution.FALSE_POSITIVE,
-                Instant.parse("2020-11-07T02:47:13Z"),
-                UsersCatalogFixtures.monalisa(),
-                "Example comment",
-                "adafruit_io_key",
-                "Adafruit IO Key",
-                "Adafruit",
-                "adafruit_io",
-                "aio_XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-                true,
-                UsersCatalogFixtures.monalisa(),
-                Instant.parse("2020-11-06T21:48:51Z"),
-                UsersCatalogFixtures.octocat(),
-                "Example response",
-                "Example comment",
-                "https://github.com/owner/repo/secret_scanning_exemptions/1",
-                GitHubSecretScanningAlertValidity.ACTIVE,
-                false,
-                false,
-                false,
-                firstDetectedLocation(),
-                false,
-                UsersCatalogFixtures.octocat(),
-                "Requesting closure",
-                "Approved closure",
-                UsersCatalogFixtures.octocat());
-    }
-
-    static GitHubOrganizationSecretScanningAlert organizationSecretScanningAlert() {
-        return new GitHubOrganizationSecretScanningAlert(
-                2,
-                Instant.parse("2020-11-06T18:48:51Z"),
-                Instant.parse("2020-11-06T19:00:00Z"),
-                "https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2",
-                "https://github.com/owner/private-repo/security/secret-scanning/2",
-                "https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2/locations",
-                GitHubSecretScanningAlertState.RESOLVED,
-                GitHubSecretScanningAlertResolution.FALSE_POSITIVE,
-                Instant.parse("2020-11-07T02:47:13Z"),
-                UsersCatalogFixtures.monalisa(),
-                "adafruit_io_key",
-                "Adafruit IO Key",
-                "Adafruit",
-                "adafruit_io",
-                "aio_XXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-                RepositoriesCatalogFixtures.helloWorldSimpleRepository(),
-                true,
-                UsersCatalogFixtures.monalisa(),
-                Instant.parse("2020-11-06T21:48:51Z"),
-                UsersCatalogFixtures.octocat(),
-                "Example response",
-                "Example comment",
-                "https://github.com/owner/repo/secret_scanning_exemptions/1",
-                "Example comment",
-                GitHubSecretScanningAlertValidity.ACTIVE,
-                false,
-                false,
-                false,
-                firstDetectedLocation(),
-                false,
-                UsersCatalogFixtures.octocat(),
-                "Requesting closure",
-                "Approved closure",
-                UsersCatalogFixtures.octocat());
-    }
-
-    static GitHubSecretScanningAlertWithMetadata secretScanningAlertWithMetadata() {
-        return new GitHubSecretScanningAlertWithMetadata(
-                42,
-                Instant.parse("2020-11-06T18:18:30Z"),
-                Instant.parse("2020-11-06T19:00:00Z"),
-                "https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/42",
-                "https://github.com/owner/private-repo/security/secret-scanning/42",
-                "https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/42/locations",
-                GitHubSecretScanningAlertState.RESOLVED,
-                GitHubSecretScanningAlertResolution.USED_IN_TESTS,
-                Instant.parse("2020-11-16T22:42:07Z"),
-                UsersCatalogFixtures.monalisa(),
-                "Example comment",
-                "mailchimp_api_key",
-                "Mailchimp API Key",
-                "Mailchimp",
-                "mailchimp",
-                "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX-us2",
-                true,
-                UsersCatalogFixtures.monalisa(),
-                Instant.parse("2020-11-06T21:48:51Z"),
-                UsersCatalogFixtures.octocat(),
-                "Example response",
-                "Example comment",
-                "https://github.com/owner/repo/secret_scanning_exemptions/1",
-                GitHubSecretScanningAlertValidity.UNKNOWN,
-                false,
-                false,
-                false,
-                firstDetectedLocation(),
-                false,
-                UsersCatalogFixtures.octocat(),
-                "Requesting closure",
-                "Approved closure",
-                UsersCatalogFixtures.octocat(),
-                List.of(new GitHubSecretScanningAlertMetadata("owner_email", "owner@example.com")));
-    }
-
-    static GitHubBulkCreateSecretScanningCustomPatternsPayload bulkCreateSecretScanningCustomPatternsPayload() {
-        return new GitHubBulkCreateSecretScanningCustomPatternsPayload(
-                List.of(new GitHubSecretScanningCustomPatternToCreate(
-                        "My custom pattern", "a_string", null, null, null, null)));
-    }
-
-    static GitHubBulkDeleteSecretScanningCustomPatternsPayload bulkDeleteSecretScanningCustomPatternsPayload() {
-        return new GitHubBulkDeleteSecretScanningCustomPatternsPayload(
-                List.of(new GitHubSecretScanningCustomPatternToDelete(1L, CUSTOM_PATTERN_VERSION)),
-                GitHubSecretScanningCustomPatternPostDeleteAction.DELETE_ALERTS);
-    }
-
-    static GitHubCreatePushProtectionBypassPayload createPushProtectionBypassPayload() {
-        return new GitHubCreatePushProtectionBypassPayload(
-                GitHubSecretScanningPushProtectionBypassReason.WILL_FIX_LATER, "2k4dM4tseyC5lPIsjl5emX9sPNk");
-    }
-
-    static GitHubUpdateSecretScanningAlertPayload updateSecretScanningAlertPayload() {
-        return new GitHubUpdateSecretScanningAlertPayload(
-                GitHubSecretScanningAlertState.RESOLVED,
-                GitHubSecretScanningAlertResolution.FALSE_POSITIVE,
-                null,
-                null,
-                null);
-    }
-
-    static GitHubUpdateSecretScanningCustomPatternPayload updateSecretScanningCustomPatternPayload() {
-        return new GitHubUpdateSecretScanningCustomPatternPayload(
-                "updated_string", null, null, null, null, OptionalNull.of(CUSTOM_PATTERN_VERSION));
-    }
-
-    static GitHubUpdateSecretScanningPatternConfigsPayload updateSecretScanningPatternConfigsPayload() {
-        return new GitHubUpdateSecretScanningPatternConfigsPayload(
-                OptionalNull.of(CUSTOM_PATTERN_VERSION),
-                List.of(new GitHubSecretScanningProviderPatternSetting(
-                        "GITHUB_PERSONAL_ACCESS_TOKEN", GitHubSecretScanningPatternPushProtectionSetting.ENABLED)),
-                null);
-    }
-
-    static GitHubBulkCreateSecretScanningCustomPatternsResult bulkCreateSecretScanningCustomPatternsResult() {
-        return new GitHubBulkCreateSecretScanningCustomPatternsResult(List.of(new GitHubSecretScanningCustomPattern(
-                1,
-                "My custom pattern",
-                "a_string",
-                "my-custom-pattern",
-                GitHubSecretScanningCustomPatternState.PUBLISHED,
-                true,
-                START_DELIMITER,
-                END_DELIMITER,
-                List.of("[a-z]+"),
-                List.of("password"),
-                CUSTOM_PATTERN_VERSION,
-                Instant.parse("2020-11-06T18:48:51Z"),
-                Instant.parse("2020-11-07T02:47:13Z"))));
-    }
-
-    static GitHubSecretScanningCustomPattern secretScanningCustomPattern() {
-        return new GitHubSecretScanningCustomPattern(
-                1,
-                "My custom pattern",
-                "a_string",
-                "my-custom-pattern",
-                GitHubSecretScanningCustomPatternState.PUBLISHED,
-                true,
-                "\\A|[^0-9A-Za-z]",
-                "\\z|[^0-9A-Za-z]",
-                List.of("^[A-Za-z0-9]{20}$"),
-                List.of("^test_"),
-                "0ujsswThIGTUYm2K8FjOOfXtY1K",
-                Instant.parse("2020-11-06T18:48:51Z"),
-                Instant.parse("2020-11-07T02:47:13Z"));
-    }
-
-    static GitHubSecretScanningPatternConfiguration secretScanningPatternConfiguration() {
-        return new GitHubSecretScanningPatternConfiguration(
-                CUSTOM_PATTERN_VERSION, List.of(githubPersonalAccessTokenOverride()), List.of(customApiKeyOverride()));
-    }
-
-    static GitHubSecretScanningPushProtectionBypass secretScanningPushProtectionBypass() {
-        return new GitHubSecretScanningPushProtectionBypass(
-                GitHubSecretScanningPushProtectionBypassReason.WILL_FIX_LATER,
-                Instant.parse("2020-11-07T02:47:13Z"),
-                "GITHUB_PERSONAL_ACCESS_TOKEN");
-    }
-
-    static GitHubSecretScanningScanHistory secretScanningScanHistory() {
-        return new GitHubSecretScanningScanHistory(
-                List.of(new GitHubSecretScanningScan(
-                        "incremental",
-                        "completed",
-                        Instant.parse("2020-11-06T18:48:51Z"),
-                        Instant.parse("2020-11-06T18:48:00Z"))),
-                List.of(new GitHubSecretScanningScan(
-                        "discussion",
-                        "in_progress",
-                        Instant.parse("2024-10-07T02:51:00Z"),
-                        Instant.parse("2024-10-07T02:47:00Z"))),
-                List.of(new GitHubSecretScanningScan(
-                        "git",
-                        "completed",
-                        Instant.parse("2024-10-07T02:50:00Z"),
-                        Instant.parse("2024-10-07T02:47:00Z"))),
-                List.of(new GitHubSecretScanningCustomPatternBackfillScan(
-                        "custom_pattern_backfill",
-                        "completed",
-                        Instant.parse("2020-11-06T18:48:51Z"),
-                        Instant.parse("2020-11-06T18:48:00Z"),
-                        "My custom pattern",
-                        "organization")),
-                List.of(new GitHubSecretScanningScan(
-                        "git",
-                        "completed",
-                        Instant.parse("2024-10-07T02:55:00Z"),
-                        Instant.parse("2024-10-07T02:47:00Z"))));
-    }
-
-    static GitHubUpdateSecretScanningPatternConfigsResult updateSecretScanningPatternConfigsResult() {
-        return new GitHubUpdateSecretScanningPatternConfigsResult("0ujsswThIGTUYm2K8FjOOfXtY1K");
-    }
-
-    static GitHubBulkCreateEnterpriseCustomPatternsPayload bulkCreateEnterpriseCustomPatternsPayload() {
-        return new GitHubBulkCreateEnterpriseCustomPatternsPayload(
-                List.of(new GitHubSecretScanningCustomPatternToCreate(
-                        "My custom pattern", "a_string", null, null, null, null)));
-    }
-
-    static GitHubBulkCreateEnterpriseCustomPatternsResult bulkCreateEnterpriseCustomPatternsResult() {
-        return new GitHubBulkCreateEnterpriseCustomPatternsResult(List.of(new GitHubSecretScanningCustomPattern(
-                1,
-                "My custom pattern",
-                "a_string",
-                "my-custom-pattern",
-                GitHubSecretScanningCustomPatternState.PUBLISHED,
-                true,
-                START_DELIMITER,
-                END_DELIMITER,
-                List.of("[a-z]+"),
-                List.of("password"),
-                CUSTOM_PATTERN_VERSION,
-                Instant.parse("2020-11-06T18:48:51Z"),
-                Instant.parse("2020-11-07T02:47:13Z"))));
-    }
-
-    static GitHubBulkDeleteEnterpriseCustomPatternsPayload bulkDeleteEnterpriseCustomPatternsPayload() {
-        return new GitHubBulkDeleteEnterpriseCustomPatternsPayload(
-                List.of(new GitHubSecretScanningCustomPatternToDelete(1L, CUSTOM_PATTERN_VERSION)),
-                GitHubBulkDeleteEnterpriseCustomPatternsPostDeleteAction.DELETE_ALERTS);
-    }
-
-    static GitHubUpdateEnterprisePatternConfigsPayload updateEnterprisePatternConfigsPayload() {
-        return new GitHubUpdateEnterprisePatternConfigsPayload(
-                OptionalNull.of(CUSTOM_PATTERN_VERSION),
-                List.of(new GitHubUpdateEnterprisePatternConfigsProviderPatternSetting(
-                        "GITHUB_PERSONAL_ACCESS_TOKEN",
-                        GitHubUpdateEnterprisePatternConfigsPushProtectionSetting.ENABLED)),
-                null);
-    }
-
-    static GitHubUpdateEnterprisePatternConfigsResult updateEnterprisePatternConfigsResult() {
-        return new GitHubUpdateEnterprisePatternConfigsResult("0ujsswThIGTUYm2K8FjOOfXtY1K");
-    }
-
-    static GitHubSecretScanningBypassRequest secretScanningBypassRequest() {
-        return GitHubSecretScanningBypassRequestBuilder.builder()
-                .id(1L)
-                .number(1)
-                .repository(secretScanningBypassRequestRepository())
-                .organization(secretScanningBypassRequestOrganization())
-                .requester(secretScanningBypassRequestRequester())
-                .requestType("push_protection")
-                .data(List.of(secretScanningBypassRequestData()))
-                .resourceIdentifier("827efc6d56897b048c772eb4087f854f46256132")
-                .status(GitHubSecretScanningBypassRequestStatus.PENDING)
-                .requesterComment("Needed for the release.")
-                .expiresAt(Instant.parse("2026-08-08T10:15:30Z"))
-                .createdAt(Instant.parse("2026-08-01T10:15:30Z"))
-                .responses(List.of(bypassResponse()))
-                .url("https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1")
-                .htmlUrl("https://github.com/octo-org/smile/exemptions/1")
+    public static GitHubGetSecretScanningAlertFilter getSecretScanningAlertFilter() {
+        return GitHubGetSecretScanningAlertFilterBuilder.builder()
+                .hideSecret(true)
                 .build();
     }
 
-    static GitHubSecretScanningBypassRequestRepository secretScanningBypassRequestRepository() {
-        return GitHubSecretScanningBypassRequestRepositoryBuilder.builder()
-                .id(1_296_269L)
-                .name("smile")
-                .fullName("octo-org/smile")
+    public static GitHubListAlertsForEnterpriseFilter listAlertsForEnterpriseFilter() {
+        return GitHubListAlertsForEnterpriseFilterBuilder.builder()
+                .state(GitHubSecretScanningAlertState.OPEN)
+                .secretType("secret_type")
+                .excludeSecretTypes("exclude_secret_types")
+                .excludeProviders("exclude_providers")
+                .providers("providers")
+                .resolution("resolution")
+                .assignee("assignee")
+                .sort(GitHubSecretScanningAlertSort.CREATED)
+                .direction(GitHubDirection.ASC)
+                .validity("validity")
+                .isPubliclyLeaked(true)
+                .isMultiRepo(true)
+                .hideSecret(true)
+                .isBypassed(true)
+                .includedMetadata("included_metadata")
+                .ownerEmailHash("owner_email_hash")
                 .build();
     }
 
-    static GitHubSecretScanningBypassRequestOrganization secretScanningBypassRequestOrganization() {
-        return GitHubSecretScanningBypassRequestOrganizationBuilder.builder()
-                .id(2000L)
-                .name("octo-org")
-                .build();
-    }
-
-    static GitHubSecretScanningBypassRequestRequester secretScanningBypassRequestRequester() {
-        return GitHubSecretScanningBypassRequestRequesterBuilder.builder()
-                .actorId(1001L)
-                .actorName("monalisa")
-                .build();
-    }
-
-    static GitHubSecretScanningBypassRequestData secretScanningBypassRequestData() {
-        return GitHubSecretScanningBypassRequestDataBuilder.builder()
-                .secretType("github_personal_access_token")
-                .bypassReason(GitHubSecretScanningBypassRequestBypassReason.USED_IN_TESTS)
-                .path("src/config.yml")
-                .branch("main")
-                .build();
-    }
-
-    static GitHubSecretScanningDismissalRequest secretScanningDismissalRequest() {
-        return GitHubSecretScanningDismissalRequestBuilder.builder()
-                .id(2L)
-                .number(2)
-                .repository(secretScanningDismissalRequestRepository())
-                .organization(secretScanningDismissalRequestOrganization())
-                .requester(secretScanningDismissalRequestRequester())
-                .requestType("alert_dismissal")
-                .data(List.of(secretScanningDismissalRequestData()))
-                .resourceIdentifier("1")
-                .status(GitHubSecretScanningDismissalRequestStatus.PENDING)
-                .requesterComment("Fixed in a later commit.")
-                .expiresAt(Instant.parse("2026-08-08T10:15:30Z"))
-                .createdAt(Instant.parse("2026-08-01T10:15:30Z"))
-                .responses(List.of(bypassResponse()))
-                .url("https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/1")
-                .htmlUrl("https://github.com/octo-org/smile/security/secret-scanning/1")
-                .build();
-    }
-
-    static GitHubSecretScanningDismissalRequestRepository secretScanningDismissalRequestRepository() {
-        return GitHubSecretScanningDismissalRequestRepositoryBuilder.builder()
-                .id(1_296_269L)
-                .name("smile")
-                .fullName("octo-org/smile")
-                .build();
-    }
-
-    static GitHubSecretScanningDismissalRequestOrganization secretScanningDismissalRequestOrganization() {
-        return GitHubSecretScanningDismissalRequestOrganizationBuilder.builder()
-                .id(2000L)
-                .name("octo-org")
-                .build();
-    }
-
-    static GitHubSecretScanningDismissalRequestRequester secretScanningDismissalRequestRequester() {
-        return GitHubSecretScanningDismissalRequestRequesterBuilder.builder()
-                .actorId(1001L)
-                .actorName("monalisa")
-                .build();
-    }
-
-    static GitHubSecretScanningDismissalRequestData secretScanningDismissalRequestData() {
-        return GitHubSecretScanningDismissalRequestDataBuilder.builder()
-                .secretType("github_personal_access_token")
-                .alertNumber("1")
-                .reason(GitHubSecretScanningDismissalRequestReason.FIXED_LATER)
-                .build();
-    }
-
-    static GitHubListEnterpriseBypassRequestsFilter listEnterpriseBypassRequestsFilter() {
+    public static GitHubListEnterpriseBypassRequestsFilter listEnterpriseBypassRequestsFilter() {
         return GitHubListEnterpriseBypassRequestsFilterBuilder.builder()
-                .organizationName("octo-org")
-                .reviewer("octocat")
-                .requester("monalisa")
-                .timePeriod(GitHubRuleSuiteTimePeriod.DAY)
-                .requestStatus(GitHubListEnterpriseBypassRequestsRequestStatus.OPEN)
-                .build();
-    }
-
-    static GitHubListOrgBypassRequestsFilter listOrgBypassRequestsFilter() {
-        return GitHubListOrgBypassRequestsFilterBuilder.builder()
-                .repositoryName("smile")
-                .reviewer("octocat")
-                .requester("monalisa")
-                .timePeriod(GitHubRuleSuiteTimePeriod.WEEK)
-                .requestStatus(GitHubListOrgBypassRequestsRequestStatus.APPROVED)
-                .build();
-    }
-
-    static GitHubListRepoBypassRequestsFilter listRepoBypassRequestsFilter() {
-        return GitHubListRepoBypassRequestsFilterBuilder.builder()
-                .reviewer("octocat")
-                .requester("monalisa")
-                .timePeriod(GitHubRuleSuiteTimePeriod.MONTH)
-                .requestStatus(GitHubListRepoBypassRequestsRequestStatus.ALL)
-                .build();
-    }
-
-    static GitHubListEnterpriseDismissalRequestsFilter listEnterpriseDismissalRequestsFilter() {
-        return GitHubListEnterpriseDismissalRequestsFilterBuilder.builder()
-                .organizationName("octo-org")
-                .reviewer("octocat")
-                .requester("monalisa")
+                .organizationName("organization_name")
+                .reviewer("reviewer")
+                .requester("requester")
                 .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
-                .requestStatus(GitHubListEnterpriseDismissalRequestsRequestStatus.DENIED)
+                .requestStatus(GitHubListEnterpriseBypassRequestsRequestStatus.COMPLETED)
                 .build();
     }
 
-    static GitHubListOrgDismissalRequestsFilter listOrgDismissalRequestsFilter() {
+    public static GitHubListEnterpriseCustomPatternsFilter listEnterpriseCustomPatternsFilter() {
+        return GitHubListEnterpriseCustomPatternsFilterBuilder.builder()
+                .state(GitHubSecretScanningCustomPatternState.PUBLISHED)
+                .pushProtection(GitHubSecretScanningCustomPatternPushProtection.ENABLED)
+                .sort(GitHubSecretScanningCustomPatternSort.CREATED)
+                .direction(GitHubDirection.ASC)
+                .build();
+    }
+
+    public static GitHubListEnterpriseDismissalRequestsFilter listEnterpriseDismissalRequestsFilter() {
+        return GitHubListEnterpriseDismissalRequestsFilterBuilder.builder()
+                .organizationName("organization_name")
+                .reviewer("reviewer")
+                .requester("requester")
+                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .requestStatus(GitHubListEnterpriseDismissalRequestsRequestStatus.COMPLETED)
+                .build();
+    }
+
+    public static GitHubListOrgBypassRequestsFilter listOrgBypassRequestsFilter() {
+        return GitHubListOrgBypassRequestsFilterBuilder.builder()
+                .repositoryName("repository_name")
+                .reviewer("reviewer")
+                .requester("requester")
+                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .requestStatus(GitHubListOrgBypassRequestsRequestStatus.COMPLETED)
+                .build();
+    }
+
+    public static GitHubListOrgDismissalRequestsFilter listOrgDismissalRequestsFilter() {
         return GitHubListOrgDismissalRequestsFilterBuilder.builder()
-                .repositoryName("smile")
-                .reviewer("octocat")
-                .requester("monalisa")
-                .timePeriod(GitHubRuleSuiteTimePeriod.DAY)
-                .requestStatus(GitHubListOrgDismissalRequestsRequestStatus.EXPIRED)
+                .repositoryName("repository_name")
+                .reviewer("reviewer")
+                .requester("requester")
+                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .requestStatus(GitHubListOrgDismissalRequestsRequestStatus.COMPLETED)
                 .build();
     }
 
-    static GitHubListRepoDismissalRequestsFilter listRepoDismissalRequestsFilter() {
+    public static GitHubListPublicMonitoringAlertsForEnterpriseFilter listPublicMonitoringAlertsForEnterpriseFilter() {
+        return GitHubListPublicMonitoringAlertsForEnterpriseFilterBuilder.builder()
+                .direction(GitHubDirection.ASC)
+                .repository("repository")
+                .secretAuthor("secret_author")
+                .secretType("secret_type")
+                .attribution(GitHubListPublicMonitoringAlertsForEnterpriseAttribution.MEMBER_ACTIVITY)
+                .validity("validity")
+                .build();
+    }
+
+    public static GitHubListRepoBypassRequestsFilter listRepoBypassRequestsFilter() {
+        return GitHubListRepoBypassRequestsFilterBuilder.builder()
+                .reviewer("reviewer")
+                .requester("requester")
+                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .requestStatus(GitHubListRepoBypassRequestsRequestStatus.COMPLETED)
+                .build();
+    }
+
+    public static GitHubListRepoDismissalRequestsFilter listRepoDismissalRequestsFilter() {
         return GitHubListRepoDismissalRequestsFilterBuilder.builder()
-                .reviewer("octocat")
-                .requester("monalisa")
-                .timePeriod(GitHubRuleSuiteTimePeriod.DAY)
-                .requestStatus(GitHubListRepoDismissalRequestsRequestStatus.OPEN)
+                .reviewer("reviewer")
+                .requester("requester")
+                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .requestStatus(GitHubListRepoDismissalRequestsRequestStatus.COMPLETED)
                 .build();
     }
 
-    static GitHubReviewBypassRequestPayload reviewBypassRequestPayload() {
-        return new GitHubReviewBypassRequestPayload(
-                GitHubReviewBypassRequestStatus.REJECT, "This secret has not been revoked.");
-    }
-
-    static GitHubReviewDismissalRequestPayload reviewDismissalRequestPayload() {
-        return new GitHubReviewDismissalRequestPayload(
-                GitHubReviewDismissalRequestStatus.DENY, "The alert was a test value.");
-    }
-
-    static GitHubReviewBypassRequestResult reviewBypassRequestResult() {
-        return new GitHubReviewBypassRequestResult(1L);
-    }
-
-    static GitHubReviewDismissalRequestResult reviewDismissalRequestResult() {
-        return new GitHubReviewDismissalRequestResult(1L);
-    }
-
-    static GitHubPublicMonitoringAlertLocation publicMonitoringAlertLocation() {
-        return GitHubPublicMonitoringAlertLocationBuilder.builder()
-                .path("path")
-                .startLine(1)
-                .endLine(1)
-                .startColumn(1)
-                .endColumn(1)
-                .blobSha("blob_sha")
-                .commitSha("commit_sha")
-                .htmlUrl("https://api.github.com/html_url")
-                .contentNumber(1)
-                .contentId(1L)
+    public static GitHubListSecretScanningAlertsFilter listSecretScanningAlertsFilter() {
+        return GitHubListSecretScanningAlertsFilterBuilder.builder()
+                .state(GitHubSecretScanningAlertState.OPEN)
+                .secretType("secret_type")
+                .excludeSecretTypes("exclude_secret_types")
+                .excludeProviders("exclude_providers")
+                .providers("providers")
+                .resolution("resolution")
+                .assignee("assignee")
+                .sort(GitHubSecretScanningAlertSort.CREATED)
+                .direction(GitHubDirection.ASC)
+                .validity("validity")
+                .isPubliclyLeaked(true)
+                .isMultiRepo(true)
+                .hideSecret(true)
+                .isBypassed(true)
+                .includedMetadata("included_metadata")
+                .ownerEmailHash("owner_email_hash")
                 .build();
     }
 
-    static GitHubPublicMonitoringSecretAuthor publicMonitoringSecretAuthor() {
-        return GitHubPublicMonitoringSecretAuthorBuilder.builder()
-                .login("login")
-                .avatarUrl("https://api.github.com/avatar_url")
-                .htmlUrl("https://api.github.com/html_url")
+    public static GitHubListSecretScanningCustomPatternsFilter listSecretScanningCustomPatternsFilter() {
+        return GitHubListSecretScanningCustomPatternsFilterBuilder.builder()
+                .state(GitHubSecretScanningCustomPatternState.PUBLISHED)
+                .pushProtection(GitHubSecretScanningCustomPatternPushProtection.ENABLED)
+                .sort(GitHubSecretScanningCustomPatternSort.CREATED)
+                .direction(GitHubDirection.ASC)
                 .build();
     }
 
-    static GitHubPublicMonitoringRepository publicMonitoringRepository() {
-        return GitHubPublicMonitoringRepositoryBuilder.builder()
-                .name("name")
-                .fullName("full_name")
-                .isPrivate(true)
-                .htmlUrl("https://api.github.com/html_url")
+    public static GitHubOrganizationSecretScanningAlert organizationSecretScanningAlert() {
+        return GitHubOrganizationSecretScanningAlertBuilder.builder()
+                .number(1)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .url("url")
+                .htmlUrl("html_url")
+                .locationsUrl("locations_url")
+                .state(GitHubSecretScanningAlertState.OPEN)
+                .resolution(GitHubSecretScanningAlertResolution.FALSE_POSITIVE)
+                .resolvedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .resolvedBy(CommonCatalogFixtures.simpleUser())
+                .secretType("secret_type")
+                .secretTypeDisplayName("secret_type_display_name")
+                .provider("provider")
+                .providerSlug("provider_slug")
+                .secret("secret")
+                .repository(CommonCatalogFixtures.simpleRepository())
+                .pushProtectionBypassed(true)
+                .pushProtectionBypassedBy(CommonCatalogFixtures.simpleUser())
+                .pushProtectionBypassedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .pushProtectionBypassRequestReviewer(CommonCatalogFixtures.simpleUser())
+                .pushProtectionBypassRequestReviewerComment("push_protection_bypass_request_reviewer_comment")
+                .pushProtectionBypassRequestComment("push_protection_bypass_request_comment")
+                .pushProtectionBypassRequestHtmlUrl("push_protection_bypass_request_html_url")
+                .resolutionComment("resolution_comment")
+                .validity(GitHubSecretScanningAlertValidity.ACTIVE)
+                .publiclyLeaked(true)
+                .multiRepo(true)
+                .isBase64Encoded(true)
+                .firstLocationDetected(secretScanningLocationIssueTitle())
+                .hasMoreLocations(true)
+                .assignedTo(CommonCatalogFixtures.simpleUser())
+                .closureRequestComment("closure_request_comment")
+                .closureRequestReviewerComment("closure_request_reviewer_comment")
+                .closureRequestReviewer(CommonCatalogFixtures.simpleUser())
                 .build();
     }
 
-    static GitHubPublicMonitoringAlertGistReference publicMonitoringAlertGistReference() {
-        return GitHubPublicMonitoringAlertGistReferenceBuilder.builder()
-                .id("id")
-                .htmlUrl("https://api.github.com/html_url")
+    public static GitHubPublicMonitoringAlert publicMonitoringAlert() {
+        return GitHubPublicMonitoringAlertBuilder.builder()
+                .number(1)
+                .url("url")
+                .secretType("secret_type")
+                .secretTypeDisplayName("secret_type_display_name")
+                .validity(GitHubPublicMonitoringAlertValidity.ACTIVE)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .state(GitHubSecretScanningAlertState.OPEN)
+                .resolution(GitHubPublicMonitoringAlertResolution.DISMISSED)
+                .resolvedBy(CommonCatalogFixtures.simpleUser())
+                .resolvedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .resolutionComment("resolution_comment")
+                .secret("secret")
+                .repository(CommonCatalogFixtures.publicMonitoringRepository())
+                .gist(CommonCatalogFixtures.publicMonitoringAlertGistReference())
+                .attribution(publicMonitoringAlertAttribution())
                 .build();
     }
 
-    static GitHubPublicMonitoringAlertAttribution publicMonitoringAlertAttribution() {
+    public static GitHubPublicMonitoringAlertAttribution publicMonitoringAlertAttribution() {
         return GitHubPublicMonitoringAlertAttributionBuilder.builder()
-                .secretAuthor(publicMonitoringSecretAuthor())
+                .secretAuthor(CommonCatalogFixtures.publicMonitoringSecretAuthor())
                 .committerEmail("committer_email")
                 .method(GitHubPublicMonitoringAlertAttributionMethod.MEMBER_ACTIVITY)
                 .commit(publicMonitoringAlertLocation())
@@ -660,51 +276,542 @@ public final class SecretScanningCatalogFixtures {
                 .build();
     }
 
-    static GitHubPublicMonitoringAlert publicMonitoringAlert() {
-        return GitHubPublicMonitoringAlertBuilder.builder()
+    public static GitHubPublicMonitoringAlertLocation publicMonitoringAlertLocation() {
+        return GitHubPublicMonitoringAlertLocationBuilder.builder()
+                .path("path")
+                .startLine(1)
+                .endLine(1)
+                .startColumn(1)
+                .endColumn(1)
+                .blobSha("blob_sha")
+                .commitSha("commit_sha")
+                .htmlUrl("html_url")
+                .contentNumber(1)
+                .contentId(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubReviewBypassRequestPayload reviewBypassRequestPayload() {
+        return GitHubReviewBypassRequestPayloadBuilder.builder()
+                .status(GitHubReviewBypassRequestStatus.APPROVE)
+                .message("message")
+                .build();
+    }
+
+    public static GitHubReviewBypassRequestResult reviewBypassRequestResult() {
+        return GitHubReviewBypassRequestResultBuilder.builder()
+                .bypassReviewId(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubReviewDismissalRequestPayload reviewDismissalRequestPayload() {
+        return GitHubReviewDismissalRequestPayloadBuilder.builder()
+                .status(GitHubReviewDismissalRequestStatus.APPROVE)
+                .message("message")
+                .build();
+    }
+
+    public static GitHubReviewDismissalRequestResult reviewDismissalRequestResult() {
+        return GitHubReviewDismissalRequestResultBuilder.builder()
+                .dismissalReviewId(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubSecretScanningAlert secretScanningAlert() {
+        return GitHubSecretScanningAlertBuilder.builder()
                 .number(1)
-                .url("https://api.github.com/url")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .url("url")
+                .htmlUrl("html_url")
+                .locationsUrl("locations_url")
+                .state(GitHubSecretScanningAlertState.OPEN)
+                .resolution(GitHubSecretScanningAlertResolution.FALSE_POSITIVE)
+                .resolvedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .resolvedBy(CommonCatalogFixtures.simpleUser())
+                .resolutionComment("resolution_comment")
                 .secretType("secret_type")
                 .secretTypeDisplayName("secret_type_display_name")
-                .validity(GitHubPublicMonitoringAlertValidity.ACTIVE)
-                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
-                .state(GitHubPublicMonitoringAlertState.OPEN)
-                .resolution(GitHubPublicMonitoringAlertResolution.DISMISSED)
-                .resolvedBy(UsersCatalogFixtures.octocat())
-                .resolvedAt(Instant.parse("2026-01-01T00:00:00Z"))
-                .resolutionComment("resolution_comment")
+                .provider("provider")
+                .providerSlug("provider_slug")
                 .secret("secret")
-                .repository(publicMonitoringRepository())
-                .gist(publicMonitoringAlertGistReference())
-                .attribution(publicMonitoringAlertAttribution())
+                .pushProtectionBypassed(true)
+                .pushProtectionBypassedBy(CommonCatalogFixtures.simpleUser())
+                .pushProtectionBypassedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .pushProtectionBypassRequestReviewer(CommonCatalogFixtures.simpleUser())
+                .pushProtectionBypassRequestReviewerComment("push_protection_bypass_request_reviewer_comment")
+                .pushProtectionBypassRequestComment("push_protection_bypass_request_comment")
+                .pushProtectionBypassRequestHtmlUrl("push_protection_bypass_request_html_url")
+                .validity(GitHubSecretScanningAlertValidity.ACTIVE)
+                .publiclyLeaked(true)
+                .multiRepo(true)
+                .isBase64Encoded(true)
+                .firstLocationDetected(secretScanningLocationIssueTitle())
+                .hasMoreLocations(true)
+                .assignedTo(CommonCatalogFixtures.simpleUser())
+                .closureRequestComment("closure_request_comment")
+                .closureRequestReviewerComment("closure_request_reviewer_comment")
+                .closureRequestReviewer(CommonCatalogFixtures.simpleUser())
                 .build();
     }
 
-    static GitHubUpdatePublicMonitoringAlertForEnterprisePayload updatePublicMonitoringAlertForEnterprisePayload() {
-        return GitHubUpdatePublicMonitoringAlertForEnterprisePayloadBuilder.builder()
+    public static GitHubSecretScanningAlertMetadata secretScanningAlertMetadata() {
+        return GitHubSecretScanningAlertMetadataBuilder.builder()
+                .key("key")
+                .value("value")
+                .build();
+    }
+
+    public static GitHubSecretScanningAlertWithMetadata secretScanningAlertWithMetadata() {
+        return GitHubSecretScanningAlertWithMetadataBuilder.builder()
+                .number(1)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .url("url")
+                .htmlUrl("html_url")
+                .locationsUrl("locations_url")
                 .state(GitHubSecretScanningAlertState.OPEN)
-                .resolution(GitHubUpdatePublicMonitoringAlertForEnterpriseResolution.DISMISSED)
+                .resolution(GitHubSecretScanningAlertResolution.FALSE_POSITIVE)
+                .resolvedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .resolvedBy(CommonCatalogFixtures.simpleUser())
                 .resolutionComment("resolution_comment")
+                .secretType("secret_type")
+                .secretTypeDisplayName("secret_type_display_name")
+                .provider("provider")
+                .providerSlug("provider_slug")
+                .secret("secret")
+                .pushProtectionBypassed(true)
+                .pushProtectionBypassedBy(CommonCatalogFixtures.simpleUser())
+                .pushProtectionBypassedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .pushProtectionBypassRequestReviewer(CommonCatalogFixtures.simpleUser())
+                .pushProtectionBypassRequestReviewerComment("push_protection_bypass_request_reviewer_comment")
+                .pushProtectionBypassRequestComment("push_protection_bypass_request_comment")
+                .pushProtectionBypassRequestHtmlUrl("push_protection_bypass_request_html_url")
+                .validity(GitHubSecretScanningAlertValidity.ACTIVE)
+                .publiclyLeaked(true)
+                .multiRepo(true)
+                .isBase64Encoded(true)
+                .firstLocationDetected(secretScanningLocationIssueTitle())
+                .hasMoreLocations(true)
+                .assignedTo(CommonCatalogFixtures.simpleUser())
+                .closureRequestComment("closure_request_comment")
+                .closureRequestReviewerComment("closure_request_reviewer_comment")
+                .closureRequestReviewer(CommonCatalogFixtures.simpleUser())
+                .metadata(List.of(secretScanningAlertMetadata()))
                 .build();
     }
 
-    static GitHubListPublicMonitoringAlertsForEnterpriseFilter listPublicMonitoringAlertsForEnterpriseFilter() {
-        return new GitHubListPublicMonitoringAlertsForEnterpriseFilter(
-                GitHubDirection.ASC,
-                "octo-org/hello",
-                "octocat",
-                "github_personal_access_token",
-                GitHubListPublicMonitoringAlertsForEnterpriseAttribution.MEMBER_ACTIVITY,
-                "active");
+    public static GitHubSecretScanningBypassRequest secretScanningBypassRequest() {
+        return GitHubSecretScanningBypassRequestBuilder.builder()
+                .id(3_000_000_000L)
+                .number(1)
+                .repository(secretScanningBypassRequestRepository())
+                .organization(secretScanningBypassRequestOrganization())
+                .requester(secretScanningBypassRequestRequester())
+                .requestType("request_type")
+                .data(List.of(secretScanningBypassRequestData()))
+                .resourceIdentifier("827efc6d56897b048c772eb4087f854f46256132")
+                .status(GitHubSecretScanningBypassRequestStatus.PENDING)
+                .requesterComment("requester_comment")
+                .expiresAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .responses(List.of(CommonCatalogFixtures.bypassResponse()))
+                .url("https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1")
+                .htmlUrl("https://github.com/octo-org/smile/exemptions/1")
+                .build();
     }
 
-    static GitHubSecretScanningLocationActionsLog secretScanningLocationActionsLog() {
+    public static GitHubSecretScanningBypassRequestData secretScanningBypassRequestData() {
+        return GitHubSecretScanningBypassRequestDataBuilder.builder()
+                .secretType("secret_type")
+                .bypassReason(GitHubSecretScanningBypassRequestBypassReason.USED_IN_TESTS)
+                .path("path")
+                .branch("branch")
+                .build();
+    }
+
+    public static GitHubSecretScanningBypassRequestOrganization secretScanningBypassRequestOrganization() {
+        return GitHubSecretScanningBypassRequestOrganizationBuilder.builder()
+                .id(3_000_000_000L)
+                .name("name")
+                .build();
+    }
+
+    public static GitHubSecretScanningBypassRequestRepository secretScanningBypassRequestRepository() {
+        return GitHubSecretScanningBypassRequestRepositoryBuilder.builder()
+                .id(3_000_000_000L)
+                .name("name")
+                .fullName("full_name")
+                .build();
+    }
+
+    public static GitHubSecretScanningBypassRequestRequester secretScanningBypassRequestRequester() {
+        return GitHubSecretScanningBypassRequestRequesterBuilder.builder()
+                .actorId(3_000_000_000L)
+                .actorName("actor_name")
+                .build();
+    }
+
+    public static GitHubSecretScanningCustomPattern secretScanningCustomPattern() {
+        return GitHubSecretScanningCustomPatternBuilder.builder()
+                .id(3_000_000_000L)
+                .name("name")
+                .pattern("pattern")
+                .slug("slug")
+                .state(GitHubSecretScanningCustomPatternState.PUBLISHED)
+                .pushProtectionEnabled(true)
+                .startDelimiter("start_delimiter")
+                .endDelimiter("end_delimiter")
+                .mustMatch(List.of("must_match"))
+                .mustNotMatch(List.of("must_not_match"))
+                .customPatternVersion("custom_pattern_version")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubSecretScanningCustomPatternBackfillScan secretScanningCustomPatternBackfillScan() {
+        return GitHubSecretScanningCustomPatternBackfillScanBuilder.builder()
+                .type("type")
+                .status("status")
+                .completedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .startedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .patternName("pattern_name")
+                .patternScope("pattern_scope")
+                .build();
+    }
+
+    public static GitHubSecretScanningCustomPatternSetting secretScanningCustomPatternSetting() {
+        return GitHubSecretScanningCustomPatternSettingBuilder.builder()
+                .tokenType("token_type")
+                .customPatternVersion(OptionalNull.of("custom_pattern_version"))
+                .pushProtectionSetting(GitHubSecretScanningCustomPatternPushProtectionSetting.DISABLED)
+                .build();
+    }
+
+    public static GitHubSecretScanningCustomPatternToCreate secretScanningCustomPatternToCreate() {
+        return GitHubSecretScanningCustomPatternToCreateBuilder.builder()
+                .name("name")
+                .pattern("pattern")
+                .startDelimiter("start_delimiter")
+                .endDelimiter("end_delimiter")
+                .mustMatch(List.of("must_match"))
+                .mustNotMatch(List.of("must_not_match"))
+                .build();
+    }
+
+    public static GitHubSecretScanningCustomPatternToDelete secretScanningCustomPatternToDelete() {
+        return GitHubSecretScanningCustomPatternToDeleteBuilder.builder()
+                .patternId(3_000_000_000L)
+                .customPatternVersion(OptionalNull.of("custom_pattern_version"))
+                .build();
+    }
+
+    public static GitHubSecretScanningCustomPatternValidationError secretScanningCustomPatternValidationError() {
+        return GitHubSecretScanningCustomPatternValidationErrorBuilder.builder()
+                .code(GitHubSecretScanningCustomPatternValidationErrorCode.INVALID)
+                .message("message")
+                .build();
+    }
+
+    public static GitHubSecretScanningDismissalRequest secretScanningDismissalRequest() {
+        return GitHubSecretScanningDismissalRequestBuilder.builder()
+                .id(3_000_000_000L)
+                .number(1)
+                .repository(secretScanningDismissalRequestRepository())
+                .organization(secretScanningDismissalRequestOrganization())
+                .requester(secretScanningDismissalRequestRequester())
+                .requestType("request_type")
+                .data(List.of(secretScanningDismissalRequestData()))
+                .resourceIdentifier("resource_identifier")
+                .status(GitHubSecretScanningDismissalRequestStatus.PENDING)
+                .requesterComment("requester_comment")
+                .expiresAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .responses(List.of(CommonCatalogFixtures.bypassResponse()))
+                .url("https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/1")
+                .htmlUrl("https://github.com/octo-org/smile/security/secret-scanning/17")
+                .build();
+    }
+
+    public static GitHubSecretScanningDismissalRequestData secretScanningDismissalRequestData() {
+        return GitHubSecretScanningDismissalRequestDataBuilder.builder()
+                .secretType("secret_type")
+                .alertNumber("alert_number")
+                .reason(GitHubSecretScanningDismissalRequestReason.FIXED_LATER)
+                .build();
+    }
+
+    public static GitHubSecretScanningDismissalRequestOrganization secretScanningDismissalRequestOrganization() {
+        return GitHubSecretScanningDismissalRequestOrganizationBuilder.builder()
+                .id(3_000_000_000L)
+                .name("name")
+                .build();
+    }
+
+    public static GitHubSecretScanningDismissalRequestRepository secretScanningDismissalRequestRepository() {
+        return GitHubSecretScanningDismissalRequestRepositoryBuilder.builder()
+                .id(3_000_000_000L)
+                .name("name")
+                .fullName("full_name")
+                .build();
+    }
+
+    public static GitHubSecretScanningDismissalRequestRequester secretScanningDismissalRequestRequester() {
+        return GitHubSecretScanningDismissalRequestRequesterBuilder.builder()
+                .actorId(3_000_000_000L)
+                .actorName("actor_name")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocation secretScanningLocation() {
+        return GitHubSecretScanningLocationBuilder.builder()
+                .type(GitHubSecretScanningLocationType.COMMIT)
+                .details(secretScanningLocationCommit())
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationActionsLog secretScanningLocationActionsLog() {
         return GitHubSecretScanningLocationActionsLogBuilder.builder()
                 .path(".github/workflows/build.yml")
                 .startLine(1)
                 .endLine(1)
                 .startColumn(1)
                 .endColumn(1)
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationCommit secretScanningLocationCommit() {
+        return GitHubSecretScanningLocationCommitBuilder.builder()
+                .path("/example/secrets.txt")
+                .startLine(1)
+                .endLine(1)
+                .startColumn(1)
+                .endColumn(1)
+                .blobSha("af5626b4a114abcb82d63db7c8082c3c4756e51b")
+                .blobUrl("blob_url")
+                .commitSha("af5626b4a114abcb82d63db7c8082c3c4756e51b")
+                .commitUrl("commit_url")
+                .htmlUrl("https://github.com/octocat/Hello-World/blob/af5626b/example/secrets.txt#L1-L1")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationDiscussionBody secretScanningLocationDiscussionBody() {
+        return GitHubSecretScanningLocationDiscussionBodyBuilder.builder()
+                .discussionBodyUrl("https://github.com/community/community/discussions/39082#discussion-4566270")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationDiscussionComment secretScanningLocationDiscussionComment() {
+        return GitHubSecretScanningLocationDiscussionCommentBuilder.builder()
+                .discussionCommentUrl(
+                        "https://github.com/community/community/discussions/39082#discussioncomment-4158232")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationDiscussionTitle secretScanningLocationDiscussionTitle() {
+        return GitHubSecretScanningLocationDiscussionTitleBuilder.builder()
+                .discussionTitleUrl("https://github.com/community/community/discussions/39082")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationIssueBody secretScanningLocationIssueBody() {
+        return GitHubSecretScanningLocationIssueBodyBuilder.builder()
+                .issueBodyUrl("https://api.github.com/repos/octocat/Hello-World/issues/1347")
+                .htmlUrl("https://github.com/octocat/Hello-World/issues/1")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationIssueComment secretScanningLocationIssueComment() {
+        return GitHubSecretScanningLocationIssueCommentBuilder.builder()
+                .issueCommentUrl("https://api.github.com/repos/octocat/Hello-World/issues/comments/1081119451")
+                .htmlUrl("https://github.com/octocat/Hello-World/issues/1#issuecomment-1081119451")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationIssueTitle secretScanningLocationIssueTitle() {
+        return GitHubSecretScanningLocationIssueTitleBuilder.builder()
+                .issueTitleUrl("https://api.github.com/repos/octocat/Hello-World/issues/1347")
+                .htmlUrl("https://github.com/octocat/Hello-World/issues/1")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationPullRequestBody secretScanningLocationPullRequestBody() {
+        return GitHubSecretScanningLocationPullRequestBodyBuilder.builder()
+                .pullRequestBodyUrl("https://api.github.com/repos/octocat/Hello-World/pulls/2846")
+                .htmlUrl("https://github.com/octocat/Hello-World/pull/2846")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationPullRequestComment secretScanningLocationPullRequestComment() {
+        return GitHubSecretScanningLocationPullRequestCommentBuilder.builder()
+                .pullRequestCommentUrl("https://api.github.com/repos/octocat/Hello-World/issues/comments/1081119451")
+                .htmlUrl("https://github.com/octocat/Hello-World/pull/2846#issuecomment-1081119451")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationPullRequestReview secretScanningLocationPullRequestReview() {
+        return GitHubSecretScanningLocationPullRequestReviewBuilder.builder()
+                .pullRequestReviewUrl("https://api.github.com/repos/octocat/Hello-World/pulls/2846/reviews/80")
+                .htmlUrl("https://github.com/octocat/Hello-World/pull/2846#pullrequestreview-80")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationPullRequestReviewComment
+            secretScanningLocationPullRequestReviewComment() {
+        return GitHubSecretScanningLocationPullRequestReviewCommentBuilder.builder()
+                .pullRequestReviewCommentUrl("https://api.github.com/repos/octocat/Hello-World/pulls/comments/12")
+                .htmlUrl("https://github.com/octocat/Hello-World/pull/2846#discussion_r12")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationPullRequestTitle secretScanningLocationPullRequestTitle() {
+        return GitHubSecretScanningLocationPullRequestTitleBuilder.builder()
+                .pullRequestTitleUrl("https://api.github.com/repos/octocat/Hello-World/pulls/2846")
+                .htmlUrl("https://github.com/octocat/Hello-World/pull/2846")
+                .build();
+    }
+
+    public static GitHubSecretScanningLocationWikiCommit secretScanningLocationWikiCommit() {
+        return GitHubSecretScanningLocationWikiCommitBuilder.builder()
+                .path("/example/Home.md")
+                .startLine(1)
+                .endLine(1)
+                .startColumn(1)
+                .endColumn(1)
+                .blobSha("af5626b4a114abcb82d63db7c8082c3c4756e51b")
+                .pageUrl("https://github.com/octocat/Hello-World/wiki/Home/302c0b7e200761c9dd9b57e57db540ee0b4293a5")
+                .commitSha("302c0b7e200761c9dd9b57e57db540ee0b4293a5")
+                .commitUrl(
+                        "https://github.com/octocat/Hello-World/wiki/_compare/302c0b7e200761c9dd9b57e57db540ee0b4293a5")
+                .build();
+    }
+
+    public static GitHubSecretScanningPatternConfiguration secretScanningPatternConfiguration() {
+        return GitHubSecretScanningPatternConfigurationBuilder.builder()
+                .patternConfigVersion("pattern_config_version")
+                .providerPatternOverrides(List.of(secretScanningPatternOverride()))
+                .customPatternOverrides(List.of(secretScanningPatternOverride()))
+                .build();
+    }
+
+    public static GitHubSecretScanningPatternOverride secretScanningPatternOverride() {
+        return GitHubSecretScanningPatternOverrideBuilder.builder()
+                .tokenType("token_type")
+                .customPatternVersion("custom_pattern_version")
+                .slug("slug")
+                .displayName("display_name")
+                .alertTotal(1)
+                .alertTotalPercentage(1)
+                .falsePositives(1)
+                .falsePositiveRate(1)
+                .bypassRate(1)
+                .defaultSetting(GitHubSecretScanningCustomPatternPushProtectionSetting.DISABLED)
+                .enterpriseSetting(GitHubSecretScanningPatternPushProtectionSetting.NOT_SET)
+                .setting(GitHubSecretScanningPatternPushProtectionSetting.NOT_SET)
+                .build();
+    }
+
+    public static GitHubSecretScanningProviderPatternSetting secretScanningProviderPatternSetting() {
+        return GitHubSecretScanningProviderPatternSettingBuilder.builder()
+                .tokenType("token_type")
+                .pushProtectionSetting(GitHubSecretScanningPatternPushProtectionSetting.NOT_SET)
+                .build();
+    }
+
+    public static GitHubSecretScanningPushProtectionBypass secretScanningPushProtectionBypass() {
+        return GitHubSecretScanningPushProtectionBypassBuilder.builder()
+                .reason(GitHubSecretScanningPushProtectionBypassReason.FALSE_POSITIVE)
+                .expireAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .tokenType("token_type")
+                .build();
+    }
+
+    public static GitHubSecretScanningScan secretScanningScan() {
+        return GitHubSecretScanningScanBuilder.builder()
+                .type("type")
+                .status("status")
+                .completedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .startedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubSecretScanningScanHistory secretScanningScanHistory() {
+        return GitHubSecretScanningScanHistoryBuilder.builder()
+                .incrementalScans(List.of(secretScanningScan()))
+                .patternUpdateScans(List.of(secretScanningScan()))
+                .backfillScans(List.of(secretScanningScan()))
+                .customPatternBackfillScans(List.of(secretScanningCustomPatternBackfillScan()))
+                .genericSecretsBackfillScans(List.of(secretScanningScan()))
+                .build();
+    }
+
+    public static GitHubUpdateEnterprisePatternConfigsCustomPatternSetting
+            updateEnterprisePatternConfigsCustomPatternSetting() {
+        return GitHubUpdateEnterprisePatternConfigsCustomPatternSettingBuilder.builder()
+                .tokenType("token_type")
+                .customPatternVersion(OptionalNull.of("custom_pattern_version"))
+                .pushProtectionSetting(GitHubUpdateEnterprisePatternConfigsCustomPatternPushProtectionSetting.DISABLED)
+                .build();
+    }
+
+    public static GitHubUpdateEnterprisePatternConfigsPayload updateEnterprisePatternConfigsPayload() {
+        return GitHubUpdateEnterprisePatternConfigsPayloadBuilder.builder()
+                .patternConfigVersion(OptionalNull.of("pattern_config_version"))
+                .providerPatternSettings(List.of(updateEnterprisePatternConfigsProviderPatternSetting()))
+                .customPatternSettings(List.of(updateEnterprisePatternConfigsCustomPatternSetting()))
+                .build();
+    }
+
+    public static GitHubUpdateEnterprisePatternConfigsProviderPatternSetting
+            updateEnterprisePatternConfigsProviderPatternSetting() {
+        return GitHubUpdateEnterprisePatternConfigsProviderPatternSettingBuilder.builder()
+                .tokenType("token_type")
+                .pushProtectionSetting(GitHubUpdateEnterprisePatternConfigsPushProtectionSetting.NOT_SET)
+                .build();
+    }
+
+    public static GitHubUpdateEnterprisePatternConfigsResult updateEnterprisePatternConfigsResult() {
+        return GitHubUpdateEnterprisePatternConfigsResultBuilder.builder()
+                .patternConfigVersion("pattern_config_version")
+                .build();
+    }
+
+    public static GitHubUpdatePublicMonitoringAlertForEnterprisePayload
+            updatePublicMonitoringAlertForEnterprisePayload() {
+        return GitHubUpdatePublicMonitoringAlertForEnterprisePayloadBuilder.builder()
+                .state(GitHubSecretScanningAlertState.OPEN)
+                .resolution(OptionalNull.of(GitHubUpdatePublicMonitoringAlertForEnterpriseResolution.DISMISSED))
+                .resolutionComment(OptionalNull.of("resolution_comment"))
+                .build();
+    }
+
+    public static GitHubUpdateSecretScanningAlertPayload updateSecretScanningAlertPayload() {
+        return GitHubUpdateSecretScanningAlertPayloadBuilder.builder()
+                .state(GitHubSecretScanningAlertState.OPEN)
+                .resolution(OptionalNull.of(GitHubSecretScanningAlertResolution.FALSE_POSITIVE))
+                .resolutionComment(OptionalNull.of("resolution_comment"))
+                .build();
+    }
+
+    public static GitHubUpdateSecretScanningCustomPatternPayload updateSecretScanningCustomPatternPayload() {
+        return GitHubUpdateSecretScanningCustomPatternPayloadBuilder.builder()
+                .pattern("pattern")
+                .customPatternVersion(OptionalNull.of("custom_pattern_version"))
+                .build();
+    }
+
+    public static GitHubUpdateSecretScanningPatternConfigsPayload updateSecretScanningPatternConfigsPayload() {
+        return GitHubUpdateSecretScanningPatternConfigsPayloadBuilder.builder()
+                .patternConfigVersion(OptionalNull.of("pattern_config_version"))
+                .providerPatternSettings(List.of(secretScanningProviderPatternSetting()))
+                .customPatternSettings(List.of(secretScanningCustomPatternSetting()))
+                .build();
+    }
+
+    public static GitHubUpdateSecretScanningPatternConfigsResult updateSecretScanningPatternConfigsResult() {
+        return GitHubUpdateSecretScanningPatternConfigsResultBuilder.builder()
+                .patternConfigVersion("pattern_config_version")
                 .build();
     }
 }

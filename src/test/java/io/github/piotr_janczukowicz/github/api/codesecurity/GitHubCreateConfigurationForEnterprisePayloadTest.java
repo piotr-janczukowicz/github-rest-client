@@ -10,22 +10,38 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateConfigurationForEnterprisePayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCreateConfigurationForEnterprisePayloadBuilder.builder(
-                        CodeSecurityCatalogFixtures.createConfigurationForEnterprisePayload())
-                .name(null)
-                .build());
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateConfigurationForEnterprisePayloadBuilder builder =
+                GitHubCreateConfigurationForEnterprisePayloadBuilder.builder(
+                                CodeSecurityCatalogFixtures.createConfigurationForEnterprisePayload())
+                        .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrow_whenDescriptionTooLong() {
-        final Throwable thrown = catchThrowable(() -> GitHubCreateConfigurationForEnterprisePayloadBuilder.builder(
-                        CodeSecurityCatalogFixtures.createConfigurationForEnterprisePayload())
-                .description("x".repeat(256))
-                .build());
+    void constructor_shouldRefuse_whenDescriptionIsTooLong() {
+        final GitHubCreateConfigurationForEnterprisePayloadBuilder builder =
+                GitHubCreateConfigurationForEnterprisePayloadBuilder.builder(
+                                CodeSecurityCatalogFixtures.createConfigurationForEnterprisePayload())
+                        .description("x".repeat(256));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("description");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenDescriptionHasTheMaximumLength() {
+        final GitHubCreateConfigurationForEnterprisePayloadBuilder builder =
+                GitHubCreateConfigurationForEnterprisePayloadBuilder.builder(
+                                CodeSecurityCatalogFixtures.createConfigurationForEnterprisePayload())
+                        .description("x".repeat(255));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

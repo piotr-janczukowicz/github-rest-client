@@ -10,15 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubReferrerTrafficTest {
 
     @Test
-    void constructor_shouldStoreReferrer_whenCalled() {
-        final GitHubReferrerTraffic traffic = new GitHubReferrerTraffic("Google", 4L, 3L);
+    void constructor_shouldRefuseNull_whenReferrerIsNull() {
+        final GitHubReferrerTrafficBuilder builder = GitHubReferrerTrafficBuilder.builder(
+                        MetricsCatalogFixtures.referrerTraffic())
+                .referrer(null);
 
-        assertThat(traffic.referrer()).isEqualTo("Google");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenReferrerNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubReferrerTraffic(null, 4L, 3L));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("referrer");
     }

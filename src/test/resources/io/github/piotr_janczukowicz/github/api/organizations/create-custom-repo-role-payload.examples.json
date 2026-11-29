@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1orgs~1{org}~1custom-repository-roles/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Labeler",
+        "description": "A role for issue and pull request labelers",
+        "base_role": "read",
+        "permissions": [
+          "add_label"
+        ]
+      }
+    }
+  ]
+}

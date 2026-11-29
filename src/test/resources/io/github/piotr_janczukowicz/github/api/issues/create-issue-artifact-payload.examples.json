@@ -1,0 +1,20 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1issues~1{issue_number}~1artifacts/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "type": "generic",
+        "name": "Research notes",
+        "body": "## Findings\n\nThe API supports issue artifacts."
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1issues~1{issue_number}~1artifacts/post/requestBody/content/application~1json/examples/embedded_html/value",
+      "json": {
+        "type": "embedded_html",
+        "name": "Page prototype",
+        "body": "<!doctype html>\n<html lang=\"en\">\n  <head><title>Page prototype</title></head>\n  <body><h1>Hello, world!</h1></body>\n</html>"
+      }
+    }
+  ]
+}

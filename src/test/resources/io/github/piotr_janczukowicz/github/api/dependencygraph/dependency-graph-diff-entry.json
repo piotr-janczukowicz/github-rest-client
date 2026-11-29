@@ -15,5 +15,5 @@
       "advisory_url": "https://github.com/advisories/GHSA-rf4j-j272-fj86"
     }
   ],
-  "scope": "runtime"
+  "scope": "unknown"
 }

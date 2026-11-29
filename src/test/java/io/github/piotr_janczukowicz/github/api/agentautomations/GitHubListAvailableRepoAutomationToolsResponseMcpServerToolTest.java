@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListAvailableRepoAutomationToolsResponseMcpServerToolTest {
 
     @Test
-    void constructor_shouldThrow_whenIdNull() {
+    void constructor_shouldRefuseNull_whenIdIsNull() {
         final GitHubListAvailableRepoAutomationToolsResponseMcpServerToolBuilder builder =
                 GitHubListAvailableRepoAutomationToolsResponseMcpServerToolBuilder.builder(
                                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponseMcpServerTool())

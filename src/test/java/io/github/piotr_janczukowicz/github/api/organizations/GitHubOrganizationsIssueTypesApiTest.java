@@ -5,196 +5,280 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.search.SearchCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.json.GitHubJsonCodecs;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssueType;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssueTypeRequest;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubOrganizationsIssueTypesApiTest {
 
-    private static final String ORG = "github";
-    private static final int ISSUE_TYPE_ID = 1;
-    private static final String ISSUE_TYPES_PATH = "/orgs/github/issue-types";
-    private static final String ISSUE_TYPE_PATH = "/orgs/github/issue-types/1";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubOrganizationsIssueTypesApi api() {
+        return new GitHubOrganizationsIssueTypesApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubOrganizationsIssueTypesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void list_shouldReturnIssueTypes_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + issueTypeJson() + "]"));
+    void listIssueTypes_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsIssueTypesApi otherFlavor =
+                new GitHubOrganizationsIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final List<GitHubIssueType> issueTypes = callApi(api -> api.list(ORG));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listIssueTypes("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listIssueTypes_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsIssueTypesApi otherFlavor =
+                new GitHubOrganizationsIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listIssueTypes("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listIssueTypes_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssueType.class, "issue-type.json") + "]"));
+
+        final List<GitHubIssueType> result = api().listIssueTypes("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(issueTypes).isEqualTo(List.of(SearchCatalogFixtures.issueType()));
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ISSUE_TYPES_PATH);
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.issueType());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/issue-types");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listIssueTypes_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsIssueTypesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listIssueTypes(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createIssueType_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsIssueTypesApi otherFlavor =
+                new GitHubOrganizationsIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.createIssueType("org", CommonCatalogFixtures.issueTypeRequest()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createIssueType_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsIssueTypesApi otherFlavor =
+                new GitHubOrganizationsIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.createIssueType("org", CommonCatalogFixtures.issueTypeRequest()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createIssueType_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubIssueType.class, "issue-type.json")));
+
+        final GitHubIssueType result = api().createIssueType("org", CommonCatalogFixtures.issueTypeRequest());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.issueType());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/issue-types");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void list_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void createIssueType_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> callApi(api -> api.list(ORG)));
+        final Throwable thrown =
+                catchThrowable(() -> api().createIssueType("org", CommonCatalogFixtures.issueTypeRequest()));
 
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void list_shouldThrow_whenOrgBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsIssueTypesApi api =
-                    new GitHubOrganizationsIssueTypesApi(TestClients.caller(client));
+    void createIssueType_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsIssueTypesApi api = api();
 
-            final Throwable thrown = catchThrowable(() -> api.list(" "));
+        final Throwable thrown = catchThrowable(() -> api.createIssueType("org", null));
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createIssueType_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsIssueTypesApi api = api();
+        final GitHubIssueTypeRequest payload = CommonCatalogFixtures.issueTypeRequest();
+
+        final Throwable thrown = catchThrowable(() -> api.createIssueType(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void create_shouldPostPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueTypeJson()));
-        final GitHubIssueTypeRequest payload = OrganizationsCatalogFixtures.issueTypeRequest();
+    void updateIssueType_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsIssueTypesApi otherFlavor =
+                new GitHubOrganizationsIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubIssueType created = callApi(api -> api.create(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.updateIssueType("org", 3_000_000_000L, CommonCatalogFixtures.issueTypeRequest()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateIssueType_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsIssueTypesApi otherFlavor =
+                new GitHubOrganizationsIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.updateIssueType("org", 3_000_000_000L, CommonCatalogFixtures.issueTypeRequest()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateIssueType_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubIssueType.class, "issue-type.json")));
+
+        final GitHubIssueType result =
+                api().updateIssueType("org", 3_000_000_000L, CommonCatalogFixtures.issueTypeRequest());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(created).isEqualTo(SearchCatalogFixtures.issueType());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ISSUE_TYPES_PATH);
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo(new String(GitHubJsonCodecs.defaults().encode(payload), StandardCharsets.UTF_8));
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.issueType());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /orgs/org/issue-types/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void create_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsIssueTypesApi api =
-                    new GitHubOrganizationsIssueTypesApi(TestClients.caller(client));
+    void updateIssueType_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-            final Throwable thrown = catchThrowable(() -> api.create(ORG, null));
+        final Throwable thrown = catchThrowable(
+                () -> api().updateIssueType("org", 3_000_000_000L, CommonCatalogFixtures.issueTypeRequest()));
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void update_shouldPutPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueTypeJson()));
-        final GitHubIssueTypeRequest payload = OrganizationsCatalogFixtures.issueTypeRequest();
+    void updateIssueType_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsIssueTypesApi api = api();
 
-        final GitHubIssueType updated = callApi(api -> api.update(ORG, ISSUE_TYPE_ID, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.updateIssueType("org", 3_000_000_000L, null));
 
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateIssueType_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsIssueTypesApi api = api();
+        final GitHubIssueTypeRequest payload = CommonCatalogFixtures.issueTypeRequest();
+
+        final Throwable thrown = catchThrowable(() -> api.updateIssueType(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteIssueType_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsIssueTypesApi otherFlavor =
+                new GitHubOrganizationsIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteIssueType("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteIssueType_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsIssueTypesApi otherFlavor =
+                new GitHubOrganizationsIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteIssueType("org", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteIssueType_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteIssueType("org", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(updated).isEqualTo(SearchCatalogFixtures.issueType());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ISSUE_TYPE_PATH);
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo(new String(GitHubJsonCodecs.defaults().encode(payload), StandardCharsets.UTF_8));
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org/issue-types/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void update_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsIssueTypesApi api =
-                    new GitHubOrganizationsIssueTypesApi(TestClients.caller(client));
+    void deleteIssueType_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-            final Throwable thrown = catchThrowable(() -> api.update(ORG, ISSUE_TYPE_ID, null));
+        final Throwable thrown = catchThrowable(() -> api().deleteIssueType("org", 3_000_000_000L));
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @Test
-    void delete_shouldPutLongIdInPath_whenIdExceedsIntRange() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteIssueType_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsIssueTypesApi api = api();
 
-        callApiVoid(api -> api.delete(ORG, 3_000_000_000L));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.deleteIssueType(value, 3_000_000_000L));
 
-        assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/issue-types/3000000000");
-    }
-
-    @Test
-    void delete_shouldDeleteIssueType_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        callApiVoid(api -> api.delete(ORG, ISSUE_TYPE_ID));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ISSUE_TYPE_PATH);
-        });
-    }
-
-    @FunctionalInterface
-    private interface IssueTypesApiCall {
-        void execute(GitHubOrganizationsIssueTypesApi api) throws Exception;
-    }
-
-    @FunctionalInterface
-    private interface IssueTypesApiAction<T> {
-        T apply(GitHubOrganizationsIssueTypesApi api) throws Exception;
-    }
-
-    private void callApiVoid(final IssueTypesApiCall action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            action.execute(new GitHubOrganizationsIssueTypesApi(TestClients.caller(client)));
-        }
-    }
-
-    private <T> T callApi(final IssueTypesApiAction<T> action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubOrganizationsIssueTypesApi(TestClients.caller(client)));
-        }
-    }
-
-    private static String issueTypeJson() {
-        return FileUtils.readString(SearchCatalogFixtures.class, "issue-type.json");
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

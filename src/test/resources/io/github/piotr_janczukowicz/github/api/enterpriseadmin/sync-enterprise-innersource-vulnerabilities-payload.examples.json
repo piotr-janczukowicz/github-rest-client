@@ -1,0 +1,40 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1innersource-vulnerabilities~1sync/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "vulnerabilities": [
+          {
+            "id": "MVS-2026-001",
+            "schema_version": "1.4.0",
+            "summary": "Example vulnerability summary",
+            "aliases": [
+              "GHSA-xxxx-xxxx-xxxx"
+            ],
+            "affected": [
+              {
+                "package": {
+                  "ecosystem": "npm",
+                  "name": "example-package"
+                },
+                "ranges": [
+                  {
+                    "type": "SEMVER",
+                    "events": [
+                      {
+                        "introduced": "1.0.0"
+                      },
+                      {
+                        "fixed": "1.0.1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

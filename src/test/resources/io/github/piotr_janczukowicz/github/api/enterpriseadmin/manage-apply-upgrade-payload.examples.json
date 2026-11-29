@@ -1,0 +1,24 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/components/examples/ghes-apply-manage-upgrade-request-default/value",
+      "json": {
+        "version": "3.19.3"
+      }
+    },
+    {
+      "from": "ghes#/components/examples/ghes-apply-manage-upgrade-request-pre-upgrade-only/value",
+      "json": {
+        "version": "3.19.3",
+        "phase": "pre-upgrade"
+      }
+    },
+    {
+      "from": "ghes#/components/examples/ghes-apply-manage-upgrade-request-with-package-file/value",
+      "json": {
+        "upgrade_package_file": "/var/lib/ghe-updates/github-enterprise-3.19.3.pkg",
+        "skip_reboot": false
+      }
+    }
+  ]
+}

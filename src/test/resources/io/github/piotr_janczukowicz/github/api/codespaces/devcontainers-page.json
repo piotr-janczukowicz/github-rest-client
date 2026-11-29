@@ -2,9 +2,9 @@
   "total_count": 1,
   "devcontainers": [
     {
-      "path": ".devcontainer/devcontainer.json",
-      "name": "Node.js",
-      "display_name": "Node.js 20"
+      "path": "path",
+      "name": "name",
+      "display_name": "display_name"
     }
   ]
 }

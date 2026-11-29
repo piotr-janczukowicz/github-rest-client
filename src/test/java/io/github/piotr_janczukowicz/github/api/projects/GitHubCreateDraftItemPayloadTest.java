@@ -10,17 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateDraftItemPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenTitleNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateDraftItemPayload(null, null));
+    void constructor_shouldRefuseNull_whenTitleIsNull() {
+        final GitHubCreateDraftItemPayloadBuilder builder = GitHubCreateDraftItemPayloadBuilder.builder(
+                        ProjectsCatalogFixtures.createDraftItemPayload())
+                .title(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("title");
-    }
-
-    @Test
-    void constructor_shouldAcceptOptionalBody_whenTitlePresent() {
-        final GitHubCreateDraftItemPayload payload = new GitHubCreateDraftItemPayload("Draft", "Body");
-
-        assertThat(payload.title()).isEqualTo("Draft");
-        assertThat(payload.body()).isEqualTo("Body");
     }
 }

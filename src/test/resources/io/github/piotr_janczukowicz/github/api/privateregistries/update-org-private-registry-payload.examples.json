@@ -1,0 +1,23 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1private-registries~1{secret_name}/patch/requestBody/content/application~1json/examples/secret-based-update/value",
+      "json": {
+        "username": "monalisa",
+        "encrypted_value": "c2VjcmV0",
+        "key_id": "012345678912345678"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1private-registries~1{secret_name}/patch/requestBody/content/application~1json/examples/oidc-azure-update/value",
+      "json": {
+        "tenant_id": "12345678-1234-1234-1234-123456789012",
+        "visibility": "selected",
+        "selected_repository_ids": [
+          1296269,
+          1296280
+        ]
+      }
+    }
+  ]
+}

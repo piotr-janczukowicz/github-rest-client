@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -11,36 +12,26 @@ import org.junit.jupiter.api.Test;
 class GitHubTeamAccessRestrictionsPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenBothBranchesSet() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubTeamAccessRestrictionsPayload(List.of("team"), List.of("team")));
+    void constructor_shouldRefuseNull_whenTeamsIsNull() {
+        final GitHubTeamAccessRestrictionsPayloadBuilder builder = GitHubTeamAccessRestrictionsPayloadBuilder.builder(
+                        BranchesCatalogFixtures.teamAccessRestrictionsPayload())
+                .teams(null);
 
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("teams or teamSlugs must have exactly one value present");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("teams");
     }
 
     @Test
-    void constructor_shouldThrow_whenNeitherBranchSet() {
-        final Throwable thrown = catchThrowable(() -> new GitHubTeamAccessRestrictionsPayload(null, null));
+    void constructor_shouldCopyTeams_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubTeamAccessRestrictionsPayload value = GitHubTeamAccessRestrictionsPayloadBuilder.builder(
+                        BranchesCatalogFixtures.teamAccessRestrictionsPayload())
+                .teams(source)
+                .build();
 
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("teams or teamSlugs must have exactly one value present");
-    }
+        source.clear();
 
-    @Test
-    void constructor_shouldAcceptEmptyTeams_whenTeamsBranch() {
-        final GitHubTeamAccessRestrictionsPayload payload = GitHubTeamAccessRestrictionsPayload.withTeams(List.of());
-
-        assertThat(payload.teams()).isEmpty();
-    }
-
-    @Test
-    void constructor_shouldAcceptEmptyTeamSlugs_whenTeamSlugsBranch() {
-        final GitHubTeamAccessRestrictionsPayload payload =
-                GitHubTeamAccessRestrictionsPayload.withTeamSlugs(List.of());
-
-        assertThat(payload.teamSlugs()).isEmpty();
+        assertThat(value.teams()).isEqualTo(List.of("item-0"));
     }
 }

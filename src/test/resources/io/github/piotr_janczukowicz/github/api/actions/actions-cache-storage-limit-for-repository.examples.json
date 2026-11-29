@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/actions-cache-storage-limit/value",
+      "json": {
+        "max_cache_size_gb": 150
+      }
+    }
+  ]
+}

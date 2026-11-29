@@ -1,59 +1,39 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * Organization security product enablement path parameter.
- *
- * @deprecated Closing down notice: the ability to enable or disable a security feature for all eligible repositories in
- *     an organization is closing down. Prefer code security configurations. Deprecation date {@code 2024-07-22};
- *     removal date {@code 2025-07-22}.
- */
-@Deprecated(since = "2024-07-22")
-@CatalogSchema("components/parameters/org-security-product-enablement/schema")
 public enum GitHubOrganizationSecurityProductEnablement {
     ENABLE_ALL("enable_all"),
     DISABLE_ALL("disable_all");
 
-    private static final EnumUtils.WireIndex<GitHubOrganizationSecurityProductEnablement> WIRE_INDEX = EnumUtils.index(
-            GitHubOrganizationSecurityProductEnablement.class, GitHubOrganizationSecurityProductEnablement::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubOrganizationSecurityProductEnablement> VALUE_INDEX =
+            EnumUtils.index(
+                    GitHubOrganizationSecurityProductEnablement.class,
+                    GitHubOrganizationSecurityProductEnablement::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrganizationSecurityProductEnablement(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrganizationSecurityProductEnablement(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in path parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Security product enablement from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value path parameter value
-     * @return matching enablement action
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known enablement action
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrganizationSecurityProductEnablement fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub organization security product enablement: " + value));
+    public static GitHubOrganizationSecurityProductEnablement of(final String value) {
+        return VALUE_INDEX.require(value, "organization security product enablement");
     }
 }

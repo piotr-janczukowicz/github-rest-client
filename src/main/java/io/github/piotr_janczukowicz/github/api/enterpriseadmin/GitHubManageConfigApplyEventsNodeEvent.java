@@ -4,31 +4,15 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
-/**
- * GitHubManageConfigApplyEventsNodeEvent
- *
- * @param timestamp timestamp
- * @param severityText severity text
- * @param body body
- * @param eventName event name
- * @param topology topology
- * @param hostname hostname
- * @param configRunId config run id
- * @param traceId trace id
- * @param spanId span id
- * @param spanParentId span parent id
- * @param spanDepth span depth
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema(
-        "operations/enterprise-admin/get-manage-config-apply-events/200/properties/nodes/items/properties/events/items")
 @Flavors(GitHubFlavor.GHES)
+@RecordBuilder
 public record GitHubManageConfigApplyEventsNodeEvent(
-        @Nullable String timestamp,
+        @Nullable Instant timestamp,
+
         @Nullable String severityText,
         @Nullable String body,
         @Nullable String eventName,

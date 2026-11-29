@@ -1,8 +1,8 @@
 {
-  "domain": "hec.example.com",
-  "port": 8088,
-  "key_id": "key-1",
-  "encrypted_token": "encrypted-token",
-  "path": "/services/collector",
+  "domain": "domain",
+  "port": 1,
+  "key_id": "key_id",
+  "encrypted_token": "encrypted_token",
+  "path": "path",
   "ssl_verify": true
 }

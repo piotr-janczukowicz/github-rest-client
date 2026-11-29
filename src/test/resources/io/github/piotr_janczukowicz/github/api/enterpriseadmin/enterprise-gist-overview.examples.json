@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1enterprise~1stats~1gists/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "total_gists": 500,
+        "private_gists": 30,
+        "public_gists": 470
+      }
+    }
+  ]
+}

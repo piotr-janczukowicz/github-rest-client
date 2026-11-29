@@ -1,54 +1,39 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** CodeQL query suite to be used. */
-@CatalogSchema("components/schemas/code-scanning-default-setup-update/properties/query_suite")
 public enum GitHubCodeScanningDefaultSetupUpdateQuerySuite {
     DEFAULT("default"),
     EXTENDED("extended");
 
-    private static final EnumUtils.WireIndex<GitHubCodeScanningDefaultSetupUpdateQuerySuite> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubCodeScanningDefaultSetupUpdateQuerySuite> VALUE_INDEX =
             EnumUtils.index(
                     GitHubCodeScanningDefaultSetupUpdateQuerySuite.class,
-                    GitHubCodeScanningDefaultSetupUpdateQuerySuite::wireValue);
+                    GitHubCodeScanningDefaultSetupUpdateQuerySuite::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeScanningDefaultSetupUpdateQuerySuite(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeScanningDefaultSetupUpdateQuerySuite(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves code scanning default setup update query suite from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodeScanningDefaultSetupUpdateQuerySuite
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known code scanning default setup update query suite
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCodeScanningDefaultSetupUpdateQuerySuite fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub code scanning default setup update query suite: " + value));
+    public static GitHubCodeScanningDefaultSetupUpdateQuerySuite of(final String value) {
+        return VALUE_INDEX.require(value, "code scanning default setup update query suite");
     }
 }

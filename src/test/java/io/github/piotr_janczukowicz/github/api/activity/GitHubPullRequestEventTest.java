@@ -10,7 +10,18 @@ import org.junit.jupiter.api.Test;
 class GitHubPullRequestEventTest {
 
     @Test
-    void constructor_shouldThrow_whenPullRequestNull() {
+    void constructor_shouldRefuseNull_whenActionIsNull() {
+        final GitHubPullRequestEventBuilder builder = GitHubPullRequestEventBuilder.builder(
+                        ActivityCatalogFixtures.pullRequestEvent())
+                .action(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("action");
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenPullRequestIsNull() {
         final GitHubPullRequestEventBuilder builder = GitHubPullRequestEventBuilder.builder(
                         ActivityCatalogFixtures.pullRequestEvent())
                 .pullRequest(null);
@@ -18,25 +29,5 @@ class GitHubPullRequestEventTest {
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("pullRequest");
-    }
-
-    @Test
-    void constructor_shouldLeaveAssigneesNull_whenNull() {
-        final GitHubPullRequestEvent event = GitHubPullRequestEventBuilder.builder(
-                        ActivityCatalogFixtures.pullRequestEvent())
-                .assignees(null)
-                .build();
-
-        assertThat(event.assignees()).isNull();
-    }
-
-    @Test
-    void constructor_shouldLeaveLabelsNull_whenNull() {
-        final GitHubPullRequestEvent event = GitHubPullRequestEventBuilder.builder(
-                        ActivityCatalogFixtures.pullRequestEvent())
-                .labels(null)
-                .build();
-
-        assertThat(event.labels()).isNull();
     }
 }

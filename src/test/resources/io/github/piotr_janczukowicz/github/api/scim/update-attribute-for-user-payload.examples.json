@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1scim~1v2~1organizations~1{org}~1Users~1{scim_user_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "Operations": [
+          {
+            "op": "replace",
+            "value": {
+              "displayName": "Octocat"
+            }
+          }
+        ]
+      },
+      "mismatch": "the example has a property no schema of the type declares"
+    }
+  ]
+}

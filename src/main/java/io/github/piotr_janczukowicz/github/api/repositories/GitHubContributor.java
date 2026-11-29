@@ -4,36 +4,8 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Contributor.
- *
- * @param login Login
- * @param id Id
- * @param nodeId Node id
- * @param avatarUrl Avatar url
- * @param gravatarId Gravatar id
- * @param url Url
- * @param htmlUrl Html url
- * @param followersUrl Followers url
- * @param followingUrl Following url
- * @param gistsUrl Gists url
- * @param starredUrl Starred url
- * @param subscriptionsUrl Subscriptions url
- * @param organizationsUrl Organizations url
- * @param reposUrl Repos url
- * @param eventsUrl Events url
- * @param receivedEventsUrl Received events url
- * @param type Type
- * @param siteAdmin Site admin
- * @param contributions Contributions
- * @param email Email
- * @param name Name
- * @param userViewType User view type
- */
-@CatalogSchema("components/schemas/contributor")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @RecordBuilder
 public record GitHubContributor(

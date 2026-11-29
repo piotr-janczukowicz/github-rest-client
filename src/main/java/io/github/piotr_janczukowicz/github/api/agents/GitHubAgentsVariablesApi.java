@@ -1,10 +1,12 @@
 package io.github.piotr_janczukowicz.github.api.agents;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubOrganizationActionsVariable;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubActionsVariable;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationActionsVariable;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -18,39 +20,61 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub Agents variables REST resource for API version {@code 2026-03-10}. */
 public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
-
-    /** Largest {@code per_page} the agent variable list endpoints accept. */
-    private static final int VARIABLES_MAX_PER_PAGE = 30;
-
-    private static final PathTemplate ORG_AGENTS_VARIABLES = PathTemplate.of("/orgs/{org}/agents/variables");
-    private static final PathTemplate ORG_AGENTS_VARIABLE = PathTemplate.of("/orgs/{org}/agents/variables/{name}");
-    private static final PathTemplate ORG_AGENTS_VARIABLE_REPOSITORIES =
+    private static final String PARAM_NAME = "name";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST_ORG_VARIABLES = PathTemplate.of("/orgs/{org}/agents/variables");
+    private static final PathTemplate GET_ORG_VARIABLE = PathTemplate.of("/orgs/{org}/agents/variables/{name}");
+    private static final PathTemplate LIST_SELECTED_REPOS_FOR_ORG_VARIABLE =
             PathTemplate.of("/orgs/{org}/agents/variables/{name}/repositories");
-    private static final PathTemplate ORG_AGENTS_VARIABLE_REPOSITORY =
+    private static final PathTemplate ADD_SELECTED_REPO_TO_ORG_VARIABLE =
             PathTemplate.of("/orgs/{org}/agents/variables/{name}/repositories/{repository_id}");
-    private static final PathTemplate REPO_AGENTS_ORGANIZATION_VARIABLES =
+    private static final PathTemplate LIST_REPO_ORGANIZATION_VARIABLES =
             PathTemplate.of("/repos/{owner}/{repo}/agents/organization-variables");
-    private static final PathTemplate REPO_AGENTS_VARIABLES = PathTemplate.of("/repos/{owner}/{repo}/agents/variables");
-    private static final PathTemplate REPO_AGENTS_VARIABLE =
+    private static final PathTemplate LIST_REPO_VARIABLES = PathTemplate.of("/repos/{owner}/{repo}/agents/variables");
+    private static final PathTemplate GET_REPO_VARIABLE =
             PathTemplate.of("/repos/{owner}/{repo}/agents/variables/{name}");
+    private static final GitHubListSpec<GitHubOrganizationActionsVariable> ORG_ACTIONS_VARIABLES_PAGE_MAX_30_SPEC =
+            GitHubListSpec.wrapped(
+                            GitHubPageRequestKindValidators.PAGE,
+                            GitHubOrgActionsVariablesPage.class,
+                            GitHubOrgActionsVariablesPage::variables,
+                            GitHubOrgActionsVariablesPage::totalCount)
+                    .withMaxPerPage(30);
+    private static final GitHubListSpec<GitHubMinimalRepository> ORG_VARIABLE_SELECTED_REPOSITORIES_PAGE_SPEC =
+            GitHubListSpec.wrapped(
+                    GitHubPageRequestKindValidators.PAGE,
+                    GitHubOrgVariableSelectedRepositoriesPage.class,
+                    GitHubOrgVariableSelectedRepositoriesPage::repositories,
+                    GitHubOrgVariableSelectedRepositoriesPage::totalCount);
+    private static final GitHubListSpec<GitHubActionsVariable> REPO_ORGANIZATION_VARIABLES_PAGE_MAX_30_SPEC =
+            GitHubListSpec.wrapped(
+                            GitHubPageRequestKindValidators.PAGE,
+                            GitHubRepoOrganizationVariablesPage.class,
+                            GitHubRepoOrganizationVariablesPage::variables,
+                            GitHubRepoOrganizationVariablesPage::totalCount)
+                    .withMaxPerPage(30);
+    private static final GitHubListSpec<GitHubActionsVariable> ACTIONS_VARIABLES_PAGE_MAX_30_SPEC =
+            GitHubListSpec.wrapped(
+                            GitHubPageRequestKindValidators.PAGE,
+                            GitHubActionsVariablesPage.class,
+                            GitHubActionsVariablesPage::variables,
+                            GitHubActionsVariablesPage::totalCount)
+                    .withMaxPerPage(30);
 
-    /**
-     * Agents variables resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubAgentsVariablesApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List organization variables ({@code GET /orgs/{org}/agents/variables}).
+     * List org variables ({@code GET /orgs/{org}/agents/variables}).
      *
-     * @param org organization name
-     * @return first HTTP page of organization variables
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -63,12 +87,12 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     }
 
     /**
-     * List organization variables ({@code GET /orgs/{org}/agents/variables}). {@code per_page} is capped at 30.
+     * List org variables ({@code GET /orgs/{org}/agents/variables}).
      *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of organization variables
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -79,26 +103,16 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public GitHubPage<GitHubOrganizationActionsVariable> listOrgVariables(
             final String org, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ORG_AGENTS_VARIABLES,
-                Map.of(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubOrgActionsVariablesPage.class,
-                        GitHubOrgActionsVariablesPage::variables,
-                        GitHubOrgActionsVariablesPage::totalCount,
-                        VARIABLES_MAX_PER_PAGE),
-                org);
+        return pageList(LIST_ORG_VARIABLES, Map.of(), request, ORG_ACTIONS_VARIABLES_PAGE_MAX_30_SPEC, org);
     }
 
     /**
-     * Create an organization variable ({@code POST /orgs/{org}/agents/variables}).
+     * Create org variable ({@code POST /orgs/{org}/agents/variables}).
      *
-     * @param org organization name
-     * @param payload variable name, value and visibility
+     * @param org the org
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -109,20 +123,20 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void createOrgVariable(final String org, final GitHubCreateOrgVariablePayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(post(ORG_AGENTS_VARIABLES, org), payload));
+        caller.send(caller.json(post(LIST_ORG_VARIABLES, org), payload));
     }
 
     /**
-     * Get an organization variable ({@code GET /orgs/{org}/agents/variables/{name}}).
+     * Get org variable ({@code GET /orgs/{org}/agents/variables/{name}}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @return organization variable, or empty on HTTP 404
+     * @param org the org
+     * @param name the name
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
@@ -130,15 +144,17 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public Optional<GitHubOrganizationActionsVariable> getOrgVariable(final String org, final String name)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(get(ORG_AGENTS_VARIABLE, org, name), GitHubOrganizationActionsVariable.class);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
+        return caller.find(get(GET_ORG_VARIABLE, org, name), GitHubOrganizationActionsVariable.class);
     }
 
     /**
-     * Update an organization variable ({@code PATCH /orgs/{org}/agents/variables/{name}}).
+     * Update org variable ({@code PATCH /orgs/{org}/agents/variables/{name}}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @param payload new value, name and visibility
+     * @param org the org
+     * @param name the name
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -150,16 +166,17 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public void updateOrgVariable(final String org, final String name, final GitHubUpdateOrgVariablePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(patch(ORG_AGENTS_VARIABLE, org, name), payload));
+        caller.send(caller.json(patch(GET_ORG_VARIABLE, org, name), payload));
     }
 
     /**
-     * Delete an organization variable ({@code DELETE /orgs/{org}/agents/variables/{name}}).
+     * Delete org variable ({@code DELETE /orgs/{org}/agents/variables/{name}}).
      *
-     * @param org organization name
-     * @param name variable name
+     * @param org the org
+     * @param name the name
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -169,20 +186,20 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteOrgVariable(final String org, final String name) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(ORG_AGENTS_VARIABLE, org, name));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
+        caller.send(delete(GET_ORG_VARIABLE, org, name));
     }
 
     /**
-     * List selected repositories for an organization variable ({@code GET
-     * /orgs/{org}/agents/variables/{name}/repositories}).
+     * List selected repos for org variable ({@code GET /orgs/{org}/agents/variables/{name}/repositories}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @return first HTTP page of repositories that can access the variable
+     * @param org the org
+     * @param name the name
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 409: "Conflict when visibility type is not set
-     *     to selected", no response body)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
@@ -193,18 +210,16 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     }
 
     /**
-     * List selected repositories for an organization variable ({@code GET
-     * /orgs/{org}/agents/variables/{name}/repositories}).
+     * List selected repos for org variable ({@code GET /orgs/{org}/agents/variables/{name}/repositories}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @param request pagination token
-     * @return first HTTP page of repositories that can access the variable
-     * @throws IllegalArgumentException if {@code org} or {@code name} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param name the name
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 409: "Conflict when visibility type is not set
-     *     to selected", no response body)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
@@ -212,33 +227,28 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public GitHubPage<GitHubMinimalRepository> listSelectedReposForOrgVariable(
             final String org, final String name, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ORG_AGENTS_VARIABLE_REPOSITORIES,
+        return pageList(
+                LIST_SELECTED_REPOS_FOR_ORG_VARIABLE,
                 Map.of(),
                 request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubOrgVariableSelectedRepositoriesPage.class,
-                        GitHubOrgVariableSelectedRepositoriesPage::repositories,
-                        GitHubOrgVariableSelectedRepositoriesPage::totalCount),
+                ORG_VARIABLE_SELECTED_REPOSITORIES_PAGE_SPEC,
                 org,
                 name);
     }
 
     /**
-     * Set selected repositories for an organization variable ({@code PUT
-     * /orgs/{org}/agents/variables/{name}/repositories}).
+     * Set selected repos for org variable ({@code PUT /orgs/{org}/agents/variables/{name}/repositories}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @param payload repository IDs that can access the variable
+     * @param org the org
+     * @param name the name
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 409: "Conflict when visibility type is not set
-     *     to selected", no response body)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
@@ -247,22 +257,21 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
             final String org, final String name, final GitHubSetSelectedReposForOrgVariablePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_AGENTS_VARIABLE_REPOSITORIES, org, name), payload));
+        caller.send(caller.json(put(LIST_SELECTED_REPOS_FOR_ORG_VARIABLE, org, name), payload));
     }
 
     /**
-     * Add selected repository to an organization variable ({@code PUT
-     * /orgs/{org}/agents/variables/{name}/repositories/{repository_id}}).
+     * Add selected repo to org variable ({@code PUT /orgs/{org}/agents/variables/{name}/repositories/{repository_id}}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @param repositoryId repository ID
+     * @param org the org
+     * @param name the name
+     * @param repositoryId the repository_id
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 409: "Conflict when visibility type is not set
-     *     to selected", no response body)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
@@ -270,20 +279,21 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public void addSelectedRepoToOrgVariable(final String org, final String name, final long repositoryId)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(put(ORG_AGENTS_VARIABLE_REPOSITORY, org, name, repositoryId));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
+        caller.send(put(ADD_SELECTED_REPO_TO_ORG_VARIABLE, org, name, repositoryId));
     }
 
     /**
-     * Remove selected repository from an organization variable ({@code DELETE
+     * Remove selected repo from org variable ({@code DELETE
      * /orgs/{org}/agents/variables/{name}/repositories/{repository_id}}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @param repositoryId repository ID
+     * @param org the org
+     * @param name the name
+     * @param repositoryId the repository_id
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 409: "Conflict when visibility type is not set
-     *     to selected", no response body)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
@@ -291,16 +301,17 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public void removeSelectedRepoFromOrgVariable(final String org, final String name, final long repositoryId)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(ORG_AGENTS_VARIABLE_REPOSITORY, org, name, repositoryId));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
+        caller.send(delete(ADD_SELECTED_REPO_TO_ORG_VARIABLE, org, name, repositoryId));
     }
 
     /**
-     * List repository organization variables ({@code GET /repos/{owner}/{repo}/agents/organization-variables}).
-     * {@code per_page} is capped at 30.
+     * List repo organization variables ({@code GET /repos/{owner}/{repo}/agents/organization-variables}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of organization variables visible to the repository
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -314,14 +325,13 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     }
 
     /**
-     * List repository organization variables ({@code GET /repos/{owner}/{repo}/agents/organization-variables}).
-     * {@code per_page} is capped at 30.
+     * List repo organization variables ({@code GET /repos/{owner}/{repo}/agents/organization-variables}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of organization variables visible to the repository
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -332,28 +342,24 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public GitHubPage<GitHubActionsVariable> listRepoOrganizationVariables(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                REPO_AGENTS_ORGANIZATION_VARIABLES,
+        return pageList(
+                LIST_REPO_ORGANIZATION_VARIABLES,
                 Map.of(),
                 request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubRepoOrganizationVariablesPage.class,
-                        GitHubRepoOrganizationVariablesPage::variables,
-                        GitHubRepoOrganizationVariablesPage::totalCount,
-                        VARIABLES_MAX_PER_PAGE),
+                REPO_ORGANIZATION_VARIABLES_PAGE_MAX_30_SPEC,
                 owner,
                 repo);
     }
 
     /**
-     * List repository variables ({@code GET /repos/{owner}/{repo}/agents/variables}). {@code per_page} is capped at 30.
+     * List repo variables ({@code GET /repos/{owner}/{repo}/agents/variables}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of repository variables
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -367,13 +373,13 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     }
 
     /**
-     * List repository variables ({@code GET /repos/{owner}/{repo}/agents/variables}). {@code per_page} is capped at 30.
+     * List repo variables ({@code GET /repos/{owner}/{repo}/agents/variables}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of repository variables
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -384,28 +390,18 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public GitHubPage<GitHubActionsVariable> listRepoVariables(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                REPO_AGENTS_VARIABLES,
-                Map.of(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubActionsVariablesPage.class,
-                        GitHubActionsVariablesPage::variables,
-                        GitHubActionsVariablesPage::totalCount,
-                        VARIABLES_MAX_PER_PAGE),
-                owner,
-                repo);
+        return pageList(LIST_REPO_VARIABLES, Map.of(), request, ACTIONS_VARIABLES_PAGE_MAX_30_SPEC, owner, repo);
     }
 
     /**
-     * Create a repository variable ({@code POST /repos/{owner}/{repo}/agents/variables}).
+     * Create repo variable ({@code POST /repos/{owner}/{repo}/agents/variables}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload variable name and value
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -417,21 +413,22 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public void createRepoVariable(final String owner, final String repo, final GitHubCreateRepoVariablePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(post(REPO_AGENTS_VARIABLES, owner, repo), payload));
+        caller.send(caller.json(post(LIST_REPO_VARIABLES, owner, repo), payload));
     }
 
     /**
-     * Get a repository variable ({@code GET /repos/{owner}/{repo}/agents/variables/{name}}).
+     * Get repo variable ({@code GET /repos/{owner}/{repo}/agents/variables/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param name variable name
-     * @return repository variable, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code owner}, {@code repo}, or {@code name} is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param name the name
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
@@ -439,17 +436,20 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public Optional<GitHubActionsVariable> getRepoVariable(final String owner, final String repo, final String name)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(get(REPO_AGENTS_VARIABLE, owner, repo, name), GitHubActionsVariable.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(name, PARAM_NAME);
+        return caller.find(get(GET_REPO_VARIABLE, owner, repo, name), GitHubActionsVariable.class);
     }
 
     /**
-     * Update a repository variable ({@code PATCH /repos/{owner}/{repo}/agents/variables/{name}}).
+     * Update repo variable ({@code PATCH /repos/{owner}/{repo}/agents/variables/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param name variable name
-     * @param payload new value and name
-     * @throws IllegalArgumentException if {@code owner}, {@code repo}, or {@code name} is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param name the name
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -461,18 +461,20 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
             final String owner, final String repo, final String name, final GitHubUpdateRepoVariablePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(name, PARAM_NAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(patch(REPO_AGENTS_VARIABLE, owner, repo, name), payload));
+        caller.send(caller.json(patch(GET_REPO_VARIABLE, owner, repo, name), payload));
     }
 
     /**
-     * Delete a repository variable ({@code DELETE /repos/{owner}/{repo}/agents/variables/{name}}).
+     * Delete repo variable ({@code DELETE /repos/{owner}/{repo}/agents/variables/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param name variable name
-     * @throws IllegalArgumentException if {@code owner}, {@code repo}, or {@code name} is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param name the name
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -481,6 +483,9 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteRepoVariable(final String owner, final String repo, final String name) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(REPO_AGENTS_VARIABLE, owner, repo, name));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(name, PARAM_NAME);
+        caller.send(delete(GET_REPO_VARIABLE, owner, repo, name));
     }
 }

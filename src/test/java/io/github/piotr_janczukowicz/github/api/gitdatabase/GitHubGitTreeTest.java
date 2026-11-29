@@ -10,19 +10,21 @@ import org.junit.jupiter.api.Test;
 class GitHubGitTreeTest {
 
     @Test
-    void constructor_shouldThrow_whenShaNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGitTreeBuilder.builder(GitDatabaseCatalogFixtures.gitTree())
-                .sha(null)
-                .build());
+    void constructor_shouldRefuseNull_whenShaIsNull() {
+        final GitHubGitTreeBuilder builder = GitHubGitTreeBuilder.builder(GitDatabaseCatalogFixtures.gitTree())
+                .sha(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sha");
     }
 
     @Test
-    void constructor_shouldThrow_whenTreeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGitTreeBuilder.builder(GitDatabaseCatalogFixtures.gitTree())
-                .tree(null)
-                .build());
+    void constructor_shouldRefuseNull_whenTreeIsNull() {
+        final GitHubGitTreeBuilder builder = GitHubGitTreeBuilder.builder(GitDatabaseCatalogFixtures.gitTree())
+                .tree(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("tree");
     }

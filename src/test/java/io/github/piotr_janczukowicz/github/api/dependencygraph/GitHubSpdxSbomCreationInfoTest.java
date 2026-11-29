@@ -4,30 +4,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.stream.Stream;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubSpdxSbomCreationInfoTest {
 
-    @ParameterizedTest
-    @MethodSource("nullRequiredFields")
-    void constructor_shouldThrow_whenRequiredFieldNull(
-            final GitHubSpdxSbomCreationInfoBuilder builder, final String field) {
+    @Test
+    void constructor_shouldRefuseNull_whenCreatedIsNull() {
+        final GitHubSpdxSbomCreationInfoBuilder builder = GitHubSpdxSbomCreationInfoBuilder.builder(
+                        DependencyGraphCatalogFixtures.spdxSbomCreationInfo())
+                .created(null);
+
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(field);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("created");
     }
 
-    private static Stream<Arguments> nullRequiredFields() {
-        return Stream.of(
-                Arguments.of(builder().created(null), "created"),
-                Arguments.of(builder().creators(null), "creators"));
-    }
+    @Test
+    void constructor_shouldRefuseNull_whenCreatorsIsNull() {
+        final GitHubSpdxSbomCreationInfoBuilder builder = GitHubSpdxSbomCreationInfoBuilder.builder(
+                        DependencyGraphCatalogFixtures.spdxSbomCreationInfo())
+                .creators(null);
 
-    private static GitHubSpdxSbomCreationInfoBuilder builder() {
-        return GitHubSpdxSbomCreationInfoBuilder.builder(DependencyGraphCatalogFixtures.spdxSbomCreationInfo());
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("creators");
     }
 }

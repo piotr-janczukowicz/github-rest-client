@@ -1,51 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The property by which to sort the results. */
-@CatalogSchema("operations/code-scanning/list-alerts-for-org/parameters/9")
 public enum GitHubListAlertsForOrgSort {
     CREATED("created"),
     UPDATED("updated");
 
-    private static final EnumUtils.WireIndex<GitHubListAlertsForOrgSort> WIRE_INDEX =
-            EnumUtils.index(GitHubListAlertsForOrgSort.class, GitHubListAlertsForOrgSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubListAlertsForOrgSort> VALUE_INDEX =
+            EnumUtils.index(GitHubListAlertsForOrgSort.class, GitHubListAlertsForOrgSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubListAlertsForOrgSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubListAlertsForOrgSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves list alerts for org sort from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubListAlertsForOrgSort
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known list alerts for org sort
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubListAlertsForOrgSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub list alerts for org sort: " + value));
+    public static GitHubListAlertsForOrgSort of(final String value) {
+        return VALUE_INDEX.require(value, "list alerts for org sort");
     }
 }

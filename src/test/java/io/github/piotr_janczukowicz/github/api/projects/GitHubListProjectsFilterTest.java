@@ -10,19 +10,21 @@ import org.junit.jupiter.api.Test;
 class GitHubListProjectsFilterTest {
 
     @Test
-    void empty_shouldReturnEmptyQueryParameters_whenCalled() {
-        final Map<String, String> query = GitHubListProjectsFilter.empty().toQueryParameters();
-
-        assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldPutQ_whenSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListProjectsFilter filter =
-                GitHubListProjectsFilterBuilder.builder().q("open").build();
+                GitHubListProjectsFilterBuilder.builder().q("q").build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsEntry("q", "open");
+        assertThat(query).containsExactly(Map.entry("q", "q"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListProjectsFilter filter = GitHubListProjectsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

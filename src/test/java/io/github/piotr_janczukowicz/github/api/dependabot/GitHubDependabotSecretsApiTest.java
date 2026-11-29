@@ -1,471 +1,744 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.GitHubSecretChange;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.http.HttpUpsertOutcome;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubDependabotSecretsApiTest {
 
-    private static final String ORG = "octo-org";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final String SECRET = "NPM_TOKEN";
-    private static final long REPOSITORY_ID = 64_780_797L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubDependabotSecretsApi api() {
+        return new GitHubDependabotSecretsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubDependabotSecretsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listOrgSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
+    void listOrgSecrets_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-dependabot-secrets-page.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrgDependabotSecretsPage.class, "org-dependabot-secrets-page.json")));
 
-        final GitHubPage<GitHubOrgDependabotSecret> page = api().listOrgSecrets(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubOrgDependabotSecret> page = api().listOrgSecrets("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(
                             DependabotCatalogFixtures.orgDependabotSecretsPage().secrets());
-            softly.assertThat(page.totalCount())
-                    .isEqualTo(
-                            DependabotCatalogFixtures.orgDependabotSecretsPage().totalCount());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octo-org/dependabot/secrets?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/dependabot/secrets");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listOrgSecrets_shouldSendPage_whenPageRequestProvided() throws Exception {
+    void listOrgSecrets_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-dependabot-secrets-page.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrgDependabotSecretsPage.class, "org-dependabot-secrets-page.json")));
 
-        api().listOrgSecrets(ORG, GitHubPageNumberRequest.of(2, 30));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubOrgDependabotSecret> page = api().listOrgSecrets("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "30");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            DependabotCatalogFixtures.orgDependabotSecretsPage().secrets());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/dependabot/secrets");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void getOrgPublicKey_shouldReturnKey_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("dependabot-public-key.json")));
+    void listOrgSecrets_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubDependabotSecretsApi api = api();
 
-        final GitHubDependabotPublicKey key = api().getOrgPublicKey(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.listOrgSecrets("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listOrgSecrets_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgSecrets("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listOrgSecrets_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgSecrets(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubDependabotPublicKey.class, "dependabot-public-key.json")));
+
+        final GitHubDependabotPublicKey result = api().getOrgPublicKey("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(key).isEqualTo(DependabotCatalogFixtures.dependabotPublicKey());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octo-org/dependabot/secrets/public-key");
+            softly.assertThat(result).isEqualTo(DependabotCatalogFixtures.dependabotPublicKey());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/dependabot/secrets/public-key");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getOrgPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubDependabotSecretsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getOrgPublicKey(ORG));
+        final Throwable thrown = catchThrowable(() -> api().getOrgPublicKey("org"));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @Test
-    void getOrgSecret_shouldReturnSecret_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("org-dependabot-secret.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgPublicKey_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
 
-        final Optional<GitHubOrgDependabotSecret> secret = api().getOrgSecret(ORG, SECRET);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.getOrgPublicKey(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgSecret_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubOrgDependabotSecret.class, "org-dependabot-secret.json")));
+
+        final Optional<GitHubOrgDependabotSecret> result = api().getOrgSecret("org", "secret_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(secret).contains(DependabotCatalogFixtures.orgDependabotSecret());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octo-org/dependabot/secrets/NPM_TOKEN");
+            softly.assertThat(result).contains(DependabotCatalogFixtures.orgDependabotSecret());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/dependabot/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getOrgSecret_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubOrgDependabotSecret> result = api().getOrgSecret(ORG, SECRET);
+        final Optional<GitHubOrgDependabotSecret> result = api().getOrgSecret("org", "secret_name");
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void createOrUpdateOrgSecret_shouldPutPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), "{}"));
-
-        api().createOrUpdateOrgSecret(ORG, SECRET, DependabotCatalogFixtures.createOrUpdateOrgSecretPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/dependabot/secrets/NPM_TOKEN");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-        });
-    }
-
     @ParameterizedTest
-    @CsvSource({"201, CREATED", "204, UPDATED"})
-    void createOrUpdateOrgSecret_shouldReturnTheChangeOfTheStatus_whenResponseIsSuccessful(
-            final int status, final GitHubSecretChange expected) throws Exception {
-        when(transport.execute(any())).thenReturn(response(status, null));
-
-        final GitHubSecretChange change =
-                api().createOrUpdateOrgSecret(ORG, SECRET, DependabotCatalogFixtures.createOrUpdateOrgSecretPayload());
-
-        assertThat(change).isEqualTo(expected);
-    }
-
-    @Test
-    void createOrUpdateOrgSecret_shouldPutPayload_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().createOrUpdateOrgSecret(ORG, SECRET, DependabotCatalogFixtures.createOrUpdateOrgSecretPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-    }
-
-    @Test
-    void deleteOrgSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().deleteOrgSecret(ORG, SECRET);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/dependabot/secrets/NPM_TOKEN");
-        });
-    }
-
-    @Test
-    void listSelectedReposForOrgSecret_shouldReturnRepositories_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("dependabot-selected-repositories-page.json")));
-
-        final GitHubPage<GitHubMinimalRepository> page = api().listSelectedReposForOrgSecret(ORG, SECRET);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactlyElementsOf(DependabotCatalogFixtures.dependabotSelectedRepositoriesPage()
-                            .repositories());
-            softly.assertThat(page.totalCount())
-                    .isEqualTo(DependabotCatalogFixtures.dependabotSelectedRepositoriesPage()
-                            .totalCount());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octo-org/dependabot/secrets/NPM_TOKEN/repositories?"
-                            + "page=1&" + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void listSelectedReposForOrgSecret_shouldSendPage_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("dependabot-selected-repositories-page.json")));
-
-        api().listSelectedReposForOrgSecret(ORG, SECRET, GitHubPageNumberRequest.of(2, 30));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "30");
-    }
-
-    @Test
-    void setSelectedReposForOrgSecret_shouldPutPayload_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().setSelectedReposForOrgSecret(
-                        ORG, SECRET, DependabotCatalogFixtures.setSelectedReposForOrgSecretPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/dependabot/secrets/NPM_TOKEN/repositories");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-        });
-    }
-
-    @Test
-    void addSelectedRepoToOrgSecret_shouldPut_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().addSelectedRepoToOrgSecret(ORG, SECRET, REPOSITORY_ID);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/orgs/octo-org/dependabot/secrets/NPM_TOKEN/repositories/64780797");
-        });
-    }
-
-    @Test
-    void removeSelectedRepoFromOrgSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().removeSelectedRepoFromOrgSecret(ORG, SECRET, REPOSITORY_ID);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/orgs/octo-org/dependabot/secrets/NPM_TOKEN/repositories/64780797");
-        });
-    }
-
-    @Test
-    void listRepoSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("dependabot-secrets-page.json")));
-
-        final GitHubPage<GitHubDependabotSecret> page = api().listRepoSecrets(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactlyElementsOf(
-                            DependabotCatalogFixtures.dependabotSecretsPage().secrets());
-            softly.assertThat(page.totalCount())
-                    .isEqualTo(DependabotCatalogFixtures.dependabotSecretsPage().totalCount());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/dependabot/secrets?page=1&"
-                            + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void listRepoSecrets_shouldSendPage_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("dependabot-secrets-page.json")));
-
-        api().listRepoSecrets(OWNER, REPO, GitHubPageNumberRequest.of(2, 30));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "30");
-    }
-
-    @Test
-    void getRepoPublicKey_shouldReturnKey_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("dependabot-public-key.json")));
-
-        final GitHubDependabotPublicKey key = api().getRepoPublicKey(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(key).isEqualTo(DependabotCatalogFixtures.dependabotPublicKey());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/dependabot/secrets/public-key");
-        });
-    }
-
-    @Test
-    void getRepoPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
-
+    @ValueSource(strings = {"", " "})
+    void getOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubDependabotSecretsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.getRepoPublicKey(OWNER, REPO));
+        final Throwable thrown = catchThrowable(() -> api.getOrgSecret(value, "secret_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createOrUpdateOrgSecret_shouldReturnCreated_whenResponseIsCreated() throws Exception {
+        when(transport.execute(any())).thenReturn(response(201, null));
+
+        final HttpUpsertOutcome outcome = api().createOrUpdateOrgSecret(
+                        "org", "secret_name", DependabotCatalogFixtures.createOrUpdateOrgSecretPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(outcome).isEqualTo(HttpUpsertOutcome.CREATED);
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/dependabot/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"encrypted_value\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createOrUpdateOrgSecret_shouldReturnUpdated_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        final HttpUpsertOutcome outcome = api().createOrUpdateOrgSecret(
+                        "org", "secret_name", DependabotCatalogFixtures.createOrUpdateOrgSecretPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(outcome).isEqualTo(HttpUpsertOutcome.UPDATED);
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/dependabot/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"encrypted_value\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createOrUpdateOrgSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createOrUpdateOrgSecret(
+                        "org", "secret_name", DependabotCatalogFixtures.createOrUpdateOrgSecretPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void getRepoSecret_shouldReturnSecret_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("dependabot-secret.json")));
+    void createOrUpdateOrgSecret_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubDependabotSecretsApi api = api();
 
-        final Optional<GitHubDependabotSecret> secret = api().getRepoSecret(OWNER, REPO, SECRET);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.createOrUpdateOrgSecret("org", "secret_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createOrUpdateOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+        final GitHubCreateOrUpdateOrgSecretPayload payload = DependabotCatalogFixtures.createOrUpdateOrgSecretPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createOrUpdateOrgSecret(value, "secret_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteOrgSecret("org", "secret_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/dependabot/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteOrgSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteOrgSecret("org", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteOrgSecret(value, "secret_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSelectedReposForOrgSecret_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubDependabotSelectedRepositoriesPage.class,
+                                "dependabot-selected-repositories-page.json")));
+
+        final GitHubPage<GitHubMinimalRepository> page = api().listSelectedReposForOrgSecret("org", "secret_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(secret).contains(DependabotCatalogFixtures.dependabotSecret());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/dependabot/secrets/NPM_TOKEN");
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(DependabotCatalogFixtures.dependabotSelectedRepositoriesPage()
+                            .repositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/dependabot/secrets/secret_name/repositories");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listSelectedReposForOrgSecret_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubDependabotSelectedRepositoriesPage.class,
+                                "dependabot-selected-repositories-page.json")));
+
+        final GitHubPage<GitHubMinimalRepository> page =
+                api().listSelectedReposForOrgSecret("org", "secret_name", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(DependabotCatalogFixtures.dependabotSelectedRepositoriesPage()
+                            .repositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/dependabot/secrets/secret_name/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listSelectedReposForOrgSecret_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listSelectedReposForOrgSecret("org", "secret_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSelectedReposForOrgSecret_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listSelectedReposForOrgSecret("org", "secret_name", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listSelectedReposForOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listSelectedReposForOrgSecret(value, "secret_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setSelectedReposForOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().setSelectedReposForOrgSecret(
+                        "org", "secret_name", DependabotCatalogFixtures.setSelectedReposForOrgSecretPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/dependabot/secrets/secret_name/repositories");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"selected_repository_ids\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setSelectedReposForOrgSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setSelectedReposForOrgSecret(
+                        "org", "secret_name", DependabotCatalogFixtures.setSelectedReposForOrgSecretPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setSelectedReposForOrgSecret_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setSelectedReposForOrgSecret("org", "secret_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setSelectedReposForOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+        final GitHubSetSelectedReposForOrgSecretPayload payload =
+                DependabotCatalogFixtures.setSelectedReposForOrgSecretPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.setSelectedReposForOrgSecret(value, "secret_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addSelectedRepoToOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().addSelectedRepoToOrgSecret("org", "secret_name", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/dependabot/secrets/secret_name/repositories/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void addSelectedRepoToOrgSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().addSelectedRepoToOrgSecret("org", "secret_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addSelectedRepoToOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.addSelectedRepoToOrgSecret(value, "secret_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeSelectedRepoFromOrgSecret("org", "secret_name", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/dependabot/secrets/secret_name/repositories/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().removeSelectedRepoFromOrgSecret("org", "secret_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeSelectedRepoFromOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.removeSelectedRepoFromOrgSecret(value, "secret_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoSecrets_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubDependabotSecretsPage.class, "dependabot-secrets-page.json")));
+
+        final GitHubPage<GitHubDependabotSecret> page = api().listRepoSecrets("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            DependabotCatalogFixtures.dependabotSecretsPage().secrets());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/dependabot/secrets");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listRepoSecrets_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubDependabotSecretsPage.class, "dependabot-secrets-page.json")));
+
+        final GitHubPage<GitHubDependabotSecret> page =
+                api().listRepoSecrets("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            DependabotCatalogFixtures.dependabotSecretsPage().secrets());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/dependabot/secrets");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listRepoSecrets_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoSecrets("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoSecrets_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoSecrets("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listRepoSecrets_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoSecrets(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepoPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubDependabotPublicKey.class, "dependabot-public-key.json")));
+
+        final GitHubDependabotPublicKey result = api().getRepoPublicKey("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(DependabotCatalogFixtures.dependabotPublicKey());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/dependabot/secrets/public-key");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getRepoPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getRepoPublicKey("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRepoPublicKey_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getRepoPublicKey(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepoSecret_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubDependabotSecret.class, "dependabot-secret.json")));
+
+        final Optional<GitHubDependabotSecret> result = api().getRepoSecret("owner", "repo", "secret_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(DependabotCatalogFixtures.dependabotSecret());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/dependabot/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getRepoSecret_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubDependabotSecret> result = api().getRepoSecret(OWNER, REPO, SECRET);
+        final Optional<GitHubDependabotSecret> result = api().getRepoSecret("owner", "repo", "secret_name");
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void createOrUpdateRepoSecret_shouldPutPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), "{}"));
-
-        api().createOrUpdateRepoSecret(
-                        OWNER, REPO, SECRET, DependabotCatalogFixtures.createOrUpdateRepoSecretPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/dependabot/secrets/NPM_TOKEN");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-        });
-    }
-
     @ParameterizedTest
-    @CsvSource({"201, CREATED", "204, UPDATED"})
-    void createOrUpdateRepoSecret_shouldReturnTheChangeOfTheStatus_whenResponseIsSuccessful(
-            final int status, final GitHubSecretChange expected) throws Exception {
-        when(transport.execute(any())).thenReturn(response(status, null));
+    @ValueSource(strings = {"", " "})
+    void getRepoSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
 
-        final GitHubSecretChange change = api().createOrUpdateRepoSecret(
-                        OWNER, REPO, SECRET, DependabotCatalogFixtures.createOrUpdateRepoSecretPayload());
+        final Throwable thrown = catchThrowable(() -> api.getRepoSecret(value, "repo", "secret_name"));
 
-        assertThat(change).isEqualTo(expected);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteRepoSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void createOrUpdateRepoSecret_shouldReturnCreated_whenResponseIsCreated() throws Exception {
+        when(transport.execute(any())).thenReturn(response(201, null));
 
-        api().deleteRepoSecret(OWNER, REPO, SECRET);
-        final HttpRequest request = captureSingleRequest();
+        final HttpUpsertOutcome outcome = api().createOrUpdateRepoSecret(
+                        "owner", "repo", "secret_name", DependabotCatalogFixtures.createOrUpdateRepoSecretPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/dependabot/secrets/NPM_TOKEN");
+            softly.assertThat(outcome).isEqualTo(HttpUpsertOutcome.CREATED);
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/dependabot/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"encrypted_value\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
-    @ParameterizedTest
-    @MethodSource("nullRequestCalls")
-    void validation_shouldThrow_whenRequestNull(final SecretsCall call) {
-        final GitHubDependabotSecretsApi api = api();
+    @Test
+    void createOrUpdateRepoSecret_shouldReturnUpdated_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final HttpUpsertOutcome outcome = api().createOrUpdateRepoSecret(
+                        "owner", "repo", "secret_name", DependabotCatalogFixtures.createOrUpdateRepoSecretPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        assertSoftly(softly -> {
+            softly.assertThat(outcome).isEqualTo(HttpUpsertOutcome.UPDATED);
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/dependabot/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"encrypted_value\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    @ParameterizedTest
-    @MethodSource("nullPayloadCalls")
-    void validation_shouldThrow_whenPayloadNull(final SecretsCall call) {
+    @Test
+    void createOrUpdateRepoSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createOrUpdateRepoSecret(
+                        "owner", "repo", "secret_name", DependabotCatalogFixtures.createOrUpdateRepoSecretPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createOrUpdateRepoSecret_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubDependabotSecretsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown =
+                catchThrowable(() -> api.createOrUpdateRepoSecret("owner", "repo", "secret_name", null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("invalidCalls")
-    void call_shouldThrowIllegalArgument_whenInvalid(final SecretsCall call, final String messageFragment) {
+    @ValueSource(strings = {"", " "})
+    void createOrUpdateRepoSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotSecretsApi api = api();
+        final GitHubCreateOrUpdateRepoSecretPayload payload =
+                DependabotCatalogFixtures.createOrUpdateRepoSecretPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createOrUpdateRepoSecret(value, "repo", "secret_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteRepoSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteRepoSecret("owner", "repo", "secret_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/dependabot/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteRepoSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteRepoSecret("owner", "repo", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteRepoSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubDependabotSecretsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api.deleteRepoSecret(value, "repo", "secret_name"));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
-    }
-
-    private GitHubDependabotSecretsApi api() {
-        return new GitHubDependabotSecretsApi(TestClients.caller(transport));
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubDependabotSecretsApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
-    }
-
-    private static Stream<SecretsCall> nullRequestCalls() {
-        return Stream.of(
-                api -> api.listOrgSecrets(ORG, null),
-                api -> api.listSelectedReposForOrgSecret(ORG, SECRET, null),
-                api -> api.listRepoSecrets(OWNER, REPO, null));
-    }
-
-    private static Stream<SecretsCall> nullPayloadCalls() {
-        return Stream.of(
-                api -> api.createOrUpdateOrgSecret(ORG, SECRET, null),
-                api -> api.setSelectedReposForOrgSecret(ORG, SECRET, null),
-                api -> api.createOrUpdateRepoSecret(OWNER, REPO, SECRET, null));
-    }
-
-    private static Stream<Arguments> invalidCalls() {
-        return Stream.of(
-                Arguments.of((SecretsCall) api -> api.listOrgSecrets(" "), "org"),
-                Arguments.of((SecretsCall) api -> api.getOrgPublicKey(" "), "org"),
-                Arguments.of((SecretsCall) api -> api.getOrgSecret(" ", SECRET), "org"),
-                Arguments.of((SecretsCall) api -> api.getOrgSecret(ORG, " "), "secret_name"),
-                Arguments.of((SecretsCall) api -> api.deleteOrgSecret(ORG, " "), "secret_name"),
-                Arguments.of((SecretsCall) api -> api.listSelectedReposForOrgSecret(ORG, " "), "secret_name"),
-                Arguments.of((SecretsCall) api -> api.addSelectedRepoToOrgSecret(" ", SECRET, REPOSITORY_ID), "org"),
-                Arguments.of(
-                        (SecretsCall) api -> api.removeSelectedRepoFromOrgSecret(ORG, " ", REPOSITORY_ID),
-                        "secret_name"),
-                Arguments.of((SecretsCall) api -> api.listRepoSecrets(" ", REPO), "owner"),
-                Arguments.of((SecretsCall) api -> api.getRepoPublicKey(OWNER, " "), "repo"),
-                Arguments.of((SecretsCall) api -> api.getRepoSecret(OWNER, REPO, " "), "secret_name"),
-                Arguments.of((SecretsCall) api -> api.deleteRepoSecret(" ", REPO, SECRET), "owner"),
-                Arguments.of(
-                        (SecretsCall) api -> api.listOrgSecrets(ORG, GitHubPageRequest.byCursor()),
-                        "unsupported pagination request: cursor"));
-    }
-
-    @FunctionalInterface
-    interface SecretsCall {
-        void execute(GitHubDependabotSecretsApi api) throws Exception;
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

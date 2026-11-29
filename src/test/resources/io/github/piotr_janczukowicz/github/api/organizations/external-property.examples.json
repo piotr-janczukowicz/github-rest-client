@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/external-properties/value[0]",
+      "json": {
+        "property_name": "environment"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/external-properties/value[1]",
+      "json": {
+        "property_name": "business_unit"
+      }
+    }
+  ]
+}

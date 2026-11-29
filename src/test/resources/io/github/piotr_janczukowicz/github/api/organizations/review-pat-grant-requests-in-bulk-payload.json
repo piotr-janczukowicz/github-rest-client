@@ -1,8 +1,7 @@
 {
   "pat_request_ids": [
-    42,
-    73
+    3000000000
   ],
-  "action": "deny",
-  "reason": "Access is too broad."
+  "action": "approve",
+  "reason": "reason"
 }

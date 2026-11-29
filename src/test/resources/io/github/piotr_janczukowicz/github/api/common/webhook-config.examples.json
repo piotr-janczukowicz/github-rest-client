@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/webhook-config/value",
+      "json": {
+        "content_type": "json",
+        "insecure_ssl": "0",
+        "secret": "********",
+        "url": "https://example.com/webhook"
+      }
+    }
+  ]
+}

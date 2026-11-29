@@ -1,59 +1,42 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Explicit policy state to set for a model. */
-@CatalogSchema(
-        "operations/copilot/update-organization-model-policies/requestBody/properties/models/items/properties/policy_state")
 @Flavors(GitHubFlavor.GHEC)
 public enum GitHubUpdateOrganizationModelPoliciesModelPolicyState {
-    /** Enabled. */
     ENABLED("enabled"),
-    /** Disabled. */
     DISABLED("disabled");
 
-    private static final EnumUtils.WireIndex<GitHubUpdateOrganizationModelPoliciesModelPolicyState> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubUpdateOrganizationModelPoliciesModelPolicyState> VALUE_INDEX =
             EnumUtils.index(
                     GitHubUpdateOrganizationModelPoliciesModelPolicyState.class,
-                    GitHubUpdateOrganizationModelPoliciesModelPolicyState::wireValue);
+                    GitHubUpdateOrganizationModelPoliciesModelPolicyState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubUpdateOrganizationModelPoliciesModelPolicyState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubUpdateOrganizationModelPoliciesModelPolicyState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Value from a wire string.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubUpdateOrganizationModelPoliciesModelPolicyState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub update organization model policies model policy state: " + value));
+    public static GitHubUpdateOrganizationModelPoliciesModelPolicyState of(final String value) {
+        return VALUE_INDEX.require(value, "update organization model policies model policy state");
     }
 }

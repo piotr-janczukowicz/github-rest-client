@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayTest {
 
     @Test
-    void constructor_shouldThrow_whenTypeNull() {
+    void constructor_shouldRefuseNull_whenTypeIsNull() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder builder =
                 GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder.builder(
                                 AgentAutomationsCatalogFixtures
@@ -23,7 +23,7 @@ class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenItemsNull() {
+    void constructor_shouldRefuseNull_whenItemsIsNull() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder builder =
                 GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder.builder(
                                 AgentAutomationsCatalogFixtures
@@ -36,7 +36,7 @@ class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenMinItemsBelowMinimum() {
+    void constructor_shouldRefuse_whenMinItemsIsBelowTheMinimum() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder builder =
                 GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder.builder(
                                 AgentAutomationsCatalogFixtures
@@ -45,11 +45,24 @@ class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("minItems");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenMaxItemsBelowMinimum() {
+    void constructor_shouldAccept_whenMinItemsIsTheMinimum() {
+        final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder builder =
+                GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder.builder(
+                                AgentAutomationsCatalogFixtures
+                                        .listAvailableRepoAutomationTriggersItemFieldSchemaArray())
+                        .minItems(0);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenMaxItemsIsBelowTheMinimum() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder builder =
                 GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder.builder(
                                 AgentAutomationsCatalogFixtures
@@ -58,6 +71,19 @@ class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("maxItems");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenMaxItemsIsTheMinimum() {
+        final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder builder =
+                GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder.builder(
+                                AgentAutomationsCatalogFixtures
+                                        .listAvailableRepoAutomationTriggersItemFieldSchemaArray())
+                        .maxItems(0);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

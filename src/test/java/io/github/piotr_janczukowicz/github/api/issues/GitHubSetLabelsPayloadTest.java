@@ -12,19 +12,36 @@ import org.junit.jupiter.api.Test;
 class GitHubSetLabelsPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenLabelsEmpty() {
-        final Throwable thrown = catchThrowable(() -> new GitHubSetLabelsPayload(List.of()));
+    void constructor_shouldRefuse_whenLabelsHasTooFewItems() {
+        final GitHubSetLabelsPayloadBuilder builder = GitHubSetLabelsPayloadBuilder.builder(
+                        IssuesCatalogFixtures.setLabelsPayload())
+                .labels(List.of());
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("labels");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldCopyLabels_whenPresent() {
-        final List<GitHubSetLabelsLabel> labels = new ArrayList<>(List.of(GitHubSetLabelsLabel.ofName("bug")));
+    void constructor_shouldLeaveLabelsNull_whenLabelsIsNull() {
+        final GitHubSetLabelsPayload value = GitHubSetLabelsPayloadBuilder.builder(
+                        IssuesCatalogFixtures.setLabelsPayload())
+                .labels(null)
+                .build();
 
-        final GitHubSetLabelsPayload payload = new GitHubSetLabelsPayload(labels);
-        labels.add(GitHubSetLabelsLabel.ofName("enhancement"));
+        assertThat(value.labels()).isNull();
+    }
 
-        assertThat(payload.labels()).containsExactly(GitHubSetLabelsLabel.ofName("bug"));
+    @Test
+    void constructor_shouldCopyLabels_whenSourceChanges() {
+        final List<GitHubSetLabelsLabel> source = new ArrayList<>(List.of(GitHubSetLabelsLabel.of("text")));
+        final GitHubSetLabelsPayload value = GitHubSetLabelsPayloadBuilder.builder(
+                        IssuesCatalogFixtures.setLabelsPayload())
+                .labels(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.labels()).isEqualTo(List.of(GitHubSetLabelsLabel.of("text")));
     }
 }

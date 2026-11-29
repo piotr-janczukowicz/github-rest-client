@@ -4,36 +4,33 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.github.api.releases.GitHubReleaseAsset;
-import io.github.piotr_janczukowicz.github.api.search.GitHubReactionRollup;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.github.api.common.GitHubReactionRollup;
+import io.github.piotr_janczukowicz.github.api.common.GitHubReleaseAsset;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** Release with the additional short description fields. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@CatalogSchema("components/schemas/release-event/properties/release")
 @RecordBuilder
 public record GitHubReleaseEventRelease(
         String url,
         String htmlUrl,
         String assetsUrl,
         String uploadUrl,
-        @Nullable String tarballUrl,
-        @Nullable String zipballUrl,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String tarballUrl,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String zipballUrl,
         long id,
         String nodeId,
         String tagName,
         String targetCommitish,
-        @Nullable String name,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String name,
         @Nullable String body,
         boolean draft,
         boolean prerelease,
         @Nullable Boolean immutable,
         Instant createdAt,
-        @Nullable Instant publishedAt,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant publishedAt,
         @Nullable Instant updatedAt,
         GitHubSimpleUser author,
         List<GitHubReleaseAsset> assets,

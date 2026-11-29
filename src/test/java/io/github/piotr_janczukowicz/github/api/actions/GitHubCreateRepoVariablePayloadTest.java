@@ -10,19 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateRepoVariablePayloadTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenNameNull() {
-        final String value = "value-sample";
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateRepoVariablePayloadBuilder builder = GitHubCreateRepoVariablePayloadBuilder.builder(
+                        ActionsCatalogFixtures.createRepoVariablePayload())
+                .name(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateRepoVariablePayload(null, value));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenValueNull() {
-        final String name = "name-sample";
+    void constructor_shouldRefuseNull_whenValueIsNull() {
+        final GitHubCreateRepoVariablePayloadBuilder builder = GitHubCreateRepoVariablePayloadBuilder.builder(
+                        ActionsCatalogFixtures.createRepoVariablePayload())
+                .value(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateRepoVariablePayload(name, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }

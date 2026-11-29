@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1secret-scanning~1push-protection-bypasses/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "reason": "will_fix_later",
+        "placeholder_id": "2k4dM4tseyC5lPIsjl5emX9sPNk"
+      }
+    }
+  ]
+}

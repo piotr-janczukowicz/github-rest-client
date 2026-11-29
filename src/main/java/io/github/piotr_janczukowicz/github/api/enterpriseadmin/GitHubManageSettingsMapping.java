@@ -4,21 +4,11 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import org.jspecify.annotations.Nullable;
 
-/**
- * GitHubManageSettingsMapping
- *
- * @param enabled enabled
- * @param tileserver tileserver
- * @param basemap basemap
- * @param token token
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("components/schemas/ghes-get-settings/properties/mapping")
 @Flavors(GitHubFlavor.GHES)
+@RecordBuilder
 public record GitHubManageSettingsMapping(
         @Nullable Boolean enabled,
         @Nullable String tileserver,
@@ -31,7 +21,7 @@ public record GitHubManageSettingsMapping(
      */
     @Override
     public String toString() {
-        return "GitHubManageSettingsMapping[" + "enabled=" + enabled + ", tileserver=" + tileserver + ", basemap="
-                + basemap + ", token=<redacted>" + "]";
+        return "GitHubManageSettingsMapping[enabled=" + enabled + ", tileserver=" + tileserver + ", basemap=" + basemap
+                + ", token=<redacted>]";
     }
 }

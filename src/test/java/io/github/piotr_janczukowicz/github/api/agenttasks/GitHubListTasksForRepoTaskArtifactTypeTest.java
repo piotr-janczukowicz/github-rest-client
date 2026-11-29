@@ -1,45 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.agenttasks;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubListTasksForRepoTaskArtifactTypeTest {
+class GitHubListTasksForRepoTaskArtifactTypeTest
+        extends AbstractOpenStringEnumTest<GitHubListTasksForRepoTaskArtifactType> {
 
-    @ParameterizedTest
-    @CsvSource({"pull,PULL", "branch,BRANCH"})
-    void fromWire_shouldReturnValue_whenKnownValue(
-            final String wire, final GitHubListTasksForRepoTaskArtifactType value) {
-        final GitHubListTasksForRepoTaskArtifactType decoded = GitHubListTasksForRepoTaskArtifactType.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(value);
-            softly.assertThat(decoded.wireValue()).isEqualTo(wire);
-        });
-    }
-
-    @Test
-    void fromWire_shouldThrow_whenNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubListTasksForRepoTaskArtifactType.fromWire(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
-    }
-
-    @Test
-    void fromWire_shouldReturnUnrecognized_whenValueNotKnown() {
-        final String wire = "brand_new_value";
-
-        final GitHubListTasksForRepoTaskArtifactType decoded = GitHubListTasksForRepoTaskArtifactType.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(GitHubListTasksForRepoTaskArtifactType.UNRECOGNIZED);
-            softly.assertThat(decoded.wireValue()).isEqualTo("unrecognized");
-        });
+    GitHubListTasksForRepoTaskArtifactTypeTest() {
+        super(
+                GitHubListTasksForRepoTaskArtifactType.class,
+                GitHubListTasksForRepoTaskArtifactType::of,
+                GitHubListTasksForRepoTaskArtifactType::value,
+                "unknown-value",
+                GitHubListTasksForRepoTaskArtifactType.UNRECOGNIZED);
     }
 }

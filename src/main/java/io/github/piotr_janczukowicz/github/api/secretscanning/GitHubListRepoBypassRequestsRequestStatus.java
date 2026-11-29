@@ -1,68 +1,46 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The status of the bypass request to filter on. */
-@CatalogSchema("operations/secret-scanning/list-repo-bypass-requests/parameters/5")
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
 public enum GitHubListRepoBypassRequestsRequestStatus {
-    /** Completed. */
     COMPLETED("completed"),
-    /** Cancelled. */
     CANCELLED("cancelled"),
-    /** Approved. */
     APPROVED("approved"),
-    /** Expired. */
     EXPIRED("expired"),
-    /** Deleted. */
     DELETED("deleted"),
-    /** Denied. */
     DENIED("denied"),
-    /** Open. */
     OPEN("open"),
-    /** All. */
     ALL("all");
 
-    private static final EnumUtils.WireIndex<GitHubListRepoBypassRequestsRequestStatus> WIRE_INDEX = EnumUtils.index(
-            GitHubListRepoBypassRequestsRequestStatus.class, GitHubListRepoBypassRequestsRequestStatus::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubListRepoBypassRequestsRequestStatus> VALUE_INDEX = EnumUtils.index(
+            GitHubListRepoBypassRequestsRequestStatus.class, GitHubListRepoBypassRequestsRequestStatus::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubListRepoBypassRequestsRequestStatus(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubListRepoBypassRequestsRequestStatus(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the secret scanning bypass request status from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubListRepoBypassRequestsRequestStatus
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known secret scanning bypass request status
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubListRepoBypassRequestsRequestStatus fromWire(final String value) {
-        requireNonNull(value, "value");
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Unknown GitHub secret scanning bypass request status: " + value));
+    public static GitHubListRepoBypassRequestsRequestStatus of(final String value) {
+        return VALUE_INDEX.require(value, "list repo bypass requests request status");
     }
 }

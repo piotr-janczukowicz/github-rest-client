@@ -4,25 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubGetAuditLogStreamConfigTest {
 
-    @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubGetAuditLogStreamConfig value = EnterpriseAdminCatalogFixtures.getAuditLogStreamConfig();
-
-        assertThat(GitHubGetAuditLogStreamConfigBuilder.builder(value).build()).isEqualTo(value);
+    private static GitHubGetAuditLogStreamConfigBuilder valid() {
+        return GitHubGetAuditLogStreamConfigBuilder.builder(EnterpriseAdminCatalogFixtures.getAuditLogStreamConfig());
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenStreamTypeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGetAuditLogStreamConfigBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.getAuditLogStreamConfig())
-                .streamType(null)
-                .build());
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("streamType", valid().streamType(null)),
+                Arguments.of("streamDetails", valid().streamDetails(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)));
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubGetAuditLogStreamConfigBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

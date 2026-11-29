@@ -4,30 +4,46 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.time.Instant;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubListRepoReviewCommentsFilterTest {
 
     @Test
-    void empty_shouldReturnFilter_whenCalled() {
-        final GitHubListRepoReviewCommentsFilter filter = GitHubListRepoReviewCommentsFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListRepoReviewCommentsFilter filter = GitHubListRepoReviewCommentsFilterBuilder.builder()
+                .sort(GitHubListRepoReviewCommentsSort.CREATED)
+                .direction(GitHubListPullRequestsDirection.ASC)
+                .since(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("sort", "created"),
+                        Map.entry("direction", "asc"),
+                        Map.entry("since", "2026-01-01T00:00:00Z"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeSetFields_whenFilterSet() {
-        final Instant since = Instant.parse("2024-01-15T12:00:00Z");
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
         final GitHubListRepoReviewCommentsFilter filter = GitHubListRepoReviewCommentsFilterBuilder.builder()
-                .sort(GitHubListRepoReviewCommentsSort.UPDATED)
-                .direction(GitHubListPullRequestsDirection.ASC)
-                .since(since)
+                .sort(GitHubListRepoReviewCommentsSort.CREATED)
                 .build();
 
-        assertThat(filter.toQueryParameters())
-                .containsEntry("sort", "updated")
-                .containsEntry("direction", "asc")
-                .containsEntry("since", since.toString());
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("sort", "created"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListRepoReviewCommentsFilter filter = GitHubListRepoReviewCommentsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

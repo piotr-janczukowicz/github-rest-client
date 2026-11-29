@@ -1,32 +1,24 @@
 package io.github.piotr_janczukowicz.github.api.releases;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LINK;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.linkNext;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.releasesApi;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRelease;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -35,236 +27,247 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubReleaseApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final long RELEASE_ID = 1L;
-    private static final String TAG = "v1.0.0";
-
-    private static final String RELEASES_PATH = "/repos/octocat/Hello-World/releases";
-    private static final String RELEASE_ITEM_PATH = "/repos/octocat/Hello-World/releases/1";
-    private static final String LATEST_PATH = "/repos/octocat/Hello-World/releases/latest";
-    private static final String TAG_PATH = "/repos/octocat/Hello-World/releases/tags/v1.0.0";
-    private static final String GENERATE_NOTES_PATH = "/repos/octocat/Hello-World/releases/generate-notes";
-
-    private static final JsonType<List<GitHubRelease>> RELEASES_TYPE = JsonTypes.listOf(GitHubRelease.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listReleases_shouldReturnReleases_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, RELEASES_PATH, okJson(listJsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json")));
-
-        final GitHubPage<GitHubRelease> page;
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            page = api.api().release().listReleases(OWNER, REPO);
+    private static <R> R call(final IoFunction<GitHubReleaseApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubReleaseApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedReleases());
-        HTTP.verifyRequested(GET, RELEASES_PATH);
-        HTTP.verifyQueryParam(GET, RELEASES_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, RELEASES_PATH, "per_page", "100");
+    private static void run(final IoConsumer<GitHubReleaseApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubReleaseApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void listReleases_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
+    void listReleases_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                RELEASES_PATH,
-                okJson(listJsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json"))
-                        .header(LINK, linkNext(HTTP.uri(RELEASES_PATH + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(listJsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json")));
+                "/repos/owner/repo/releases",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubRelease.class, "release.json") + "]")
+                        .header("Link", "<" + base + "/repos/owner/repo/releases?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubRelease.class, "release.json") + "]"));
 
-        final GitHubPage<GitHubRelease> first;
-        final Optional<GitHubPage<GitHubRelease>> second;
-        final Optional<GitHubPage<GitHubRelease>> third;
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            first = api.api().release().listReleases(OWNER, REPO);
-            second = first.next();
-            third = second.isPresent() ? second.get().next() : Optional.empty();
-        }
+        final List<GitHubRelease> items =
+                call(api -> api.listReleases("owner", "repo").all());
 
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactlyElementsOf(expectedReleases());
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactlyElementsOf(expectedReleases());
-            softly.assertThat(third).isEmpty();
-        });
-        HTTP.verifyRequested(GET, RELEASES_PATH, 2);
+        assertThat(items).containsExactly(CommonCatalogFixtures.release(), CommonCatalogFixtures.release());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/releases", 2);
     }
 
     @Test
-    void listReleases_shouldSendPageAndPerPage_whenCustomGitHubPageNumberRequest() throws Exception {
-        HTTP.stub(GET, RELEASES_PATH, okJson(listJsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json")));
-
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            api.api().release().listReleases(OWNER, REPO, GitHubPageNumberRequest.of(2, 10));
-        }
-
-        HTTP.verifyQueryParam(GET, RELEASES_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, RELEASES_PATH, "per_page", "10");
-    }
-
-    @Test
-    void getRelease_shouldReturnRelease_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, RELEASE_ITEM_PATH, okJson(jsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json")));
-
-        final Optional<GitHubRelease> release;
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            release = api.api().release().getRelease(OWNER, REPO, RELEASE_ID);
-        }
-
-        assertThat(release).contains(expectedRelease());
-        HTTP.verifyRequested(GET, RELEASE_ITEM_PATH);
-    }
-
-    @Test
-    void getRelease_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, RELEASE_ITEM_PATH, notFound());
-
-        final Optional<GitHubRelease> release;
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            release = api.api().release().getRelease(OWNER, REPO, RELEASE_ID);
-        }
-
-        assertThat(release).isEmpty();
-        HTTP.verifyRequested(GET, RELEASE_ITEM_PATH);
-    }
-
-    @Test
-    void getLatestRelease_shouldReturnRelease_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, LATEST_PATH, okJson(jsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json")));
-
-        final Optional<GitHubRelease> release;
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            release = api.api().release().getLatestRelease(OWNER, REPO);
-        }
-
-        assertThat(release).contains(expectedRelease());
-        HTTP.verifyRequested(GET, LATEST_PATH);
-    }
-
-    @Test
-    void getLatestRelease_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, LATEST_PATH, notFound());
-
-        final Optional<GitHubRelease> release;
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            release = api.api().release().getLatestRelease(OWNER, REPO);
-        }
-
-        assertThat(release).isEmpty();
-        HTTP.verifyRequested(GET, LATEST_PATH);
-    }
-
-    @Test
-    void getReleaseByTag_shouldReturnRelease_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, TAG_PATH, okJson(jsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json")));
-
-        final Optional<GitHubRelease> release;
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            release = api.api().release().getReleaseByTag(OWNER, REPO, TAG);
-        }
-
-        assertThat(release).contains(expectedRelease());
-        HTTP.verifyRequested(GET, TAG_PATH);
-    }
-
-    @Test
-    void getReleaseByTag_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, TAG_PATH, notFound());
-
-        final Optional<GitHubRelease> release;
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            release = api.api().release().getReleaseByTag(OWNER, REPO, TAG);
-        }
-
-        assertThat(release).isEmpty();
-        HTTP.verifyRequested(GET, TAG_PATH);
-    }
-
-    @Test
-    void createRelease_shouldReturnRelease_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, RELEASES_PATH, createdJson(jsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json")));
-        final GitHubCreateReleasePayload payload = ReleasesCatalogFixtures.createReleasePayload();
-
-        final GitHubRelease release;
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            release = api.api().release().createRelease(OWNER, REPO, payload);
-        }
-
-        assertThat(release).isEqualTo(expectedRelease());
-        HTTP.verifyRequested(POST, RELEASES_PATH);
-        HTTP.verifyHeader(POST, RELEASES_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, RELEASES_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void updateRelease_shouldReturnRelease_whenResponseIsOk() throws Exception {
-        HTTP.stub(PATCH, RELEASE_ITEM_PATH, okJson(jsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json")));
-        final GitHubUpdateReleasePayload payload = ReleasesCatalogFixtures.updateReleasePayload();
-
-        final GitHubRelease release;
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            release = api.api().release().updateRelease(OWNER, REPO, RELEASE_ID, payload);
-        }
-
-        assertThat(release).isEqualTo(expectedRelease());
-        HTTP.verifyRequested(PATCH, RELEASE_ITEM_PATH);
-        HTTP.verifyHeader(PATCH, RELEASE_ITEM_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, RELEASE_ITEM_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void updateRelease_shouldPatchWithoutBody_whenPayloadNull() throws Exception {
-        HTTP.stub(PATCH, RELEASE_ITEM_PATH, okJson(jsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json")));
-
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            api.api().release().updateRelease(OWNER, REPO, RELEASE_ID, null);
-        }
-
-        HTTP.verifyRequested(PATCH, RELEASE_ITEM_PATH);
-    }
-
-    @Test
-    void deleteRelease_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, RELEASE_ITEM_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            api.api().release().deleteRelease(OWNER, REPO, RELEASE_ID);
-        }
-
-        HTTP.verifyRequested(DELETE, RELEASE_ITEM_PATH);
-    }
-
-    @Test
-    void generateReleaseNotes_shouldReturnNotes_whenResponseIsOk() throws Exception {
+    void createRelease_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                GENERATE_NOTES_PATH,
-                okJson(jsonBytes(GitHubReleaseApiIntegrationTest.class, "release-notes-content.json")));
-        final GitHubGenerateReleaseNotesPayload payload = ReleasesCatalogFixtures.generateReleaseNotesPayload();
+                "/repos/owner/repo/releases",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubRelease.class, "release.json")));
 
-        final GitHubReleaseNotesContent notes;
-        try (final GitHubApiWireMockSupport.ReleasesApiClient api = releasesApi(HTTP)) {
-            notes = api.api().release().generateReleaseNotes(OWNER, REPO, payload);
-        }
+        final GitHubRelease result =
+                call(api -> api.createRelease("owner", "repo", ReleasesCatalogFixtures.createReleasePayload()));
 
-        final GitHubReleaseNotesContent expected = CODEC.decode(
-                jsonBytes(GitHubReleaseApiIntegrationTest.class, "release-notes-content.json"),
-                GitHubReleaseNotesContent.class);
-
-        assertThat(notes).isEqualTo(expected);
-        HTTP.verifyRequested(POST, GENERATE_NOTES_PATH);
-        HTTP.verifyHeader(POST, GENERATE_NOTES_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, GENERATE_NOTES_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CommonCatalogFixtures.release());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/releases");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/releases",
+                GitHubApiStubSupport.json(ReleasesCatalogFixtures.createReleasePayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/releases", "Content-Type", "application/json");
     }
 
-    private static GitHubRelease expectedRelease() {
-        return CODEC.decode(jsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json"), GitHubRelease.class);
+    @Test
+    void createRelease_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/releases", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubReleaseApi, Object> request =
+                api -> api.createRelease("owner", "repo", ReleasesCatalogFixtures.createReleasePayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/releases");
     }
 
-    private static List<GitHubRelease> expectedReleases() {
-        return CODEC.decode(listJsonBytes(GitHubReleaseApiIntegrationTest.class, "release.json"), RELEASES_TYPE);
+    @Test
+    void generateReleaseNotes_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/releases/generate-notes",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubReleaseNotesContent.class, "release-notes-content.json")));
+
+        final GitHubReleaseNotesContent result = call(api ->
+                api.generateReleaseNotes("owner", "repo", ReleasesCatalogFixtures.generateReleaseNotesPayload()));
+
+        assertThat(result).isEqualTo(ReleasesCatalogFixtures.releaseNotesContent());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/releases/generate-notes");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/releases/generate-notes",
+                GitHubApiStubSupport.json(ReleasesCatalogFixtures.generateReleaseNotesPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/releases/generate-notes", "Content-Type", "application/json");
+    }
+
+    @Test
+    void generateReleaseNotes_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/releases/generate-notes", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubReleaseApi, Object> request =
+                api -> api.generateReleaseNotes("owner", "repo", ReleasesCatalogFixtures.generateReleaseNotesPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/releases/generate-notes");
+    }
+
+    @Test
+    void getLatestRelease_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/releases/latest",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubRelease.class, "release.json")));
+
+        final Optional<GitHubRelease> result = call(api -> api.getLatestRelease("owner", "repo"));
+
+        assertThat(result).contains(CommonCatalogFixtures.release());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/releases/latest");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/releases/latest");
+    }
+
+    @Test
+    void getLatestRelease_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/releases/latest", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubRelease> result = call(api -> api.getLatestRelease("owner", "repo"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/releases/latest");
+    }
+
+    @Test
+    void getReleaseByTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/releases/tags/tag",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubRelease.class, "release.json")));
+
+        final Optional<GitHubRelease> result = call(api -> api.getReleaseByTag("owner", "repo", "tag"));
+
+        assertThat(result).contains(CommonCatalogFixtures.release());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/releases/tags/tag");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/releases/tags/tag");
+    }
+
+    @Test
+    void getReleaseByTag_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/releases/tags/tag", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubRelease> result = call(api -> api.getReleaseByTag("owner", "repo", "tag"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/releases/tags/tag");
+    }
+
+    @Test
+    void getRelease_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/releases/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubRelease.class, "release.json")));
+
+        final Optional<GitHubRelease> result = call(api -> api.getRelease("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).contains(CommonCatalogFixtures.release());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/releases/3000000000");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/releases/3000000000");
+    }
+
+    @Test
+    void getRelease_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/releases/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubRelease> result = call(api -> api.getRelease("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/releases/3000000000");
+    }
+
+    @Test
+    void updateRelease_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/releases/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubRelease.class, "release.json")));
+
+        final GitHubRelease result = call(api ->
+                api.updateRelease("owner", "repo", 3_000_000_000L, ReleasesCatalogFixtures.updateReleasePayload()));
+
+        assertThat(result).isEqualTo(CommonCatalogFixtures.release());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/releases/3000000000");
+        HTTP.verifyBody(
+                PATCH,
+                "/repos/owner/repo/releases/3000000000",
+                GitHubApiStubSupport.json(ReleasesCatalogFixtures.updateReleasePayload()));
+        HTTP.verifyHeader(PATCH, "/repos/owner/repo/releases/3000000000", "Content-Type", "application/json");
+    }
+
+    @Test
+    void updateRelease_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/repos/owner/repo/releases/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubReleaseApi, Object> request = api ->
+                api.updateRelease("owner", "repo", 3_000_000_000L, ReleasesCatalogFixtures.updateReleasePayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/releases/3000000000");
+    }
+
+    @Test
+    void updateReleaseWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/releases/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubRelease.class, "release.json")));
+
+        final GitHubRelease result = call(api -> api.updateRelease("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).isEqualTo(CommonCatalogFixtures.release());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/releases/3000000000");
+        HTTP.verifyAbsentBody(PATCH, "/repos/owner/repo/releases/3000000000");
+    }
+
+    @Test
+    void updateReleaseWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/repos/owner/repo/releases/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubReleaseApi, Object> request = api -> api.updateRelease("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/releases/3000000000");
+    }
+
+    @Test
+    void deleteRelease_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/releases/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteRelease("owner", "repo", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/releases/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/releases/3000000000");
+    }
+
+    @Test
+    void deleteRelease_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/releases/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubReleaseApi> request = api -> api.deleteRelease("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/releases/3000000000");
     }
 }

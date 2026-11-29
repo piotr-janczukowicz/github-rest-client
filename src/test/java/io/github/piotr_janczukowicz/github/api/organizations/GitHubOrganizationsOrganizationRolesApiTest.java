@@ -5,400 +5,720 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubOrganizationsOrganizationRolesApiTest {
 
-    private static final String ORG = "github";
-    private static final String TEAM_SLUG = "justice-league";
-    private static final String USERNAME = "octocat";
-    private static final long ROLE_ID = 8030L;
-    private static final String ORGANIZATION_ROLES_PATH = "/orgs/github/organization-roles";
-    private static final String TEAM_ROLES_PATH = "/orgs/github/organization-roles/teams/justice-league";
-    private static final String TEAM_ROLE_PATH = "/orgs/github/organization-roles/teams/justice-league/8030";
-    private static final String USER_ROLES_PATH = "/orgs/github/organization-roles/users/octocat";
-    private static final String USER_ROLE_PATH = "/orgs/github/organization-roles/users/octocat/8030";
-    private static final String ORGANIZATION_ROLE_PATH = "/orgs/github/organization-roles/8030";
-    private static final String ORGANIZATION_ROLE_TEAMS_PATH = "/orgs/github/organization-roles/8030/teams";
-    private static final String ORGANIZATION_ROLE_USERS_PATH = "/orgs/github/organization-roles/8030/users";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubOrganizationsOrganizationRolesApi api() {
+        return new GitHubOrganizationsOrganizationRolesApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubOrganizationsOrganizationRolesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void list_shouldReturnOrganizationRolesPage_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("organization-roles-page.json")));
-
-        final GitHubOrganizationRolesPage page = callApi(api -> api.list(ORG));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page).isEqualTo(OrganizationsCatalogFixtures.organizationRolesPage());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORGANIZATION_ROLES_PATH);
-            softly.assertThat(request.uri().getQuery()).isNull();
-        });
-    }
-
-    @Test
-    void revokeAllForTeam_shouldDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        callApiVoid(api -> api.revokeAllForTeam(ORG, TEAM_SLUG));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + TEAM_ROLES_PATH);
-            softly.assertThat(request.body().isAbsent()).isTrue();
-        });
-    }
-
-    @Test
-    void assignTeam_shouldPutWithoutBody_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        callApiVoid(api -> api.assignTeam(ORG, TEAM_SLUG, ROLE_ID));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + TEAM_ROLE_PATH);
-            softly.assertThat(request.body().isAbsent()).isTrue();
-        });
-    }
-
-    @Test
-    void revokeTeam_shouldDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        callApiVoid(api -> api.revokeTeam(ORG, TEAM_SLUG, ROLE_ID));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + TEAM_ROLE_PATH);
-            softly.assertThat(request.body().isAbsent()).isTrue();
-        });
-    }
-
-    @Test
-    void revokeAllForUser_shouldDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        callApiVoid(api -> api.revokeAllForUser(ORG, USERNAME));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + USER_ROLES_PATH);
-            softly.assertThat(request.body().isAbsent()).isTrue();
-        });
-    }
-
-    @Test
-    void assignUser_shouldPutWithoutBody_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        callApiVoid(api -> api.assignUser(ORG, USERNAME, ROLE_ID));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + USER_ROLE_PATH);
-            softly.assertThat(request.body().isAbsent()).isTrue();
-        });
-    }
-
-    @Test
-    void revokeUser_shouldDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        callApiVoid(api -> api.revokeUser(ORG, USERNAME, ROLE_ID));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + USER_ROLE_PATH);
-            softly.assertThat(request.body().isAbsent()).isTrue();
-        });
-    }
-
-    @Test
-    void get_shouldReturnOrganizationRole_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("organization-role.json")));
-
-        final Optional<GitHubOrganizationRole> role = callApi(api -> api.get(ORG, ROLE_ID));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(role).contains(OrganizationsCatalogFixtures.organizationRole());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORGANIZATION_ROLE_PATH);
-        });
-    }
-
-    @Test
-    void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final Optional<GitHubOrganizationRole> role = callApi(api -> api.get(ORG, ROLE_ID));
-
-        assertThat(role).isEmpty();
-    }
-
-    @Test
-    void listTeams_shouldReturnTeamRoleAssignments_whenResponseIsOk() throws Exception {
+    void listOrgRoles_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("team-role-assignment.json") + "]"));
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubOrganizationRolesPage.class, "organization-roles-page.json")));
 
-        final GitHubPage<GitHubTeamRoleAssignment> page = callApi(api -> api.listTeams(ORG, ROLE_ID));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubOrganizationRolesPage result = api().listOrgRoles("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.organizationRolesPage());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/organization-roles");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void listOrgRoles_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().listOrgRoles("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listOrgRoles_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgRoles(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void revokeAllOrgRolesTeam_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().revokeAllOrgRolesTeam("org", "team_slug");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/organization-roles/teams/team_slug");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void revokeAllOrgRolesTeam_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().revokeAllOrgRolesTeam("org", "team_slug"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void revokeAllOrgRolesTeam_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.revokeAllOrgRolesTeam(value, "team_slug"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void assignTeamToOrgRole_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().assignTeamToOrgRole("org", "team_slug", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/organization-roles/teams/team_slug/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void assignTeamToOrgRole_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().assignTeamToOrgRole("org", "team_slug", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void assignTeamToOrgRole_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.assignTeamToOrgRole(value, "team_slug", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void revokeOrgRoleTeam_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().revokeOrgRoleTeam("org", "team_slug", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/organization-roles/teams/team_slug/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void revokeOrgRoleTeam_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().revokeOrgRoleTeam("org", "team_slug", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void revokeOrgRoleTeam_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.revokeOrgRoleTeam(value, "team_slug", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void revokeAllOrgRolesUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().revokeAllOrgRolesUser("org", "username");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/organization-roles/users/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void revokeAllOrgRolesUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().revokeAllOrgRolesUser("org", "username"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void revokeAllOrgRolesUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.revokeAllOrgRolesUser(value, "username"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void assignUserToOrgRole_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().assignUserToOrgRole("org", "username", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/organization-roles/users/username/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void assignUserToOrgRole_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().assignUserToOrgRole("org", "username", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void assignUserToOrgRole_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.assignUserToOrgRole(value, "username", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void revokeOrgRoleUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().revokeOrgRoleUser("org", "username", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/organization-roles/users/username/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void revokeOrgRoleUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().revokeOrgRoleUser("org", "username", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void revokeOrgRoleUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.revokeOrgRoleUser(value, "username", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgRole_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubOrganizationRole.class, "organization-role.json")));
+
+        final Optional<GitHubOrganizationRole> result = api().getOrgRole("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(OrganizationsCatalogFixtures.organizationRole());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/organization-roles/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getOrgRole_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubOrganizationRole> result = api().getOrgRole("org", 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgRole_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRole(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listOrgRoleTeams_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubTeamRoleAssignment.class, "team-role-assignment.json") + "]"));
+
+        final GitHubPage<GitHubTeamRoleAssignment> page = api().listOrgRoleTeams("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.teamRoleAssignment());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com" + ORGANIZATION_ROLE_TEAMS_PATH + "?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/organization-roles/3000000000/teams");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listTeams_shouldUsePageRequest_whenRequestProvided() throws Exception {
+    void listOrgRoleTeams_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("team-role-assignment.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubTeamRoleAssignment.class, "team-role-assignment.json") + "]"));
 
-        callApi(api -> api.listTeams(ORG, ROLE_ID, GitHubPageNumberRequest.of(2, 30)));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubTeamRoleAssignment> page =
+                api().listOrgRoleTeams("org", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri.getQuery()).contains("page=2");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.teamRoleAssignment());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/organization-roles/3000000000/teams");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void listUsers_shouldReturnUserRoleAssignments_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("user-role-assignment.json") + "]"));
+    void listOrgRoleTeams_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
 
-        final GitHubPage<GitHubUserRoleAssignment> page = callApi(api -> api.listUsers(ORG, ROLE_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listOrgRoleTeams("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listOrgRoleTeams_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgRoleTeams("org", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listOrgRoleTeams_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgRoleTeams(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listOrgRoleUsers_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubUserRoleAssignment.class, "user-role-assignment.json") + "]"));
+
+        final GitHubPage<GitHubUserRoleAssignment> page = api().listOrgRoleUsers("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.userRoleAssignment());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com" + ORGANIZATION_ROLE_USERS_PATH + "?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/organization-roles/3000000000/users");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listUsers_shouldUsePageRequest_whenRequestProvided() throws Exception {
+    void listOrgRoleUsers_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("user-role-assignment.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubUserRoleAssignment.class, "user-role-assignment.json") + "]"));
 
-        callApi(api -> api.listUsers(ORG, ROLE_ID, GitHubPageNumberRequest.of(2, 30)));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubUserRoleAssignment> page =
+                api().listOrgRoleUsers("org", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri.getQuery()).contains("page=2");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.userRoleAssignment());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/organization-roles/3000000000/users");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listOrgRoleUsers_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgRoleUsers("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listOrgRoleUsers_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgRoleUsers("org", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("blankOrgCalls")
-    void validation_shouldThrow_whenOrgBlank(final OrganizationRolesApiCall call) {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(call));
+    @ValueSource(strings = {"", " "})
+    void listOrgRoleUsers_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgRoleUsers(value, 3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-    }
-
-    @ParameterizedTest
-    @MethodSource("blankTeamSlugCalls")
-    void validation_shouldThrow_whenTeamSlugBlank(final OrganizationRolesApiCall call) {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(call));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("{team_slug}");
-    }
-
-    @ParameterizedTest
-    @MethodSource("blankUsernameCalls")
-    void validation_shouldThrow_whenUsernameBlank(final OrganizationRolesApiCall call) {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(call));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
-    }
-
-    @ParameterizedTest
-    @MethodSource("unsupportedPaginationRequests")
-    void listEndpoint_shouldThrow_whenUnsupportedPagination(
-            final OrganizationRolesApiCall call, final String messageFragment) {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(call));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
-    }
-
-    @FunctionalInterface
-    interface OrganizationRolesApiCall {
-        void execute(GitHubOrganizationsOrganizationRolesApi api) throws Exception;
-    }
-
-    @FunctionalInterface
-    private interface OrganizationRolesApiAction<T> {
-        T apply(GitHubOrganizationsOrganizationRolesApi api) throws Exception;
-    }
-
-    private void callApiVoid(final OrganizationRolesApiCall action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            action.execute(new GitHubOrganizationsOrganizationRolesApi(TestClients.caller(client)));
-        }
-    }
-
-    private <T> T callApi(final OrganizationRolesApiAction<T> action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubOrganizationsOrganizationRolesApi(TestClients.caller(client)));
-        }
-    }
-
-    private static Stream<Arguments> unsupportedPaginationRequests() {
-        final GitHubPageRequest unsupportedSince = GitHubPageRequest.bySince();
-        final GitHubPageRequest unsupportedCursor = GitHubPageRequest.byCursor();
-        return Stream.of(
-                Arguments.of(
-                        (OrganizationRolesApiCall) api -> api.listTeams(ORG, ROLE_ID, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (OrganizationRolesApiCall) api -> api.listTeams(ORG, ROLE_ID, unsupportedCursor),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (OrganizationRolesApiCall) api -> api.listUsers(ORG, ROLE_ID, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (OrganizationRolesApiCall) api -> api.listUsers(ORG, ROLE_ID, unsupportedCursor),
-                        "unsupported pagination request: cursor"));
-    }
-
-    private static List<OrganizationRolesApiCall> blankOrgCalls() {
-        return List.of(
-                api -> api.list(" "),
-                api -> api.revokeAllForTeam(" ", TEAM_SLUG),
-                api -> api.assignTeam(" ", TEAM_SLUG, ROLE_ID),
-                api -> api.revokeTeam(" ", TEAM_SLUG, ROLE_ID),
-                api -> api.revokeAllForUser(" ", USERNAME),
-                api -> api.assignUser(" ", USERNAME, ROLE_ID),
-                api -> api.revokeUser(" ", USERNAME, ROLE_ID),
-                api -> api.get(" ", ROLE_ID),
-                api -> api.listTeams(" ", ROLE_ID),
-                api -> api.listUsers(" ", ROLE_ID));
-    }
-
-    private static List<OrganizationRolesApiCall> blankTeamSlugCalls() {
-        return List.of(
-                api -> api.revokeAllForTeam(ORG, " "),
-                api -> api.assignTeam(ORG, " ", ROLE_ID),
-                api -> api.revokeTeam(ORG, " ", ROLE_ID));
-    }
-
-    private static List<OrganizationRolesApiCall> blankUsernameCalls() {
-        return List.of(
-                api -> api.revokeAllForUser(ORG, " "),
-                api -> api.assignUser(ORG, " ", ROLE_ID),
-                api -> api.revokeUser(ORG, " ", ROLE_ID));
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listOrganizationFineGrainedPermissions_shouldReturnPermissions_whenResponseIsOk() throws Exception {
+    void listOrganizationFineGrainedPermissions_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsOrganizationRolesApi otherFlavor =
+                new GitHubOrganizationsOrganizationRolesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listOrganizationFineGrainedPermissions("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listOrganizationFineGrainedPermissions_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi otherFlavor =
+                new GitHubOrganizationsOrganizationRolesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listOrganizationFineGrainedPermissions("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listOrganizationFineGrainedPermissions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrganizationFineGrainedPermission.class,
+                                        "organization-fine-grained-permission.json")
+                                + "]"));
+
+        final List<GitHubOrganizationFineGrainedPermission> result =
+                api().listOrganizationFineGrainedPermissions("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(OrganizationsCatalogFixtures.organizationFineGrainedPermission());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/organization-fine-grained-permissions");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listOrganizationFineGrainedPermissions_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrganizationFineGrainedPermissions(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createCustomOrganizationRole_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsOrganizationRolesApi otherFlavor =
+                new GitHubOrganizationsOrganizationRolesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createCustomOrganizationRole(
+                "org", OrganizationsCatalogFixtures.createCustomOrganizationRolePayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createCustomOrganizationRole_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi otherFlavor =
+                new GitHubOrganizationsOrganizationRolesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createCustomOrganizationRole(
+                "org", OrganizationsCatalogFixtures.createCustomOrganizationRolePayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createCustomOrganizationRole_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(
-                        response(HttpStatus.OK.code(), "[" + json("organization-fine-grained-permission.json") + "]"));
+                        response(200, FileUtils.readString(GitHubOrganizationRole.class, "organization-role.json")));
 
-        final List<GitHubOrganizationFineGrainedPermission> permissions =
-                api().listOrganizationFineGrainedPermissions(ORG);
+        final GitHubOrganizationRole result = api().createCustomOrganizationRole(
+                        "org", OrganizationsCatalogFixtures.createCustomOrganizationRolePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(permissions).containsExactly(OrganizationsCatalogFixtures.organizationFineGrainedPermission());
-        assertThat(captureSingleRequest().uri().getPath())
-                .isEqualTo("/orgs/github/organization-fine-grained-permissions");
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.organizationRole());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/organization-roles");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
     @Test
-    void createCustomOrganizationRole_shouldReturnRole_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("organization-role.json")));
+    void createCustomOrganizationRole_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubOrganizationRole role = api().createCustomOrganizationRole(
-                        ORG, OrganizationsCatalogFixtures.createCustomOrganizationRolePayload());
+        final Throwable thrown = catchThrowable(() -> api().createCustomOrganizationRole(
+                        "org", OrganizationsCatalogFixtures.createCustomOrganizationRolePayload()));
 
-        assertThat(role).isEqualTo(OrganizationsCatalogFixtures.organizationRole());
-        assertThat(captureSingleRequest().method()).isEqualTo(HttpMethod.POST);
-        assertThat(captureSingleRequest().uri().getPath()).isEqualTo(ORGANIZATION_ROLES_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void patchCustomOrganizationRole_shouldReturnRole_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("organization-role.json")));
+    void createCustomOrganizationRole_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
 
-        final GitHubOrganizationRole role = api().patchCustomOrganizationRole(
-                        ORG, ROLE_ID, OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload());
+        final Throwable thrown = catchThrowable(() -> api.createCustomOrganizationRole("org", null));
 
-        assertThat(role).isEqualTo(OrganizationsCatalogFixtures.organizationRole());
-        assertThat(captureSingleRequest().method()).isEqualTo(HttpMethod.PATCH);
-        assertThat(captureSingleRequest().uri().getPath()).isEqualTo(ORGANIZATION_ROLE_PATH);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createCustomOrganizationRole_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+        final GitHubCreateCustomOrganizationRolePayload payload =
+                OrganizationsCatalogFixtures.createCustomOrganizationRolePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createCustomOrganizationRole(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteCustomOrganizationRole_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void patchCustomOrganizationRole_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsOrganizationRolesApi otherFlavor =
+                new GitHubOrganizationsOrganizationRolesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        api().deleteCustomOrganizationRole(ORG, ROLE_ID);
+        final Throwable thrown = catchThrowable(() -> otherFlavor.patchCustomOrganizationRole(
+                "org", 3_000_000_000L, OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload()));
 
-        assertThat(captureSingleRequest().method()).isEqualTo(HttpMethod.DELETE);
-        assertThat(captureSingleRequest().uri().getPath()).isEqualTo(ORGANIZATION_ROLE_PATH);
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    private GitHubOrganizationsOrganizationRolesApi api() {
-        return new GitHubOrganizationsOrganizationRolesApi(TestClients.caller(transport));
+    @Test
+    void patchCustomOrganizationRole_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi otherFlavor =
+                new GitHubOrganizationsOrganizationRolesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.patchCustomOrganizationRole(
+                "org", 3_000_000_000L, OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubOrganizationsOrganizationRolesApiTest.class, fileName);
+    @Test
+    void patchCustomOrganizationRole_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubOrganizationRole.class, "organization-role.json")));
+
+        final GitHubOrganizationRole result = api().patchCustomOrganizationRole(
+                        "org", 3_000_000_000L, OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.organizationRole());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /orgs/org/organization-roles/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void patchCustomOrganizationRole_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().patchCustomOrganizationRole(
+                        "org", 3_000_000_000L, OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void patchCustomOrganizationRole_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.patchCustomOrganizationRole("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void patchCustomOrganizationRole_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+        final GitHubPatchCustomOrganizationRolePayload payload =
+                OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.patchCustomOrganizationRole(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteCustomOrganizationRole_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsOrganizationRolesApi otherFlavor =
+                new GitHubOrganizationsOrganizationRolesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteCustomOrganizationRole("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteCustomOrganizationRole_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi otherFlavor =
+                new GitHubOrganizationsOrganizationRolesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteCustomOrganizationRole("org", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteCustomOrganizationRole_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteCustomOrganizationRole("org", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/organization-roles/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteCustomOrganizationRole_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteCustomOrganizationRole("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteCustomOrganizationRole_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsOrganizationRolesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteCustomOrganizationRole(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

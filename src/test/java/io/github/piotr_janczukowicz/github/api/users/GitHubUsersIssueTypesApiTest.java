@@ -5,175 +5,232 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubIssueType;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubIssueTypeRequest;
-import io.github.piotr_janczukowicz.github.api.organizations.OrganizationsCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.search.SearchCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.json.GitHubJsonCodecs;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssueType;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 @UnitTest
 class GitHubUsersIssueTypesApiTest {
 
-    private static final long ISSUE_TYPE_ID = 1L;
-    private static final String ISSUE_TYPES_URI = "https://api.github.com/user/issue-types";
-    private static final String ISSUE_TYPE_URI = "https://api.github.com/user/issue-types/1";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubUsersIssueTypesApi api() {
+        return new GitHubUsersIssueTypesApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubUsersIssueTypesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void list_shouldReturnIssueTypes_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + issueTypeJson() + "]"));
+    void listIssueTypesForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubUsersIssueTypesApi otherFlavor =
+                new GitHubUsersIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final List<GitHubIssueType> issueTypes = callApi(GitHubUsersIssueTypesApi::list);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(otherFlavor::listIssueTypesForAuthenticatedUser);
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listIssueTypesForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubUsersIssueTypesApi otherFlavor =
+                new GitHubUsersIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listIssueTypesForAuthenticatedUser);
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listIssueTypesForAuthenticatedUser_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssueType.class, "issue-type.json") + "]"));
+
+        final List<GitHubIssueType> result = api().listIssueTypesForAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(issueTypes).containsExactly(SearchCatalogFixtures.issueType());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(ISSUE_TYPES_URI);
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.issueType());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/issue-types");
         });
     }
 
     @Test
-    void list_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void createIssueTypeForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubUsersIssueTypesApi otherFlavor =
+                new GitHubUsersIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final Throwable thrown = catchThrowable(() -> callApi(GitHubUsersIssueTypesApi::list));
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.createIssueTypeForAuthenticatedUser(CommonCatalogFixtures.issueTypeRequest()));
 
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void create_shouldPostPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueTypeJson()));
-        final GitHubIssueTypeRequest payload = OrganizationsCatalogFixtures.issueTypeRequest();
+    void createIssueTypeForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubUsersIssueTypesApi otherFlavor =
+                new GitHubUsersIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubIssueType created = callApi(api -> api.create(payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.createIssueTypeForAuthenticatedUser(CommonCatalogFixtures.issueTypeRequest()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createIssueTypeForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubIssueType.class, "issue-type.json")));
+
+        final GitHubIssueType result =
+                api().createIssueTypeForAuthenticatedUser(CommonCatalogFixtures.issueTypeRequest());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(created).isEqualTo(SearchCatalogFixtures.issueType());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString(ISSUE_TYPES_URI);
-            softly.assertThat(bodyOf(request)).isEqualTo(encoded(payload));
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.issueType());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /user/issue-types");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void create_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(() -> callApi(api -> api.create(null)));
+    void createIssueTypeForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().createIssueTypeForAuthenticatedUser(CommonCatalogFixtures.issueTypeRequest()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createIssueTypeForAuthenticatedUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubUsersIssueTypesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createIssueTypeForAuthenticatedUser(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void update_shouldPutPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueTypeJson()));
-        final GitHubIssueTypeRequest payload = OrganizationsCatalogFixtures.issueTypeRequest();
+    void updateIssueTypeForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubUsersIssueTypesApi otherFlavor =
+                new GitHubUsersIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubIssueType updated = callApi(api -> api.update(ISSUE_TYPE_ID, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateIssueTypeForAuthenticatedUser(
+                3_000_000_000L, CommonCatalogFixtures.issueTypeRequest()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateIssueTypeForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubUsersIssueTypesApi otherFlavor =
+                new GitHubUsersIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateIssueTypeForAuthenticatedUser(
+                3_000_000_000L, CommonCatalogFixtures.issueTypeRequest()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateIssueTypeForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubIssueType.class, "issue-type.json")));
+
+        final GitHubIssueType result =
+                api().updateIssueTypeForAuthenticatedUser(3_000_000_000L, CommonCatalogFixtures.issueTypeRequest());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(updated).isEqualTo(SearchCatalogFixtures.issueType());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString(ISSUE_TYPE_URI);
-            softly.assertThat(bodyOf(request)).isEqualTo(encoded(payload));
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.issueType());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /user/issue-types/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void update_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(() -> callApi(api -> api.update(ISSUE_TYPE_ID, null)));
+    void updateIssueTypeForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() ->
+                api().updateIssueTypeForAuthenticatedUser(3_000_000_000L, CommonCatalogFixtures.issueTypeRequest()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateIssueTypeForAuthenticatedUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubUsersIssueTypesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateIssueTypeForAuthenticatedUser(3_000_000_000L, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void delete_shouldDeleteIssueType_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteIssueTypeForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubUsersIssueTypesApi otherFlavor =
+                new GitHubUsersIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        callApi(api -> {
-            api.delete(ISSUE_TYPE_ID);
-            return null;
-        });
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteIssueTypeForAuthenticatedUser(3_000_000_000L));
 
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteIssueTypeForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubUsersIssueTypesApi otherFlavor =
+                new GitHubUsersIssueTypesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteIssueTypeForAuthenticatedUser(3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteIssueTypeForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteIssueTypeForAuthenticatedUser(3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString(ISSUE_TYPE_URI);
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /user/issue-types/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void delete_shouldPutLongIdInPath_whenIdExceedsIntRange() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteIssueTypeForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        callApi(api -> {
-            api.delete(3_000_000_000L);
-            return null;
-        });
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().deleteIssueTypeForAuthenticatedUser(3_000_000_000L));
 
-        assertThat(request.uri()).hasToString("https://api.github.com/user/issue-types/3000000000");
-    }
-
-    @FunctionalInterface
-    private interface IssueTypesApiAction<T> {
-        T apply(GitHubUsersIssueTypesApi api) throws Exception;
-    }
-
-    private <T> T callApi(final IssueTypesApiAction<T> action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubUsersIssueTypesApi(TestClients.caller(client)));
-        }
-    }
-
-    private static String issueTypeJson() {
-        return FileUtils.readString(SearchCatalogFixtures.class, "issue-type.json");
-    }
-
-    private static String bodyOf(final HttpRequest request) {
-        return new String(request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8);
-    }
-
-    private static String encoded(final Object payload) {
-        return new String(GitHubJsonCodecs.defaults().encode(payload), StandardCharsets.UTF_8);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 }

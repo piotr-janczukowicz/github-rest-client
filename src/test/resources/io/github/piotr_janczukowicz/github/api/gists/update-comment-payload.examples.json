@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1gists~1{gist_id}~1comments~1{comment_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "body": "This is an update to a comment in a gist"
+      }
+    }
+  ]
+}

@@ -1,10 +1,12 @@
 package io.github.piotr_janczukowicz.github.api.users;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -14,119 +16,104 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-/** GitHub user social accounts REST resource for API version {@code 2026-03-10}. */
 public final class GitHubUsersSocialAccountsApi extends GitHubResourceApi {
-
-    private static final PathTemplate USERS_SOCIAL_ACCOUNTS = PathTemplate.of("/users/{username}/social_accounts");
-    private static final PathTemplate USER_SOCIAL_ACCOUNTS = PathTemplate.of("/user/social_accounts");
-
-    private static final JsonType<List<GitHubSocialAccount>> SOCIAL_ACCOUNTS_TYPE =
+    private static final PathTemplate LIST_SOCIAL_ACCOUNTS_FOR_AUTHENTICATED_U =
+            PathTemplate.of("/user/social_accounts");
+    private static final PathTemplate LIST_SOCIAL_ACCOUNTS_FOR_USER =
+            PathTemplate.of("/users/{username}/social_accounts");
+    private static final JsonType<List<GitHubSocialAccount>> SOCIAL_ACCOUNT_LIST_TYPE =
             JsonTypes.listOf(GitHubSocialAccount.class);
+    private static final GitHubListSpec<GitHubSocialAccount> SOCIAL_ACCOUNT_SPEC =
+            GitHubListSpec.pages(SOCIAL_ACCOUNT_LIST_TYPE);
 
-    /**
-     * Users resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubUsersSocialAccountsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List social accounts for the authenticated user ({@code GET /user/social_accounts}).
+     * List social accounts for authenticated user ({@code GET /user/social_accounts}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listSocialAccounts(GitHubPageRequest)}.
-     *
-     * @return first HTTP page of social accounts
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubSocialAccount> listSocialAccounts() throws IOException {
-        return listSocialAccounts(GitHubPageRequest.byPage());
+    public GitHubPage<GitHubSocialAccount> listSocialAccountsForAuthenticatedUser() throws IOException {
+        return listSocialAccountsForAuthenticatedUser(GitHubPageRequest.byPage());
     }
 
     /**
-     * List social accounts for the authenticated user ({@code GET /user/social_accounts}).
+     * List social accounts for authenticated user ({@code GET /user/social_accounts}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param request pagination token
-     * @return first HTTP page of social accounts
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubSocialAccount> listSocialAccounts(final GitHubPageRequest request) throws IOException {
-        return pageList(USER_SOCIAL_ACCOUNTS, Map.of(), request, SOCIAL_ACCOUNTS_TYPE);
+    public GitHubPage<GitHubSocialAccount> listSocialAccountsForAuthenticatedUser(final GitHubPageRequest request)
+            throws IOException {
+        requireNonNull(request, "request");
+        return pageList(LIST_SOCIAL_ACCOUNTS_FOR_AUTHENTICATED_U, Map.of(), request, SOCIAL_ACCOUNT_SPEC);
     }
 
     /**
-     * List social accounts for a user ({@code GET /users/{username}/social_accounts}).
+     * Add social account for authenticated user ({@code POST /user/social_accounts}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listSocialAccounts(String, GitHubPageRequest)}.
+     * @param payload the request body
+     * @return the items
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public List<GitHubSocialAccount> addSocialAccountForAuthenticatedUser(
+            final GitHubUpdateSocialAccountsPayload payload) throws IOException {
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(post(LIST_SOCIAL_ACCOUNTS_FOR_AUTHENTICATED_U), payload), SOCIAL_ACCOUNT_LIST_TYPE);
+    }
+
+    /**
+     * Delete social account for authenticated user ({@code DELETE /user/social_accounts}).
      *
-     * @param username GitHub username
-     * @return first HTTP page of social accounts
+     * @param payload the request body
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void deleteSocialAccountForAuthenticatedUser(final GitHubUpdateSocialAccountsPayload payload)
+            throws IOException {
+        requireNonNull(payload, "payload");
+        caller.send(caller.json(delete(LIST_SOCIAL_ACCOUNTS_FOR_AUTHENTICATED_U), payload));
+    }
+
+    /**
+     * List social accounts for user ({@code GET /users/{username}/social_accounts}).
+     *
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the user is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubSocialAccount> listSocialAccounts(final String username) throws IOException {
-        return listSocialAccounts(username, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubSocialAccount> listSocialAccountsForUser(final String username) throws IOException {
+        return listSocialAccountsForUser(username, GitHubPageRequest.byPage());
     }
 
     /**
-     * List social accounts for a user ({@code GET /users/{username}/social_accounts}).
+     * List social accounts for user ({@code GET /users/{username}/social_accounts}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param username GitHub username
-     * @param request pagination token
-     * @return first HTTP page of social accounts
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is a since or cursor variant
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the user is HTTP 404
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubSocialAccount> listSocialAccounts(final String username, final GitHubPageRequest request)
-            throws IOException {
-        return pageList(USERS_SOCIAL_ACCOUNTS, Map.of(), request, SOCIAL_ACCOUNTS_TYPE, username);
-    }
-
-    /**
-     * Add social accounts for the authenticated user ({@code POST /user/social_accounts}).
-     *
-     * @param payload social accounts to add
-     * @return social accounts after the update
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public List<GitHubSocialAccount> addSocialAccounts(final GitHubUpdateSocialAccountsPayload payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(USER_SOCIAL_ACCOUNTS), payload), SOCIAL_ACCOUNTS_TYPE);
-    }
-
-    /**
-     * Delete social accounts for the authenticated user ({@code DELETE /user/social_accounts}).
-     *
-     * @param payload social accounts to delete
-     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public void deleteSocialAccounts(final GitHubUpdateSocialAccountsPayload payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(delete(USER_SOCIAL_ACCOUNTS), payload));
+    public GitHubPage<GitHubSocialAccount> listSocialAccountsForUser(
+            final String username, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(username, "username");
+        requireNonNull(request, "request");
+        return pageList(LIST_SOCIAL_ACCOUNTS_FOR_USER, Map.of(), request, SOCIAL_ACCOUNT_SPEC, username);
     }
 }

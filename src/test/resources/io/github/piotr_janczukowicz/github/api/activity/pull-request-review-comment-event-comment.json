@@ -1,8 +1,8 @@
 {
-  "id": 1,
+  "id": 3000000000,
   "node_id": "node_id",
   "url": "url",
-  "pull_request_review_id": 1,
+  "pull_request_review_id": 3000000000,
   "diff_hunk": "diff_hunk",
   "path": "path",
   "position": 1,
@@ -19,7 +19,7 @@
     "gists_url": "gists_url",
     "gravatar_id": "gravatar_id",
     "html_url": "html_url",
-    "id": 1,
+    "id": 3000000000,
     "login": "login",
     "name": "name",
     "node_id": "node_id",
@@ -34,18 +34,18 @@
     "user_view_type": "user_view_type"
   },
   "body": "body",
-  "created_at": "2024-01-01T00:00:00Z",
-  "updated_at": "2024-01-01T00:00:00Z",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
   "html_url": "html_url",
   "pull_request_url": "pull_request_url",
   "_links": {
-    "self": {
-      "href": "href"
-    },
     "html": {
       "href": "href"
     },
     "pull_request": {
+      "href": "href"
+    },
+    "self": {
       "href": "href"
     }
   },
@@ -62,12 +62,12 @@
     "total_count": 1,
     "url": "url"
   },
-  "in_reply_to_id": 1,
-  "author_association": "OWNER",
+  "in_reply_to_id": 3000000000,
+  "author_association": "author_association",
   "start_line": 1,
   "original_start_line": 1,
-  "start_side": "RIGHT",
+  "start_side": "start_side",
   "line": 1,
   "original_line": 1,
-  "side": "RIGHT"
+  "side": "side"
 }

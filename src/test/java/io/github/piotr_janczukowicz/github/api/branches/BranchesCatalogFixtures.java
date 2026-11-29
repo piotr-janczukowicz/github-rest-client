@@ -1,474 +1,443 @@
 package io.github.piotr_janczukowicz.github.api.branches;
 
-import io.github.piotr_janczukowicz.github.api.apps.GitHubIntegration;
-import io.github.piotr_janczukowicz.github.api.apps.GitHubIntegrationOwner;
-import io.github.piotr_janczukowicz.github.api.apps.GitHubIntegrationPermissions;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRepositoryPermissions;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubTeam;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubTeamAccessSource;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubTeamOwnershipType;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubTeamSimple;
-import io.github.piotr_janczukowicz.github.api.users.UsersCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import io.github.piotr_janczukowicz.json.OptionalNull;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 
 public final class BranchesCatalogFixtures {
 
-    private static final String PROTECTION_URL =
-            "https://api.github.com/repos/octocat/Hello-World/branches/main/protection";
-
     private BranchesCatalogFixtures() {}
 
-    static GitHubAppAccessRestrictionsPayload appAccessRestrictionsPayload() {
-        return new GitHubAppAccessRestrictionsPayload(List.of("my-app"));
+    public static GitHubAppAccessRestrictionsPayload appAccessRestrictionsPayload() {
+        return GitHubAppAccessRestrictionsPayloadBuilder.builder()
+                .apps(List.of("app"))
+                .build();
     }
 
-    static GitHubBranchProtection branchProtection() {
-        return new GitHubBranchProtection(
-                PROTECTION_URL,
-                true,
-                protectedBranchRequiredStatusCheck(),
-                protectedBranchAdminEnforced(),
-                protectedBranchPullRequestReview(),
-                branchRestrictionPolicy(),
-                branchProtectionSettingOff(),
-                branchProtectionSettingOff(),
-                branchProtectionSettingOff(),
-                branchProtectionSettingOff(),
-                branchProtectionSetting(),
-                "main",
-                PROTECTION_URL,
-                protectedBranchRequiredSignatures(),
-                branchProtectionSettingOff(),
-                branchProtectionSetting());
+    public static GitHubBranchProtection branchProtection() {
+        return GitHubBranchProtectionBuilder.builder()
+                .url("url")
+                .enabled(true)
+                .requiredStatusChecks(protectedBranchRequiredStatusCheck())
+                .enforceAdmins(protectedBranchAdminEnforced())
+                .requiredPullRequestReviews(protectedBranchPullRequestReview())
+                .restrictions(branchRestrictionPolicy())
+                .requiredLinearHistory(branchProtectionSetting())
+                .allowForcePushes(branchProtectionSetting())
+                .allowDeletions(branchProtectionSetting())
+                .blockCreations(branchProtectionSetting())
+                .requiredConversationResolution(branchProtectionSetting())
+                .name("\"branch/with/protection\"")
+                .protectionUrl(
+                        "\"https://api.github.com/repos/owner-79e94e2d36b3fd06a32bb213/AAA_Public_Repo/branches/branch/with/protection/protection\"")
+                .requiredSignatures(protectedBranchRequiredSignatures())
+                .lockBranch(branchProtectionSetting())
+                .allowForkSyncing(branchProtectionSetting())
+                .build();
     }
 
-    static GitHubBranchProtectionSetting branchProtectionSetting() {
-        return new GitHubBranchProtectionSetting(true);
+    public static GitHubBranchProtectionSetting branchProtectionSetting() {
+        return GitHubBranchProtectionSettingBuilder.builder().enabled(true).build();
     }
 
-    static GitHubBranchRestrictionPolicy branchRestrictionPolicy() {
-        return new GitHubBranchRestrictionPolicy(
-                PROTECTION_URL + "/restrictions",
-                PROTECTION_URL + "/restrictions/users",
-                PROTECTION_URL + "/restrictions/teams",
-                PROTECTION_URL + "/restrictions/apps",
-                List.of(branchRestrictionPolicyUser()),
-                List.of(team()),
-                List.of(branchRestrictionPolicyApp()));
+    public static GitHubBranchRestrictionPolicy branchRestrictionPolicy() {
+        return GitHubBranchRestrictionPolicyBuilder.builder()
+                .url("url")
+                .usersUrl("users_url")
+                .teamsUrl("teams_url")
+                .appsUrl("apps_url")
+                .users(List.of(branchRestrictionPolicyUser()))
+                .teams(List.of(CommonCatalogFixtures.team()))
+                .apps(List.of(branchRestrictionPolicyApp()))
+                .build();
     }
 
-    static GitHubBranchRestrictionPolicyApp branchRestrictionPolicyApp() {
-        return new GitHubBranchRestrictionPolicyApp(
-                1L,
-                "octoapp",
-                "MDExOkludGVncmF0aW9uMQ==",
-                branchRestrictionPolicyAppOwner(),
-                "Octocat App",
-                "Iv1.25b5d1e65ffc4022",
-                "A GitHub App",
-                "https://example.com",
-                "https://github.com/apps/octoapp",
-                Instant.parse("2017-07-08T20:18:44Z"),
-                Instant.parse("2017-07-08T20:18:44Z"),
-                branchRestrictionPolicyAppPermissions(),
-                List.of("push", "pull_request"));
+    public static GitHubBranchRestrictionPolicyApp branchRestrictionPolicyApp() {
+        return GitHubBranchRestrictionPolicyAppBuilder.builder()
+                .id(3_000_000_000L)
+                .slug("slug")
+                .nodeId("node_id")
+                .owner(branchRestrictionPolicyAppOwner())
+                .name("name")
+                .clientId("client_id")
+                .description("description")
+                .externalUrl("external_url")
+                .htmlUrl("html_url")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .permissions(branchRestrictionPolicyAppPermissions())
+                .events(List.of("event"))
+                .build();
     }
 
-    static GitHubBranchRestrictionPolicyAppOwner branchRestrictionPolicyAppOwner() {
-        return new GitHubBranchRestrictionPolicyAppOwner(
-                "github",
-                1L,
-                "MDEyOk9yZ2FuaXphdGlvbjE=",
-                "https://api.github.com/orgs/github",
-                "https://api.github.com/orgs/github/repos",
-                "https://api.github.com/orgs/github/events",
-                "https://api.github.com/orgs/github/hooks",
-                "https://api.github.com/orgs/github/issues",
-                "https://api.github.com/orgs/github/members{/member}",
-                "https://api.github.com/orgs/github/public_members{/member}",
-                "https://github.com/images/error/octocat_happy.gif",
-                "A great organization",
-                "",
-                "https://github.com/github",
-                "https://api.github.com/users/github/followers",
-                "https://api.github.com/users/github/following{/other_user}",
-                "https://api.github.com/users/github/gists{/gist_id}",
-                "https://api.github.com/users/github/starred{/owner}{/repo}",
-                "https://api.github.com/users/github/subscriptions",
-                "https://api.github.com/users/github/orgs",
-                "https://api.github.com/users/github/received_events",
-                "Organization",
-                false,
-                "public");
+    public static GitHubBranchRestrictionPolicyAppOwner branchRestrictionPolicyAppOwner() {
+        return GitHubBranchRestrictionPolicyAppOwnerBuilder.builder()
+                .login("login")
+                .id(3_000_000_000L)
+                .nodeId("node_id")
+                .url("url")
+                .reposUrl("repos_url")
+                .eventsUrl("events_url")
+                .hooksUrl("hooks_url")
+                .issuesUrl("issues_url")
+                .membersUrl("members_url")
+                .publicMembersUrl("public_members_url")
+                .avatarUrl("avatar_url")
+                .description("description")
+                .gravatarId("\"\"")
+                .htmlUrl("\"https://github.com/testorg-ea8ec76d71c3af4b\"")
+                .followersUrl("\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/followers\"")
+                .followingUrl("\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/following{/other_user}\"")
+                .gistsUrl("\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/gists{/gist_id}\"")
+                .starredUrl("\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/starred{/owner}{/repo}\"")
+                .subscriptionsUrl("\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/subscriptions\"")
+                .organizationsUrl("\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/orgs\"")
+                .receivedEventsUrl("\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/received_events\"")
+                .type("\"Organization\"")
+                .siteAdmin(true)
+                .userViewType("public")
+                .build();
     }
 
-    static GitHubBranchRestrictionPolicyAppPermissions branchRestrictionPolicyAppPermissions() {
-        return new GitHubBranchRestrictionPolicyAppPermissions("read", "read", "write", "write");
+    public static GitHubBranchRestrictionPolicyAppPermissions branchRestrictionPolicyAppPermissions() {
+        return GitHubBranchRestrictionPolicyAppPermissionsBuilder.builder()
+                .metadata("metadata")
+                .contents("contents")
+                .issues("issues")
+                .singleFile("single_file")
+                .build();
     }
 
-    static GitHubBranchRestrictionPolicyUser branchRestrictionPolicyUser() {
-        return new GitHubBranchRestrictionPolicyUser(
-                "octocat",
-                1L,
-                "MDQ6VXNlcjE=",
-                "https://github.com/images/error/octocat_happy.gif",
-                "",
-                "https://api.github.com/users/octocat",
-                "https://github.com/octocat",
-                "https://api.github.com/users/octocat/followers",
-                "https://api.github.com/users/octocat/following{/other_user}",
-                "https://api.github.com/users/octocat/gists{/gist_id}",
-                "https://api.github.com/users/octocat/starred{/owner}{/repo}",
-                "https://api.github.com/users/octocat/subscriptions",
-                "https://api.github.com/users/octocat/orgs",
-                "https://api.github.com/users/octocat/repos",
-                "https://api.github.com/users/octocat/events{/privacy}",
-                "https://api.github.com/users/octocat/received_events",
-                "User",
-                false,
-                "public");
+    public static GitHubBranchRestrictionPolicyUser branchRestrictionPolicyUser() {
+        return GitHubBranchRestrictionPolicyUserBuilder.builder()
+                .login("login")
+                .id(3_000_000_000L)
+                .nodeId("node_id")
+                .avatarUrl("avatar_url")
+                .gravatarId("gravatar_id")
+                .url("url")
+                .htmlUrl("html_url")
+                .followersUrl("followers_url")
+                .followingUrl("following_url")
+                .gistsUrl("gists_url")
+                .starredUrl("starred_url")
+                .subscriptionsUrl("subscriptions_url")
+                .organizationsUrl("organizations_url")
+                .reposUrl("repos_url")
+                .eventsUrl("events_url")
+                .receivedEventsUrl("received_events_url")
+                .type("type")
+                .siteAdmin(true)
+                .userViewType("user_view_type")
+                .build();
     }
 
-    static GitHubBranchWithProtection branchWithProtection() {
-        return new GitHubBranchWithProtection(
-                "main",
-                RepositoriesCatalogFixtures.commit(),
-                branchWithProtectionLinks(),
-                true,
-                branchProtection(),
-                PROTECTION_URL,
-                "main",
-                2);
+    public static GitHubBranchWithProtection branchWithProtection() {
+        return GitHubBranchWithProtectionBuilder.builder()
+                .name("name")
+                .commit(CommonCatalogFixtures.commit())
+                .links(branchWithProtectionLinks())
+                .protectedBranch(true)
+                .protection(branchProtection())
+                .protectionUrl("protection_url")
+                .pattern("\"mas*\"")
+                .requiredApprovingReviewCount(1)
+                .build();
     }
 
-    static GitHubBranchWithProtection branchWithProtectionFromStub() {
-        return new GitHubBranchWithProtection(
-                "main",
-                RepositoriesCatalogFixtures.commitFromStub(),
-                branchWithProtectionLinks(),
-                true,
-                new GitHubBranchProtection(
-                        null,
-                        true,
-                        new GitHubProtectedBranchRequiredStatusCheck(
-                                null,
-                                null,
-                                List.of("continuous-integration/travis-ci"),
-                                List.of(new GitHubStatusCheckPolicyCheck(
-                                        "continuous-integration/travis-ci", OptionalNull.ofNull())),
-                                null,
-                                null),
-                        protectedBranchAdminEnforced(),
-                        null,
-                        null,
-                        null,
-                        null,
-                        null,
-                        null,
-                        null,
-                        null,
-                        null,
-                        null,
-                        null,
-                        null),
-                PROTECTION_URL,
-                null,
-                null);
+    public static GitHubBranchWithProtectionLinks branchWithProtectionLinks() {
+        return GitHubBranchWithProtectionLinksBuilder.builder()
+                .html("html")
+                .selfUrl("self")
+                .build();
     }
 
-    static GitHubIntegration integrationFromStub() {
-        return new GitHubIntegration(
-                37L,
-                "probot-owners",
-                "MDExOkludGVncmF0aW9uMQ==",
-                "Iv1.25b5d1e65ffc4022",
-                GitHubIntegrationOwner.ofUser(UsersCatalogFixtures.octocatWithoutOptionalFields()),
-                "Probot Owners",
-                "The description of the app.",
-                "https://example.com",
-                "https://github.com/apps/super-ci",
-                Instant.parse("2017-07-08T20:18:44Z"),
-                Instant.parse("2017-07-08T20:18:44Z"),
-                new GitHubIntegrationPermissions("read", null, null, null, "write", Map.of()),
-                List.of("label", "deployment"),
-                null);
+    public static GitHubListBranchesFilter listBranchesFilter() {
+        return GitHubListBranchesFilterBuilder.builder().protectedFilter(true).build();
     }
 
-    static GitHubBranchWithProtectionLinks branchWithProtectionLinks() {
-        return new GitHubBranchWithProtectionLinks(
-                "https://github.com/octocat/Hello-World/tree/main",
-                "https://api.github.com/repos/octocat/Hello-World/branches/main");
+    public static GitHubMergeBranchPayload mergeBranchPayload() {
+        return GitHubMergeBranchPayloadBuilder.builder()
+                .base("base")
+                .head("head")
+                .commitMessage("commit_message")
+                .build();
     }
 
-    static GitHubListBranchesFilter listBranchesFilter() {
-        return new GitHubListBranchesFilter(true);
+    public static GitHubMergeUpstreamPayload mergeUpstreamPayload() {
+        return GitHubMergeUpstreamPayloadBuilder.builder().branch("branch").build();
     }
 
-    static GitHubMergeBranchPayload mergeBranchPayload() {
-        return new GitHubMergeBranchPayload("main", "feature", "Merge feature into main");
+    public static GitHubMergedUpstream mergedUpstream() {
+        return GitHubMergedUpstreamBuilder.builder()
+                .message("message")
+                .mergeType(GitHubMergedUpstreamMergeType.MERGE)
+                .baseBranch("base_branch")
+                .build();
     }
 
-    static GitHubMergeUpstreamPayload mergeUpstreamPayload() {
-        return GitHubMergeUpstreamPayloadBuilder.builder().branch("main").build();
+    public static GitHubProtectedBranch protectedBranch() {
+        return GitHubProtectedBranchBuilder.builder()
+                .url("url")
+                .requiredStatusChecks(statusCheckPolicy())
+                .requiredPullRequestReviews(protectedBranchRequiredPullRequestReviews())
+                .requiredSignatures(protectedBranchRequiredSignatures())
+                .enforceAdmins(protectedBranchEnforceAdmins())
+                .requiredLinearHistory(protectedBranchSetting())
+                .allowForcePushes(protectedBranchSetting())
+                .allowDeletions(protectedBranchSetting())
+                .restrictions(branchRestrictionPolicy())
+                .requiredConversationResolution(branchProtectionSetting())
+                .blockCreations(protectedBranchSetting())
+                .lockBranch(branchProtectionSetting())
+                .allowForkSyncing(branchProtectionSetting())
+                .build();
     }
 
-    static GitHubProtectedBranch protectedBranch() {
-        return new GitHubProtectedBranch(
-                PROTECTION_URL,
-                statusCheckPolicy(),
-                protectedBranchRequiredPullRequestReviews(),
-                protectedBranchRequiredSignatures(),
-                protectedBranchEnforceAdmins(),
-                branchProtectionSettingOff(),
-                branchProtectionSettingOff(),
-                branchProtectionSettingOff(),
-                branchRestrictionPolicy(),
-                branchProtectionSetting(),
-                branchProtectionSettingOff(),
-                branchProtectionSettingOff(),
-                branchProtectionSetting());
+    public static GitHubProtectedBranchAdminEnforced protectedBranchAdminEnforced() {
+        return GitHubProtectedBranchAdminEnforcedBuilder.builder()
+                .url("https://api.github.com/repos/octocat/Hello-World/branches/master/protection/enforce_admins")
+                .enabled(true)
+                .build();
     }
 
-    static GitHubProtectedBranchAdminEnforced protectedBranchAdminEnforced() {
-        return new GitHubProtectedBranchAdminEnforced(PROTECTION_URL + "/enforce_admins", true);
+    public static GitHubProtectedBranchBypassPullRequestAllowances protectedBranchBypassPullRequestAllowances() {
+        return GitHubProtectedBranchBypassPullRequestAllowancesBuilder.builder()
+                .users(List.of(CommonCatalogFixtures.simpleUser()))
+                .teams(List.of(CommonCatalogFixtures.team()))
+                .apps(List.of(CommonCatalogFixtures.integration()))
+                .build();
     }
 
-    static GitHubProtectedBranchBypassPullRequestAllowances protectedBranchBypassPullRequestAllowances() {
-        return new GitHubProtectedBranchBypassPullRequestAllowances(
-                List.of(UsersCatalogFixtures.octocat()), List.of(team()), List.of(integration()));
+    public static GitHubProtectedBranchDismissalRestrictions protectedBranchDismissalRestrictions() {
+        return GitHubProtectedBranchDismissalRestrictionsBuilder.builder()
+                .url("url")
+                .usersUrl("users_url")
+                .teamsUrl("teams_url")
+                .users(List.of(CommonCatalogFixtures.simpleUser()))
+                .teams(List.of(CommonCatalogFixtures.team()))
+                .apps(List.of(CommonCatalogFixtures.integration()))
+                .build();
     }
 
-    static GitHubProtectedBranchDismissalRestrictions protectedBranchDismissalRestrictions() {
-        return new GitHubProtectedBranchDismissalRestrictions(
-                List.of(UsersCatalogFixtures.octocat()),
-                List.of(team()),
-                List.of(integration()),
-                PROTECTION_URL + "/dismissal_restrictions",
-                PROTECTION_URL + "/dismissal_restrictions/users",
-                PROTECTION_URL + "/dismissal_restrictions/teams");
+    public static GitHubProtectedBranchEnforceAdmins protectedBranchEnforceAdmins() {
+        return GitHubProtectedBranchEnforceAdminsBuilder.builder()
+                .url("url")
+                .enabled(true)
+                .build();
     }
 
-    static GitHubProtectedBranchEnforceAdmins protectedBranchEnforceAdmins() {
-        return new GitHubProtectedBranchEnforceAdmins(PROTECTION_URL + "/enforce_admins", true);
+    public static GitHubProtectedBranchPullRequestReview protectedBranchPullRequestReview() {
+        return GitHubProtectedBranchPullRequestReviewBuilder.builder()
+                .url(
+                        "https://api.github.com/repos/octocat/Hello-World/branches/master/protection/dismissal_restrictions")
+                .dismissalRestrictions(protectedBranchPullRequestReviewDismissalRestrictions())
+                .bypassPullRequestAllowances(protectedBranchPullRequestReviewBypassPullRequestAllowances())
+                .dismissStaleReviews(true)
+                .requireCodeOwnerReviews(true)
+                .requiredApprovingReviewCount(1)
+                .requireLastPushApproval(true)
+                .build();
     }
 
-    static GitHubProtectedBranchPullRequestReview protectedBranchPullRequestReview() {
-        return new GitHubProtectedBranchPullRequestReview(
-                PROTECTION_URL + "/required_pull_request_reviews",
-                protectedBranchPullRequestReviewDismissalRestrictions(),
-                protectedBranchPullRequestReviewBypassPullRequestAllowances(),
-                true,
-                true,
-                2,
-                true);
-    }
-
-    static GitHubProtectedBranchPullRequestReviewBypassPullRequestAllowances
+    public static GitHubProtectedBranchPullRequestReviewBypassPullRequestAllowances
             protectedBranchPullRequestReviewBypassPullRequestAllowances() {
-        return new GitHubProtectedBranchPullRequestReviewBypassPullRequestAllowances(
-                List.of(UsersCatalogFixtures.octocat()), List.of(team()), List.of(integration()));
+        return GitHubProtectedBranchPullRequestReviewBypassPullRequestAllowancesBuilder.builder()
+                .users(List.of(CommonCatalogFixtures.simpleUser()))
+                .teams(List.of(CommonCatalogFixtures.team()))
+                .apps(List.of(CommonCatalogFixtures.integration()))
+                .build();
     }
 
-    static GitHubProtectedBranchPullRequestReviewDismissalRestrictions
+    public static GitHubProtectedBranchPullRequestReviewDismissalRestrictions
             protectedBranchPullRequestReviewDismissalRestrictions() {
-        return new GitHubProtectedBranchPullRequestReviewDismissalRestrictions(
-                List.of(UsersCatalogFixtures.octocat()),
-                List.of(team()),
-                List.of(integration()),
-                PROTECTION_URL + "/dismissal_restrictions",
-                PROTECTION_URL + "/dismissal_restrictions/users",
-                PROTECTION_URL + "/dismissal_restrictions/teams");
+        return GitHubProtectedBranchPullRequestReviewDismissalRestrictionsBuilder.builder()
+                .users(List.of(CommonCatalogFixtures.simpleUser()))
+                .teams(List.of(CommonCatalogFixtures.team()))
+                .apps(List.of(CommonCatalogFixtures.integration()))
+                .url(
+                        "\"https://api.github.com/repos/the-org/an-org-repo/branches/master/protection/dismissal_restrictions\"")
+                .usersUrl(
+                        "\"https://api.github.com/repos/the-org/an-org-repo/branches/master/protection/dismissal_restrictions/users\"")
+                .teamsUrl(
+                        "\"https://api.github.com/repos/the-org/an-org-repo/branches/master/protection/dismissal_restrictions/teams\"")
+                .build();
     }
 
-    static GitHubProtectedBranchRequiredPullRequestReviews protectedBranchRequiredPullRequestReviews() {
-        return new GitHubProtectedBranchRequiredPullRequestReviews(
-                PROTECTION_URL + "/required_pull_request_reviews",
-                protectedBranchDismissalRestrictions(),
-                true,
-                true,
-                2,
-                true,
-                protectedBranchBypassPullRequestAllowances());
+    public static GitHubProtectedBranchRequiredPullRequestReviews protectedBranchRequiredPullRequestReviews() {
+        return GitHubProtectedBranchRequiredPullRequestReviewsBuilder.builder()
+                .url("url")
+                .dismissStaleReviews(true)
+                .requireCodeOwnerReviews(true)
+                .requiredApprovingReviewCount(1)
+                .requireLastPushApproval(true)
+                .dismissalRestrictions(protectedBranchDismissalRestrictions())
+                .bypassPullRequestAllowances(protectedBranchBypassPullRequestAllowances())
+                .build();
     }
 
-    static GitHubProtectedBranchRequiredSignatures protectedBranchRequiredSignatures() {
-        return new GitHubProtectedBranchRequiredSignatures(PROTECTION_URL + "/required_signatures", true);
+    public static GitHubProtectedBranchRequiredSignatures protectedBranchRequiredSignatures() {
+        return GitHubProtectedBranchRequiredSignaturesBuilder.builder()
+                .url("https://api.github.com/repos/octocat/Hello-World/branches/master/protection/required_signatures")
+                .enabled(true)
+                .build();
     }
 
-    static GitHubProtectedBranchRequiredStatusCheck protectedBranchRequiredStatusCheck() {
-        return new GitHubProtectedBranchRequiredStatusCheck(
-                PROTECTION_URL + "/required_status_checks",
-                "everyone",
-                List.of("continuous-integration/travis-ci"),
-                List.of(statusCheckPolicyCheck()),
-                PROTECTION_URL + "/required_status_checks/contexts",
-                true);
+    public static GitHubProtectedBranchRequiredStatusCheck protectedBranchRequiredStatusCheck() {
+        return GitHubProtectedBranchRequiredStatusCheckBuilder.builder()
+                .url("url")
+                .enforcementLevel("enforcement_level")
+                .contexts(List.of("context"))
+                .checks(List.of(statusCheckPolicyCheck()))
+                .contextsUrl("contexts_url")
+                .strict(true)
+                .build();
     }
 
-    static GitHubRenameBranchPayload renameBranchPayload() {
-        return new GitHubRenameBranchPayload("my_renamed_branch");
+    public static GitHubProtectedBranchSetting protectedBranchSetting() {
+        return GitHubProtectedBranchSettingBuilder.builder().enabled(true).build();
     }
 
-    static GitHubShortBranch shortBranch() {
-        return new GitHubShortBranch("main", shortBranchCommit(), true, branchProtection(), PROTECTION_URL);
+    public static GitHubRenameBranchPayload renameBranchPayload() {
+        return GitHubRenameBranchPayloadBuilder.builder().newName("new_name").build();
     }
 
-    static GitHubShortBranchCommit shortBranchCommit() {
-        return new GitHubShortBranchCommit(
-                "6dcb09b5b57875f334f61aebed695e2e4193db5e",
-                "https://api.github.com/repos/octocat/Hello-World/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e");
+    public static GitHubShortBranch shortBranch() {
+        return GitHubShortBranchBuilder.builder()
+                .name("name")
+                .commit(shortBranchCommit())
+                .protectedBranch(true)
+                .protection(branchProtection())
+                .protectionUrl("protection_url")
+                .build();
     }
 
-    static GitHubStatusCheckPolicy statusCheckPolicy() {
-        return new GitHubStatusCheckPolicy(
-                PROTECTION_URL + "/required_status_checks",
-                true,
-                List.of("continuous-integration/travis-ci"),
-                List.of(statusCheckPolicyCheck()),
-                PROTECTION_URL + "/required_status_checks/contexts");
+    public static GitHubShortBranchCommit shortBranchCommit() {
+        return GitHubShortBranchCommitBuilder.builder().sha("sha").url("url").build();
     }
 
-    static GitHubStatusCheckPolicyCheck statusCheckPolicyCheck() {
-        return new GitHubStatusCheckPolicyCheck("continuous-integration/travis-ci", OptionalNull.of(1L));
+    public static GitHubStatusCheckContextsPayload statusCheckContextsPayload() {
+        return GitHubStatusCheckContextsPayloadBuilder.builder()
+                .contexts(List.of("context"))
+                .build();
     }
 
-    static GitHubUpdateBranchProtectionBypassPullRequestAllowances updateBranchProtectionBypassPullRequestAllowances() {
-        return new GitHubUpdateBranchProtectionBypassPullRequestAllowances(
-                List.of("octocat"), List.of("justice-league"), List.of("my-app"));
+    public static GitHubStatusCheckPolicy statusCheckPolicy() {
+        return GitHubStatusCheckPolicyBuilder.builder()
+                .url(
+                        "https://api.github.com/repos/octocat/Hello-World/branches/master/protection/required_status_checks")
+                .strict(true)
+                .contexts(List.of("context"))
+                .checks(List.of(statusCheckPolicyCheck()))
+                .contextsUrl(
+                        "https://api.github.com/repos/octocat/Hello-World/branches/master/protection/required_status_checks/contexts")
+                .build();
     }
 
-    static GitHubUpdateBranchProtectionDismissalRestrictions updateBranchProtectionDismissalRestrictions() {
-        return new GitHubUpdateBranchProtectionDismissalRestrictions(
-                List.of("octocat"), List.of("justice-league"), List.of("my-app"));
+    public static GitHubStatusCheckPolicyCheck statusCheckPolicyCheck() {
+        return GitHubStatusCheckPolicyCheckBuilder.builder()
+                .context("continuous-integration/travis-ci")
+                .appId(3_000_000_000L)
+                .build();
     }
 
-    static GitHubUpdateBranchProtectionPayload updateBranchProtectionPayload() {
-        return new GitHubUpdateBranchProtectionPayload(
-                OptionalNull.of(updateBranchProtectionRequiredStatusChecks()),
-                OptionalNull.of(true),
-                OptionalNull.of(updateBranchProtectionRequiredPullRequestReviews()),
-                OptionalNull.of(updateBranchProtectionRestrictions()),
-                true,
-                OptionalNull.of(false),
-                false,
-                true,
-                true,
-                false,
-                true);
+    public static GitHubTeamAccessRestrictionsPayload teamAccessRestrictionsPayload() {
+        return GitHubTeamAccessRestrictionsPayloadBuilder.builder()
+                .teams(List.of("team"))
+                .build();
     }
 
-    static GitHubUpdateBranchProtectionRequiredPullRequestReviews updateBranchProtectionRequiredPullRequestReviews() {
-        return new GitHubUpdateBranchProtectionRequiredPullRequestReviews(
-                updateBranchProtectionDismissalRestrictions(),
-                true,
-                true,
-                2,
-                true,
-                updateBranchProtectionBypassPullRequestAllowances());
+    public static GitHubUpdateBranchProtectionBypassPullRequestAllowances
+            updateBranchProtectionBypassPullRequestAllowances() {
+        return GitHubUpdateBranchProtectionBypassPullRequestAllowancesBuilder.builder()
+                .users(List.of("user"))
+                .teams(List.of("team"))
+                .apps(List.of("app"))
+                .build();
     }
 
-    static GitHubUpdateBranchProtectionRequiredStatusCheck updateBranchProtectionRequiredStatusCheck() {
-        return new GitHubUpdateBranchProtectionRequiredStatusCheck("continuous-integration/travis-ci", 1L);
+    public static GitHubUpdateBranchProtectionDismissalRestrictions updateBranchProtectionDismissalRestrictions() {
+        return GitHubUpdateBranchProtectionDismissalRestrictionsBuilder.builder()
+                .users(List.of("user"))
+                .teams(List.of("team"))
+                .apps(List.of("app"))
+                .build();
     }
 
-    static GitHubUpdateBranchProtectionRequiredStatusChecks updateBranchProtectionRequiredStatusChecks() {
-        return new GitHubUpdateBranchProtectionRequiredStatusChecks(
-                true,
-                List.of("continuous-integration/travis-ci"),
-                List.of(updateBranchProtectionRequiredStatusCheck()));
+    public static GitHubUpdateBranchProtectionPayload updateBranchProtectionPayload() {
+        return GitHubUpdateBranchProtectionPayloadBuilder.builder()
+                .requiredStatusChecks(OptionalNull.of(updateBranchProtectionRequiredStatusChecks()))
+                .enforceAdmins(OptionalNull.of(true))
+                .requiredPullRequestReviews(OptionalNull.of(updateBranchProtectionRequiredPullRequestReviews()))
+                .restrictions(OptionalNull.of(updateBranchProtectionRestrictions()))
+                .requiredLinearHistory(true)
+                .allowForcePushes(OptionalNull.of(true))
+                .allowDeletions(true)
+                .blockCreations(true)
+                .requiredConversationResolution(true)
+                .lockBranch(true)
+                .allowForkSyncing(true)
+                .build();
     }
 
-    static GitHubUpdateBranchProtectionRestrictions updateBranchProtectionRestrictions() {
-        return new GitHubUpdateBranchProtectionRestrictions(
-                List.of("octocat"), List.of("justice-league"), List.of("my-app"));
+    public static GitHubUpdateBranchProtectionRequiredPullRequestReviews
+            updateBranchProtectionRequiredPullRequestReviews() {
+        return GitHubUpdateBranchProtectionRequiredPullRequestReviewsBuilder.builder()
+                .dismissalRestrictions(updateBranchProtectionDismissalRestrictions())
+                .dismissStaleReviews(true)
+                .requireCodeOwnerReviews(true)
+                .requiredApprovingReviewCount(1)
+                .requireLastPushApproval(true)
+                .bypassPullRequestAllowances(updateBranchProtectionBypassPullRequestAllowances())
+                .build();
     }
 
-    static GitHubUpdatePullRequestReviewProtectionPayload updatePullRequestReviewProtectionPayload() {
-        return new GitHubUpdatePullRequestReviewProtectionPayload(
-                updateBranchProtectionDismissalRestrictions(),
-                true,
-                true,
-                2,
-                true,
-                updateBranchProtectionBypassPullRequestAllowances());
+    public static GitHubUpdateBranchProtectionRequiredStatusCheck updateBranchProtectionRequiredStatusCheck() {
+        return GitHubUpdateBranchProtectionRequiredStatusCheckBuilder.builder()
+                .context("context")
+                .appId(3_000_000_000L)
+                .build();
     }
 
-    static GitHubUpdateStatusCheckProtectionPayload updateStatusCheckProtectionPayload() {
-        return new GitHubUpdateStatusCheckProtectionPayload(
-                true,
-                List.of("continuous-integration/travis-ci"),
-                List.of(updateBranchProtectionRequiredStatusCheck()));
+    public static GitHubUpdateBranchProtectionRequiredStatusChecks updateBranchProtectionRequiredStatusChecks() {
+        return GitHubUpdateBranchProtectionRequiredStatusChecksBuilder.builder()
+                .strict(true)
+                .contexts(List.of("context"))
+                .checks(List.of(updateBranchProtectionRequiredStatusCheck()))
+                .build();
     }
 
-    static GitHubUserAccessRestrictionsPayload userAccessRestrictionsPayload() {
-        return new GitHubUserAccessRestrictionsPayload(List.of("octocat"));
+    public static GitHubUpdateBranchProtectionRestrictions updateBranchProtectionRestrictions() {
+        return GitHubUpdateBranchProtectionRestrictionsBuilder.builder()
+                .users(List.of("user"))
+                .teams(List.of("team"))
+                .apps(List.of("app"))
+                .build();
     }
 
-    private static GitHubBranchProtectionSetting branchProtectionSettingOff() {
-        return new GitHubBranchProtectionSetting(false);
+    public static GitHubUpdatePullRequestReviewProtectionPayload updatePullRequestReviewProtectionPayload() {
+        return GitHubUpdatePullRequestReviewProtectionPayloadBuilder.builder()
+                .dismissalRestrictions(updateBranchProtectionDismissalRestrictions())
+                .dismissStaleReviews(true)
+                .requireCodeOwnerReviews(true)
+                .requiredApprovingReviewCount(1)
+                .requireLastPushApproval(true)
+                .bypassPullRequestAllowances(updateBranchProtectionBypassPullRequestAllowances())
+                .build();
     }
 
-    public static GitHubIntegration integration() {
-        return new GitHubIntegration(
-                37L,
-                "probot-owners",
-                "MDExOkludGVncmF0aW9uMQ==",
-                "Iv1.25b5d1e65ffc4022",
-                GitHubIntegrationOwner.ofUser(UsersCatalogFixtures.octocat()),
-                "Probot Owners",
-                "The description of the app.",
-                "https://example.com",
-                "https://github.com/apps/super-ci",
-                Instant.parse("2017-07-08T20:18:44Z"),
-                Instant.parse("2017-07-08T20:18:44Z"),
-                new GitHubIntegrationPermissions("read", "read", "read", "read", "write", Map.of()),
-                List.of("label", "deployment"),
-                5);
+    public static GitHubUpdateStatusCheckProtectionPayload updateStatusCheckProtectionPayload() {
+        return GitHubUpdateStatusCheckProtectionPayloadBuilder.builder()
+                .strict(true)
+                .contexts(List.of("context"))
+                .checks(List.of(updateBranchProtectionRequiredStatusCheck()))
+                .build();
     }
 
-    private static GitHubTeam team() {
-        return new GitHubTeam(
-                1L,
-                "MDQ6VGVhbTE=",
-                "Justice League",
-                "justice-league",
-                "A great team.",
-                "closed",
-                "notifications_enabled",
-                "push",
-                new GitHubRepositoryPermissions(true, false, true, false, true),
-                "https://api.github.com/organizations/1/team/1",
-                "https://github.com/orgs/rails/teams/core",
-                "https://api.github.com/organizations/1/team/1/members{/member}",
-                "https://api.github.com/organizations/1/team/1/repos",
-                GitHubTeamOwnershipType.ORGANIZATION,
-                GitHubTeamAccessSource.ORGANIZATION,
-                1L,
-                2L,
-                teamParent());
-    }
-
-    private static GitHubTeamSimple teamParent() {
-        return new GitHubTeamSimple(
-                2L,
-                "MDQ6VGVhbTI=",
-                "https://api.github.com/organizations/1/team/2",
-                "https://api.github.com/organizations/1/team/2/members{/member}",
-                "Parent Team",
-                "Parent team.",
-                "admin",
-                "closed",
-                "notifications_enabled",
-                "https://github.com/orgs/rails/teams/parent",
-                "https://api.github.com/organizations/1/team/2/repos",
-                "parent-team",
-                "cn=parent-team,ou=groups,dc=github,dc=com",
-                GitHubTeamOwnershipType.ORGANIZATION,
-                1L,
-                2L);
+    public static GitHubUserAccessRestrictionsPayload userAccessRestrictionsPayload() {
+        return GitHubUserAccessRestrictionsPayloadBuilder.builder()
+                .users(List.of("user"))
+                .build();
     }
 }

@@ -1,46 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyStateTest {
+class GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyStateTest
+        extends AbstractOpenStringEnumTest<GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState> {
 
-    @Test
-    void fromWire_shouldReturnEnabled_whenKnownValue() {
-        assertThat(GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState.fromWire("enabled"))
-                .isEqualTo(GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState.ENABLED);
-    }
-
-    @Test
-    void fromWire_shouldReturnDisabled_whenKnownValue() {
-        assertThat(GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState.fromWire("disabled"))
-                .isEqualTo(GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState.DISABLED);
-    }
-
-    @Test
-    void fromWire_shouldReturnDelegateToOrganizations_whenKnownValue() {
-        assertThat(GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState.fromWire(
-                        "delegate_to_organizations"))
-                .isEqualTo(
-                        GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState
-                                .DELEGATE_TO_ORGANIZATIONS);
-    }
-
-    @Test
-    void fromWire_shouldReturnUnrecognized_whenValueNotKnown() {
-        final String wire = "brand_new_value";
-
-        final GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState decoded =
-                GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded)
-                    .isEqualTo(GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState.UNRECOGNIZED);
-            softly.assertThat(decoded.wireValue()).isEqualTo("unrecognized");
-        });
+    GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyStateTest() {
+        super(
+                GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState.class,
+                GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState::of,
+                GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState::value,
+                "unknown-value",
+                GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState.UNRECOGNIZED);
     }
 }

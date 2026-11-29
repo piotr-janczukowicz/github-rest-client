@@ -1,0 +1,14 @@
+{
+  "name": "name",
+  "description": null,
+  "data_type": "text",
+  "visibility": "organization_members_only",
+  "options": [
+    {
+      "name": "name",
+      "description": "description",
+      "color": "gray",
+      "priority": 1
+    }
+  ]
+}

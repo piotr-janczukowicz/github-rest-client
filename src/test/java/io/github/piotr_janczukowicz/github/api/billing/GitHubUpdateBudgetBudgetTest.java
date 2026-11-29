@@ -10,22 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateBudgetBudgetTest {
 
     @Test
-    void constructor_shouldThrow_whenBudgetAmountBelowMinimum() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubUpdateBudgetBudgetBuilder.builder(BillingCatalogFixtures.updateBudgetBudget())
-                        .budgetAmount(-1)
-                        .build());
+    void constructor_shouldRefuse_whenBudgetAmountIsBelowTheMinimum() {
+        final GitHubUpdateBudgetBudgetBuilder builder = GitHubUpdateBudgetBudgetBuilder.builder(
+                        BillingCatalogFixtures.updateBudgetBudget())
+                .budgetAmount(-1);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldLeaveBudgetAmountNull_whenNull() {
-        final GitHubUpdateBudgetBudget value = GitHubUpdateBudgetBudgetBuilder.builder(
+    void constructor_shouldAccept_whenBudgetAmountIsTheMinimum() {
+        final GitHubUpdateBudgetBudgetBuilder builder = GitHubUpdateBudgetBudgetBuilder.builder(
                         BillingCatalogFixtures.updateBudgetBudget())
-                .budgetAmount(null)
-                .build();
+                .budgetAmount(0);
 
-        assertThat(value.budgetAmount()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

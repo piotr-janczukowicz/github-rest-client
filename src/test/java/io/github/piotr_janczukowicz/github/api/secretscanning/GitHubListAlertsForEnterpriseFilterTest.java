@@ -3,98 +3,138 @@ package io.github.piotr_janczukowicz.github.api.secretscanning;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubListAlertsForEnterpriseFilterTest {
 
     @Test
-    void empty_shouldReturnEmptyQuery_whenCalled() {
-        final GitHubListAlertsForEnterpriseFilter filter = GitHubListAlertsForEnterpriseFilter.empty();
+    void toString_shouldPrintTheValue_whenSecretTypeOnlyLooksLikeACredential() {
+        final GitHubListAlertsForEnterpriseFilter value = GitHubListAlertsForEnterpriseFilterBuilder.builder(
+                        GitHubListAlertsForEnterpriseFilterBuilder.builder()
+                                .state(GitHubSecretScanningAlertState.OPEN)
+                                .secretType("secret_type")
+                                .excludeSecretTypes("exclude_secret_types")
+                                .excludeProviders("exclude_providers")
+                                .providers("providers")
+                                .resolution("resolution")
+                                .assignee("assignee")
+                                .sort(GitHubSecretScanningAlertSort.CREATED)
+                                .direction(GitHubDirection.ASC)
+                                .validity("validity")
+                                .isPubliclyLeaked(true)
+                                .isMultiRepo(true)
+                                .hideSecret(true)
+                                .isBypassed(true)
+                                .includedMetadata("included_metadata")
+                                .ownerEmailHash("owner_email_hash")
+                                .build())
+                .secretType("s3cr3t-pr0be")
+                .build();
+
+        final String text = value.toString();
 
         assertSoftly(softly -> {
-            softly.assertThat(filter.state()).isNull();
-            softly.assertThat(filter.secretType()).isNull();
-            softly.assertThat(filter.toQueryParameters()).isEmpty();
+            softly.assertThat(text).contains("secretType=s3cr3t-pr0be");
+            softly.assertThat(text).doesNotContain("<redacted>");
         });
     }
 
-    @ParameterizedTest
-    @MethodSource("partialFilters")
-    void toQueryParameters_shouldOmitUnsetFields_whenCalled(
-            final GitHubListAlertsForEnterpriseFilter filter, final Map<String, String> expected) {
-        final Map<String, String> query = filter.toQueryParameters();
+    @Test
+    void toString_shouldPrintTheValue_whenExcludeSecretTypesOnlyLooksLikeACredential() {
+        final GitHubListAlertsForEnterpriseFilter value = GitHubListAlertsForEnterpriseFilterBuilder.builder(
+                        GitHubListAlertsForEnterpriseFilterBuilder.builder()
+                                .state(GitHubSecretScanningAlertState.OPEN)
+                                .secretType("secret_type")
+                                .excludeSecretTypes("exclude_secret_types")
+                                .excludeProviders("exclude_providers")
+                                .providers("providers")
+                                .resolution("resolution")
+                                .assignee("assignee")
+                                .sort(GitHubSecretScanningAlertSort.CREATED)
+                                .direction(GitHubDirection.ASC)
+                                .validity("validity")
+                                .isPubliclyLeaked(true)
+                                .isMultiRepo(true)
+                                .hideSecret(true)
+                                .isBypassed(true)
+                                .includedMetadata("included_metadata")
+                                .ownerEmailHash("owner_email_hash")
+                                .build())
+                .excludeSecretTypes("s3cr3t-pr0be")
+                .build();
 
-        assertThat(query).containsExactlyInAnyOrderEntriesOf(expected);
+        final String text = value.toString();
+
+        assertSoftly(softly -> {
+            softly.assertThat(text).contains("excludeSecretTypes=s3cr3t-pr0be");
+            softly.assertThat(text).doesNotContain("<redacted>");
+        });
     }
 
     @Test
-    void toQueryParameters_shouldIncludeAllSetFields_whenCalled() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListAlertsForEnterpriseFilter filter = GitHubListAlertsForEnterpriseFilterBuilder.builder()
                 .state(GitHubSecretScanningAlertState.OPEN)
-                .secretType("mailchimp_api_key")
-                .excludeSecretTypes("adafruit_io_key")
-                .excludeProviders("github_secret_scanning")
-                .providers("clojars")
-                .resolution("false_positive,wont_fix")
-                .assignee("octocat")
-                .sort(GitHubSecretScanningAlertSort.UPDATED)
-                .direction(GitHubDirection.DESC)
-                .validity("active,unknown")
+                .secretType("secret_type")
+                .excludeSecretTypes("exclude_secret_types")
+                .excludeProviders("exclude_providers")
+                .providers("providers")
+                .resolution("resolution")
+                .assignee("assignee")
+                .sort(GitHubSecretScanningAlertSort.CREATED)
+                .direction(GitHubDirection.ASC)
+                .validity("validity")
                 .isPubliclyLeaked(true)
-                .isMultiRepo(false)
+                .isMultiRepo(true)
                 .hideSecret(true)
-                .isBypassed(false)
-                .includedMetadata("owner-email,secret-id")
-                .ownerEmailHash("abc123")
+                .isBypassed(true)
+                .includedMetadata("included_metadata")
+                .ownerEmailHash("owner_email_hash")
                 .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
-        assertSoftly(softly -> {
-            softly.assertThat(query).containsEntry("state", "open");
-            softly.assertThat(query).containsEntry("secret_type", "mailchimp_api_key");
-            softly.assertThat(query).containsEntry("exclude_secret_types", "adafruit_io_key");
-            softly.assertThat(query).containsEntry("exclude_providers", "github_secret_scanning");
-            softly.assertThat(query).containsEntry("providers", "clojars");
-            softly.assertThat(query).containsEntry("resolution", "false_positive,wont_fix");
-            softly.assertThat(query).containsEntry("assignee", "octocat");
-            softly.assertThat(query).containsEntry("sort", "updated");
-            softly.assertThat(query).containsEntry("direction", "desc");
-            softly.assertThat(query).containsEntry("validity", "active,unknown");
-            softly.assertThat(query).containsEntry("is_publicly_leaked", "true");
-            softly.assertThat(query).containsEntry("is_multi_repo", "false");
-            softly.assertThat(query).containsEntry("hide_secret", "true");
-            softly.assertThat(query).containsEntry("is_bypassed", "false");
-            softly.assertThat(query).containsEntry("included_metadata", "owner-email,secret-id");
-            softly.assertThat(query).containsEntry("owner_email_hash", "abc123");
-        });
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("state", "open"),
+                        Map.entry("secret_type", "secret_type"),
+                        Map.entry("exclude_secret_types", "exclude_secret_types"),
+                        Map.entry("exclude_providers", "exclude_providers"),
+                        Map.entry("providers", "providers"),
+                        Map.entry("resolution", "resolution"),
+                        Map.entry("assignee", "assignee"),
+                        Map.entry("sort", "created"),
+                        Map.entry("direction", "asc"),
+                        Map.entry("validity", "validity"),
+                        Map.entry("is_publicly_leaked", "true"),
+                        Map.entry("is_multi_repo", "true"),
+                        Map.entry("hide_secret", "true"),
+                        Map.entry("is_bypassed", "true"),
+                        Map.entry("included_metadata", "included_metadata"),
+                        Map.entry("owner_email_hash", "owner_email_hash"));
     }
 
-    private static Stream<Arguments> partialFilters() {
-        return Stream.of(
-                Arguments.of(
-                        GitHubListAlertsForEnterpriseFilterBuilder.builder()
-                                .state(GitHubSecretScanningAlertState.RESOLVED)
-                                .build(),
-                        Map.of("state", "resolved")),
-                Arguments.of(
-                        GitHubListAlertsForEnterpriseFilterBuilder.builder()
-                                .assignee("*")
-                                .build(),
-                        Map.of("assignee", "*")),
-                Arguments.of(
-                        GitHubListAlertsForEnterpriseFilterBuilder.builder()
-                                .sort(GitHubSecretScanningAlertSort.CREATED)
-                                .direction(GitHubDirection.ASC)
-                                .build(),
-                        Map.of("sort", "created", "direction", "asc")));
+    @Test
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListAlertsForEnterpriseFilter filter = GitHubListAlertsForEnterpriseFilterBuilder.builder()
+                .state(GitHubSecretScanningAlertState.OPEN)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("state", "open"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListAlertsForEnterpriseFilter filter = GitHubListAlertsForEnterpriseFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

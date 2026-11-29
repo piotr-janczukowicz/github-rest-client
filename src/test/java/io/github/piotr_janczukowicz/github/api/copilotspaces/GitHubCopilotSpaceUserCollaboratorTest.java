@@ -4,195 +4,46 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCopilotSpaceUserCollaboratorTest {
 
-    @Test
-    void constructor_shouldThrow_whenLoginNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .login(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("login");
+    private static GitHubCopilotSpaceUserCollaboratorBuilder valid() {
+        return GitHubCopilotSpaceUserCollaboratorBuilder.builder(
+                CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator());
     }
 
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .nodeId(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("login", valid().login(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("avatarUrl", valid().avatarUrl(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("followersUrl", valid().followersUrl(null)),
+                Arguments.of("followingUrl", valid().followingUrl(null)),
+                Arguments.of("gistsUrl", valid().gistsUrl(null)),
+                Arguments.of("starredUrl", valid().starredUrl(null)),
+                Arguments.of("subscriptionsUrl", valid().subscriptionsUrl(null)),
+                Arguments.of("organizationsUrl", valid().organizationsUrl(null)),
+                Arguments.of("reposUrl", valid().reposUrl(null)),
+                Arguments.of("eventsUrl", valid().eventsUrl(null)),
+                Arguments.of("receivedEventsUrl", valid().receivedEventsUrl(null)),
+                Arguments.of("type", valid().type(null)),
+                Arguments.of("actorType", valid().actorType(null)),
+                Arguments.of("role", valid().role(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenAvatarUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .avatarUrl(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCopilotSpaceUserCollaboratorBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("avatarUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .url(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenHtmlUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .htmlUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("htmlUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenFollowersUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .followersUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("followersUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenFollowingUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .followingUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("followingUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenGistsUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .gistsUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("gistsUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenStarredUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .starredUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("starredUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenSubscriptionsUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .subscriptionsUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("subscriptionsUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenOrganizationsUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .organizationsUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("organizationsUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenReposUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .reposUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("reposUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenEventsUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .eventsUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("eventsUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenReceivedEventsUrlNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .receivedEventsUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("receivedEventsUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenTypeNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .type(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenActorTypeNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .actorType(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("actorType");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenRoleNull() {
-        final GitHubCopilotSpaceUserCollaboratorBuilder builder = GitHubCopilotSpaceUserCollaboratorBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator())
-                .role(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("role");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

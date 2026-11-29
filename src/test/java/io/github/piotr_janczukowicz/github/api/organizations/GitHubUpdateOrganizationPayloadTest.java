@@ -10,21 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateOrganizationPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenDescriptionTooLong() {
-        final GitHubUpdateOrganizationPayloadBuilder builder =
-                GitHubUpdateOrganizationPayloadBuilder.builder().description("x".repeat(161));
+    void constructor_shouldRefuse_whenDescriptionIsTooLong() {
+        final GitHubUpdateOrganizationPayloadBuilder builder = GitHubUpdateOrganizationPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.updateOrganizationPayload())
+                .description("x".repeat(161));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("description");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptDescription_whenDescriptionWithinMaxLength() {
-        final GitHubUpdateOrganizationPayload payload = GitHubUpdateOrganizationPayloadBuilder.builder()
-                .description("x".repeat(160))
-                .build();
+    void constructor_shouldAccept_whenDescriptionHasTheMaximumLength() {
+        final GitHubUpdateOrganizationPayloadBuilder builder = GitHubUpdateOrganizationPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.updateOrganizationPayload())
+                .description("x".repeat(160));
 
-        assertThat(payload.description()).hasSize(160);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

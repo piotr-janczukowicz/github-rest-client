@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubOrgDependabotSecretsPageTest {
 
     @Test
-    void constructor_shouldThrow_whenSecretsNull() {
+    void constructor_shouldRefuseNull_whenSecretsIsNull() {
         final GitHubOrgDependabotSecretsPageBuilder builder = GitHubOrgDependabotSecretsPageBuilder.builder(
                         DependabotCatalogFixtures.orgDependabotSecretsPage())
                 .secrets(null);

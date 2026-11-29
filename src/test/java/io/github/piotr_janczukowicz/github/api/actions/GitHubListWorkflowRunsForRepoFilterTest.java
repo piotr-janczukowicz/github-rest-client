@@ -11,37 +11,49 @@ import org.junit.jupiter.api.Test;
 class GitHubListWorkflowRunsForRepoFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubListWorkflowRunsForRepoFilter sut = GitHubListWorkflowRunsForRepoFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListWorkflowRunsForRepoFilter filter = GitHubListWorkflowRunsForRepoFilterBuilder.builder()
+                .actor("actor")
+                .branch("branch")
+                .event("event")
+                .status(GitHubWorkflowRunStatus.COMPLETED)
+                .created(Instant.parse("2026-01-01T00:00:00Z"))
+                .excludePullRequests(true)
+                .checkSuiteId(3_000_000_000L)
+                .headSha("head_sha")
+                .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).isEmpty();
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("actor", "actor"),
+                        Map.entry("branch", "branch"),
+                        Map.entry("event", "event"),
+                        Map.entry("status", "completed"),
+                        Map.entry("created", "2026-01-01T00:00:00Z"),
+                        Map.entry("exclude_pull_requests", "true"),
+                        Map.entry("check_suite_id", "3000000000"),
+                        Map.entry("head_sha", "head_sha"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeAllFields_whenSet() {
-        final GitHubListWorkflowRunsForRepoFilter sut = new GitHubListWorkflowRunsForRepoFilter(
-                "octocat",
-                "main",
-                "push",
-                GitHubWorkflowRunStatus.IN_PROGRESS,
-                Instant.parse("2024-01-02T03:04:05Z"),
-                true,
-                42L,
-                "abc123");
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListWorkflowRunsForRepoFilter filter = GitHubListWorkflowRunsForRepoFilterBuilder.builder()
+                .actor("actor")
+                .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query)
-                .containsExactlyInAnyOrderEntriesOf(Map.of(
-                        "actor", "octocat",
-                        "branch", "main",
-                        "event", "push",
-                        "status", "in_progress",
-                        "created", "2024-01-02T03:04:05Z",
-                        "exclude_pull_requests", "true",
-                        "check_suite_id", "42",
-                        "head_sha", "abc123"));
+        assertThat(query).containsExactly(Map.entry("actor", "actor"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListWorkflowRunsForRepoFilter filter = GitHubListWorkflowRunsForRepoFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

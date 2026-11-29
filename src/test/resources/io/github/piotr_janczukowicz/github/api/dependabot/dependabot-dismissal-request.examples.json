@@ -1,0 +1,167 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/examples/dependabot-alert-dismissal-request-items/value[0]",
+      "json": {
+        "id": 21,
+        "number": 42,
+        "repository": {
+          "id": 1,
+          "name": "smile",
+          "full_name": "octo-org/smile"
+        },
+        "organization": {
+          "id": 1,
+          "name": "octo-org"
+        },
+        "requester": {
+          "actor_id": 12,
+          "actor_name": "monalisa"
+        },
+        "request_type": "dependabot_alert_dismissal",
+        "data": [
+          {
+            "reason": "no_bandwidth",
+            "alert_number": "1",
+            "alert_title": "lodash - GHSA-1234-abcd-5678"
+          }
+        ],
+        "resource_identifier": "1",
+        "status": "denied",
+        "requester_comment": "No bandwidth to fix this right now",
+        "expires_at": "2024-07-08T08:43:03Z",
+        "created_at": "2024-07-01T08:43:03Z",
+        "responses": [
+          {
+            "id": 42,
+            "reviewer": {
+              "actor_id": 4,
+              "actor_name": "octocat"
+            },
+            "status": "denied",
+            "created_at": "2024-07-02T08:43:04Z"
+          }
+        ],
+        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/dependabot/1",
+        "html_url": "https://github.com/octo-org/smile/security/dependabot/1"
+      }
+    },
+    {
+      "from": "ghec#/components/examples/dependabot-alert-dismissal-request-items/value[1]",
+      "json": {
+        "id": 12,
+        "number": 24,
+        "repository": {
+          "id": 1,
+          "name": "smile",
+          "full_name": "octo-org/smile"
+        },
+        "organization": {
+          "id": 1,
+          "name": "octo-org"
+        },
+        "requester": {
+          "actor_id": 12,
+          "actor_name": "monalisa"
+        },
+        "request_type": "dependabot_alert_dismissal",
+        "data": [
+          {
+            "reason": "tolerable_risk",
+            "alert_number": "2",
+            "alert_title": "axios - GHSA-5678-efgh-9012"
+          }
+        ],
+        "resource_identifier": "2",
+        "status": "approved",
+        "requester_comment": "Risk is acceptable for this internal tool",
+        "expires_at": "2024-07-08T07:43:03Z",
+        "created_at": "2024-07-01T07:43:03Z",
+        "responses": [
+          {
+            "id": 43,
+            "reviewer": {
+              "actor_id": 4,
+              "actor_name": "octocat"
+            },
+            "status": "approved",
+            "created_at": "2024-07-02T08:43:04Z"
+          }
+        ],
+        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/dependabot/2",
+        "html_url": "https://github.com/octo-org/smile/security/dependabot/2"
+      }
+    },
+    {
+      "from": "ghec#/components/examples/dependabot-alert-dismissal-request-item/value",
+      "json": {
+        "id": 21,
+        "number": 42,
+        "repository": {
+          "id": 1,
+          "name": "smile",
+          "full_name": "octo-org/smile"
+        },
+        "organization": {
+          "id": 1,
+          "name": "octo-org"
+        },
+        "requester": {
+          "actor_id": 12,
+          "actor_name": "monalisa"
+        },
+        "request_type": "dependabot_alert_dismissal",
+        "data": [
+          {
+            "reason": "no_bandwidth",
+            "alert_number": "1",
+            "alert_title": "lodash - GHSA-1234-abcd-5678"
+          }
+        ],
+        "resource_identifier": "1",
+        "status": "pending",
+        "requester_comment": "No bandwidth to fix this right now",
+        "expires_at": "2024-07-08T08:43:03Z",
+        "created_at": "2024-07-01T08:43:03Z",
+        "responses": [],
+        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/dependabot/1",
+        "html_url": "https://github.com/octo-org/smile/security/dependabot/1"
+      }
+    },
+    {
+      "from": "ghec#/paths/~1repos~1{owner}~1{repo}~1dismissal-requests~1dependabot~1{alert_number}/post/responses/201/content/application~1json/examples/default/value",
+      "json": {
+        "id": 1,
+        "number": 1,
+        "repository": {
+          "id": 1,
+          "name": "hello-world",
+          "full_name": "octocat/hello-world"
+        },
+        "organization": {
+          "id": 1,
+          "name": "octocat"
+        },
+        "requester": {
+          "actor_id": 1,
+          "actor_name": "octocat"
+        },
+        "request_type": "dependabot_alert_closure",
+        "data": [
+          {
+            "reason": "tolerable_risk",
+            "alert_number": "42",
+            "alert_title": "lodash vulnerability"
+          }
+        ],
+        "resource_identifier": "42",
+        "status": "pending",
+        "requester_comment": "Risk is acceptable for this project.",
+        "expires_at": "2024-01-15T00:00:00Z",
+        "created_at": "2024-01-08T00:00:00Z",
+        "responses": null,
+        "url": "https://github.com/octocat/hello-world/security/dependabot/42"
+      }
+    }
+  ]
+}

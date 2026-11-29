@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1issues~1comments~1{comment_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "body": "Me too"
+      }
+    }
+  ]
+}

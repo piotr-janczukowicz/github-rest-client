@@ -5,316 +5,477 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.github.json.GitHubJsonCodecs;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubNetworkConfiguration;
+import io.github.piotr_janczukowicz.github.api.common.GitHubNetworkSettings;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubOrganizationsNetworkConfigurationsApiTest {
 
-    private static final String ORG = "github";
-    private static final String NETWORK_CONFIGURATION_ID = "123456789ABCDEF";
-    private static final String NETWORK_SETTINGS_ID = "220F78DACB92BBFBC5E6F22DE1CCF52309D";
-    private static final String NETWORK_CONFIGURATIONS_PATH = "/orgs/github/settings/network-configurations";
-    private static final String NETWORK_CONFIGURATION_PATH =
-            "/orgs/github/settings/network-configurations/123456789ABCDEF";
-    private static final String NETWORK_SETTINGS_PATH =
-            "/orgs/github/settings/network-settings/220F78DACB92BBFBC5E6F22DE1CCF52309D";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubOrganizationsNetworkConfigurationsApi api() {
+        return new GitHubOrganizationsNetworkConfigurationsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubOrganizationsNetworkConfigurationsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void list_shouldReturnNetworkConfigurationsPage_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("network-configurations-page.json")));
+    void listNetworkConfigurationsForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubPage<GitHubNetworkConfiguration> page = callApi(api -> api.list(ORG));
-        final HttpRequest request = captureSingleRequest();
-        final GitHubNetworkConfigurationsPage expected = OrganizationsCatalogFixtures.networkConfigurationsPage();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listNetworkConfigurationsForOrg("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listNetworkConfigurationsForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listNetworkConfigurationsForOrg("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listNetworkConfigurationsForOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubNetworkConfigurationsPage.class, "network-configurations-page.json")));
+
+        final GitHubPage<GitHubNetworkConfiguration> page = api().listNetworkConfigurationsForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactlyElementsOf(expected.networkConfigurations());
-            softly.assertThat(page.totalCount()).isEqualTo(expected.totalCount());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().toString()).contains(NETWORK_CONFIGURATIONS_PATH);
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(OrganizationsCatalogFixtures.networkConfigurationsPage()
+                            .networkConfigurations());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/settings/network-configurations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void list_shouldUsePageRequest_whenRequestProvided() throws Exception {
+    void listNetworkConfigurationsForOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("network-configurations-page.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubNetworkConfigurationsPage.class, "network-configurations-page.json")));
 
-        callApi(api -> api.list(ORG, GitHubPageNumberRequest.of(2, 30)));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubNetworkConfiguration> page =
+                api().listNetworkConfigurationsForOrg("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri.getQuery()).contains("page=2");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(OrganizationsCatalogFixtures.networkConfigurationsPage()
+                            .networkConfigurations());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/settings/network-configurations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void list_shouldThrow_whenRequestNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsNetworkConfigurationsApi api =
-                    new GitHubOrganizationsNetworkConfigurationsApi(TestClients.caller(client));
+    void listNetworkConfigurationsForOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi api = api();
 
-            final Throwable thrown = catchThrowable(() -> api.list(ORG, null));
+        final Throwable thrown = catchThrowable(() -> api.listNetworkConfigurationsForOrg("org", null));
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-        }
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void list_shouldThrow_whenRequestKindUnsupported() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsNetworkConfigurationsApi api =
-                    new GitHubOrganizationsNetworkConfigurationsApi(TestClients.caller(client));
+    void listNetworkConfigurationsForOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-            final Throwable thrown = catchThrowable(() -> api.list(ORG, GitHubPageRequest.byCursor()));
+        final Throwable thrown = catchThrowable(() -> api.listNetworkConfigurationsForOrg("org", request));
 
-            assertThat(thrown)
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("unsupported pagination request: cursor");
-        }
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listNetworkConfigurationsForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listNetworkConfigurationsForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void list_shouldThrow_whenOrgBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsNetworkConfigurationsApi api =
-                    new GitHubOrganizationsNetworkConfigurationsApi(TestClients.caller(client));
+    void createNetworkConfigurationForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-            final Throwable thrown = catchThrowable(() -> api.list(" "));
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createNetworkConfigurationForOrg(
+                "org", OrganizationsCatalogFixtures.createNetworkConfigurationPayload()));
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void create_shouldPostPayload_whenCalled() throws Exception {
+    void createNetworkConfigurationForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createNetworkConfigurationForOrg(
+                "org", OrganizationsCatalogFixtures.createNetworkConfigurationPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createNetworkConfigurationForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("network-configuration.json")));
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubNetworkConfiguration.class, "network-configuration.json")));
+
+        final GitHubNetworkConfiguration result = api().createNetworkConfigurationForOrg(
+                        "org", OrganizationsCatalogFixtures.createNetworkConfigurationPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.networkConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/settings/network-configurations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createNetworkConfigurationForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createNetworkConfigurationForOrg(
+                        "org", OrganizationsCatalogFixtures.createNetworkConfigurationPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createNetworkConfigurationForOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createNetworkConfigurationForOrg("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createNetworkConfigurationForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi api = api();
         final GitHubCreateNetworkConfigurationPayload payload =
                 OrganizationsCatalogFixtures.createNetworkConfigurationPayload();
 
-        final GitHubNetworkConfiguration created = callApi(api -> api.create(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.createNetworkConfigurationForOrg(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getNetworkConfigurationForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getNetworkConfigurationForOrg("org", "network_configuration_id"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getNetworkConfigurationForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getNetworkConfigurationForOrg("org", "network_configuration_id"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getNetworkConfigurationForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubNetworkConfiguration.class, "network-configuration.json")));
+
+        final Optional<GitHubNetworkConfiguration> result =
+                api().getNetworkConfigurationForOrg("org", "network_configuration_id");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(created).isEqualTo(OrganizationsCatalogFixtures.networkConfiguration());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + NETWORK_CONFIGURATIONS_PATH);
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo(new String(GitHubJsonCodecs.defaults().encode(payload), StandardCharsets.UTF_8));
+            softly.assertThat(result).contains(CommonCatalogFixtures.networkConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/settings/network-configurations/network_configuration_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void create_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsNetworkConfigurationsApi api =
-                    new GitHubOrganizationsNetworkConfigurationsApi(TestClients.caller(client));
+    void getNetworkConfigurationForOrg_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-            final Throwable thrown = catchThrowable(() -> api.create(ORG, null));
+        final Optional<GitHubNetworkConfiguration> result =
+                api().getNetworkConfigurationForOrg("org", "network_configuration_id");
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getNetworkConfigurationForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.getNetworkConfigurationForOrg(value, "network_configuration_id"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void get_shouldReturnNetworkConfiguration_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("network-configuration.json")));
+    void updateNetworkConfigurationForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubNetworkConfiguration networkConfiguration =
-                callApi(api -> api.get(ORG, NETWORK_CONFIGURATION_ID).orElseThrow());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateNetworkConfigurationForOrg(
+                "org", "network_configuration_id", OrganizationsCatalogFixtures.updateNetworkConfigurationPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateNetworkConfigurationForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateNetworkConfigurationForOrg(
+                "org", "network_configuration_id", OrganizationsCatalogFixtures.updateNetworkConfigurationPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateNetworkConfigurationForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubNetworkConfiguration.class, "network-configuration.json")));
+
+        final GitHubNetworkConfiguration result = api().updateNetworkConfigurationForOrg(
+                        "org",
+                        "network_configuration_id",
+                        OrganizationsCatalogFixtures.updateNetworkConfigurationPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(networkConfiguration).isEqualTo(OrganizationsCatalogFixtures.networkConfiguration());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + NETWORK_CONFIGURATION_PATH);
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.networkConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /orgs/org/settings/network-configurations/network_configuration_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void updateNetworkConfigurationForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubNetworkConfiguration> networkConfiguration =
-                callApi(api -> api.get(ORG, NETWORK_CONFIGURATION_ID));
+        final Throwable thrown = catchThrowable(() -> api().updateNetworkConfigurationForOrg(
+                        "org",
+                        "network_configuration_id",
+                        OrganizationsCatalogFixtures.updateNetworkConfigurationPayload()));
 
-        assertThat(networkConfiguration).isEmpty();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void get_shouldThrow_whenNetworkConfigurationIdBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsNetworkConfigurationsApi api =
-                    new GitHubOrganizationsNetworkConfigurationsApi(TestClients.caller(client));
+    void updateNetworkConfigurationForOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi api = api();
 
-            final Throwable thrown = catchThrowable(() -> api.get(ORG, " "));
+        final Throwable thrown =
+                catchThrowable(() -> api.updateNetworkConfigurationForOrg("org", "network_configuration_id", null));
 
-            assertThat(thrown)
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("{network_configuration_id}");
-        }
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @Test
-    void update_shouldPatchPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("network-configuration.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateNetworkConfigurationForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi api = api();
         final GitHubUpdateNetworkConfigurationPayload payload =
                 OrganizationsCatalogFixtures.updateNetworkConfigurationPayload();
 
-        final GitHubNetworkConfiguration updated = callApi(api -> api.update(ORG, NETWORK_CONFIGURATION_ID, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> api.updateNetworkConfigurationForOrg(value, "network_configuration_id", payload));
 
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteNetworkConfigurationFromOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.deleteNetworkConfigurationFromOrg("org", "network_configuration_id"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteNetworkConfigurationFromOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.deleteNetworkConfigurationFromOrg("org", "network_configuration_id"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteNetworkConfigurationFromOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteNetworkConfigurationFromOrg("org", "network_configuration_id");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(updated).isEqualTo(OrganizationsCatalogFixtures.networkConfiguration());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + NETWORK_CONFIGURATION_PATH);
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo(new String(GitHubJsonCodecs.defaults().encode(payload), StandardCharsets.UTF_8));
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/settings/network-configurations/network_configuration_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void update_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsNetworkConfigurationsApi api =
-                    new GitHubOrganizationsNetworkConfigurationsApi(TestClients.caller(client));
+    void deleteNetworkConfigurationFromOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-            final Throwable thrown = catchThrowable(() -> api.update(ORG, NETWORK_CONFIGURATION_ID, null));
+        final Throwable thrown =
+                catchThrowable(() -> api().deleteNetworkConfigurationFromOrg("org", "network_configuration_id"));
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteNetworkConfigurationFromOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.deleteNetworkConfigurationFromOrg(value, "network_configuration_id"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void delete_shouldDeleteNetworkConfiguration_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getNetworkSettingsForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        callApiVoid(api -> api.delete(ORG, NETWORK_CONFIGURATION_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getNetworkSettingsForOrg("org", "network_settings_id"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getNetworkSettingsForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi otherFlavor = new GitHubOrganizationsNetworkConfigurationsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getNetworkSettingsForOrg("org", "network_settings_id"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getNetworkSettingsForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubNetworkSettings.class, "network-settings.json")));
+
+        final Optional<GitHubNetworkSettings> result = api().getNetworkSettingsForOrg("org", "network_settings_id");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + NETWORK_CONFIGURATION_PATH);
+            softly.assertThat(result).contains(CommonCatalogFixtures.networkSettings());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/settings/network-settings/network_settings_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void delete_shouldThrow_whenOrgBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsNetworkConfigurationsApi api =
-                    new GitHubOrganizationsNetworkConfigurationsApi(TestClients.caller(client));
+    void getNetworkSettingsForOrg_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-            final Throwable thrown = catchThrowable(() -> api.delete(" ", NETWORK_CONFIGURATION_ID));
+        final Optional<GitHubNetworkSettings> result = api().getNetworkSettingsForOrg("org", "network_settings_id");
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
+        assertThat(result).isEmpty();
     }
 
-    @Test
-    void getNetworkSettings_shouldReturnNetworkSettings_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("network-settings.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getNetworkSettingsForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsNetworkConfigurationsApi api = api();
 
-        final GitHubNetworkSettings networkSettings =
-                callApi(api -> api.getNetworkSettings(ORG, NETWORK_SETTINGS_ID).orElseThrow());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getNetworkSettingsForOrg(value, "network_settings_id"));
 
-        assertSoftly(softly -> {
-            softly.assertThat(networkSettings).isEqualTo(OrganizationsCatalogFixtures.networkSettings());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + NETWORK_SETTINGS_PATH);
-        });
-    }
-
-    @Test
-    void getNetworkSettings_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final Optional<GitHubNetworkSettings> networkSettings =
-                callApi(api -> api.getNetworkSettings(ORG, NETWORK_SETTINGS_ID));
-
-        assertThat(networkSettings).isEmpty();
-    }
-
-    @Test
-    void getNetworkSettings_shouldThrow_whenNetworkSettingsIdBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsNetworkConfigurationsApi api =
-                    new GitHubOrganizationsNetworkConfigurationsApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.getNetworkSettings(ORG, " "));
-
-            assertThat(thrown)
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("{network_settings_id}");
-        }
-    }
-
-    @FunctionalInterface
-    private interface NetworkConfigurationsApiCall {
-        void execute(GitHubOrganizationsNetworkConfigurationsApi api) throws Exception;
-    }
-
-    @FunctionalInterface
-    private interface NetworkConfigurationsApiAction<T> {
-        T apply(GitHubOrganizationsNetworkConfigurationsApi api) throws Exception;
-    }
-
-    private void callApiVoid(final NetworkConfigurationsApiCall action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            action.execute(new GitHubOrganizationsNetworkConfigurationsApi(TestClients.caller(client)));
-        }
-    }
-
-    private <T> T callApi(final NetworkConfigurationsApiAction<T> action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubOrganizationsNetworkConfigurationsApi(TestClients.caller(client)));
-        }
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubOrganizationsNetworkConfigurationsApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

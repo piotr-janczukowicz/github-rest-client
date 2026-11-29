@@ -10,7 +10,17 @@ import org.junit.jupiter.api.Test;
 class GitHubMemberEventTest {
 
     @Test
-    void constructor_shouldThrow_whenMemberNull() {
+    void constructor_shouldRefuseNull_whenActionIsNull() {
+        final GitHubMemberEventBuilder builder = GitHubMemberEventBuilder.builder(ActivityCatalogFixtures.memberEvent())
+                .action(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("action");
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenMemberIsNull() {
         final GitHubMemberEventBuilder builder = GitHubMemberEventBuilder.builder(ActivityCatalogFixtures.memberEvent())
                 .member(null);
 

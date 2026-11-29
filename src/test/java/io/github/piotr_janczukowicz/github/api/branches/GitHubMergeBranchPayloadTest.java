@@ -10,15 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubMergeBranchPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenBaseNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubMergeBranchPayload(null, "head", null));
+    void constructor_shouldRefuseNull_whenBaseIsNull() {
+        final GitHubMergeBranchPayloadBuilder builder = GitHubMergeBranchPayloadBuilder.builder(
+                        BranchesCatalogFixtures.mergeBranchPayload())
+                .base(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("base");
     }
 
     @Test
-    void constructor_shouldThrow_whenHeadNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubMergeBranchPayload("base", null, null));
+    void constructor_shouldRefuseNull_whenHeadIsNull() {
+        final GitHubMergeBranchPayloadBuilder builder = GitHubMergeBranchPayloadBuilder.builder(
+                        BranchesCatalogFixtures.mergeBranchPayload())
+                .head(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("head");
     }

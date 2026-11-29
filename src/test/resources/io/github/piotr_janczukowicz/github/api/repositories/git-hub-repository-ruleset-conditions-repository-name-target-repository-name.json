@@ -1,5 +1,0 @@
-{
-  "include": ["Hello-World"],
-  "exclude": ["secret-*"],
-  "protected": false
-}

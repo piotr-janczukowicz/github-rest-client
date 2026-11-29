@@ -2,6 +2,7 @@ package io.github.piotr_janczukowicz.github.api.codespaces;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
@@ -12,7 +13,19 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateOrUpdateSecretForAuthenticatedUserPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenKeyIdNull() {
+    void constructor_shouldRefuse_whenEncryptedValueDoesNotMatchThePattern() {
+        final GitHubCreateOrUpdateSecretForAuthenticatedUserPayloadBuilder builder =
+                GitHubCreateOrUpdateSecretForAuthenticatedUserPayloadBuilder.builder(
+                                CodespacesCatalogFixtures.createOrUpdateSecretForAuthenticatedUserPayload())
+                        .encryptedValue("x");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("encryptedValue");
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenKeyIdIsNull() {
         final GitHubCreateOrUpdateSecretForAuthenticatedUserPayloadBuilder builder =
                 GitHubCreateOrUpdateSecretForAuthenticatedUserPayloadBuilder.builder(
                                 CodespacesCatalogFixtures.createOrUpdateSecretForAuthenticatedUserPayload())
@@ -24,49 +37,33 @@ class GitHubCreateOrUpdateSecretForAuthenticatedUserPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopySelectedRepositoryIds_whenMutableList() {
-        final List<String> mutable = new ArrayList<>(List.of("1296269", "1296270"));
-        final GitHubCreateOrUpdateSecretForAuthenticatedUserPayload sut =
+    void constructor_shouldCopySelectedRepositoryIds_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubCreateOrUpdateSecretForAuthenticatedUserPayload value =
                 GitHubCreateOrUpdateSecretForAuthenticatedUserPayloadBuilder.builder(
                                 CodespacesCatalogFixtures.createOrUpdateSecretForAuthenticatedUserPayload())
-                        .selectedRepositoryIds(mutable)
+                        .selectedRepositoryIds(source)
                         .build();
 
-        mutable.clear();
+        source.clear();
 
-        assertThat(sut.selectedRepositoryIds()).containsExactly("1296269", "1296270");
+        assertThat(value.selectedRepositoryIds()).isEqualTo(List.of("item-0"));
     }
 
     @Test
-    void constructor_shouldLeaveSelectedRepositoryIdsNull_whenNull() {
-        final GitHubCreateOrUpdateSecretForAuthenticatedUserPayload sut =
+    void toString_shouldMaskTheValue_whenEncryptedValueIsACredential() {
+        final GitHubCreateOrUpdateSecretForAuthenticatedUserPayload value =
                 GitHubCreateOrUpdateSecretForAuthenticatedUserPayloadBuilder.builder(
                                 CodespacesCatalogFixtures.createOrUpdateSecretForAuthenticatedUserPayload())
-                        .selectedRepositoryIds(null)
+                        .encryptedValue("s3cr3tPr0be=")
                         .build();
 
-        assertThat(sut.selectedRepositoryIds()).isNull();
-    }
+        final String text = value.toString();
 
-    @Test
-    void constructor_shouldThrow_whenEncryptedValueNotBase64() {
-        final GitHubCreateOrUpdateSecretForAuthenticatedUserPayloadBuilder builder =
-                GitHubCreateOrUpdateSecretForAuthenticatedUserPayloadBuilder.builder(
-                                CodespacesCatalogFixtures.createOrUpdateSecretForAuthenticatedUserPayload())
-                        .encryptedValue("not-valid-base64!");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("encryptedValue");
-    }
-
-    @Test
-    void toString_shouldRedactEncryptedValue_whenCalled() {
-        final GitHubCreateOrUpdateSecretForAuthenticatedUserPayload payload =
-                CodespacesCatalogFixtures.createOrUpdateSecretForAuthenticatedUserPayload();
-
-        final String text = payload.toString();
-
-        assertThat(text).contains("<redacted>").doesNotContain(payload.encryptedValue());
+        assertSoftly(softly -> {
+            softly.assertThat(text).contains("encryptedValue=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3tPr0be=");
+            softly.assertThat(value.encryptedValue()).isEqualTo("s3cr3tPr0be=");
+        });
     }
 }

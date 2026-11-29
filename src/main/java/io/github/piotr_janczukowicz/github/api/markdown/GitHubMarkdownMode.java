@@ -1,50 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.markdown;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The rendering mode. */
-@CatalogSchema("operations/markdown/render/requestBody/properties/mode")
 public enum GitHubMarkdownMode {
     MARKDOWN("markdown"),
     GFM("gfm");
 
-    private static final EnumUtils.WireIndex<GitHubMarkdownMode> WIRE_INDEX =
-            EnumUtils.index(GitHubMarkdownMode.class, GitHubMarkdownMode::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubMarkdownMode> VALUE_INDEX =
+            EnumUtils.index(GitHubMarkdownMode.class, GitHubMarkdownMode::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubMarkdownMode(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubMarkdownMode(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in the request body.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Markdown mode from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value request body value
-     * @return matching markdown mode
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known markdown mode
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubMarkdownMode fromWire(final String value) {
-        requireNonNull(value, "value");
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub markdown mode: " + value));
+    public static GitHubMarkdownMode of(final String value) {
+        return VALUE_INDEX.require(value, "markdown mode");
     }
 }

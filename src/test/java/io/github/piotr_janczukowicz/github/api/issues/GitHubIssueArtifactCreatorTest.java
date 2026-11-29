@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubIssueArtifactCreatorTest {
 
     @Test
-    void constructor_shouldThrow_whenLoginNull() {
+    void constructor_shouldRefuseNull_whenLoginIsNull() {
         final GitHubIssueArtifactCreatorBuilder builder = GitHubIssueArtifactCreatorBuilder.builder(
                         IssuesCatalogFixtures.issueArtifactCreator())
                 .login(null);

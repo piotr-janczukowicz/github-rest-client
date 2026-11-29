@@ -1,52 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The policy that controls the repositories in the organization that are allowed to run GitHub Actions. */
-@CatalogSchema("components/schemas/enabled-repositories")
 public enum GitHubEnabledRepositories {
     ALL("all"),
     NONE("none"),
-    SELECTED("selected");
+    SELECTED("selected"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubEnabledRepositories> WIRE_INDEX =
-            EnumUtils.index(GitHubEnabledRepositories.class, GitHubEnabledRepositories::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubEnabledRepositories> VALUE_INDEX =
+            EnumUtils.index(GitHubEnabledRepositories.class, GitHubEnabledRepositories::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubEnabledRepositories(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubEnabledRepositories(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
      */
     @JsonCreator
-    public static GitHubEnabledRepositories fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHubEnabledRepositories value: " + value));
+    public static GitHubEnabledRepositories of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

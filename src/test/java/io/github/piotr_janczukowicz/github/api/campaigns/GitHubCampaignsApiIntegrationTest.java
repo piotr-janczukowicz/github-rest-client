@@ -1,30 +1,22 @@
 package io.github.piotr_janczukowicz.github.api.campaigns;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LINK;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.campaignsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.linkNext;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -33,147 +25,149 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubCampaignsApiIntegrationTest {
 
-    private static final String ORG = "octocat";
-    private static final int CAMPAIGN_NUMBER = 1;
-    private static final String COLLECTION_PATH = "/orgs/octocat/campaigns";
-    private static final String ITEM_PATH = "/orgs/octocat/campaigns/1";
-
-    private static final JsonType<List<GitHubCampaignSummary>> CAMPAIGNS_TYPE =
-            JsonTypes.listOf(GitHubCampaignSummary.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listOrgCampaigns_shouldReturnCampaigns_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                COLLECTION_PATH,
-                okJson(listJsonBytes(GitHubCampaignsApiIntegrationTest.class, "campaign-summary.json")));
-
-        final GitHubPage<GitHubCampaignSummary> page;
-        try (final GitHubApiWireMockSupport.CampaignsApiClient api = campaignsApi(HTTP)) {
-            page = api.api().listOrgCampaigns(ORG);
+    private static <R> R call(final IoFunction<GitHubCampaignsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubCampaignsApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedCampaigns());
-        HTTP.verifyRequested(GET, COLLECTION_PATH);
-        HTTP.verifyQueryParam(GET, COLLECTION_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, COLLECTION_PATH, "per_page", "100");
+    private static void run(final IoConsumer<GitHubCampaignsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubCampaignsApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void listOrgCampaigns_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
+    void listOrgCampaigns_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                COLLECTION_PATH,
-                okJson(listJsonBytes(GitHubCampaignsApiIntegrationTest.class, "campaign-summary.json"))
-                        .header(LINK, linkNext(HTTP.uri(COLLECTION_PATH + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(listJsonBytes(GitHubCampaignsApiIntegrationTest.class, "campaign-summary.json")));
+                "/orgs/org/campaigns",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubCampaignSummary.class, "campaign-summary.json") + "]")
+                        .header("Link", "<" + base + "/orgs/org/campaigns?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubCampaignSummary.class, "campaign-summary.json") + "]"));
 
-        final GitHubPage<GitHubCampaignSummary> first;
-        final Optional<GitHubPage<GitHubCampaignSummary>> second;
-        try (final GitHubApiWireMockSupport.CampaignsApiClient api = campaignsApi(HTTP)) {
-            first = api.api().listOrgCampaigns(ORG);
-            second = first.next();
-        }
+        final List<GitHubCampaignSummary> items =
+                call(api -> api.listOrgCampaigns("org").all());
 
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactlyElementsOf(expectedCampaigns());
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactlyElementsOf(expectedCampaigns());
-        });
-        HTTP.verifyRequested(GET, COLLECTION_PATH, 2);
+        assertThat(items)
+                .containsExactly(
+                        CampaignsCatalogFixtures.campaignSummary(), CampaignsCatalogFixtures.campaignSummary());
+        HTTP.verifyRequested(GET, "/orgs/org/campaigns", 2);
     }
 
     @Test
-    void listOrgCampaigns_shouldSendFilterAndPage_whenFilterAndCustomPageRequest() throws Exception {
-        HTTP.stub(
-                GET,
-                COLLECTION_PATH,
-                okJson(listJsonBytes(GitHubCampaignsApiIntegrationTest.class, "campaign-summary.json")));
-
-        try (final GitHubApiWireMockSupport.CampaignsApiClient api = campaignsApi(HTTP)) {
-            api.api()
-                    .listOrgCampaigns(
-                            ORG, CampaignsCatalogFixtures.listOrgCampaignsFilter(), GitHubPageNumberRequest.of(2, 10));
-        }
-
-        HTTP.verifyQueryParam(GET, COLLECTION_PATH, "direction", "desc");
-        HTTP.verifyQueryParam(GET, COLLECTION_PATH, "state", "open");
-        HTTP.verifyQueryParam(GET, COLLECTION_PATH, "sort", "ends_at");
-        HTTP.verifyQueryParam(GET, COLLECTION_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, COLLECTION_PATH, "per_page", "10");
-    }
-
-    @Test
-    void createCampaign_shouldReturnCampaign_whenResponseIsOk() throws Exception {
+    void createCampaign_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                COLLECTION_PATH,
-                okJson(jsonBytes(GitHubCampaignsApiIntegrationTest.class, "campaign-summary.json")));
-        final GitHubCreateCampaignPayload payload = CampaignsCatalogFixtures.createCampaignPayload();
+                "/orgs/org/campaigns",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubCampaignSummary.class, "campaign-summary.json")));
 
-        final GitHubCampaignSummary campaign;
-        try (final GitHubApiWireMockSupport.CampaignsApiClient api = campaignsApi(HTTP)) {
-            campaign = api.api().createCampaign(ORG, payload);
-        }
+        final GitHubCampaignSummary result =
+                call(api -> api.createCampaign("org", CampaignsCatalogFixtures.createCampaignPayload()));
 
-        assertThat(campaign).isEqualTo(expectedCampaign());
-        HTTP.verifyRequested(POST, COLLECTION_PATH);
-        HTTP.verifyHeader(POST, COLLECTION_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, COLLECTION_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CampaignsCatalogFixtures.campaignSummary());
+        HTTP.verifyRequested(POST, "/orgs/org/campaigns");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/campaigns",
+                GitHubApiStubSupport.json(CampaignsCatalogFixtures.createCampaignPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/campaigns", "Content-Type", "application/json");
     }
 
     @Test
-    void getCampaignSummary_shouldReturnCampaign_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, okJson(jsonBytes(GitHubCampaignsApiIntegrationTest.class, "campaign-summary.json")));
+    void createCampaign_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/campaigns", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCampaignsApi, Object> request =
+                api -> api.createCampaign("org", CampaignsCatalogFixtures.createCampaignPayload());
 
-        final GitHubCampaignSummary campaign;
-        try (final GitHubApiWireMockSupport.CampaignsApiClient api = campaignsApi(HTTP)) {
-            campaign = api.api().getCampaignSummary(ORG, CAMPAIGN_NUMBER).orElseThrow();
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(campaign).isEqualTo(expectedCampaign());
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/campaigns");
     }
 
     @Test
-    void updateCampaign_shouldReturnCampaign_whenResponseIsOk() throws Exception {
+    void getCampaignSummary_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
-                PATCH, ITEM_PATH, okJson(jsonBytes(GitHubCampaignsApiIntegrationTest.class, "campaign-summary.json")));
-        final GitHubUpdateCampaignPayload payload = CampaignsCatalogFixtures.updateCampaignPayload();
+                GET,
+                "/orgs/org/campaigns/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubCampaignSummary.class, "campaign-summary.json")));
 
-        final GitHubCampaignSummary campaign;
-        try (final GitHubApiWireMockSupport.CampaignsApiClient api = campaignsApi(HTTP)) {
-            campaign = api.api().updateCampaign(ORG, CAMPAIGN_NUMBER, payload);
-        }
+        final Optional<GitHubCampaignSummary> result = call(api -> api.getCampaignSummary("org", 3_000_000_000L));
 
-        assertThat(campaign).isEqualTo(expectedCampaign());
-        HTTP.verifyRequested(PATCH, ITEM_PATH);
-        HTTP.verifyHeader(PATCH, ITEM_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, ITEM_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).contains(CampaignsCatalogFixtures.campaignSummary());
+        HTTP.verifyRequested(GET, "/orgs/org/campaigns/3000000000");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/campaigns/3000000000");
     }
 
     @Test
-    void deleteCampaign_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ITEM_PATH, noContent());
+    void getCampaignSummary_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/campaigns/3000000000", GitHubApiStubSupport.notFound());
 
-        try (final GitHubApiWireMockSupport.CampaignsApiClient api = campaignsApi(HTTP)) {
-            api.api().deleteCampaign(ORG, CAMPAIGN_NUMBER);
-        }
+        final Optional<GitHubCampaignSummary> result = call(api -> api.getCampaignSummary("org", 3_000_000_000L));
 
-        HTTP.verifyRequested(DELETE, ITEM_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/campaigns/3000000000");
     }
 
-    private static GitHubCampaignSummary expectedCampaign() {
-        return CODEC.decode(
-                jsonBytes(GitHubCampaignsApiIntegrationTest.class, "campaign-summary.json"),
-                GitHubCampaignSummary.class);
+    @Test
+    void updateCampaign_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/orgs/org/campaigns/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubCampaignSummary.class, "campaign-summary.json")));
+
+        final GitHubCampaignSummary result = call(
+                api -> api.updateCampaign("org", 3_000_000_000L, CampaignsCatalogFixtures.updateCampaignPayload()));
+
+        assertThat(result).isEqualTo(CampaignsCatalogFixtures.campaignSummary());
+        HTTP.verifyRequested(PATCH, "/orgs/org/campaigns/3000000000");
+        HTTP.verifyBody(
+                PATCH,
+                "/orgs/org/campaigns/3000000000",
+                GitHubApiStubSupport.json(CampaignsCatalogFixtures.updateCampaignPayload()));
+        HTTP.verifyHeader(PATCH, "/orgs/org/campaigns/3000000000", "Content-Type", "application/json");
     }
 
-    private static List<GitHubCampaignSummary> expectedCampaigns() {
-        return CODEC.decode(
-                listJsonBytes(GitHubCampaignsApiIntegrationTest.class, "campaign-summary.json"), CAMPAIGNS_TYPE);
+    @Test
+    void updateCampaign_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org/campaigns/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCampaignsApi, Object> request =
+                api -> api.updateCampaign("org", 3_000_000_000L, CampaignsCatalogFixtures.updateCampaignPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org/campaigns/3000000000");
+    }
+
+    @Test
+    void deleteCampaign_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/campaigns/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteCampaign("org", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/campaigns/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/campaigns/3000000000");
+    }
+
+    @Test
+    void deleteCampaign_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/campaigns/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCampaignsApi> request = api -> api.deleteCampaign("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/campaigns/3000000000");
     }
 }

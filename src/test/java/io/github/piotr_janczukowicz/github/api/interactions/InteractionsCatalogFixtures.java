@@ -3,32 +3,32 @@ package io.github.piotr_janczukowicz.github.api.interactions;
 import java.time.Instant;
 import java.util.List;
 
-final class InteractionsCatalogFixtures {
+public final class InteractionsCatalogFixtures {
 
     private InteractionsCatalogFixtures() {}
 
-    static GitHubInteractionLimit interactionLimit() {
+    public static GitHubInteractionLimit interactionLimit() {
         return GitHubInteractionLimitBuilder.builder()
-                .limit(GitHubInteractionGroup.COLLABORATORS_ONLY)
-                .expiry(GitHubInteractionExpiry.ONE_MONTH)
+                .limit(GitHubInteractionGroup.EXISTING_USERS)
+                .expiry(GitHubInteractionExpiry.ONE_DAY)
                 .build();
     }
 
-    static GitHubInteractionLimitResponse interactionLimitResponse() {
-        return GitHubInteractionLimitResponseBuilder.builder()
-                .limit(GitHubInteractionGroup.COLLABORATORS_ONLY)
-                .origin("organization")
-                .expiresAt(Instant.parse("2018-08-17T04:18:39Z"))
-                .build();
-    }
-
-    static GitHubInteractionLimitPullRequestBypassList interactionLimitPullRequestBypassList() {
+    public static GitHubInteractionLimitPullRequestBypassList interactionLimitPullRequestBypassList() {
         return GitHubInteractionLimitPullRequestBypassListBuilder.builder()
-                .users(List.of("octocat", "monalisa"))
+                .users(List.of("user"))
                 .build();
     }
 
-    static GitHubPullRequestCreationCap pullRequestCreationCap() {
+    public static GitHubInteractionLimitResponse interactionLimitResponse() {
+        return GitHubInteractionLimitResponseBuilder.builder()
+                .limit(GitHubInteractionGroup.EXISTING_USERS)
+                .origin("repository")
+                .expiresAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubPullRequestCreationCap pullRequestCreationCap() {
         return GitHubPullRequestCreationCapBuilder.builder()
                 .enabled(true)
                 .maxOpenPullRequests(1)
@@ -36,7 +36,7 @@ final class InteractionsCatalogFixtures {
                 .build();
     }
 
-    static GitHubUpdatePullRequestCreationCapForOrgPayload updatePullRequestCreationCapForOrgPayload() {
+    public static GitHubUpdatePullRequestCreationCapForOrgPayload updatePullRequestCreationCapForOrgPayload() {
         return GitHubUpdatePullRequestCreationCapForOrgPayloadBuilder.builder()
                 .enabled(true)
                 .maxOpenPullRequests(1)

@@ -1,7 +1,7 @@
 {
   "enabled_repositories": "all",
-  "selected_repositories_url": "https://api.github.com/example",
+  "selected_repositories_url": "selected_repositories_url",
   "allowed_actions": "all",
-  "selected_actions_url": "value-sample",
+  "selected_actions_url": "selected_actions_url",
   "sha_pinning_required": true
 }

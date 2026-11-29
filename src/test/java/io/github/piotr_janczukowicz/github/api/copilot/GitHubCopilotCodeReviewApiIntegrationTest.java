@@ -3,17 +3,19 @@ package io.github.piotr_janczukowicz.github.api.copilot;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.copilotApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -23,199 +25,313 @@ class GitHubCopilotCodeReviewApiIntegrationTest {
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubCopilotCodeReviewApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubCopilotCodeReviewApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubCopilotCodeReviewApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubCopilotCodeReviewApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void getEnterprisePolicy_shouldCallEndpoint_whenStubbed() throws Exception {
+    void getEnterpriseCodeReviewPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                "/enterprises/octo-enterprise/copilot/policies/code-review",
-                okJson(jsonBytes(
-                        GitHubCopilotCodeReviewApiIntegrationTest.class,
-                        "enterprise-copilot-code-review-policy.json")));
+                "/enterprises/enterprise/copilot/policies/code-review",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubEnterpriseCopilotCodeReviewPolicy.class, "enterprise-copilot-code-review-policy.json")));
 
-        final GitHubEnterpriseCopilotCodeReviewPolicy result;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            result = copilot.api().codeReview().getEnterprisePolicy("octo-enterprise");
-        }
+        final GitHubEnterpriseCopilotCodeReviewPolicy result =
+                call(api -> api.getEnterpriseCodeReviewPolicy("enterprise"));
 
         assertThat(result).isEqualTo(CopilotCatalogFixtures.enterpriseCopilotCodeReviewPolicy());
-        HTTP.verifyRequested(GET, "/enterprises/octo-enterprise/copilot/policies/code-review");
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/policies/code-review");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/copilot/policies/code-review");
     }
 
     @Test
-    void setEnterprisePolicy_shouldCallEndpoint_whenStubbed() throws Exception {
-        HTTP.stub(PUT, "/enterprises/octo-enterprise/copilot/policies/code-review", noContent());
-        final GitHubSetEnterpriseCodeReviewPolicyPayload payload =
-                CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload();
+    void getEnterpriseCodeReviewPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/copilot/policies/code-review", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotCodeReviewApi, Object> request =
+                api -> api.getEnterpriseCodeReviewPolicy("enterprise");
 
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            copilot.api().codeReview().setEnterprisePolicy("octo-enterprise", payload);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(PUT, "/enterprises/octo-enterprise/copilot/policies/code-review");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/policies/code-review");
+    }
+
+    @Test
+    void setEnterpriseCodeReviewPolicy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/enterprises/enterprise/copilot/policies/code-review", GitHubApiStubSupport.noContent());
+
+        run(api -> api.setEnterpriseCodeReviewPolicy(
+                "enterprise", CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload()));
+
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/copilot/policies/code-review");
         HTTP.verifyBody(
                 PUT,
-                "/enterprises/octo-enterprise/copilot/policies/code-review",
-                new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+                "/enterprises/enterprise/copilot/policies/code-review",
+                GitHubApiStubSupport.json(CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload()));
+        HTTP.verifyHeader(
+                PUT, "/enterprises/enterprise/copilot/policies/code-review", "Content-Type", "application/json");
     }
 
     @Test
-    void getOrganizationRunner_shouldCallEndpoint_whenStubbed() throws Exception {
+    void setEnterpriseCodeReviewPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/enterprises/enterprise/copilot/policies/code-review", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCopilotCodeReviewApi> request = api -> api.setEnterpriseCodeReviewPolicy(
+                "enterprise", CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/copilot/policies/code-review");
+    }
+
+    @Test
+    void getOrganizationCodeReviewRunner_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                "/orgs/octo-org/copilot/code-review/runner",
-                okJson(jsonBytes(
-                        GitHubCopilotCodeReviewApiIntegrationTest.class,
+                "/orgs/org/copilot/code-review/runner",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrganizationCopilotCodeReviewRunner.class,
                         "organization-copilot-code-review-runner.json")));
 
-        final GitHubOrganizationCopilotCodeReviewRunner result;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            result = copilot.api().codeReview().getOrganizationRunner("octo-org");
-        }
+        final GitHubOrganizationCopilotCodeReviewRunner result =
+                call(api -> api.getOrganizationCodeReviewRunner("org"));
 
         assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewRunner());
-        HTTP.verifyRequested(GET, "/orgs/octo-org/copilot/code-review/runner");
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/code-review/runner");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/code-review/runner");
     }
 
     @Test
-    void setOrganizationRunner_shouldCallEndpoint_whenStubbed() throws Exception {
+    void getOrganizationCodeReviewRunner_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/copilot/code-review/runner", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotCodeReviewApi, Object> request =
+                api -> api.getOrganizationCodeReviewRunner("org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/code-review/runner");
+    }
+
+    @Test
+    void setOrganizationCodeReviewRunner_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                "/orgs/octo-org/copilot/code-review/runner",
-                okJson(jsonBytes(
-                        GitHubCopilotCodeReviewApiIntegrationTest.class,
+                "/orgs/org/copilot/code-review/runner",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrganizationCopilotCodeReviewRunner.class,
                         "organization-copilot-code-review-runner.json")));
-        final GitHubSetOrganizationCodeReviewRunnerPayload payload =
-                CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload();
 
-        final GitHubOrganizationCopilotCodeReviewRunner result;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            result = copilot.api().codeReview().setOrganizationRunner("octo-org", payload);
-        }
+        final GitHubOrganizationCopilotCodeReviewRunner result = call(api -> api.setOrganizationCodeReviewRunner(
+                "org", CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload()));
 
         assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewRunner());
-        HTTP.verifyRequested(PUT, "/orgs/octo-org/copilot/code-review/runner");
+        HTTP.verifyRequested(PUT, "/orgs/org/copilot/code-review/runner");
         HTTP.verifyBody(
                 PUT,
-                "/orgs/octo-org/copilot/code-review/runner",
-                new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+                "/orgs/org/copilot/code-review/runner",
+                GitHubApiStubSupport.json(CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/copilot/code-review/runner", "Content-Type", "application/json");
     }
 
     @Test
-    void getOrganizationSettings_shouldCallEndpoint_whenStubbed() throws Exception {
+    void setOrganizationCodeReviewRunner_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/copilot/code-review/runner", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotCodeReviewApi, Object> request = api -> api.setOrganizationCodeReviewRunner(
+                "org", CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/copilot/code-review/runner");
+    }
+
+    @Test
+    void getOrganizationCodeReviewSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                "/orgs/octo-org/copilot/code-review/settings",
-                okJson(jsonBytes(
-                        GitHubCopilotCodeReviewApiIntegrationTest.class,
+                "/orgs/org/copilot/code-review/settings",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrganizationCopilotCodeReviewSettings.class,
                         "organization-copilot-code-review-settings.json")));
 
-        final GitHubOrganizationCopilotCodeReviewSettings result;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            result = copilot.api().codeReview().getOrganizationSettings("octo-org");
-        }
+        final GitHubOrganizationCopilotCodeReviewSettings result =
+                call(api -> api.getOrganizationCodeReviewSettings("org"));
 
         assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewSettings());
-        HTTP.verifyRequested(GET, "/orgs/octo-org/copilot/code-review/settings");
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/code-review/settings");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/code-review/settings");
     }
 
     @Test
-    void updateOrganizationSettings_shouldCallEndpoint_whenStubbed() throws Exception {
+    void getOrganizationCodeReviewSettings_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/copilot/code-review/settings", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotCodeReviewApi, Object> request =
+                api -> api.getOrganizationCodeReviewSettings("org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/code-review/settings");
+    }
+
+    @Test
+    void updateOrganizationCodeReviewSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                "/orgs/octo-org/copilot/code-review/settings",
-                okJson(jsonBytes(
-                        GitHubCopilotCodeReviewApiIntegrationTest.class,
+                "/orgs/org/copilot/code-review/settings",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrganizationCopilotCodeReviewSettings.class,
                         "organization-copilot-code-review-settings.json")));
-        final GitHubUpdateOrganizationCodeReviewSettingsPayload payload =
-                CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload();
 
-        final GitHubOrganizationCopilotCodeReviewSettings result;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            result = copilot.api().codeReview().updateOrganizationSettings("octo-org", payload);
-        }
+        final GitHubOrganizationCopilotCodeReviewSettings result = call(api -> api.updateOrganizationCodeReviewSettings(
+                "org", CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload()));
 
         assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewSettings());
-        HTTP.verifyRequested(PATCH, "/orgs/octo-org/copilot/code-review/settings");
+        HTTP.verifyRequested(PATCH, "/orgs/org/copilot/code-review/settings");
         HTTP.verifyBody(
                 PATCH,
-                "/orgs/octo-org/copilot/code-review/settings",
-                new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+                "/orgs/org/copilot/code-review/settings",
+                GitHubApiStubSupport.json(CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload()));
+        HTTP.verifyHeader(PATCH, "/orgs/org/copilot/code-review/settings", "Content-Type", "application/json");
     }
 
     @Test
-    void getOrganizationPolicy_shouldCallEndpoint_whenStubbed() throws Exception {
+    void updateOrganizationCodeReviewSettings_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org/copilot/code-review/settings", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotCodeReviewApi, Object> request = api -> api.updateOrganizationCodeReviewSettings(
+                "org", CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org/copilot/code-review/settings");
+    }
+
+    @Test
+    void getOrganizationCodeReviewPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                "/orgs/octo-org/copilot/policies/code-review",
-                okJson(jsonBytes(
-                        GitHubCopilotCodeReviewApiIntegrationTest.class,
+                "/orgs/org/copilot/policies/code-review",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrganizationCopilotCodeReviewPolicy.class,
                         "organization-copilot-code-review-policy.json")));
 
-        final GitHubOrganizationCopilotCodeReviewPolicy result;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            result = copilot.api().codeReview().getOrganizationPolicy("octo-org");
-        }
+        final GitHubOrganizationCopilotCodeReviewPolicy result =
+                call(api -> api.getOrganizationCodeReviewPolicy("org"));
 
         assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewPolicy());
-        HTTP.verifyRequested(GET, "/orgs/octo-org/copilot/policies/code-review");
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/policies/code-review");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/policies/code-review");
     }
 
     @Test
-    void setOrganizationPolicy_shouldCallEndpoint_whenStubbed() throws Exception {
-        HTTP.stub(PUT, "/orgs/octo-org/copilot/policies/code-review", noContent());
-        final GitHubSetOrganizationCodeReviewPolicyPayload payload =
-                CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload();
+    void getOrganizationCodeReviewPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/copilot/policies/code-review", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotCodeReviewApi, Object> request =
+                api -> api.getOrganizationCodeReviewPolicy("org");
 
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            copilot.api().codeReview().setOrganizationPolicy("octo-org", payload);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(PUT, "/orgs/octo-org/copilot/policies/code-review");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/policies/code-review");
+    }
+
+    @Test
+    void setOrganizationCodeReviewPolicy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/copilot/policies/code-review", GitHubApiStubSupport.noContent());
+
+        run(api -> api.setOrganizationCodeReviewPolicy(
+                "org", CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload()));
+
+        HTTP.verifyRequested(PUT, "/orgs/org/copilot/policies/code-review");
         HTTP.verifyBody(
                 PUT,
-                "/orgs/octo-org/copilot/policies/code-review",
-                new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+                "/orgs/org/copilot/policies/code-review",
+                GitHubApiStubSupport.json(CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/copilot/policies/code-review", "Content-Type", "application/json");
     }
 
     @Test
-    void getRepositorySettings_shouldCallEndpoint_whenStubbed() throws Exception {
+    void setOrganizationCodeReviewPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/copilot/policies/code-review", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCopilotCodeReviewApi> request = api -> api.setOrganizationCodeReviewPolicy(
+                "org", CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/copilot/policies/code-review");
+    }
+
+    @Test
+    void getRepositoryCodeReviewSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                "/repos/octocat/hello-world/copilot/code-review/settings",
-                okJson(jsonBytes(
-                        GitHubCopilotCodeReviewApiIntegrationTest.class,
+                "/repos/owner/repo/copilot/code-review/settings",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubRepositoryCopilotCodeReviewSettings.class,
                         "repository-copilot-code-review-settings.json")));
 
-        final GitHubRepositoryCopilotCodeReviewSettings result;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            result = copilot.api().codeReview().getRepositorySettings("octocat", "hello-world");
-        }
+        final GitHubRepositoryCopilotCodeReviewSettings result =
+                call(api -> api.getRepositoryCodeReviewSettings("owner", "repo"));
 
         assertThat(result).isEqualTo(CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings());
-        HTTP.verifyRequested(GET, "/repos/octocat/hello-world/copilot/code-review/settings");
+        HTTP.verifyRequested(GET, "/repos/owner/repo/copilot/code-review/settings");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/copilot/code-review/settings");
     }
 
     @Test
-    void updateRepositorySettings_shouldCallEndpoint_whenStubbed() throws Exception {
+    void getRepositoryCodeReviewSettings_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/copilot/code-review/settings", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotCodeReviewApi, Object> request =
+                api -> api.getRepositoryCodeReviewSettings("owner", "repo");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/copilot/code-review/settings");
+    }
+
+    @Test
+    void updateRepositoryCodeReviewSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                "/repos/octocat/hello-world/copilot/code-review/settings",
-                okJson(jsonBytes(
-                        GitHubCopilotCodeReviewApiIntegrationTest.class,
+                "/repos/owner/repo/copilot/code-review/settings",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubRepositoryCopilotCodeReviewSettings.class,
                         "repository-copilot-code-review-settings.json")));
-        final GitHubUpdateRepositoryCodeReviewSettingsPayload payload =
-                CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload();
 
-        final GitHubRepositoryCopilotCodeReviewSettings result;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            result = copilot.api().codeReview().updateRepositorySettings("octocat", "hello-world", payload);
-        }
+        final GitHubRepositoryCopilotCodeReviewSettings result = call(api -> api.updateRepositoryCodeReviewSettings(
+                "owner", "repo", CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload()));
 
         assertThat(result).isEqualTo(CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings());
-        HTTP.verifyRequested(PATCH, "/repos/octocat/hello-world/copilot/code-review/settings");
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/copilot/code-review/settings");
         HTTP.verifyBody(
                 PATCH,
-                "/repos/octocat/hello-world/copilot/code-review/settings",
-                new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+                "/repos/owner/repo/copilot/code-review/settings",
+                GitHubApiStubSupport.json(CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload()));
+        HTTP.verifyHeader(PATCH, "/repos/owner/repo/copilot/code-review/settings", "Content-Type", "application/json");
+    }
+
+    @Test
+    void updateRepositoryCodeReviewSettings_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/repos/owner/repo/copilot/code-review/settings", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotCodeReviewApi, Object> request = api -> api.updateRepositoryCodeReviewSettings(
+                "owner", "repo", CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/copilot/code-review/settings");
     }
 }

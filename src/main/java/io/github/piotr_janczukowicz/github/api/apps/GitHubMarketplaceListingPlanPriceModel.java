@@ -1,57 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.apps;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Price model of a marketplace listing plan. */
-@CatalogSchema("components/schemas/marketplace-listing-plan/properties/price_model")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubMarketplaceListingPlanPriceModel {
-    /** Free plan. */
     FREE("FREE"),
-    /** Flat rate plan. */
     FLAT_RATE("FLAT_RATE"),
-    /** Per unit plan. */
     PER_UNIT("PER_UNIT"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubMarketplaceListingPlanPriceModel> WIRE_INDEX = EnumUtils.index(
-            GitHubMarketplaceListingPlanPriceModel.class, GitHubMarketplaceListingPlanPriceModel::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubMarketplaceListingPlanPriceModel> VALUE_INDEX = EnumUtils.index(
+            GitHubMarketplaceListingPlanPriceModel.class, GitHubMarketplaceListingPlanPriceModel::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubMarketplaceListingPlanPriceModel(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubMarketplaceListingPlanPriceModel(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Price model from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubMarketplaceListingPlanPriceModel fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubMarketplaceListingPlanPriceModel of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

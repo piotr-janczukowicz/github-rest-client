@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListAutomationsItemRepositoryTest {
 
     @Test
-    void constructor_shouldThrow_whenOwnerNull() {
+    void constructor_shouldRefuseNull_whenOwnerIsNull() {
         final GitHubListAutomationsItemRepositoryBuilder builder = GitHubListAutomationsItemRepositoryBuilder.builder(
                         AgentAutomationsCatalogFixtures.listAutomationsItemRepository())
                 .owner(null);
@@ -21,7 +21,7 @@ class GitHubListAutomationsItemRepositoryTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubListAutomationsItemRepositoryBuilder builder = GitHubListAutomationsItemRepositoryBuilder.builder(
                         AgentAutomationsCatalogFixtures.listAutomationsItemRepository())
                 .name(null);

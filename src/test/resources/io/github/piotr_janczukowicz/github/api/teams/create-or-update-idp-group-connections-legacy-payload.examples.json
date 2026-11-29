@@ -1,0 +1,17 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1teams~1{team_id}~1team-sync~1group-mappings/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "groups": [
+          {
+            "group_id": "123",
+            "group_name": "Octocat admins",
+            "description": "The people who configure your octoworld.",
+            "group_description": "string"
+          }
+        ]
+      }
+    }
+  ]
+}

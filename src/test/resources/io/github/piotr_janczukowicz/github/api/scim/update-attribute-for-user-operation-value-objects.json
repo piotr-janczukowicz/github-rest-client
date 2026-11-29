@@ -1,0 +1,10 @@
+{
+  "op": "add",
+  "path": "path",
+  "value": [
+    {
+      "value": "value",
+      "primary": true
+    }
+  ]
+}

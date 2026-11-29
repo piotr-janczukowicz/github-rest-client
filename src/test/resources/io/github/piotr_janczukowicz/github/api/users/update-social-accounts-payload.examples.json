@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1user~1social_accounts/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "account_urls": [
+          "https://facebook.com/GitHub",
+          "https://www.youtube.com/@GitHub"
+        ]
+      }
+    }
+  ]
+}

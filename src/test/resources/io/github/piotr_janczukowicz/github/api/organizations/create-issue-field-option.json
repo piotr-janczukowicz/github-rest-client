@@ -1,6 +1,6 @@
 {
-  "name": "High",
-  "description": "High priority work",
-  "color": "red",
-  "priority": 0
+  "name": "name",
+  "description": "description",
+  "color": "gray",
+  "priority": 1
 }

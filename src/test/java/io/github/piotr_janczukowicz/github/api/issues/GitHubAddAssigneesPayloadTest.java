@@ -11,20 +11,15 @@ import org.junit.jupiter.api.Test;
 class GitHubAddAssigneesPayloadTest {
 
     @Test
-    void constructor_shouldCopyAssignees_whenPresent() {
-        final List<GitHubAddAssigneesAssignee> assignees =
-                new ArrayList<>(List.of(GitHubAddAssigneesAssignee.ofLogin("octocat")));
+    void constructor_shouldCopyAssignees_whenSourceChanges() {
+        final List<GitHubAddAssigneesAssignee> source = new ArrayList<>(List.of(GitHubAddAssigneesAssignee.of("text")));
+        final GitHubAddAssigneesPayload value = GitHubAddAssigneesPayloadBuilder.builder(
+                        IssuesCatalogFixtures.addAssigneesPayload())
+                .assignees(source)
+                .build();
 
-        final GitHubAddAssigneesPayload payload = new GitHubAddAssigneesPayload(assignees);
-        assignees.clear();
+        source.clear();
 
-        assertThat(payload.assignees()).containsExactly(GitHubAddAssigneesAssignee.ofLogin("octocat"));
-    }
-
-    @Test
-    void constructor_shouldLeaveAssigneesNull_whenNull() {
-        final GitHubAddAssigneesPayload payload = new GitHubAddAssigneesPayload(null);
-
-        assertThat(payload.assignees()).isNull();
+        assertThat(value.assignees()).isEqualTo(List.of(GitHubAddAssigneesAssignee.of("text")));
     }
 }

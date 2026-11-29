@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/examples/organization-fine-grained-permission-example/value[0]",
+      "json": {
+        "name": "read_organization_custom_org_role",
+        "description": "View organization roles"
+      }
+    },
+    {
+      "from": "ghec#/components/examples/organization-fine-grained-permission-example/value[1]",
+      "json": {
+        "name": "write_organization_custom_org_role",
+        "description": "Manage custom organization roles"
+      }
+    }
+  ]
+}

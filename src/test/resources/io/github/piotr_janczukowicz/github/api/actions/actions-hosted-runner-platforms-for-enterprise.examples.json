@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1actions~1hosted-runners~1platforms/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "total_count": 1,
+        "platforms": [
+          "linux-x64",
+          "win-x64"
+        ]
+      }
+    }
+  ]
+}

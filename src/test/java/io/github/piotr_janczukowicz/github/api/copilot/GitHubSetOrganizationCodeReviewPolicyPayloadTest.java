@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubSetOrganizationCodeReviewPolicyPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenStateNull() {
+    void constructor_shouldRefuseNull_whenStateIsNull() {
         final GitHubSetOrganizationCodeReviewPolicyPayloadBuilder builder =
                 GitHubSetOrganizationCodeReviewPolicyPayloadBuilder.builder(
                                 CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload())

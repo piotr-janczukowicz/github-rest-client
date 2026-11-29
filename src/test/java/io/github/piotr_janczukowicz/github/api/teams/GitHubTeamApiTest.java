@@ -1,653 +1,1158 @@
 package io.github.piotr_janczukowicz.github.api.teams;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.ACCEPT;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubTeam;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubTeamApiTest {
 
-    private static final String ORG = "github";
-    private static final String SLUG = "justice-league";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final long TEAM_ID = 1L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubTeamApi api() {
+        return new GitHubTeamApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubTeamApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void list_shouldReturnTeams_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("team.json") + "]"));
+    void list_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
 
-        final GitHubPage<GitHubTeam> page = new GitHubTeamApi(TestClients.caller(transport)).list(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubTeam> page = api().list("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(TeamCatalogFixtures.team());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/github/teams?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.team());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/teams");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void list_shouldSendTeamTypeQuery_whenTeamTypeProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("team.json") + "]"));
+    void list_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
 
-        new GitHubTeamApi(TestClients.caller(transport))
-                .list(
-                        ORG,
-                        GitHubListTeamsFilterBuilder.builder()
-                                .teamType(GitHubTeamListType.ORGANIZATION)
-                                .build(),
-                        GitHubPageRequest.byPage());
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("team_type", "organization");
-    }
-
-    @Test
-    void list_shouldDefaultToByPage_whenTeamTypeFilterOverloadOmitsRequest() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("team.json") + "]"));
-
-        new GitHubTeamApi(TestClients.caller(transport))
-                .list(
-                        ORG,
-                        GitHubListTeamsFilterBuilder.builder()
-                                .teamType(GitHubTeamListType.ENTERPRISE)
-                                .build());
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubTeam> page = api().list("org", TeamsCatalogFixtures.listTeamsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(requestUri).hasParameter("team_type", "enterprise");
-            softly.assertThat(requestUri).hasParameter("page", "1");
-            softly.assertThat(requestUri).hasParameter("per_page", "100");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.team());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/teams");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("team_type", "all");
         });
     }
 
     @Test
-    void list_shouldOmitPageQuery_whenGitHubNoneRequest() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("team.json") + "]"));
+    void list_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final GitHubPage<GitHubTeam> page = api().list("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.team());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/teams");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void list_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
 
         final GitHubPage<GitHubTeam> page =
-                new GitHubTeamApi(TestClients.caller(transport)).list(ORG, GitHubPageRequest.none());
-        final URI requestUri = captureSingleRequest().uri();
+                api().list("org", TeamsCatalogFixtures.listTeamsFilter(), GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(TeamCatalogFixtures.team());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri).hasToString("https://api.github.com/orgs/github/teams");
-            softly.assertThat(requestUri.getQuery()).isNull();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.team());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/teams");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("team_type", "all");
         });
+    }
+
+    @Test
+    void list_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.list("org", (GitHubListTeamsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void list_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.list("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void list_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubTeamApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.list("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("unsupportedPaginationRequests")
-    void listEndpoint_shouldThrow_whenUnsupportedPagination(final TeamsCall call, final String messageFragment) {
-        final GitHubTeamApi teamsApi = new GitHubTeamApi(TestClients.caller(transport));
+    @ValueSource(strings = {"", " "})
+    void list_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(teamsApi));
+        final Throwable thrown = catchThrowable(() -> api.list(value));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void create_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("team-full.json")));
-        final GitHubCreateTeamPayload payload = TeamCatalogFixtures.createTeamPayload();
+    void create_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubTeamFull.class, "team-full.json")));
 
-        final GitHubTeamFull team = new GitHubTeamApi(TestClients.caller(transport)).create(ORG, payload);
-        final HttpRequest request = captureSingleRequest();
-        final GitHubTeamFull expected = TeamCatalogFixtures.teamFull();
+        final GitHubTeamFull result = api().create("org", TeamsCatalogFixtures.createTeamPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(team).isEqualTo(expected);
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/teams");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(result).isEqualTo(TeamsCatalogFixtures.teamFull());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/teams");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void getByName_shouldReturnTeamFull_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("team-full.json")));
+    void create_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubTeamFull> team = new GitHubTeamApi(TestClients.caller(transport)).getByName(ORG, SLUG);
-        final URI requestUri = captureSingleRequest().uri();
-        final GitHubTeamFull expected = TeamCatalogFixtures.teamFull();
+        final Throwable thrown = catchThrowable(() -> api().create("org", TeamsCatalogFixtures.createTeamPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void create_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.create("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void create_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
+        final GitHubCreateTeamPayload payload = TeamsCatalogFixtures.createTeamPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.create(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getByName_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubTeamFull.class, "team-full.json")));
+
+        final Optional<GitHubTeamFull> result = api().getByName("org", "team_slug");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(team).contains(expected);
-            softly.assertThat(requestUri).hasToString("https://api.github.com/orgs/github/teams/justice-league");
+            softly.assertThat(result).contains(TeamsCatalogFixtures.teamFull());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/teams/team_slug");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getByName_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubTeamFull> team = new GitHubTeamApi(TestClients.caller(transport)).getByName(ORG, SLUG);
+        final Optional<GitHubTeamFull> result = api().getByName("org", "team_slug");
 
-        assertThat(team).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getByName_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getByName(value, "team_slug"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void update_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("team-full.json")));
-        final GitHubUpdateTeamPayload payload = TeamCatalogFixtures.updateTeamPayload();
-
-        final GitHubTeamFull team = new GitHubTeamApi(TestClients.caller(transport)).update(ORG, SLUG, payload);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(team).isEqualTo(TeamCatalogFixtures.teamFull());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/teams/justice-league");
-        });
-    }
-
-    @Test
-    void delete_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        new GitHubTeamApi(TestClients.caller(transport)).delete(ORG, SLUG);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/teams/justice-league");
-        });
-    }
-
-    @Test
-    void listRepositories_shouldReturnRepositories_whenResponseIsOk() throws Exception {
+    void updateInOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("minimal-repository.json") + "]"));
+                .thenReturn(response(200, FileUtils.readString(GitHubTeamFull.class, "team-full.json")));
+
+        final GitHubTeamFull result = api().updateInOrg("org", "team_slug", TeamsCatalogFixtures.updateTeamPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(TeamsCatalogFixtures.teamFull());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org/teams/team_slug");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateInOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().updateInOrg("org", "team_slug", TeamsCatalogFixtures.updateTeamPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateInOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateInOrg("org", "team_slug", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateInOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
+        final GitHubUpdateTeamPayload payload = TeamsCatalogFixtures.updateTeamPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateInOrg(value, "team_slug", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateInOrgWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubTeamFull.class, "team-full.json")));
+
+        final GitHubTeamFull result = api().updateInOrg("org", "team_slug");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(TeamsCatalogFixtures.teamFull());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org/teams/team_slug");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void updateInOrgWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateInOrg("org", "team_slug"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateInOrgWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateInOrg(value, "team_slug"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteInOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteInOrg("org", "team_slug");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org/teams/team_slug");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteInOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteInOrg("org", "team_slug"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteInOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteInOrg(value, "team_slug"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposInOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
+
+        final GitHubPage<GitHubMinimalRepository> page = api().listReposInOrg("org", "team_slug");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.minimalRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/teams/team_slug/repos");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listReposInOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
 
         final GitHubPage<GitHubMinimalRepository> page =
-                new GitHubTeamApi(TestClients.caller(transport)).listRepositories(ORG, SLUG);
-        final URI requestUri = captureSingleRequest().uri();
+                api().listReposInOrg("org", "team_slug", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(RepositoriesCatalogFixtures.helloWorldMinimalRepository());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/github/teams/justice-league/repos?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.minimalRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/teams/team_slug/repos");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void listChildTeams_shouldReturnTeams_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("team.json") + "]"));
+    void listReposInOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubTeamApi api = api();
 
-        final GitHubPage<GitHubTeam> page = new GitHubTeamApi(TestClients.caller(transport)).listChildTeams(ORG, SLUG);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.listReposInOrg("org", "team_slug", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposInOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubTeamApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposInOrg("org", "team_slug", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listReposInOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposInOrg(value, "team_slug"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void checkPermissionsForRepoInOrg_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, null));
+
+        final boolean exists = api().checkPermissionsForRepoInOrg("org", "team_slug", "owner", "repo");
+
+        assertThat(exists).isTrue();
+    }
+
+    @Test
+    void checkPermissionsForRepoInOrg_shouldReturnFalse_whenTheResourceIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final boolean exists = api().checkPermissionsForRepoInOrg("org", "team_slug", "owner", "repo");
+
+        assertThat(exists).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void checkPermissionsForRepoInOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.checkPermissionsForRepoInOrg(value, "team_slug", "owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void checkPermissionsForRepoInOrgRepository_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubTeamRepository.class, "team-repository.json")));
+
+        final Optional<GitHubTeamRepository> result =
+                api().checkPermissionsForRepoInOrgRepository("org", "team_slug", "owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(TeamCatalogFixtures.team());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/github/teams/justice-league/teams?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(result).contains(TeamsCatalogFixtures.teamRepository());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/teams/team_slug/repos/owner/repo");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.repository+json");
         });
     }
 
     @Test
-    void hasRepositoryPermission_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void checkPermissionsForRepoInOrgRepository_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final boolean permitted =
-                new GitHubTeamApi(TestClients.caller(transport)).hasRepositoryPermission(ORG, SLUG, OWNER, REPO);
+        final Optional<GitHubTeamRepository> result =
+                api().checkPermissionsForRepoInOrgRepository("org", "team_slug", "owner", "repo");
 
-        assertThat(permitted).isTrue();
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void hasRepositoryPermission_shouldReturnFalse_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void checkPermissionsForRepoInOrgRepository_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final boolean permitted =
-                new GitHubTeamApi(TestClients.caller(transport)).hasRepositoryPermission(ORG, SLUG, OWNER, REPO);
+        final Optional<GitHubTeamRepository> result =
+                api().checkPermissionsForRepoInOrgRepository("org", "team_slug", "owner", "repo");
 
-        assertThat(permitted).isFalse();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void checkPermissionsForRepoInOrgRepository_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.checkPermissionsForRepoInOrgRepository(value, "team_slug", "owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getRepositoryPermission_shouldDecodeFixture_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("team-repository.json")));
+    void addOrUpdateRepoPermissionsInOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final Optional<GitHubTeamRepository> repository =
-                new GitHubTeamApi(TestClients.caller(transport)).getRepositoryPermission(ORG, SLUG, OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
-        final GitHubTeamRepository expected = TeamCatalogFixtures.teamRepository();
+        api().addOrUpdateRepoPermissionsInOrg(
+                        "org",
+                        "team_slug",
+                        "owner",
+                        "repo",
+                        TeamsCatalogFixtures.upsertTeamRepositoryPermissionPayload());
 
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(repository).contains(expected);
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/vnd.github.v3.repository+json");
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/teams/justice-league/repos/octocat/Hello-World");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/teams/team_slug/repos/owner/repo");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"permission\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void getRepositoryPermission_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void addOrUpdateRepoPermissionsInOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubTeamRepository> repository =
-                new GitHubTeamApi(TestClients.caller(transport)).getRepositoryPermission(ORG, SLUG, OWNER, REPO);
+        final Throwable thrown = catchThrowable(() -> api().addOrUpdateRepoPermissionsInOrg(
+                        "org",
+                        "team_slug",
+                        "owner",
+                        "repo",
+                        TeamsCatalogFixtures.upsertTeamRepositoryPermissionPayload()));
 
-        assertThat(repository).isEmpty();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void upsertRepositoryPermission_shouldSendPutWithoutBody_whenPayloadOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void addOrUpdateRepoPermissionsInOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubTeamApi api = api();
 
-        new GitHubTeamApi(TestClients.caller(transport)).upsertRepositoryPermission(ORG, SLUG, OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> api.addOrUpdateRepoPermissionsInOrg("org", "team_slug", "owner", "repo", null));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.body().isAbsent()).isTrue();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/teams/justice-league/repos/octocat/Hello-World");
-        });
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @Test
-    void upsertRepositoryPermission_shouldSendPutWithBody_whenPayloadProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addOrUpdateRepoPermissionsInOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
         final GitHubUpsertTeamRepositoryPermissionPayload payload =
-                TeamCatalogFixtures.upsertTeamRepositoryPermissionPayload();
+                TeamsCatalogFixtures.upsertTeamRepositoryPermissionPayload();
 
-        new GitHubTeamApi(TestClients.caller(transport)).upsertRepositoryPermission(ORG, SLUG, OWNER, REPO, payload);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> api.addOrUpdateRepoPermissionsInOrg(value, "team_slug", "owner", "repo", payload));
 
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addOrUpdateRepoPermissionsInOrgWithoutBody_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().addOrUpdateRepoPermissionsInOrg("org", "team_slug", "owner", "repo");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo("{\"permission\":\"push\"}");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/teams/team_slug/repos/owner/repo");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void removeRepository_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void addOrUpdateRepoPermissionsInOrgWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        new GitHubTeamApi(TestClients.caller(transport)).removeRepository(ORG, SLUG, OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> api().addOrUpdateRepoPermissionsInOrg("org", "team_slug", "owner", "repo"));
 
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addOrUpdateRepoPermissionsInOrgWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.addOrUpdateRepoPermissionsInOrg(value, "team_slug", "owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeRepoInOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeRepoInOrg("org", "team_slug", "owner", "repo");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/teams/justice-league/repos/octocat/Hello-World");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/teams/team_slug/repos/owner/repo");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void getLegacy_shouldReturnTeamFull_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("team-full.json")));
+    void removeRepoInOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubTeamFull> team = new GitHubTeamApi(TestClients.caller(transport)).getLegacy(TEAM_ID);
-        final URI requestUri = captureSingleRequest().uri();
-        final GitHubTeamFull expected = TeamCatalogFixtures.teamFull();
+        final Throwable thrown = catchThrowable(() -> api().removeRepoInOrg("org", "team_slug", "owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeRepoInOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.removeRepoInOrg(value, "team_slug", "owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listChildInOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final GitHubPage<GitHubTeam> page = api().listChildInOrg("org", "team_slug");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(team).contains(expected);
-            softly.assertThat(requestUri).hasToString("https://api.github.com/teams/1");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.team());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/teams/team_slug/teams");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listChildInOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final GitHubPage<GitHubTeam> page = api().listChildInOrg("org", "team_slug", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.team());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/teams/team_slug/teams");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listChildInOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listChildInOrg("org", "team_slug", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listChildInOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubTeamApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listChildInOrg("org", "team_slug", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listChildInOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listChildInOrg(value, "team_slug"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getLegacy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubTeamFull.class, "team-full.json")));
+
+        final Optional<GitHubTeamFull> result = api().getLegacy(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(TeamsCatalogFixtures.teamFull());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /teams/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getLegacy_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubTeamFull> team = new GitHubTeamApi(TestClients.caller(transport)).getLegacy(TEAM_ID);
+        final Optional<GitHubTeamFull> result = api().getLegacy(3_000_000_000L);
 
-        assertThat(team).isEmpty();
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void updateLegacy_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("team-full.json")));
-        final GitHubUpdateTeamLegacyPayload payload = TeamCatalogFixtures.updateTeamLegacyPayload();
-
-        final GitHubTeamFull team = new GitHubTeamApi(TestClients.caller(transport)).updateLegacy(TEAM_ID, payload);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(team).isEqualTo(TeamCatalogFixtures.teamFull());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/teams/1");
-        });
-    }
-
-    @Test
-    void deleteLegacy_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        new GitHubTeamApi(TestClients.caller(transport)).deleteLegacy(TEAM_ID);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/teams/1");
-        });
-    }
-
-    @Test
-    void listRepositoriesLegacy_shouldReturnRepositories_whenResponseIsOk() throws Exception {
+    void updateLegacy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("minimal-repository.json") + "]"));
+                .thenReturn(response(200, FileUtils.readString(GitHubTeamFull.class, "team-full.json")));
+
+        final GitHubTeamFull result =
+                api().updateLegacy(3_000_000_000L, TeamsCatalogFixtures.updateTeamLegacyPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(TeamsCatalogFixtures.teamFull());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /teams/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateLegacy_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().updateLegacy(3_000_000_000L, TeamsCatalogFixtures.updateTeamLegacyPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateLegacy_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateLegacy(3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteLegacy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteLegacy(3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /teams/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteLegacy_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteLegacy(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void listReposLegacy_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
+
+        final GitHubPage<GitHubMinimalRepository> page = api().listReposLegacy(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.minimalRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /teams/3000000000/repos");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listReposLegacy_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
 
         final GitHubPage<GitHubMinimalRepository> page =
-                new GitHubTeamApi(TestClients.caller(transport)).listRepositoriesLegacy(TEAM_ID);
-        final URI requestUri = captureSingleRequest().uri();
+                api().listReposLegacy(3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(RepositoriesCatalogFixtures.helloWorldMinimalRepository());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/teams/1/repos?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.minimalRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /teams/3000000000/repos");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void hasRepositoryPermissionLegacy_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void listReposLegacy_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubTeamApi api = api();
 
-        final boolean permitted =
-                new GitHubTeamApi(TestClients.caller(transport)).hasRepositoryPermissionLegacy(TEAM_ID, OWNER, REPO);
+        final Throwable thrown = catchThrowable(() -> api.listReposLegacy(3_000_000_000L, null));
 
-        assertThat(permitted).isTrue();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void hasRepositoryPermissionLegacy_shouldReturnFalse_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void listReposLegacy_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubTeamApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-        final boolean permitted =
-                new GitHubTeamApi(TestClients.caller(transport)).hasRepositoryPermissionLegacy(TEAM_ID, OWNER, REPO);
+        final Throwable thrown = catchThrowable(() -> api.listReposLegacy(3_000_000_000L, request));
 
-        assertThat(permitted).isFalse();
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getRepositoryPermissionLegacy_shouldDecodeFixture_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("team-repository.json")));
+    void checkPermissionsForRepoLegacy_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, null));
 
-        final Optional<GitHubTeamRepository> repository =
-                new GitHubTeamApi(TestClients.caller(transport)).getRepositoryPermissionLegacy(TEAM_ID, OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
-        final GitHubTeamRepository expected = TeamCatalogFixtures.teamRepository();
+        final boolean exists = api().checkPermissionsForRepoLegacy(3_000_000_000L, "owner", "repo");
 
-        assertSoftly(softly -> {
-            softly.assertThat(repository).contains(expected);
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/vnd.github.v3.repository+json");
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/teams/1/repos/octocat/Hello-World");
-        });
+        assertThat(exists).isTrue();
     }
 
     @Test
-    void getRepositoryPermissionLegacy_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void checkPermissionsForRepoLegacy_shouldReturnFalse_whenTheResourceIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubTeamRepository> repository =
-                new GitHubTeamApi(TestClients.caller(transport)).getRepositoryPermissionLegacy(TEAM_ID, OWNER, REPO);
+        final boolean exists = api().checkPermissionsForRepoLegacy(3_000_000_000L, "owner", "repo");
 
-        assertThat(repository).isEmpty();
-    }
-
-    @Test
-    void upsertRepositoryPermissionLegacy_shouldSendPutWithoutBody_whenPayloadOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        new GitHubTeamApi(TestClients.caller(transport)).upsertRepositoryPermissionLegacy(TEAM_ID, OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.body().isAbsent()).isTrue();
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/teams/1/repos/octocat/Hello-World");
-        });
-    }
-
-    @Test
-    void upsertRepositoryPermissionLegacy_shouldSendPutWithBody_whenPayloadProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-        final GitHubUpsertTeamRepositoryPermissionLegacyPayload payload =
-                GitHubUpsertTeamRepositoryPermissionLegacyPayloadBuilder.builder()
-                        .permission(GitHubUpsertTeamRepositoryPermissionLegacyPermission.PUSH)
-                        .build();
-
-        new GitHubTeamApi(TestClients.caller(transport))
-                .upsertRepositoryPermissionLegacy(TEAM_ID, OWNER, REPO, payload);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo("{\"permission\":\"push\"}");
-        });
-    }
-
-    @Test
-    void removeRepositoryLegacy_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        new GitHubTeamApi(TestClients.caller(transport)).removeRepositoryLegacy(TEAM_ID, OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/teams/1/repos/octocat/Hello-World");
-        });
-    }
-
-    @Test
-    void listChildTeamsLegacy_shouldReturnTeams_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("team.json") + "]"));
-
-        final GitHubPage<GitHubTeam> page =
-                new GitHubTeamApi(TestClients.caller(transport)).listChildTeamsLegacy(TEAM_ID);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(TeamCatalogFixtures.team());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/teams/1/teams?page=1&" + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void listForAuthenticatedUser_shouldReturnTeams_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("team-full.json") + "]"));
-
-        final GitHubPage<GitHubTeamFull> page =
-                new GitHubTeamApi(TestClients.caller(transport)).listForAuthenticatedUser();
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(TeamCatalogFixtures.teamFull());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/user/teams?page=1&" + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void listForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-        final GitHubTeamApi teamsApi = new GitHubTeamApi(TestClients.caller(transport));
-
-        final Throwable thrown = catchThrowable(teamsApi::listForAuthenticatedUser);
-
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
+        assertThat(exists).isFalse();
     }
 
     @ParameterizedTest
-    @MethodSource("blankOrgCalls")
-    void validation_shouldThrow_whenOrgBlank(final TeamsCall call) {
-        final GitHubTeamApi teamsApi = new GitHubTeamApi(TestClients.caller(transport));
+    @ValueSource(strings = {"", " "})
+    void checkPermissionsForRepoLegacy_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(teamsApi));
+        final Throwable thrown = catchThrowable(() -> api.checkPermissionsForRepoLegacy(3_000_000_000L, value, "repo"));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getByName_shouldThrow_whenSlugBlank() {
-        final GitHubTeamApi teamsApi = new GitHubTeamApi(TestClients.caller(transport));
+    void checkPermissionsForRepoLegacyRepository_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubTeamRepository.class, "team-repository.json")));
 
-        final Throwable thrown = catchThrowable(() -> teamsApi.getByName(ORG, " "));
+        final Optional<GitHubTeamRepository> result =
+                api().checkPermissionsForRepoLegacyRepository(3_000_000_000L, "owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("{team_slug}");
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(TeamsCatalogFixtures.teamRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /teams/3000000000/repos/owner/repo");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.repository+json");
+        });
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubTeamApiTest.class, fileName);
+    @Test
+    void checkPermissionsForRepoLegacyRepository_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubTeamRepository> result =
+                api().checkPermissionsForRepoLegacyRepository(3_000_000_000L, "owner", "repo");
+
+        assertThat(result).isEmpty();
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void checkPermissionsForRepoLegacyRepository_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        final Optional<GitHubTeamRepository> result =
+                api().checkPermissionsForRepoLegacyRepository(3_000_000_000L, "owner", "repo");
+
+        assertThat(result).isEmpty();
     }
 
-    private static List<TeamsCall> blankOrgCalls() {
-        final GitHubCreateTeamPayload createPayload = TeamCatalogFixtures.createTeamPayload();
-        final GitHubUpdateTeamPayload updatePayload = TeamCatalogFixtures.updateTeamPayload();
-        final GitHubUpsertTeamRepositoryPermissionPayload repoPayload =
-                TeamCatalogFixtures.upsertTeamRepositoryPermissionPayload();
-        return List.of(
-                api -> api.list(" "),
-                api -> api.list(" ", GitHubPageRequest.byPage()),
-                api -> api.list(
-                        " ",
-                        GitHubListTeamsFilterBuilder.builder()
-                                .teamType(GitHubTeamListType.ORGANIZATION)
-                                .build(),
-                        GitHubPageRequest.byPage()),
-                api -> api.create(" ", createPayload),
-                api -> api.getByName(" ", SLUG),
-                api -> api.update(" ", SLUG, updatePayload),
-                api -> api.delete(" ", SLUG),
-                api -> api.listRepositories(" ", SLUG),
-                api -> api.hasRepositoryPermission(" ", SLUG, OWNER, REPO),
-                api -> api.getRepositoryPermission(" ", SLUG, OWNER, REPO),
-                api -> api.upsertRepositoryPermission(" ", SLUG, OWNER, REPO),
-                api -> api.upsertRepositoryPermission(" ", SLUG, OWNER, REPO, repoPayload),
-                api -> api.removeRepository(" ", SLUG, OWNER, REPO),
-                api -> api.listChildTeams(" ", SLUG));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void checkPermissionsForRepoLegacyRepository_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.checkPermissionsForRepoLegacyRepository(3_000_000_000L, value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static Stream<Arguments> unsupportedPaginationRequests() {
-        final GitHubPageRequest unsupportedSince = GitHubPageRequest.bySince();
-        final GitHubPageRequest unsupportedCursor = GitHubPageRequest.byCursor();
-        return Stream.of(
-                Arguments.of(
-                        (TeamsCall) api -> api.list(ORG, unsupportedSince), "unsupported pagination request: since"),
-                Arguments.of(
-                        (TeamsCall) api -> api.list(ORG, unsupportedCursor), "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (TeamsCall) api -> api.list(
-                                ORG,
-                                GitHubListTeamsFilterBuilder.builder()
-                                        .teamType(GitHubTeamListType.ORGANIZATION)
-                                        .build(),
-                                unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (TeamsCall) api -> api.list(
-                                ORG,
-                                GitHubListTeamsFilterBuilder.builder()
-                                        .teamType(GitHubTeamListType.ORGANIZATION)
-                                        .build(),
-                                unsupportedCursor),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (TeamsCall) api -> api.listRepositories(ORG, SLUG, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (TeamsCall) api -> api.listRepositories(ORG, SLUG, unsupportedCursor),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (TeamsCall) api -> api.listChildTeams(ORG, SLUG, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (TeamsCall) api -> api.listChildTeams(ORG, SLUG, unsupportedCursor),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (TeamsCall) api -> api.listRepositoriesLegacy(TEAM_ID, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (TeamsCall) api -> api.listRepositoriesLegacy(TEAM_ID, unsupportedCursor),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (TeamsCall) api -> api.listChildTeamsLegacy(TEAM_ID, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (TeamsCall) api -> api.listChildTeamsLegacy(TEAM_ID, unsupportedCursor),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (TeamsCall) api -> api.listForAuthenticatedUser(unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (TeamsCall) api -> api.listForAuthenticatedUser(unsupportedCursor),
-                        "unsupported pagination request: cursor"));
+    @Test
+    void addOrUpdateRepoPermissionsLegacy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().addOrUpdateRepoPermissionsLegacy(
+                        3_000_000_000L,
+                        "owner",
+                        "repo",
+                        TeamsCatalogFixtures.upsertTeamRepositoryPermissionLegacyPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /teams/3000000000/repos/owner/repo");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"permission\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    @FunctionalInterface
-    interface TeamsCall {
-        void execute(GitHubTeamApi api) throws Exception;
+    @Test
+    void addOrUpdateRepoPermissionsLegacy_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().addOrUpdateRepoPermissionsLegacy(
+                        3_000_000_000L,
+                        "owner",
+                        "repo",
+                        TeamsCatalogFixtures.upsertTeamRepositoryPermissionLegacyPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void addOrUpdateRepoPermissionsLegacy_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.addOrUpdateRepoPermissionsLegacy(3_000_000_000L, "owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addOrUpdateRepoPermissionsLegacy_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
+        final GitHubUpsertTeamRepositoryPermissionLegacyPayload payload =
+                TeamsCatalogFixtures.upsertTeamRepositoryPermissionLegacyPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.addOrUpdateRepoPermissionsLegacy(3_000_000_000L, value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addOrUpdateRepoPermissionsLegacyWithoutBody_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().addOrUpdateRepoPermissionsLegacy(3_000_000_000L, "owner", "repo");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /teams/3000000000/repos/owner/repo");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void addOrUpdateRepoPermissionsLegacyWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().addOrUpdateRepoPermissionsLegacy(3_000_000_000L, "owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addOrUpdateRepoPermissionsLegacyWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.addOrUpdateRepoPermissionsLegacy(3_000_000_000L, value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeRepoLegacy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeRepoLegacy(3_000_000_000L, "owner", "repo");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /teams/3000000000/repos/owner/repo");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void removeRepoLegacy_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().removeRepoLegacy(3_000_000_000L, "owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeRepoLegacy_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.removeRepoLegacy(3_000_000_000L, value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listChildLegacy_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final GitHubPage<GitHubTeam> page = api().listChildLegacy(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.team());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /teams/3000000000/teams");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listChildLegacy_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final GitHubPage<GitHubTeam> page = api().listChildLegacy(3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.team());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /teams/3000000000/teams");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listChildLegacy_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listChildLegacy(3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listChildLegacy_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubTeamApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listChildLegacy(3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeamFull.class, "team-full.json") + "]"));
+
+        final GitHubPage<GitHubTeamFull> page = api().listForAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(TeamsCatalogFixtures.teamFull());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/teams");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeamFull.class, "team-full.json") + "]"));
+
+        final GitHubPage<GitHubTeamFull> page = api().listForAuthenticatedUser(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(TeamsCatalogFixtures.teamFull());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/teams");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubTeamApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForAuthenticatedUser(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubTeamApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listForAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

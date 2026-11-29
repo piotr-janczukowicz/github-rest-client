@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -11,62 +12,59 @@ import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 
-/** GitHub Copilot usage metrics REST resource for API version {@code 2026-03-10}. */
 public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ENTERPRISE_USAGE_RECORDS =
-            PathTemplate.of("/enterprises/{enterprise}/copilot/usage-records");
-    private static final GitHubListSpec<GitHubGetUsageRecordsItem> USAGE_RECORDS_SPEC = GitHubListSpec.array(
-                    GitHubPageRequestKindValidators.CURSOR, JsonTypes.listOf(GitHubGetUsageRecordsItem.class))
-            .withMaxPerPage(25);
-    private static final PathTemplate ENTERPRISE_ONE_DAY_USAGE_METRICS =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_ORG = "org";
+    private static final PathTemplate COPILOT_ENTERPRISE_ONE_DAY_USAGE_METRICS =
             PathTemplate.of("/enterprises/{enterprise}/copilot/metrics/reports/enterprise-1-day");
-    private static final PathTemplate ENTERPRISE_28_DAY_USAGE_METRICS =
+    private static final PathTemplate COPILOT_ENTERPRISE_USAGE_METRICS =
             PathTemplate.of("/enterprises/{enterprise}/copilot/metrics/reports/enterprise-28-day/latest");
-    private static final PathTemplate ENTERPRISE_REPOS_ONE_DAY_REPORT =
+    private static final PathTemplate COPILOT_ENTERPRISE_REPOS_ONE_DAY_REPORT =
             PathTemplate.of("/enterprises/{enterprise}/copilot/metrics/reports/repos-1-day");
-    private static final PathTemplate ENTERPRISE_USER_TEAMS_ONE_DAY_REPORT =
+    private static final PathTemplate COPILOT_ENTERPRISE_USER_TEAMS_ONE_DAY_RE =
             PathTemplate.of("/enterprises/{enterprise}/copilot/metrics/reports/user-teams-1-day");
-    private static final PathTemplate ENTERPRISE_USERS_ONE_DAY_USAGE_METRICS =
+    private static final PathTemplate COPILOT_USERS_ONE_DAY_USAGE_METRICS =
             PathTemplate.of("/enterprises/{enterprise}/copilot/metrics/reports/users-1-day");
-    private static final PathTemplate ENTERPRISE_USERS_28_DAY_USAGE_METRICS =
+    private static final PathTemplate COPILOT_USERS_USAGE_METRICS =
             PathTemplate.of("/enterprises/{enterprise}/copilot/metrics/reports/users-28-day/latest");
-    private static final PathTemplate ORG_ONE_DAY_USAGE_METRICS =
+    private static final PathTemplate COPILOT_ORGANIZATION_ONE_DAY_USAGE_METRI =
             PathTemplate.of("/orgs/{org}/copilot/metrics/reports/organization-1-day");
-    private static final PathTemplate ORG_28_DAY_USAGE_METRICS =
+    private static final PathTemplate COPILOT_ORGANIZATION_USAGE_METRICS =
             PathTemplate.of("/orgs/{org}/copilot/metrics/reports/organization-28-day/latest");
-    private static final PathTemplate ORG_REPOS_ONE_DAY_REPORT =
+    private static final PathTemplate COPILOT_ORGANIZATION_REPOS_ONE_DAY_REPOR =
             PathTemplate.of("/orgs/{org}/copilot/metrics/reports/repos-1-day");
-    private static final PathTemplate ORG_USER_TEAMS_ONE_DAY_REPORT =
+    private static final PathTemplate COPILOT_ORGANIZATION_USER_TEAMS_ONE_DAY =
             PathTemplate.of("/orgs/{org}/copilot/metrics/reports/user-teams-1-day");
-    private static final PathTemplate ORG_USERS_ONE_DAY_USAGE_METRICS =
+    private static final PathTemplate COPILOT_ORGANIZATION_USERS_ONE_DAY_USAGE =
             PathTemplate.of("/orgs/{org}/copilot/metrics/reports/users-1-day");
-    private static final PathTemplate ORG_USERS_28_DAY_USAGE_METRICS =
+    private static final PathTemplate COPILOT_ORGANIZATION_USERS_USAGE_METRICS =
             PathTemplate.of("/orgs/{org}/copilot/metrics/reports/users-28-day/latest");
+    private static final PathTemplate GET_USAGE_RECORDS =
+            PathTemplate.of("/enterprises/{enterprise}/copilot/usage-records");
+    private static final JsonType<List<GitHubGetUsageRecordsItem>> GET_USAGE_RECORDS_ITEM_LIST_TYPE =
+            JsonTypes.listOf(GitHubGetUsageRecordsItem.class);
+    private static final GitHubListSpec<GitHubGetUsageRecordsItem> GET_USAGE_RECORDS_ITEM_CURSOR_SPEC =
+            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, GET_USAGE_RECORDS_ITEM_LIST_TYPE);
 
-    /**
-     * Copilot usage metrics resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubCopilotUsageMetricsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get the one-day enterprise usage metrics report ({@code GET
+     * Copilot enterprise one day usage metrics ({@code GET
      * /enterprises/{enterprise}/copilot/metrics/reports/enterprise-1-day}).
      *
-     * @param enterprise enterprise slug
-     * @param filter report day
-     * @return one-day report
+     * @param enterprise the enterprise
+     * @param filter the query parameters
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -75,22 +73,22 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCopilotUsageMetrics1DayReport getEnterpriseOneDayUsageMetrics(
+    public GitHubCopilotUsageMetrics1DayReport copilotEnterpriseOneDayUsageMetrics(
             final String enterprise, final GitHubCopilotEnterpriseOneDayUsageMetricsFilter filter) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
-
         return caller.fetch(
-                get(ENTERPRISE_ONE_DAY_USAGE_METRICS, enterprise).withQuery(filter.toQueryParameters()),
+                get(COPILOT_ENTERPRISE_ONE_DAY_USAGE_METRICS, enterprise).withQuery(filter.toQueryParameters()),
                 GitHubCopilotUsageMetrics1DayReport.class);
     }
 
     /**
-     * Get the latest 28-day enterprise usage metrics report ({@code GET
+     * Copilot enterprise usage metrics ({@code GET
      * /enterprises/{enterprise}/copilot/metrics/reports/enterprise-28-day/latest}).
      *
-     * @param enterprise enterprise slug
-     * @return 28-day report
+     * @param enterprise the enterprise
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -98,19 +96,21 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCopilotUsageMetrics28DayReport getEnterpriseUsageMetrics(final String enterprise) throws IOException {
+    public GitHubCopilotUsageMetrics28DayReport copilotEnterpriseUsageMetrics(final String enterprise)
+            throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
-                get(ENTERPRISE_28_DAY_USAGE_METRICS, enterprise), GitHubCopilotUsageMetrics28DayReport.class);
+                get(COPILOT_ENTERPRISE_USAGE_METRICS, enterprise), GitHubCopilotUsageMetrics28DayReport.class);
     }
 
     /**
-     * Get the one-day enterprise repositories report ({@code GET
+     * Copilot enterprise repos one day report ({@code GET
      * /enterprises/{enterprise}/copilot/metrics/reports/repos-1-day}).
      *
-     * @param enterprise enterprise slug
-     * @param filter report day
-     * @return one-day report, or empty on HTTP 204
+     * @param enterprise the enterprise
+     * @param filter the query parameters
+     * @return the resource, or empty when GitHub answers with no body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -119,24 +119,23 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public Optional<GitHubCopilotUsageMetrics1DayReport> getEnterpriseReposOneDayReport(
+    public Optional<GitHubCopilotUsageMetrics1DayReport> copilotEnterpriseReposOneDayReport(
             final String enterprise, final GitHubCopilotEnterpriseReposOneDayReportFilter filter) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
-
-        return caller.fetchUnless(
-                get(ENTERPRISE_REPOS_ONE_DAY_REPORT, enterprise).withQuery(filter.toQueryParameters()),
-                GitHubCopilotUsageMetrics1DayReport.class,
-                HttpStatus.NO_CONTENT);
+        return caller.fetchOptional(
+                get(COPILOT_ENTERPRISE_REPOS_ONE_DAY_REPORT, enterprise).withQuery(filter.toQueryParameters()),
+                GitHubCopilotUsageMetrics1DayReport.class);
     }
 
     /**
-     * Get the one-day enterprise user teams report ({@code GET
+     * Copilot enterprise user teams one day report ({@code GET
      * /enterprises/{enterprise}/copilot/metrics/reports/user-teams-1-day}).
      *
-     * @param enterprise enterprise slug
-     * @param filter report day
-     * @return one-day report
+     * @param enterprise the enterprise
+     * @param filter the query parameters
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -145,24 +144,23 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCopilotUsageMetrics1DayReport getEnterpriseUserTeamsOneDayReport(
+    public GitHubCopilotUsageMetrics1DayReport copilotEnterpriseUserTeamsOneDayReport(
             final String enterprise, final GitHubCopilotEnterpriseUserTeamsOneDayReportFilter filter)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
-
         return caller.fetch(
-                get(ENTERPRISE_USER_TEAMS_ONE_DAY_REPORT, enterprise).withQuery(filter.toQueryParameters()),
+                get(COPILOT_ENTERPRISE_USER_TEAMS_ONE_DAY_RE, enterprise).withQuery(filter.toQueryParameters()),
                 GitHubCopilotUsageMetrics1DayReport.class);
     }
 
     /**
-     * Get the one-day enterprise users usage metrics report ({@code GET
-     * /enterprises/{enterprise}/copilot/metrics/reports/users-1-day}).
+     * Copilot users one day usage metrics ({@code GET /enterprises/{enterprise}/copilot/metrics/reports/users-1-day}).
      *
-     * @param enterprise enterprise slug
-     * @param filter report day
-     * @return one-day report
+     * @param enterprise the enterprise
+     * @param filter the query parameters
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -171,22 +169,21 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCopilotUsageMetrics1DayReport getUsersOneDayUsageMetrics(
+    public GitHubCopilotUsageMetrics1DayReport copilotUsersOneDayUsageMetrics(
             final String enterprise, final GitHubCopilotUsersOneDayUsageMetricsFilter filter) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
-
         return caller.fetch(
-                get(ENTERPRISE_USERS_ONE_DAY_USAGE_METRICS, enterprise).withQuery(filter.toQueryParameters()),
+                get(COPILOT_USERS_ONE_DAY_USAGE_METRICS, enterprise).withQuery(filter.toQueryParameters()),
                 GitHubCopilotUsageMetrics1DayReport.class);
     }
 
     /**
-     * Get the latest 28-day enterprise users usage metrics report ({@code GET
-     * /enterprises/{enterprise}/copilot/metrics/reports/users-28-day/latest}).
+     * Copilot users usage metrics ({@code GET /enterprises/{enterprise}/copilot/metrics/reports/users-28-day/latest}).
      *
-     * @param enterprise enterprise slug
-     * @return 28-day report
+     * @param enterprise the enterprise
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -194,19 +191,18 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCopilotUsageMetrics28DayReport getUsersUsageMetrics(final String enterprise) throws IOException {
+    public GitHubCopilotUsageMetrics28DayReport copilotUsersUsageMetrics(final String enterprise) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(
-                get(ENTERPRISE_USERS_28_DAY_USAGE_METRICS, enterprise), GitHubCopilotUsageMetrics28DayReport.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(get(COPILOT_USERS_USAGE_METRICS, enterprise), GitHubCopilotUsageMetrics28DayReport.class);
     }
 
     /**
-     * Get the one-day organization usage metrics report ({@code GET
-     * /orgs/{org}/copilot/metrics/reports/organization-1-day}).
+     * Copilot organization one day usage metrics ({@code GET /orgs/{org}/copilot/metrics/reports/organization-1-day}).
      *
-     * @param org organization name
-     * @param filter report day
-     * @return one-day report, or empty on HTTP 204
+     * @param org the org
+     * @param filter the query parameters
+     * @return the resource, or empty when GitHub answers with no body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -215,23 +211,21 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public Optional<GitHubCopilotUsageMetrics1DayReport> getOrganizationOneDayUsageMetrics(
+    public Optional<GitHubCopilotUsageMetrics1DayReport> copilotOrganizationOneDayUsageMetrics(
             final String org, final GitHubCopilotOrganizationOneDayUsageMetricsFilter filter) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
-
-        return caller.fetchUnless(
-                get(ORG_ONE_DAY_USAGE_METRICS, org).withQuery(filter.toQueryParameters()),
-                GitHubCopilotUsageMetrics1DayReport.class,
-                HttpStatus.NO_CONTENT);
+        return caller.fetchOptional(
+                get(COPILOT_ORGANIZATION_ONE_DAY_USAGE_METRI, org).withQuery(filter.toQueryParameters()),
+                GitHubCopilotUsageMetrics1DayReport.class);
     }
 
     /**
-     * Get the latest 28-day organization usage metrics report ({@code GET
-     * /orgs/{org}/copilot/metrics/reports/organization-28-day/latest}).
+     * Copilot organization usage metrics ({@code GET /orgs/{org}/copilot/metrics/reports/organization-28-day/latest}).
      *
-     * @param org organization name
-     * @return 28-day report
+     * @param org the org
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -239,17 +233,18 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCopilotUsageMetrics28DayReport getOrganizationUsageMetrics(final String org) throws IOException {
+    public GitHubCopilotUsageMetrics28DayReport copilotOrganizationUsageMetrics(final String org) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(ORG_28_DAY_USAGE_METRICS, org), GitHubCopilotUsageMetrics28DayReport.class);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(get(COPILOT_ORGANIZATION_USAGE_METRICS, org), GitHubCopilotUsageMetrics28DayReport.class);
     }
 
     /**
-     * Get the one-day organization repositories report ({@code GET /orgs/{org}/copilot/metrics/reports/repos-1-day}).
+     * Copilot organization repos one day report ({@code GET /orgs/{org}/copilot/metrics/reports/repos-1-day}).
      *
-     * @param org organization name
-     * @param filter report day
-     * @return one-day report, or empty on HTTP 204
+     * @param org the org
+     * @param filter the query parameters
+     * @return the resource, or empty when GitHub answers with no body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -258,24 +253,23 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public Optional<GitHubCopilotUsageMetrics1DayReport> getOrganizationReposOneDayReport(
+    public Optional<GitHubCopilotUsageMetrics1DayReport> copilotOrganizationReposOneDayReport(
             final String org, final GitHubCopilotOrganizationReposOneDayReportFilter filter) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
-
-        return caller.fetchUnless(
-                get(ORG_REPOS_ONE_DAY_REPORT, org).withQuery(filter.toQueryParameters()),
-                GitHubCopilotUsageMetrics1DayReport.class,
-                HttpStatus.NO_CONTENT);
+        return caller.fetchOptional(
+                get(COPILOT_ORGANIZATION_REPOS_ONE_DAY_REPOR, org).withQuery(filter.toQueryParameters()),
+                GitHubCopilotUsageMetrics1DayReport.class);
     }
 
     /**
-     * Get the one-day organization user teams report ({@code GET
+     * Copilot organization user teams one day report ({@code GET
      * /orgs/{org}/copilot/metrics/reports/user-teams-1-day}).
      *
-     * @param org organization name
-     * @param filter report day
-     * @return one-day report, or empty on HTTP 204
+     * @param org the org
+     * @param filter the query parameters
+     * @return the resource, or empty when GitHub answers with no body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -284,24 +278,22 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public Optional<GitHubCopilotUsageMetrics1DayReport> getOrganizationUserTeamsOneDayReport(
+    public Optional<GitHubCopilotUsageMetrics1DayReport> copilotOrganizationUserTeamsOneDayReport(
             final String org, final GitHubCopilotOrganizationUserTeamsOneDayReportFilter filter) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
-
-        return caller.fetchUnless(
-                get(ORG_USER_TEAMS_ONE_DAY_REPORT, org).withQuery(filter.toQueryParameters()),
-                GitHubCopilotUsageMetrics1DayReport.class,
-                HttpStatus.NO_CONTENT);
+        return caller.fetchOptional(
+                get(COPILOT_ORGANIZATION_USER_TEAMS_ONE_DAY, org).withQuery(filter.toQueryParameters()),
+                GitHubCopilotUsageMetrics1DayReport.class);
     }
 
     /**
-     * Get the one-day organization users usage metrics report ({@code GET
-     * /orgs/{org}/copilot/metrics/reports/users-1-day}).
+     * Copilot organization users one day usage metrics ({@code GET /orgs/{org}/copilot/metrics/reports/users-1-day}).
      *
-     * @param org organization name
-     * @param filter report day
-     * @return one-day report, or empty on HTTP 204
+     * @param org the org
+     * @param filter the query parameters
+     * @return the resource, or empty when GitHub answers with no body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -310,23 +302,21 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public Optional<GitHubCopilotUsageMetrics1DayReport> getOrganizationUsersOneDayUsageMetrics(
+    public Optional<GitHubCopilotUsageMetrics1DayReport> copilotOrganizationUsersOneDayUsageMetrics(
             final String org, final GitHubCopilotOrganizationUsersOneDayUsageMetricsFilter filter) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
-
-        return caller.fetchUnless(
-                get(ORG_USERS_ONE_DAY_USAGE_METRICS, org).withQuery(filter.toQueryParameters()),
-                GitHubCopilotUsageMetrics1DayReport.class,
-                HttpStatus.NO_CONTENT);
+        return caller.fetchOptional(
+                get(COPILOT_ORGANIZATION_USERS_ONE_DAY_USAGE, org).withQuery(filter.toQueryParameters()),
+                GitHubCopilotUsageMetrics1DayReport.class);
     }
 
     /**
-     * Get the latest 28-day organization users usage metrics report ({@code GET
-     * /orgs/{org}/copilot/metrics/reports/users-28-day/latest}).
+     * Copilot organization users usage metrics ({@code GET /orgs/{org}/copilot/metrics/reports/users-28-day/latest}).
      *
-     * @param org organization name
-     * @return 28-day report
+     * @param org the org
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -334,19 +324,19 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCopilotUsageMetrics28DayReport getOrganizationUsersUsageMetrics(final String org) throws IOException {
+    public GitHubCopilotUsageMetrics28DayReport copilotOrganizationUsersUsageMetrics(final String org)
+            throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(ORG_USERS_28_DAY_USAGE_METRICS, org), GitHubCopilotUsageMetrics28DayReport.class);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(
+                get(COPILOT_ORGANIZATION_USERS_USAGE_METRICS, org), GitHubCopilotUsageMetrics28DayReport.class);
     }
 
     /**
-     * Get Copilot usage records of an enterprise ({@code GET /enterprises/{enterprise}/copilot/usage-records}).
+     * Get usage records ({@code GET /enterprises/{enterprise}/copilot/usage-records}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()} and an empty filter. See {@link #getUsageRecords(String,
-     * GitHubGetUsageRecordsFilter, GitHubPageRequest)}.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @return first HTTP page of usage records
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -358,16 +348,49 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
     }
 
     /**
-     * Get Copilot usage records of an enterprise ({@code GET /enterprises/{enterprise}/copilot/usage-records}).
+     * Get usage records ({@code GET /enterprises/{enterprise}/copilot/usage-records}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest} only, as the {@code before}
-     * and {@code after} cursors come from the {@code Link} header.
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public GitHubPage<GitHubGetUsageRecordsItem> getUsageRecords(
+            final String enterprise, final GitHubPageRequest request) throws IOException {
+        return getUsageRecords(enterprise, GitHubGetUsageRecordsFilter.empty(), request);
+    }
+
+    /**
+     * Get usage records ({@code GET /enterprises/{enterprise}/copilot/usage-records}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param filter query filters
-     * @param request cursor pagination token
-     * @return requested page of usage records
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is not a cursor
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public GitHubPage<GitHubGetUsageRecordsItem> getUsageRecords(
+            final String enterprise, final GitHubGetUsageRecordsFilter filter) throws IOException {
+        return getUsageRecords(enterprise, filter, GitHubPageRequest.byCursor());
+    }
+
+    /**
+     * Get usage records ({@code GET /enterprises/{enterprise}/copilot/usage-records}).
+     *
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -378,9 +401,10 @@ public final class GitHubCopilotUsageMetricsApi extends GitHubResourceApi {
             final String enterprise, final GitHubGetUsageRecordsFilter filter, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(ENTERPRISE_USAGE_RECORDS, filter.toQueryParameters(), request, USAGE_RECORDS_SPEC, enterprise);
+        requireNonNull(request, "request");
+        return pageList(
+                GET_USAGE_RECORDS, filter.toQueryParameters(), request, GET_USAGE_RECORDS_ITEM_CURSOR_SPEC, enterprise);
     }
 }

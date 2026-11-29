@@ -1,14 +1,13 @@
 {
-  "object_url": "https://api.github.com/repositories/1300192/contents/src/attributes/classes.js?ref=master",
-  "object_type": "FileContent",
-  "property": "content",
-  "fragment": "jQuery.fn.extend({\n\taddClass: function( value ) {\n\t\tvar classes, elem, cur, clazz, j, finalValue,\n\t\t\ti = 0,\n\t\t\tlen = this.length,\n\t\t\tproceed = typeof value === \"string\" && value;",
+  "object_url": "object_url",
+  "object_type": "object_type",
+  "property": "property",
+  "fragment": "fragment",
   "matches": [
     {
-      "text": "addClass",
+      "text": "text",
       "indices": [
-        18,
-        26
+        1
       ]
     }
   ]

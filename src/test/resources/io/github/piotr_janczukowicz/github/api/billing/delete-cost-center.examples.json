@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/examples/delete-cost-center/value",
+      "json": {
+        "message": "Cost center successfully deleted.",
+        "id": "2066deda-923f-43f9-88d2-62395a28c0cdd",
+        "name": "cc3",
+        "costCenterState": "CostCenterArchived"
+      }
+    }
+  ]
+}

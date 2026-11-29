@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDeleteAuthorizationPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenAccessTokenNull() {
+    void constructor_shouldRefuseNull_whenAccessTokenIsNull() {
         final GitHubDeleteAuthorizationPayloadBuilder builder = GitHubDeleteAuthorizationPayloadBuilder.builder(
                         AppsCatalogFixtures.deleteAuthorizationPayload())
                 .accessToken(null);
@@ -22,14 +22,18 @@ class GitHubDeleteAuthorizationPayloadTest {
     }
 
     @Test
-    void toString_shouldHideSecrets() {
-        final GitHubDeleteAuthorizationPayload value = AppsCatalogFixtures.deleteAuthorizationPayload();
+    void toString_shouldMaskTheValue_whenAccessTokenIsACredential() {
+        final GitHubDeleteAuthorizationPayload value = GitHubDeleteAuthorizationPayloadBuilder.builder(
+                        AppsCatalogFixtures.deleteAuthorizationPayload())
+                .accessToken("s3cr3t-pr0be")
+                .build();
 
         final String text = value.toString();
 
         assertSoftly(softly -> {
             softly.assertThat(text).contains("accessToken=<redacted>");
-            softly.assertThat(text).doesNotContain(value.accessToken());
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.accessToken()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

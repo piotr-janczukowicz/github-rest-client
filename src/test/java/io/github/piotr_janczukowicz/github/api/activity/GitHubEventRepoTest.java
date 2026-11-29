@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubEventRepoTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubEventRepoBuilder builder = GitHubEventRepoBuilder.builder(ActivityCatalogFixtures.eventRepo())
                 .name(null);
 
@@ -20,7 +20,7 @@ class GitHubEventRepoTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenUrlNull() {
+    void constructor_shouldRefuseNull_whenUrlIsNull() {
         final GitHubEventRepoBuilder builder = GitHubEventRepoBuilder.builder(ActivityCatalogFixtures.eventRepo())
                 .url(null);
 

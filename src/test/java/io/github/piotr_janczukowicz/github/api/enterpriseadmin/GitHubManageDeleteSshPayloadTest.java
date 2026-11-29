@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubManageDeleteSshPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenKeyNull() {
+    void constructor_shouldRefuseNull_whenKeyIsNull() {
         final GitHubManageDeleteSshPayloadBuilder builder = GitHubManageDeleteSshPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.manageDeleteSshPayload())
                 .key(null);

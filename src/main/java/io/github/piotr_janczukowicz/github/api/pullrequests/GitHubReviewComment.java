@@ -6,32 +6,33 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireSizeAtMos
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.github.api.search.GitHubAuthorAssociation;
-import io.github.piotr_janczukowicz.github.api.search.GitHubReactionRollup;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.json.OptionalNull;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorAssociation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentLinks;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentSide;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentSubjectType;
+import io.github.piotr_janczukowicz.github.api.common.GitHubReactionRollup;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** Legacy pull request review comment. */
-@CatalogSchema("components/schemas/review-comment")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @RecordBuilder
 public record GitHubReviewComment(
+        @Nullable Boolean isCopilotCodeReview,
+        @Nullable List<GitHubReviewCommentCopilotCodeReviewSource> copilotCodeReviewSources,
         String url,
-        @Nullable Long pullRequestReviewId,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Long pullRequestReviewId,
         long id,
         String nodeId,
         String diffHunk,
         String path,
-        @Nullable Integer position,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Integer position,
         int originalPosition,
         String commitId,
         String originalCommitId,
         @Nullable Long inReplyToId,
-        @Nullable OptionalNull<GitHubSimpleUser> user,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubSimpleUser user,
         String body,
         Instant createdAt,
         Instant updatedAt,
@@ -43,16 +44,14 @@ public record GitHubReviewComment(
         @Nullable String bodyHtml,
         @Nullable GitHubReactionRollup reactions,
         @Nullable GitHubPullRequestReviewCommentSide side,
-        @Nullable GitHubPullRequestReviewCommentStartSide startSide,
+        @Nullable GitHubPullRequestReviewCommentSide startSide,
         @Nullable Integer line,
         @Nullable Integer originalLine,
         @Nullable Integer startLine,
         @Nullable Integer originalStartLine,
-        @Nullable GitHubPullRequestReviewCommentSubjectType subjectType,
-        @Nullable List<GitHubReviewCommentCopilotCodeReviewSource> copilotCodeReviewSources,
-        @Nullable Boolean isCopilotCodeReview) {
-
+        @Nullable GitHubPullRequestReviewCommentSubjectType subjectType) {
     public GitHubReviewComment {
+        requireSizeAtMost(copilotCodeReviewSources, 16, "copilotCodeReviewSources");
         requireNonNull(url, "url");
         requireNonNull(nodeId, "nodeId");
         requireNonNull(diffHunk, "diffHunk");
@@ -66,8 +65,5 @@ public record GitHubReviewComment(
         requireNonNull(pullRequestUrl, "pullRequestUrl");
         requireNonNull(authorAssociation, "authorAssociation");
         requireNonNull(links, "links");
-        if (copilotCodeReviewSources != null) {
-            requireSizeAtMost(copilotCodeReviewSources, 16, "copilotCodeReviewSources");
-        }
     }
 }

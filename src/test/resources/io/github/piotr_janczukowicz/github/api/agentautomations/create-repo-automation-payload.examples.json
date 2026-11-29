@@ -1,0 +1,23 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Issue triage",
+        "type": "personal",
+        "triggers": {
+          "issue_opened": {
+            "query": "is:open"
+          }
+        },
+        "prompt": "Inspect the new issue and suggest labels, priority, and next steps.",
+        "tools": [
+          "github/get_file_contents",
+          "github/issue_read"
+        ],
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high"
+      }
+    }
+  ]
+}

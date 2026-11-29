@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubGetOrganizationFeaturePoliciesResponseDefaultAvailabilityTest {
 
     @Test
-    void constructor_shouldThrow_whenPolicyStateNull() {
+    void constructor_shouldRefuseNull_whenPolicyStateIsNull() {
         final GitHubGetOrganizationFeaturePoliciesResponseDefaultAvailabilityBuilder builder =
                 GitHubGetOrganizationFeaturePoliciesResponseDefaultAvailabilityBuilder.builder(
                                 CopilotCatalogFixtures.getOrganizationFeaturePoliciesResponseDefaultAvailability())

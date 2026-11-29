@@ -1,9 +1,10 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -16,36 +17,36 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 
-/** GitHub Copilot coding agent management REST resource for API version {@code 2026-03-10}. */
 public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceApi {
-
-    private static final PathTemplate ENTERPRISE_CODING_AGENT_POLICY =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final PathTemplate SET_ENTERPRISE_CODING_AGENT_POLICY =
             PathTemplate.of("/enterprises/{enterprise}/copilot/policies/coding_agent");
-    private static final PathTemplate ENTERPRISE_CODING_AGENT_POLICY_ORGANIZATIONS =
+    private static final PathTemplate ADD_ORGANIZATIONS_TO_ENTERPRISE_CODING_A =
             PathTemplate.of("/enterprises/{enterprise}/copilot/policies/coding_agent/organizations");
-    private static final PathTemplate ORG_CODING_AGENT_PERMISSIONS =
+    private static final PathTemplate GET_COPILOT_CODING_AGENT_PERMISSIONS_ORG =
             PathTemplate.of("/orgs/{org}/copilot/coding-agent/permissions");
-    private static final PathTemplate ORG_CODING_AGENT_PERMISSIONS_REPOSITORIES =
+    private static final PathTemplate LIST_COPILOT_CODING_AGENT_SELECTED_REPOS =
             PathTemplate.of("/orgs/{org}/copilot/coding-agent/permissions/repositories");
-    private static final PathTemplate ORG_CODING_AGENT_PERMISSIONS_REPOSITORY =
+    private static final PathTemplate ENABLE_COPILOT_CODING_AGENT_FOR_REPOSITO =
             PathTemplate.of("/orgs/{org}/copilot/coding-agent/permissions/repositories/{repository_id}");
+    private static final GitHubListSpec<GitHubMinimalRepository>
+            LIST_COPILOT_CODING_AGENT_SELECTED_REPOSITORIES_FOR_ORGANIZATION_RESPONSE_SPEC = GitHubListSpec.wrapped(
+                    GitHubPageRequestKindValidators.PAGE,
+                    GitHubListCopilotCodingAgentSelectedRepositoriesForOrganizationResponse.class,
+                    GitHubListCopilotCodingAgentSelectedRepositoriesForOrganizationResponse::repositories,
+                    GitHubListCopilotCodingAgentSelectedRepositoriesForOrganizationResponse::totalCount);
 
-    /**
-     * Copilot coding agent management resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubCopilotCodingAgentManagementApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Set the coding agent policy for an enterprise ({@code PUT
-     * /enterprises/{enterprise}/copilot/policies/coding_agent}).
+     * Set enterprise coding agent policy ({@code PUT /enterprises/{enterprise}/copilot/policies/coding_agent}).
      *
-     * @param enterprise enterprise slug
-     * @param payload policy state to set
+     * @param enterprise the enterprise
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -54,20 +55,20 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void setEnterprisePolicy(final String enterprise, final GitHubSetEnterpriseCodingAgentPolicyPayload payload)
-            throws IOException {
+    public void setEnterpriseCodingAgentPolicy(
+            final String enterprise, final GitHubSetEnterpriseCodingAgentPolicyPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_CODING_AGENT_POLICY, enterprise), payload));
+        caller.send(caller.json(put(SET_ENTERPRISE_CODING_AGENT_POLICY, enterprise), payload));
     }
 
     /**
-     * Add organizations to the coding agent policy of an enterprise ({@code POST
+     * Add organizations to enterprise coding agent policy ({@code POST
      * /enterprises/{enterprise}/copilot/policies/coding_agent/organizations}).
      *
-     * @param enterprise enterprise slug
-     * @param payload organizations to add
+     * @param enterprise the enterprise
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -76,21 +77,21 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void addOrganizationsToEnterprisePolicy(
+    public void addOrganizationsToEnterpriseCodingAgentPolicy(
             final String enterprise, final GitHubAddOrganizationsToEnterpriseCodingAgentPolicyPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(post(ENTERPRISE_CODING_AGENT_POLICY_ORGANIZATIONS, enterprise), payload));
+        caller.send(caller.json(post(ADD_ORGANIZATIONS_TO_ENTERPRISE_CODING_A, enterprise), payload));
     }
 
     /**
-     * Remove organizations from the coding agent policy of an enterprise ({@code DELETE
+     * Remove organizations from enterprise coding agent policy ({@code DELETE
      * /enterprises/{enterprise}/copilot/policies/coding_agent/organizations}).
      *
-     * @param enterprise enterprise slug
-     * @param payload organizations to remove
+     * @param enterprise the enterprise
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -99,20 +100,20 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void removeOrganizationsFromEnterprisePolicy(
+    public void removeOrganizationsFromEnterpriseCodingAgentPolicy(
             final String enterprise, final GitHubRemoveOrganizationsFromEnterpriseCodingAgentPolicyPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(delete(ENTERPRISE_CODING_AGENT_POLICY_ORGANIZATIONS, enterprise), payload));
+        caller.send(caller.json(delete(ADD_ORGANIZATIONS_TO_ENTERPRISE_CODING_A, enterprise), payload));
     }
 
     /**
-     * Get the coding agent permissions of an organization ({@code GET /orgs/{org}/copilot/coding-agent/permissions}).
+     * Get copilot coding agent permissions organization ({@code GET /orgs/{org}/copilot/coding-agent/permissions}).
      *
-     * @param org organization name
-     * @return coding agent permissions
+     * @param org the org
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -120,19 +121,20 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubGetCopilotCodingAgentPermissionsOrganizationResponse getOrganizationPermissions(final String org)
-            throws IOException {
+    public GitHubGetCopilotCodingAgentPermissionsOrganizationResponse getCopilotCodingAgentPermissionsOrganization(
+            final String org) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
-                get(ORG_CODING_AGENT_PERMISSIONS, org),
+                get(GET_COPILOT_CODING_AGENT_PERMISSIONS_ORG, org),
                 GitHubGetCopilotCodingAgentPermissionsOrganizationResponse.class);
     }
 
     /**
-     * Set the coding agent permissions of an organization ({@code PUT /orgs/{org}/copilot/coding-agent/permissions}).
+     * Set copilot coding agent permissions organization ({@code PUT /orgs/{org}/copilot/coding-agent/permissions}).
      *
-     * @param org organization name
-     * @param payload permissions to set
+     * @param org the org
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -141,24 +143,21 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void setOrganizationPermissions(
+    public void setCopilotCodingAgentPermissionsOrganization(
             final String org, final GitHubSetCopilotCodingAgentPermissionsOrganizationPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_CODING_AGENT_PERMISSIONS, org), payload));
+        caller.send(caller.json(put(GET_COPILOT_CODING_AGENT_PERMISSIONS_ORG, org), payload));
     }
 
     /**
-     * List repositories enabled for the coding agent in an organization ({@code GET
+     * List copilot coding agent selected repositories for organization ({@code GET
      * /orgs/{org}/copilot/coding-agent/permissions/repositories}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listOrganizationSelectedRepositories(String,
-     * GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @return first HTTP page of repositories
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -166,19 +165,19 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubMinimalRepository> listOrganizationSelectedRepositories(final String org)
-            throws IOException {
-        return listOrganizationSelectedRepositories(org, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubMinimalRepository> listCopilotCodingAgentSelectedRepositoriesForOrganization(
+            final String org) throws IOException {
+        return listCopilotCodingAgentSelectedRepositoriesForOrganization(org, GitHubPageRequest.byPage());
     }
 
     /**
-     * List repositories enabled for the coding agent in an organization ({@code GET
+     * List copilot coding agent selected repositories for organization ({@code GET
      * /orgs/{org}/copilot/coding-agent/permissions/repositories}).
      *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of repositories
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -186,29 +185,25 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubMinimalRepository> listOrganizationSelectedRepositories(
+    public GitHubPage<GitHubMinimalRepository> listCopilotCodingAgentSelectedRepositoriesForOrganization(
             final String org, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ORG_CODING_AGENT_PERMISSIONS_REPOSITORIES,
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, "request");
+        return pageList(
+                LIST_COPILOT_CODING_AGENT_SELECTED_REPOS,
                 Map.of(),
                 request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubListCopilotCodingAgentSelectedRepositoriesForOrganizationResponse.class,
-                        GitHubListCopilotCodingAgentSelectedRepositoriesForOrganizationResponse::repositories,
-                        GitHubListCopilotCodingAgentSelectedRepositoriesForOrganizationResponse::totalCount),
+                LIST_COPILOT_CODING_AGENT_SELECTED_REPOSITORIES_FOR_ORGANIZATION_RESPONSE_SPEC,
                 org);
     }
 
     /**
-     * Set the repositories enabled for the coding agent in an organization ({@code PUT
+     * Set copilot coding agent selected repositories for organization ({@code PUT
      * /orgs/{org}/copilot/coding-agent/permissions/repositories}).
      *
-     * @param org organization name
-     * @param payload repository ids to enable
+     * @param org the org
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -217,21 +212,21 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void setOrganizationSelectedRepositories(
+    public void setCopilotCodingAgentSelectedRepositoriesForOrganization(
             final String org, final GitHubSetCopilotCodingAgentSelectedRepositoriesForOrganizationPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_CODING_AGENT_PERMISSIONS_REPOSITORIES, org), payload));
+        caller.send(caller.json(put(LIST_COPILOT_CODING_AGENT_SELECTED_REPOS, org), payload));
     }
 
     /**
-     * Enable the coding agent for a repository in an organization ({@code PUT
+     * Enable copilot coding agent for repository in organization ({@code PUT
      * /orgs/{org}/copilot/coding-agent/permissions/repositories/{repository_id}}).
      *
-     * @param org organization name
-     * @param repositoryId repository id
+     * @param org the org
+     * @param repositoryId the repository_id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -239,17 +234,19 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void enableRepositoryForOrganization(final String org, final long repositoryId) throws IOException {
+    public void enableCopilotCodingAgentForRepositoryInOrganization(final String org, final long repositoryId)
+            throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(put(ORG_CODING_AGENT_PERMISSIONS_REPOSITORY, org, repositoryId));
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(put(ENABLE_COPILOT_CODING_AGENT_FOR_REPOSITO, org, repositoryId));
     }
 
     /**
-     * Disable the coding agent for a repository in an organization ({@code DELETE
+     * Disable copilot coding agent for repository in organization ({@code DELETE
      * /orgs/{org}/copilot/coding-agent/permissions/repositories/{repository_id}}).
      *
-     * @param org organization name
-     * @param repositoryId repository id
+     * @param org the org
+     * @param repositoryId the repository_id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -257,8 +254,10 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void disableRepositoryForOrganization(final String org, final long repositoryId) throws IOException {
+    public void disableCopilotCodingAgentForRepositoryInOrganization(final String org, final long repositoryId)
+            throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(ORG_CODING_AGENT_PERMISSIONS_REPOSITORY, org, repositoryId));
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(ENABLE_COPILOT_CODING_AGENT_FOR_REPOSITO, org, repositoryId));
     }
 }

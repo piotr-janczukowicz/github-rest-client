@@ -10,15 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubAdvisoryCweTest {
 
     @Test
-    void constructor_shouldThrow_whenCweIdNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubAdvisoryCwe(null, "Cross-site Scripting (XSS)"));
+    void constructor_shouldRefuseNull_whenCweIdIsNull() {
+        final GitHubAdvisoryCweBuilder builder = GitHubAdvisoryCweBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.advisoryCwe())
+                .cweId(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("cweId");
     }
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubAdvisoryCwe("CWE-79", null));
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubAdvisoryCweBuilder builder = GitHubAdvisoryCweBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.advisoryCwe())
+                .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }

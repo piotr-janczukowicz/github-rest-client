@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1orgs~1{org}~1custom_roles~1{role_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Labeler",
+        "description": "A role for issue and PR labelers",
+        "base_role": "read",
+        "permissions": [
+          "add_label",
+          "remove_label"
+        ]
+      }
+    }
+  ]
+}

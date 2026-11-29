@@ -1,389 +1,663 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LINK;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.linkNext;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.organizationsApi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAuditLogEvent;
+import io.github.piotr_janczukowicz.github.api.common.GitHubInstallation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationSimple;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubOrganizationApiIntegrationTest {
 
-    private static final String ORG = "github";
-    private static final String ORGANIZATIONS_PATH = "/organizations";
-    private static final String ORG_PATH = "/orgs/github";
-    private static final String INSTALLATIONS_PATH = "/orgs/github/installations";
-    private static final String IMMUTABLE_PATH = "/orgs/github/settings/immutable-releases";
-    private static final String IMMUTABLE_REPOSITORIES_PATH = "/orgs/github/settings/immutable-releases/repositories";
-    private static final String IMMUTABLE_REPOSITORY_PATH =
-            "/orgs/github/settings/immutable-releases/repositories/64780797";
-    private static final String SECURITY_PRODUCT_PATH = "/orgs/github/advanced_security/enable_all";
-    private static final String USER_ORGS_PATH = "/user/orgs";
-    private static final String OCTOCAT_ORGS_PATH = "/users/octocat/orgs";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubOrganizationApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubOrganizationApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubOrganizationApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubOrganizationApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void list_shouldReturnOrganizations_whenResponseIsOk() throws Exception {
+    void list_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                ORGANIZATIONS_PATH,
-                okJson(listJsonBytes(GitHubOrganizationApiIntegrationTest.class, "organization-simple.json")));
+                "/organizations",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json")
+                                        + "]")
+                        .header("Link", "<" + base + "/organizations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json") + "]"));
 
-        final GitHubPage<GitHubOrganizationSimple> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().organization().list();
-        }
+        final List<GitHubOrganizationSimple> items = call(api -> api.list().all());
 
-        assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.organizationSimple());
-        HTTP.verifyRequested(GET, ORGANIZATIONS_PATH);
+        assertThat(items)
+                .containsExactly(
+                        CommonCatalogFixtures.organizationSimple(), CommonCatalogFixtures.organizationSimple());
+        HTTP.verifyRequested(GET, "/organizations", 2);
     }
 
     @Test
-    void listForAuthenticatedUser_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
+    void get_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                USER_ORGS_PATH,
-                okJson(listJsonBytes(GitHubOrganizationApiIntegrationTest.class, "organization-simple.json"))
-                        .header(LINK, linkNext(HTTP.uri(USER_ORGS_PATH + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(listJsonBytes(GitHubOrganizationApiIntegrationTest.class, "organization-simple.json")));
+                "/orgs/org",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrganizationFull.class, "organization-full.json")));
 
-        final GitHubPage<GitHubOrganizationSimple> first;
-        final Optional<GitHubPage<GitHubOrganizationSimple>> second;
-        final Optional<GitHubPage<GitHubOrganizationSimple>> third;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            first = organizations.api().organization().listForAuthenticatedUser();
-            second = first.next();
-            third = second.isPresent() ? second.get().next() : Optional.empty();
-        }
+        final Optional<GitHubOrganizationFull> result = call(api -> api.get("org"));
 
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).hasSize(1);
-            softly.assertThat(second).isPresent();
-            softly.assertThat(third).isEmpty();
-        });
-        HTTP.verifyRequested(GET, USER_ORGS_PATH, 2);
+        assertThat(result).contains(OrganizationsCatalogFixtures.organizationFull());
+        HTTP.verifyRequested(GET, "/orgs/org");
+        HTTP.verifyAbsentBody(GET, "/orgs/org");
     }
 
     @Test
-    void listForUser_shouldSendPageAndPerPage_whenCustomGitHubPageNumberRequest() throws Exception {
-        HTTP.stub(
-                GET,
-                OCTOCAT_ORGS_PATH,
-                okJson(listJsonBytes(GitHubOrganizationApiIntegrationTest.class, "organization-simple.json")));
+    void get_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org", GitHubApiStubSupport.notFound());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().organization().listForUser("octocat", GitHubPageNumberRequest.of(2, 10));
-        }
+        final Optional<GitHubOrganizationFull> result = call(api -> api.get("org"));
 
-        HTTP.verifyQueryParam(GET, OCTOCAT_ORGS_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, OCTOCAT_ORGS_PATH, "per_page", "10");
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org");
     }
 
     @Test
-    void get_shouldReturnOrganization_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET, ORG_PATH, okJson(jsonBytes(GitHubOrganizationApiIntegrationTest.class, "organization-full.json")));
-
-        final Optional<GitHubOrganizationFull> organization;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organization = organizations.api().organization().get(ORG);
-        }
-
-        assertThat(organization).contains(OrganizationsCatalogFixtures.organizationFull());
-    }
-
-    @Test
-    void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ORG_PATH, notFound());
-
-        final Optional<GitHubOrganizationFull> organization;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organization = organizations.api().organization().get(ORG);
-        }
-
-        assertThat(organization).isEmpty();
-    }
-
-    @Test
-    void update_shouldPatchPayload_whenResponseIsOk() throws Exception {
+    void update_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                ORG_PATH,
-                okJson(jsonBytes(GitHubOrganizationApiIntegrationTest.class, "organization-full.json")));
+                "/orgs/org",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrganizationFull.class, "organization-full.json")));
 
-        final GitHubOrganizationFull organization;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organization = organizations
-                    .api()
-                    .organization()
-                    .update(ORG, OrganizationsCatalogFixtures.updateOrganizationPayload());
-        }
+        final GitHubOrganizationFull result =
+                call(api -> api.update("org", OrganizationsCatalogFixtures.updateOrganizationPayload()));
 
-        assertThat(organization).isEqualTo(OrganizationsCatalogFixtures.organizationFull());
-        HTTP.verifyHeader(PATCH, ORG_PATH, CONTENT_TYPE, "application/json");
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.organizationFull());
+        HTTP.verifyRequested(PATCH, "/orgs/org");
+        HTTP.verifyBody(
+                PATCH,
+                "/orgs/org",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.updateOrganizationPayload()));
+        HTTP.verifyHeader(PATCH, "/orgs/org", "Content-Type", "application/json");
     }
 
     @Test
-    void delete_shouldSendDelete_whenCalled() throws Exception {
-        HTTP.stub(DELETE, ORG_PATH, noContent());
+    void update_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationApi, Object> request =
+                api -> api.update("org", OrganizationsCatalogFixtures.updateOrganizationPayload());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().organization().delete(ORG);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, ORG_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org");
     }
 
     @Test
-    void listAppInstallations_shouldReturnInstallations_whenResponseIsOk() throws Exception {
+    void updateWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/orgs/org",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrganizationFull.class, "organization-full.json")));
+
+        final GitHubOrganizationFull result = call(api -> api.update("org"));
+
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.organizationFull());
+        HTTP.verifyRequested(PATCH, "/orgs/org");
+        HTTP.verifyAbsentBody(PATCH, "/orgs/org");
+    }
+
+    @Test
+    void updateWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationApi, Object> request = api -> api.update("org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org");
+    }
+
+    @Test
+    void delete_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org", GitHubApiStubSupport.noContent());
+
+        run(api -> api.delete("org"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org");
+    }
+
+    @Test
+    void delete_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationApi> request = api -> api.delete("org");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org");
+    }
+
+    @Test
+    void listAppInstallations_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                INSTALLATIONS_PATH,
-                okJson(jsonBytes(GitHubOrganizationApiIntegrationTest.class, "installation-paginated.json")));
+                "/orgs/org/installations",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubOrganizationInstallationsPage.class, "organization-installations-page.json"))
+                        .header("Link", "<" + base + "/orgs/org/installations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrganizationInstallationsPage.class, "organization-installations-page.json")));
 
-        final GitHubPage<GitHubInstallation> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().organization().listAppInstallations(ORG);
-        }
+        final List<GitHubInstallation> items =
+                call(api -> api.listAppInstallations("org").all());
 
-        final GitHubOrganizationInstallationsPage expected =
-                OrganizationsCatalogFixtures.organizationInstallationsPage();
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactlyElementsOf(expected.installations());
-            softly.assertThat(page.totalCount()).isEqualTo(expected.totalCount());
-        });
+        final List<GitHubInstallation> once =
+                OrganizationsCatalogFixtures.organizationInstallationsPage().installations();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/installations", 2);
     }
 
     @Test
-    void listAppInstallations_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
-        final byte[] body = jsonBytes(GitHubOrganizationApiIntegrationTest.class, "installation-paginated.json");
+    void getImmutableReleasesSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                INSTALLATIONS_PATH,
-                okJson(body)
-                        .header(LINK, linkNext(HTTP.uri(INSTALLATIONS_PATH + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(body));
+                "/orgs/org/settings/immutable-releases",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubImmutableReleasesOrganizationSettings.class,
+                        "immutable-releases-organization-settings.json")));
 
-        final GitHubPage<GitHubInstallation> first;
-        final Optional<GitHubPage<GitHubInstallation>> second;
-        final Optional<GitHubPage<GitHubInstallation>> third;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            first = organizations.api().organization().listAppInstallations(ORG);
-            second = first.next();
-            third = second.isPresent() ? second.get().next() : Optional.empty();
-        }
+        final GitHubImmutableReleasesOrganizationSettings result = call(api -> api.getImmutableReleasesSettings("org"));
 
-        final GitHubOrganizationInstallationsPage expected =
-                OrganizationsCatalogFixtures.organizationInstallationsPage();
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactlyElementsOf(expected.installations());
-            softly.assertThat(first.totalCount()).isEqualTo(expected.totalCount());
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactlyElementsOf(expected.installations());
-            softly.assertThat(third).isEmpty();
-        });
-        HTTP.verifyRequested(GET, INSTALLATIONS_PATH, 2);
-        HTTP.verifyQueryParam(GET, INSTALLATIONS_PATH, "page", "2");
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.immutableReleasesOrganizationSettings());
+        HTTP.verifyRequested(GET, "/orgs/org/settings/immutable-releases");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/settings/immutable-releases");
     }
 
     @Test
-    void getImmutableReleasesSettings_shouldReturnSettings_whenResponseIsOk() throws Exception {
+    void getImmutableReleasesSettings_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/settings/immutable-releases", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationApi, Object> request = api -> api.getImmutableReleasesSettings("org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/settings/immutable-releases");
+    }
+
+    @Test
+    void setImmutableReleasesSettings_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/settings/immutable-releases", GitHubApiStubSupport.noContent());
+
+        run(api -> api.setImmutableReleasesSettings(
+                "org", OrganizationsCatalogFixtures.setImmutableReleasesSettingsPayload()));
+
+        HTTP.verifyRequested(PUT, "/orgs/org/settings/immutable-releases");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/settings/immutable-releases",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.setImmutableReleasesSettingsPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/settings/immutable-releases", "Content-Type", "application/json");
+    }
+
+    @Test
+    void setImmutableReleasesSettings_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/settings/immutable-releases", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationApi> request = api -> api.setImmutableReleasesSettings(
+                "org", OrganizationsCatalogFixtures.setImmutableReleasesSettingsPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/settings/immutable-releases");
+    }
+
+    @Test
+    void getImmutableReleasesSettingsRepositories_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                IMMUTABLE_PATH,
-                okJson(jsonBytes(
-                        GitHubOrganizationApiIntegrationTest.class, "immutable-releases-organization-settings.json")));
-
-        final GitHubImmutableReleasesOrganizationSettings settings;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            settings = organizations.api().organization().getImmutableReleasesSettings(ORG);
-        }
-
-        assertThat(settings).isEqualTo(OrganizationsCatalogFixtures.immutableReleasesOrganizationSettings());
-    }
-
-    @Test
-    void getImmutableReleasesSettings_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, IMMUTABLE_PATH, notFound());
-
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            final GitHubOrganizationApi organization = organizations.api().organization();
-
-            thrown = catchThrowable(() -> organization.getImmutableReleasesSettings(ORG));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-    }
-
-    @Test
-    void setImmutableReleasesSettings_shouldPutPayload_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, IMMUTABLE_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations
-                    .api()
-                    .organization()
-                    .setImmutableReleasesSettings(
-                            ORG, OrganizationsCatalogFixtures.setImmutableReleasesSettingsPayload());
-        }
-
-        HTTP.verifyHeader(PUT, IMMUTABLE_PATH, CONTENT_TYPE, "application/json");
-    }
-
-    @Test
-    void getImmutableReleasesSettingsRepositories_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                IMMUTABLE_REPOSITORIES_PATH,
-                okJson(jsonBytes(
-                        GitHubOrganizationApiIntegrationTest.class, "immutable-releases-repositories-page.json")));
-
-        final GitHubPage<GitHubMinimalRepository> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().organization().getImmutableReleasesSettingsRepositories(ORG);
-        }
-
-        final GitHubImmutableReleasesSelectedRepositoriesPage expected =
-                OrganizationsCatalogFixtures.immutableReleasesSelectedRepositoriesPage();
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactlyElementsOf(expected.repositories());
-            softly.assertThat(page.totalCount()).isEqualTo(expected.totalCount());
-        });
-        HTTP.verifyQueryParam(GET, IMMUTABLE_REPOSITORIES_PATH, "page", "1");
-    }
-
-    @Test
-    void getImmutableReleasesSettingsRepositories_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
-        final byte[] body =
-                jsonBytes(GitHubOrganizationApiIntegrationTest.class, "immutable-releases-repositories-page.json");
-        HTTP.stub(
-                GET,
-                IMMUTABLE_REPOSITORIES_PATH,
-                okJson(body)
+                "/orgs/org/settings/immutable-releases/repositories",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubImmutableReleasesSelectedRepositoriesPage.class,
+                                "immutable-releases-selected-repositories-page.json"))
                         .header(
-                                LINK,
-                                linkNext(HTTP.uri(
-                                        IMMUTABLE_REPOSITORIES_PATH + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(body));
+                                "Link",
+                                "<" + base
+                                        + "/orgs/org/settings/immutable-releases/repositories?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubImmutableReleasesSelectedRepositoriesPage.class,
+                        "immutable-releases-selected-repositories-page.json")));
 
-        final GitHubPage<GitHubMinimalRepository> first;
-        final Optional<GitHubPage<GitHubMinimalRepository>> second;
-        final Optional<GitHubPage<GitHubMinimalRepository>> third;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            first = organizations.api().organization().getImmutableReleasesSettingsRepositories(ORG);
-            second = first.next();
-            third = second.isPresent() ? second.get().next() : Optional.empty();
-        }
+        final List<GitHubMinimalRepository> items =
+                call(api -> api.getImmutableReleasesSettingsRepositories("org").all());
 
-        final GitHubImmutableReleasesSelectedRepositoriesPage expected =
-                OrganizationsCatalogFixtures.immutableReleasesSelectedRepositoriesPage();
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactlyElementsOf(expected.repositories());
-            softly.assertThat(first.totalCount()).isEqualTo(expected.totalCount());
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactlyElementsOf(expected.repositories());
-            softly.assertThat(third).isEmpty();
-        });
-        HTTP.verifyRequested(GET, IMMUTABLE_REPOSITORIES_PATH, 2);
-        HTTP.verifyQueryParam(GET, IMMUTABLE_REPOSITORIES_PATH, "page", "2");
+        final List<GitHubMinimalRepository> once =
+                OrganizationsCatalogFixtures.immutableReleasesSelectedRepositoriesPage()
+                        .repositories();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/settings/immutable-releases/repositories", 2);
     }
 
     @Test
-    void setImmutableReleasesSettingsRepositories_shouldPutPayload_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, IMMUTABLE_REPOSITORIES_PATH, noContent());
+    void setImmutableReleasesSettingsRepositories_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/settings/immutable-releases/repositories", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations
-                    .api()
-                    .organization()
-                    .setImmutableReleasesSettingsRepositories(
-                            ORG, OrganizationsCatalogFixtures.setImmutableReleasesSelectedRepositoriesPayload());
-        }
+        run(api -> api.setImmutableReleasesSettingsRepositories(
+                "org", OrganizationsCatalogFixtures.setImmutableReleasesSelectedRepositoriesPayload()));
 
-        HTTP.verifyHeader(PUT, IMMUTABLE_REPOSITORIES_PATH, CONTENT_TYPE, "application/json");
+        HTTP.verifyRequested(PUT, "/orgs/org/settings/immutable-releases/repositories");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/settings/immutable-releases/repositories",
+                GitHubApiStubSupport.json(
+                        OrganizationsCatalogFixtures.setImmutableReleasesSelectedRepositoriesPayload()));
+        HTTP.verifyHeader(
+                PUT, "/orgs/org/settings/immutable-releases/repositories", "Content-Type", "application/json");
     }
 
     @Test
-    void enableSelectedRepositoryImmutableReleases_shouldPut_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, IMMUTABLE_REPOSITORY_PATH, noContent());
+    void setImmutableReleasesSettingsRepositories_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/settings/immutable-releases/repositories", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationApi> request = api -> api.setImmutableReleasesSettingsRepositories(
+                "org", OrganizationsCatalogFixtures.setImmutableReleasesSelectedRepositoriesPayload());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().organization().enableSelectedRepositoryImmutableReleases(ORG, 64_780_797L);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(PUT, IMMUTABLE_REPOSITORY_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/settings/immutable-releases/repositories");
     }
 
     @Test
-    void disableSelectedRepositoryImmutableReleases_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, IMMUTABLE_REPOSITORY_PATH, noContent());
+    void enableSelectedRepositoryImmutableReleasesOrganization_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        HTTP.stub(
+                PUT, "/orgs/org/settings/immutable-releases/repositories/3000000000", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().organization().disableSelectedRepositoryImmutableReleases(ORG, 64_780_797L);
-        }
+        run(api -> api.enableSelectedRepositoryImmutableReleasesOrganization("org", 3_000_000_000L));
 
-        HTTP.verifyRequested(DELETE, IMMUTABLE_REPOSITORY_PATH);
+        HTTP.verifyRequested(PUT, "/orgs/org/settings/immutable-releases/repositories/3000000000");
+        HTTP.verifyAbsentBody(PUT, "/orgs/org/settings/immutable-releases/repositories/3000000000");
     }
 
     @Test
-    void enableOrDisableSecurityProductOnAllOrgRepos_shouldPostPayload_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(POST, SECURITY_PRODUCT_PATH, noContent());
+    void enableSelectedRepositoryImmutableReleasesOrganization_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PUT, "/orgs/org/settings/immutable-releases/repositories/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationApi> request =
+                api -> api.enableSelectedRepositoryImmutableReleasesOrganization("org", 3_000_000_000L);
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations
-                    .api()
-                    .organization()
-                    .enableOrDisableSecurityProductOnAllOrgRepos(
-                            ORG,
-                            GitHubOrganizationSecurityProduct.ADVANCED_SECURITY,
-                            GitHubOrganizationSecurityProductEnablement.ENABLE_ALL,
-                            OrganizationsCatalogFixtures.enableOrganizationSecurityProductPayload());
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyHeader(POST, SECURITY_PRODUCT_PATH, CONTENT_TYPE, "application/json");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/settings/immutable-releases/repositories/3000000000");
     }
 
     @Test
-    void enableOrDisableSecurityProductOnAllOrgRepos_shouldSendNoBody_whenPayloadOmitted() throws Exception {
-        HTTP.stub(POST, SECURITY_PRODUCT_PATH, noContent());
+    void disableSelectedRepositoryImmutableReleasesOrganization_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/orgs/org/settings/immutable-releases/repositories/3000000000",
+                GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations
-                    .api()
-                    .organization()
-                    .enableOrDisableSecurityProductOnAllOrgRepos(
-                            ORG,
-                            GitHubOrganizationSecurityProduct.ADVANCED_SECURITY,
-                            GitHubOrganizationSecurityProductEnablement.ENABLE_ALL);
-        }
+        run(api -> api.disableSelectedRepositoryImmutableReleasesOrganization("org", 3_000_000_000L));
 
-        HTTP.verifyAbsentBody(POST, SECURITY_PRODUCT_PATH);
+        HTTP.verifyRequested(DELETE, "/orgs/org/settings/immutable-releases/repositories/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/settings/immutable-releases/repositories/3000000000");
+    }
+
+    @Test
+    void disableSelectedRepositoryImmutableReleasesOrganization_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/orgs/org/settings/immutable-releases/repositories/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationApi> request =
+                api -> api.disableSelectedRepositoryImmutableReleasesOrganization("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/settings/immutable-releases/repositories/3000000000");
+    }
+
+    @Test
+    void enableOrDisableSecurityProductOnAllOrgRepos_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/orgs/org/dependency_graph/enable_all", GitHubApiStubSupport.noContent());
+
+        run(api -> api.enableOrDisableSecurityProductOnAllOrgRepos(
+                "org",
+                GitHubOrganizationSecurityProduct.DEPENDENCY_GRAPH,
+                GitHubOrganizationSecurityProductEnablement.ENABLE_ALL,
+                OrganizationsCatalogFixtures.enableOrganizationSecurityProductPayload()));
+
+        HTTP.verifyRequested(POST, "/orgs/org/dependency_graph/enable_all");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/dependency_graph/enable_all",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.enableOrganizationSecurityProductPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/dependency_graph/enable_all", "Content-Type", "application/json");
+    }
+
+    @Test
+    void enableOrDisableSecurityProductOnAllOrgRepos_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/dependency_graph/enable_all", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationApi> request = api -> api.enableOrDisableSecurityProductOnAllOrgRepos(
+                "org",
+                GitHubOrganizationSecurityProduct.DEPENDENCY_GRAPH,
+                GitHubOrganizationSecurityProductEnablement.ENABLE_ALL,
+                OrganizationsCatalogFixtures.enableOrganizationSecurityProductPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/dependency_graph/enable_all");
+    }
+
+    @Test
+    void enableOrDisableSecurityProductOnAllOrgReposWithoutBody_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        HTTP.stub(POST, "/orgs/org/dependency_graph/enable_all", GitHubApiStubSupport.noContent());
+
+        run(api -> api.enableOrDisableSecurityProductOnAllOrgRepos(
+                "org",
+                GitHubOrganizationSecurityProduct.DEPENDENCY_GRAPH,
+                GitHubOrganizationSecurityProductEnablement.ENABLE_ALL));
+
+        HTTP.verifyRequested(POST, "/orgs/org/dependency_graph/enable_all");
+        HTTP.verifyAbsentBody(POST, "/orgs/org/dependency_graph/enable_all");
+    }
+
+    @Test
+    void enableOrDisableSecurityProductOnAllOrgReposWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/dependency_graph/enable_all", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationApi> request = api -> api.enableOrDisableSecurityProductOnAllOrgRepos(
+                "org",
+                GitHubOrganizationSecurityProduct.DEPENDENCY_GRAPH,
+                GitHubOrganizationSecurityProductEnablement.ENABLE_ALL);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/dependency_graph/enable_all");
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/user/orgs",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json")
+                                        + "]")
+                        .header("Link", "<" + base + "/user/orgs?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json") + "]"));
+
+        final List<GitHubOrganizationSimple> items =
+                call(api -> api.listForAuthenticatedUser().all());
+
+        assertThat(items)
+                .containsExactly(
+                        CommonCatalogFixtures.organizationSimple(), CommonCatalogFixtures.organizationSimple());
+        HTTP.verifyRequested(GET, "/user/orgs", 2);
+    }
+
+    @Test
+    void listForUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/users/username/orgs",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json")
+                                        + "]")
+                        .header("Link", "<" + base + "/users/username/orgs?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json") + "]"));
+
+        final List<GitHubOrganizationSimple> items =
+                call(api -> api.listForUser("username").all());
+
+        assertThat(items)
+                .containsExactly(
+                        CommonCatalogFixtures.organizationSimple(), CommonCatalogFixtures.organizationSimple());
+        HTTP.verifyRequested(GET, "/users/username/orgs", 2);
+    }
+
+    @Test
+    void getAuditLog_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/audit-log",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubAuditLogEvent.class, "audit-log-event.json") + "]")
+                        .header("Link", "<" + base + "/orgs/org/audit-log?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubAuditLogEvent.class, "audit-log-event.json") + "]"));
+
+        final List<GitHubAuditLogEvent> items =
+                call(api -> api.getAuditLog("org").all());
+
+        assertThat(items).containsExactly(CommonCatalogFixtures.auditLogEvent(), CommonCatalogFixtures.auditLogEvent());
+        HTTP.verifyRequested(GET, "/orgs/org/audit-log", 2);
+    }
+
+    @Test
+    void listSamlSsoAuthorizations_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/credential-authorizations",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubCredentialAuthorization.class, "credential-authorization.json")
+                                + "]")
+                        .header("Link", "<" + base + "/orgs/org/credential-authorizations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubCredentialAuthorization.class, "credential-authorization.json")
+                                + "]"));
+
+        final List<GitHubCredentialAuthorization> items =
+                call(api -> api.listSamlSsoAuthorizations("org").all());
+
+        assertThat(items)
+                .containsExactly(
+                        OrganizationsCatalogFixtures.credentialAuthorization(),
+                        OrganizationsCatalogFixtures.credentialAuthorization());
+        HTTP.verifyRequested(GET, "/orgs/org/credential-authorizations", 2);
+    }
+
+    @Test
+    void revokeAllCredentialAuthorizations_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/orgs/org/credential-authorizations/revoke-all",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubRevokeAllCredentialAuthorizationsResponse.class,
+                        "revoke-all-credential-authorizations-response.json")));
+
+        final GitHubRevokeAllCredentialAuthorizationsResponse result =
+                call(api -> api.revokeAllCredentialAuthorizations("org"));
+
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.revokeAllCredentialAuthorizationsResponse());
+        HTTP.verifyRequested(POST, "/orgs/org/credential-authorizations/revoke-all");
+        HTTP.verifyAbsentBody(POST, "/orgs/org/credential-authorizations/revoke-all");
+    }
+
+    @Test
+    void revokeAllCredentialAuthorizations_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/credential-authorizations/revoke-all", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationApi, Object> request = api -> api.revokeAllCredentialAuthorizations("org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/credential-authorizations/revoke-all");
+    }
+
+    @Test
+    void revokeCredentialType_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/orgs/org/credential-authorizations/revoke-credential-type",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubRevokeCredentialTypeResponse.class, "revoke-credential-type-response.json")));
+
+        final GitHubRevokeCredentialTypeResponse result = call(
+                api -> api.revokeCredentialType("org", OrganizationsCatalogFixtures.revokeCredentialTypePayload()));
+
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.revokeCredentialTypeResponse());
+        HTTP.verifyRequested(POST, "/orgs/org/credential-authorizations/revoke-credential-type");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/credential-authorizations/revoke-credential-type",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.revokeCredentialTypePayload()));
+        HTTP.verifyHeader(
+                POST, "/orgs/org/credential-authorizations/revoke-credential-type", "Content-Type", "application/json");
+    }
+
+    @Test
+    void revokeCredentialType_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/credential-authorizations/revoke-credential-type", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationApi, Object> request =
+                api -> api.revokeCredentialType("org", OrganizationsCatalogFixtures.revokeCredentialTypePayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/credential-authorizations/revoke-credential-type");
+    }
+
+    @Test
+    void removeSamlSsoAuthorization_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/credential-authorizations/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeSamlSsoAuthorization("org", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/credential-authorizations/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/credential-authorizations/3000000000");
+    }
+
+    @Test
+    void removeSamlSsoAuthorization_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/credential-authorizations/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationApi> request = api -> api.removeSamlSsoAuthorization("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/credential-authorizations/3000000000");
+    }
+
+    @Test
+    void revokeCredentialAuthorizationsForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/orgs/org/credential-authorizations/username/revoke",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubRevokeCredentialAuthorizationsForUserResponse.class,
+                        "revoke-credential-authorizations-for-user-response.json")));
+
+        final GitHubRevokeCredentialAuthorizationsForUserResponse result =
+                call(api -> api.revokeCredentialAuthorizationsForUser("org", "username"));
+
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.revokeCredentialAuthorizationsForUserResponse());
+        HTTP.verifyRequested(POST, "/orgs/org/credential-authorizations/username/revoke");
+        HTTP.verifyAbsentBody(POST, "/orgs/org/credential-authorizations/username/revoke");
+    }
+
+    @Test
+    void revokeCredentialAuthorizationsForUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/credential-authorizations/username/revoke", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationApi, Object> request =
+                api -> api.revokeCredentialAuthorizationsForUser("org", "username");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/credential-authorizations/username/revoke");
+    }
+
+    @Test
+    void revokeCredentialTypeForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/orgs/org/credential-authorizations/username/revoke-credential-type",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubRevokeCredentialTypeForUserResponse.class,
+                        "revoke-credential-type-for-user-response.json")));
+
+        final GitHubRevokeCredentialTypeForUserResponse result = call(api -> api.revokeCredentialTypeForUser(
+                "org", "username", OrganizationsCatalogFixtures.revokeCredentialTypeForUserPayload()));
+
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.revokeCredentialTypeForUserResponse());
+        HTTP.verifyRequested(POST, "/orgs/org/credential-authorizations/username/revoke-credential-type");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/credential-authorizations/username/revoke-credential-type",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.revokeCredentialTypeForUserPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/orgs/org/credential-authorizations/username/revoke-credential-type",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void revokeCredentialTypeForUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                POST,
+                "/orgs/org/credential-authorizations/username/revoke-credential-type",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationApi, Object> request = api -> api.revokeCredentialTypeForUser(
+                "org", "username", OrganizationsCatalogFixtures.revokeCredentialTypeForUserPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/credential-authorizations/username/revoke-credential-type");
     }
 }

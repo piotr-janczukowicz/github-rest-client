@@ -1,16 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** A machine-readable code describing the error. */
-@CatalogSchema("components/schemas/secret-scanning-custom-pattern-validation-error/properties/code")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubSecretScanningCustomPatternValidationErrorCode {
     INVALID("invalid"),
@@ -23,41 +18,33 @@ public enum GitHubSecretScanningCustomPatternValidationErrorCode {
     CUSTOM_PATTERN_VERSION_MISMATCH("custom_pattern_version_mismatch"),
     INVALID_STATE("invalid_state"),
     DRY_RUN_IN_PROGRESS("dry_run_in_progress"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubSecretScanningCustomPatternValidationErrorCode> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubSecretScanningCustomPatternValidationErrorCode> VALUE_INDEX =
             EnumUtils.index(
                     GitHubSecretScanningCustomPatternValidationErrorCode.class,
-                    GitHubSecretScanningCustomPatternValidationErrorCode::wireValue);
+                    GitHubSecretScanningCustomPatternValidationErrorCode::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubSecretScanningCustomPatternValidationErrorCode(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubSecretScanningCustomPatternValidationErrorCode(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves secret scanning custom pattern validation error code from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubSecretScanningCustomPatternValidationErrorCode
-     * @throws NullPointerException if {@code value} is {@code null} code
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
+     * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubSecretScanningCustomPatternValidationErrorCode fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubSecretScanningCustomPatternValidationErrorCode of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

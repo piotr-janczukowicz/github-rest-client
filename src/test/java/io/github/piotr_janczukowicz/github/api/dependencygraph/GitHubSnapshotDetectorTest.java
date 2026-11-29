@@ -12,23 +12,23 @@ import org.junit.jupiter.params.provider.MethodSource;
 @UnitTest
 class GitHubSnapshotDetectorTest {
 
-    @ParameterizedTest
-    @MethodSource("nullRequiredFields")
-    void constructor_shouldThrow_whenRequiredFieldNull(
-            final GitHubSnapshotDetectorBuilder builder, final String field) {
+    private static GitHubSnapshotDetectorBuilder valid() {
+        return GitHubSnapshotDetectorBuilder.builder(DependencyGraphCatalogFixtures.snapshotDetector());
+    }
+
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("version", valid().version(null)),
+                Arguments.of("url", valid().url(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubSnapshotDetectorBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(field);
-    }
-
-    private static Stream<Arguments> nullRequiredFields() {
-        return Stream.of(
-                Arguments.of(builder().name(null), "name"),
-                Arguments.of(builder().version(null), "version"),
-                Arguments.of(builder().url(null), "url"));
-    }
-
-    private static GitHubSnapshotDetectorBuilder builder() {
-        return GitHubSnapshotDetectorBuilder.builder(DependencyGraphCatalogFixtures.snapshotDetector());
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

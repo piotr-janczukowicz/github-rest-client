@@ -1,0 +1,36 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot~1code-review~1settings/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "default_review_effort": {
+          "configured": null,
+          "effective": "balanced",
+          "github_default": "balanced",
+          "editable": true,
+          "managed_by": "organization"
+        },
+        "available_review_efforts": [
+          "lite",
+          "balanced"
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot~1code-review~1settings/patch/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "default_review_effort": {
+          "configured": "balanced",
+          "effective": "balanced",
+          "github_default": "balanced",
+          "editable": true,
+          "managed_by": "organization"
+        },
+        "available_review_efforts": [
+          "lite",
+          "balanced"
+        ]
+      }
+    }
+  ]
+}

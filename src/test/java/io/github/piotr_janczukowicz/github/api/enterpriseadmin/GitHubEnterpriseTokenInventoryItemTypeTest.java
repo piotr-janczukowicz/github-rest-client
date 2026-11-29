@@ -1,28 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubEnterpriseTokenInventoryItemTypeTest {
+class GitHubEnterpriseTokenInventoryItemTypeTest
+        extends AbstractOpenStringEnumTest<GitHubEnterpriseTokenInventoryItemType> {
 
-    @Test
-    void fromWire_shouldReturnCredential_whenKnownValue() {
-        assertThat(GitHubEnterpriseTokenInventoryItemType.fromWire("credential"))
-                .isEqualTo(GitHubEnterpriseTokenInventoryItemType.CREDENTIAL);
-    }
-
-    @Test
-    void fromWire_shouldReturnTokenIssuerPrincipal_whenKnownValue() {
-        assertThat(GitHubEnterpriseTokenInventoryItemType.fromWire("token_issuer_principal"))
-                .isEqualTo(GitHubEnterpriseTokenInventoryItemType.TOKEN_ISSUER_PRINCIPAL);
-    }
-
-    @Test
-    void fromWire_shouldReturnUnrecognized_whenValueNotKnown() {
-        assertThat(GitHubEnterpriseTokenInventoryItemType.fromWire("not-a-known-value"))
-                .isEqualTo(GitHubEnterpriseTokenInventoryItemType.UNRECOGNIZED);
+    GitHubEnterpriseTokenInventoryItemTypeTest() {
+        super(
+                GitHubEnterpriseTokenInventoryItemType.class,
+                GitHubEnterpriseTokenInventoryItemType::of,
+                GitHubEnterpriseTokenInventoryItemType::value,
+                "unknown-value",
+                GitHubEnterpriseTokenInventoryItemType.UNRECOGNIZED);
     }
 }

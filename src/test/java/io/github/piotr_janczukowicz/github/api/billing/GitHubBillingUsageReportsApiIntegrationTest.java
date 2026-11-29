@@ -2,16 +2,19 @@ package io.github.piotr_janczukowicz.github.api.billing;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.billingUsageReportsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -21,69 +24,95 @@ class GitHubBillingUsageReportsApiIntegrationTest {
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listUsageReportExports_shouldReturnValue_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                "/enterprises/octo-enterprise/settings/billing/reports",
-                okJson(jsonBytes(GitHubBillingUsageReportsApiIntegrationTest.class, "usage-report-export-list.json")));
-
-        final GitHubUsageReportExportList result;
-        try (final GitHubApiWireMockSupport.BillingUsageReportsApiClient api = billingUsageReportsApi(HTTP)) {
-            result = api.api().listUsageReportExports("octo-enterprise");
+    private static <R> R call(final IoFunction<GitHubBillingUsageReportsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubBillingUsageReportsApi(GitHubCaller.of(client)));
         }
-
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingUsageReportsApiIntegrationTest.class, "usage-report-export-list.json"),
-                        GitHubUsageReportExportList.class));
-        HTTP.verifyRequested(GET, "/enterprises/octo-enterprise/settings/billing/reports");
     }
 
     @Test
-    void createUsageReportExport_shouldReturnValue_whenResponseIsOk() throws Exception {
+    void listUsageReportExports_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/settings/billing/reports",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubUsageReportExportList.class, "usage-report-export-list.json")));
+
+        final GitHubUsageReportExportList result = call(api -> api.listUsageReportExports("enterprise"));
+
+        assertThat(result).isEqualTo(BillingCatalogFixtures.usageReportExportList());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/reports");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/settings/billing/reports");
+    }
+
+    @Test
+    void listUsageReportExports_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/settings/billing/reports", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingUsageReportsApi, Object> request =
+                api -> api.listUsageReportExports("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/reports");
+    }
+
+    @Test
+    void createUsageReportExport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                "/enterprises/octo-enterprise/settings/billing/reports",
-                okJson(jsonBytes(GitHubBillingUsageReportsApiIntegrationTest.class, "usage-report-export.json")));
+                "/enterprises/enterprise/settings/billing/reports",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubUsageReportExport.class, "usage-report-export.json")));
 
-        final GitHubUsageReportExport result;
-        try (final GitHubApiWireMockSupport.BillingUsageReportsApiClient api = billingUsageReportsApi(HTTP)) {
-            result = api.api()
-                    .createUsageReportExport(
-                            "octo-enterprise", BillingCatalogFixtures.createUsageReportExportPayload());
-        }
+        final GitHubUsageReportExport result = call(api ->
+                api.createUsageReportExport("enterprise", BillingCatalogFixtures.createUsageReportExportPayload()));
 
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingUsageReportsApiIntegrationTest.class, "usage-report-export.json"),
-                        GitHubUsageReportExport.class));
+        assertThat(result).isEqualTo(BillingCatalogFixtures.usageReportExport());
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/settings/billing/reports");
         HTTP.verifyBody(
                 POST,
-                "/enterprises/octo-enterprise/settings/billing/reports",
-                new String(
-                        CODEC.encode(BillingCatalogFixtures.createUsageReportExportPayload()), StandardCharsets.UTF_8));
+                "/enterprises/enterprise/settings/billing/reports",
+                GitHubApiStubSupport.json(BillingCatalogFixtures.createUsageReportExportPayload()));
+        HTTP.verifyHeader(POST, "/enterprises/enterprise/settings/billing/reports", "Content-Type", "application/json");
     }
 
     @Test
-    void getUsageReportExport_shouldReturnValue_whenResponseIsOk() throws Exception {
+    void createUsageReportExport_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/enterprises/enterprise/settings/billing/reports", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingUsageReportsApi, Object> request = api ->
+                api.createUsageReportExport("enterprise", BillingCatalogFixtures.createUsageReportExportPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/settings/billing/reports");
+    }
+
+    @Test
+    void getUsageReportExport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                "/enterprises/octo-enterprise/settings/billing/reports/5c7b1f0e-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
-                okJson(jsonBytes(GitHubBillingUsageReportsApiIntegrationTest.class, "usage-report-export.json")));
+                "/enterprises/enterprise/settings/billing/reports/report_id",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubUsageReportExport.class, "usage-report-export.json")));
 
-        final GitHubUsageReportExport result;
-        try (final GitHubApiWireMockSupport.BillingUsageReportsApiClient api = billingUsageReportsApi(HTTP)) {
-            result = api.api()
-                    .getUsageReportExport("octo-enterprise", "5c7b1f0e-1a2b-4c3d-8e9f-0a1b2c3d4e5f")
-                    .orElseThrow();
-        }
+        final Optional<GitHubUsageReportExport> result =
+                call(api -> api.getUsageReportExport("enterprise", "report_id"));
 
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingUsageReportsApiIntegrationTest.class, "usage-report-export.json"),
-                        GitHubUsageReportExport.class));
-        HTTP.verifyRequested(
-                GET, "/enterprises/octo-enterprise/settings/billing/reports/5c7b1f0e-1a2b-4c3d-8e9f-0a1b2c3d4e5f");
+        assertThat(result).contains(BillingCatalogFixtures.usageReportExport());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/reports/report_id");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/settings/billing/reports/report_id");
+    }
+
+    @Test
+    void getUsageReportExport_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/enterprises/enterprise/settings/billing/reports/report_id", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubUsageReportExport> result =
+                call(api -> api.getUsageReportExport("enterprise", "report_id"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/reports/report_id");
     }
 }

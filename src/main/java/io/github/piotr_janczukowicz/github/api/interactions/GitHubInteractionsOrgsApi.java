@@ -1,39 +1,32 @@
 package io.github.piotr_janczukowicz.github.api.interactions;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Optional;
 
-/** GitHub organization interaction restrictions REST resource for API version {@code 2026-03-10}. */
 public final class GitHubInteractionsOrgsApi extends GitHubResourceApi {
-
-    private static final PathTemplate PULLS_CREATION_CAP =
+    private static final String PARAM_ORG = "org";
+    private static final PathTemplate GET_RESTRICTIONS_FOR_ORG = PathTemplate.of("/orgs/{org}/interaction-limits");
+    private static final PathTemplate GET_PULL_REQUEST_CREATION_CAP_FOR_ORG =
             PathTemplate.of("/orgs/{org}/interaction-limits/pulls/creation-cap");
-    private static final PathTemplate INTERACTION_LIMITS = PathTemplate.of("/orgs/{org}/interaction-limits");
 
-    /**
-     * Organization interactions resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubInteractionsOrgsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get interaction restrictions for an organization ({@code GET /orgs/{org}/interaction-limits}).
+     * Get restrictions for org ({@code GET /orgs/{org}/interaction-limits}).
      *
-     * @param org organization name
-     * @return restrictions, or empty when GitHub returns HTTP 204, no body, or an empty JSON object
+     * @param org the org
+     * @return the resource, or empty when GitHub answers with the empty object
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -43,37 +36,38 @@ public final class GitHubInteractionsOrgsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubInteractionLimitResponse> getRestrictionsForOrg(final String org) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetchUnless(
-                get(INTERACTION_LIMITS, org), GitHubInteractionLimitResponse.class, HttpStatus.NO_CONTENT);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetchExcept(get(GET_RESTRICTIONS_FOR_ORG, org), GitHubInteractionLimitResponse.class);
     }
 
     /**
-     * Set interaction restrictions for an organization ({@code PUT /orgs/{org}/interaction-limits}).
+     * Set restrictions for org ({@code PUT /orgs/{org}/interaction-limits}).
      *
-     * @param org organization name
-     * @param payload interaction limit
-     * @return applied restrictions
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
-    @SuppressWarnings("PMD.LinguisticNaming")
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubInteractionLimitResponse setRestrictionsForOrg(final String org, final GitHubInteractionLimit payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(put(INTERACTION_LIMITS, org), payload), GitHubInteractionLimitResponse.class);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(put(GET_RESTRICTIONS_FOR_ORG, org), payload), GitHubInteractionLimitResponse.class);
     }
 
     /**
-     * Remove interaction restrictions for an organization ({@code DELETE /orgs/{org}/interaction-limits}).
+     * Remove restrictions for org ({@code DELETE /orgs/{org}/interaction-limits}).
      *
-     * @param org organization name
+     * @param org the org
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -83,14 +77,15 @@ public final class GitHubInteractionsOrgsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void removeRestrictionsForOrg(final String org) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(INTERACTION_LIMITS, org));
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(GET_RESTRICTIONS_FOR_ORG, org));
     }
 
     /**
-     * Get pull request creation cap for an org ({@code GET /orgs/{org}/interaction-limits/pulls/creation-cap}).
+     * Get pull request creation cap for org ({@code GET /orgs/{org}/interaction-limits/pulls/creation-cap}).
      *
-     * @param org organization name
-     * @return creation cap
+     * @param org the org
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -100,17 +95,18 @@ public final class GitHubInteractionsOrgsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPullRequestCreationCap getPullRequestCreationCapForOrg(final String org) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(PULLS_CREATION_CAP, org), GitHubPullRequestCreationCap.class);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(get(GET_PULL_REQUEST_CREATION_CAP_FOR_ORG, org), GitHubPullRequestCreationCap.class);
     }
 
     /**
-     * Update pull request creation cap for an org ({@code PATCH /orgs/{org}/interaction-limits/pulls/creation-cap}).
+     * Update pull request creation cap for org ({@code PATCH /orgs/{org}/interaction-limits/pulls/creation-cap}).
      *
-     * @param org organization name
-     * @param payload creation cap update
-     * @return updated creation cap
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -120,8 +116,10 @@ public final class GitHubInteractionsOrgsApi extends GitHubResourceApi {
     public GitHubPullRequestCreationCap updatePullRequestCreationCapForOrg(
             final String org, final GitHubUpdatePullRequestCreationCapForOrgPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(patch(PULLS_CREATION_CAP, org), payload), GitHubPullRequestCreationCap.class);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(patch(GET_PULL_REQUEST_CREATION_CAP_FOR_ORG, org), payload),
+                GitHubPullRequestCreationCap.class);
     }
 }

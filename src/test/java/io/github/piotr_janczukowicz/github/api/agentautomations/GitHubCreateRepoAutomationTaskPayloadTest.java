@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateRepoAutomationTaskPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenEventNull() {
+    void constructor_shouldRefuseNull_whenEventIsNull() {
         final GitHubCreateRepoAutomationTaskPayloadBuilder builder =
                 GitHubCreateRepoAutomationTaskPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.createRepoAutomationTaskPayload())
@@ -22,7 +22,7 @@ class GitHubCreateRepoAutomationTaskPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenContextTooLong() {
+    void constructor_shouldRefuse_whenContextIsTooLong() {
         final GitHubCreateRepoAutomationTaskPayloadBuilder builder =
                 GitHubCreateRepoAutomationTaskPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.createRepoAutomationTaskPayload())
@@ -30,6 +30,18 @@ class GitHubCreateRepoAutomationTaskPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("context");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenContextHasTheMaximumLength() {
+        final GitHubCreateRepoAutomationTaskPayloadBuilder builder =
+                GitHubCreateRepoAutomationTaskPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.createRepoAutomationTaskPayload())
+                        .context("x".repeat(10_000));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

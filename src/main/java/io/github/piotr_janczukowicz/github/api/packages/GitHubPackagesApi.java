@@ -1,10 +1,12 @@
 package io.github.piotr_janczukowicz.github.api.packages;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -14,269 +16,142 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
-/** GitHub packages REST resource for API version {@code 2026-03-10}. */
 public final class GitHubPackagesApi extends GitHubResourceApi {
-
-    private static final PathTemplate ORG_DOCKER_CONFLICTS = PathTemplate.of("/orgs/{org}/docker/conflicts");
-    private static final PathTemplate USERS_DOCKER_CONFLICTS = PathTemplate.of("/users/{username}/docker/conflicts");
-    private static final PathTemplate ORG_PACKAGES = PathTemplate.of("/orgs/{org}/packages");
-    private static final PathTemplate USERS_PACKAGES = PathTemplate.of("/users/{username}/packages");
-    private static final PathTemplate ORG_PACKAGE =
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PACKAGENAME = "packageName";
+    private static final String PARAM_PACKAGETYPE = "packageType";
+    private static final String PARAM_REQUEST = "request";
+    private static final String PARAM_USERNAME = "username";
+    private static final PathTemplate LIST_DOCKER_MIGRATION_CONFLICTING_PACKAG =
+            PathTemplate.of("/orgs/{org}/docker/conflicts");
+    private static final PathTemplate LIST_PACKAGES_FOR_ORGANIZATION = PathTemplate.of("/orgs/{org}/packages");
+    private static final PathTemplate GET_PACKAGE_FOR_ORGANIZATION =
             PathTemplate.of("/orgs/{org}/packages/{package_type}/{package_name}");
-    private static final PathTemplate USER_PACKAGE = PathTemplate.of("/user/packages/{package_type}/{package_name}");
-    private static final PathTemplate USERS_PACKAGE =
-            PathTemplate.of("/users/{username}/packages/{package_type}/{package_name}");
-    private static final PathTemplate ORG_PACKAGE_RESTORE =
+    private static final PathTemplate RESTORE_PACKAGE_FOR_ORG =
             PathTemplate.of("/orgs/{org}/packages/{package_type}/{package_name}/restore");
-    private static final PathTemplate USER_PACKAGE_RESTORE =
-            PathTemplate.of("/user/packages/{package_type}/{package_name}/restore");
-    private static final PathTemplate USERS_PACKAGE_RESTORE =
-            PathTemplate.of("/users/{username}/packages/{package_type}/{package_name}/restore");
-    private static final PathTemplate ORG_PACKAGE_VERSIONS =
+    private static final PathTemplate GET_ALL_PACKAGE_VERSIONS_FOR_PACKAGE_OWN =
             PathTemplate.of("/orgs/{org}/packages/{package_type}/{package_name}/versions");
-    private static final PathTemplate USER_PACKAGE_VERSIONS =
-            PathTemplate.of("/user/packages/{package_type}/{package_name}/versions");
-    private static final PathTemplate USERS_PACKAGE_VERSIONS =
-            PathTemplate.of("/users/{username}/packages/{package_type}/{package_name}/versions");
-    private static final PathTemplate ORG_PACKAGE_VERSION =
+    private static final PathTemplate GET_PACKAGE_VERSION_FOR_ORGANIZATION =
             PathTemplate.of("/orgs/{org}/packages/{package_type}/{package_name}/versions/{package_version_id}");
-    private static final PathTemplate USER_PACKAGE_VERSION =
-            PathTemplate.of("/user/packages/{package_type}/{package_name}/versions/{package_version_id}");
-    private static final PathTemplate USERS_PACKAGE_VERSION =
-            PathTemplate.of("/users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}");
-    private static final PathTemplate ORG_PACKAGE_VERSION_RESTORE =
+    private static final PathTemplate RESTORE_PACKAGE_VERSION_FOR_ORG =
             PathTemplate.of("/orgs/{org}/packages/{package_type}/{package_name}/versions/{package_version_id}/restore");
-    private static final PathTemplate USER_PACKAGE_VERSION_RESTORE =
+    private static final PathTemplate LIST_DOCKER_MIGRATION_CONFLICTING_PACK_2 =
+            PathTemplate.of("/user/docker/conflicts");
+    private static final PathTemplate LIST_PACKAGES_FOR_AUTHENTICATED_USER = PathTemplate.of("/user/packages");
+    private static final PathTemplate GET_PACKAGE_FOR_AUTHENTICATED_USER =
+            PathTemplate.of("/user/packages/{package_type}/{package_name}");
+    private static final PathTemplate RESTORE_PACKAGE_FOR_AUTHENTICATED_USER =
+            PathTemplate.of("/user/packages/{package_type}/{package_name}/restore");
+    private static final PathTemplate GET_ALL_PACKAGE_VERSIONS_FOR_PACKAGE_O_2 =
+            PathTemplate.of("/user/packages/{package_type}/{package_name}/versions");
+    private static final PathTemplate GET_PACKAGE_VERSION_FOR_AUTHENTICATED_US =
+            PathTemplate.of("/user/packages/{package_type}/{package_name}/versions/{package_version_id}");
+    private static final PathTemplate RESTORE_PACKAGE_VERSION_FOR_AUTHENTICATE =
             PathTemplate.of("/user/packages/{package_type}/{package_name}/versions/{package_version_id}/restore");
-    private static final PathTemplate USERS_PACKAGE_VERSION_RESTORE = PathTemplate.of(
+    private static final PathTemplate LIST_DOCKER_MIGRATION_CONFLICTING_PACK_3 =
+            PathTemplate.of("/users/{username}/docker/conflicts");
+    private static final PathTemplate LIST_PACKAGES_FOR_USER = PathTemplate.of("/users/{username}/packages");
+    private static final PathTemplate GET_PACKAGE_FOR_USER =
+            PathTemplate.of("/users/{username}/packages/{package_type}/{package_name}");
+    private static final PathTemplate RESTORE_PACKAGE_FOR_USER =
+            PathTemplate.of("/users/{username}/packages/{package_type}/{package_name}/restore");
+    private static final PathTemplate GET_ALL_PACKAGE_VERSIONS_FOR_PACKAGE_O_3 =
+            PathTemplate.of("/users/{username}/packages/{package_type}/{package_name}/versions");
+    private static final PathTemplate GET_PACKAGE_VERSION_FOR_USER =
+            PathTemplate.of("/users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}");
+    private static final PathTemplate RESTORE_PACKAGE_VERSION_FOR_USER = PathTemplate.of(
             "/users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}/restore");
-    private static final PathTemplate USER_PACKAGES = PathTemplate.of("/user/packages");
-    private static final PathTemplate USER_DOCKER_CONFLICTS = PathTemplate.of("/user/docker/conflicts");
-
-    private static final String PARAM_PACKAGE_TYPE = "packageType";
-
-    private static final JsonType<List<GitHubPackage>> PACKAGES_TYPE = JsonTypes.listOf(GitHubPackage.class);
-    private static final JsonType<List<GitHubPackageVersion>> PACKAGE_VERSIONS_TYPE =
+    private static final JsonType<List<GitHubPackage>> PACKAGE_LIST_TYPE = JsonTypes.listOf(GitHubPackage.class);
+    private static final JsonType<List<GitHubPackageVersion>> PACKAGE_VERSION_LIST_TYPE =
             JsonTypes.listOf(GitHubPackageVersion.class);
+    private static final GitHubListSpec<GitHubPackage> PACKAGE_SPEC = GitHubListSpec.pages(PACKAGE_LIST_TYPE);
+    private static final GitHubListSpec<GitHubPackageVersion> PACKAGE_VERSION_SPEC =
+            GitHubListSpec.pages(PACKAGE_VERSION_LIST_TYPE);
 
-    /**
-     * Packages resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubPackagesApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List conflicting packages during Docker migration for an organization ({@code GET /orgs/{org}/docker/conflicts}).
+     * List docker migration conflicting packages for organization ({@code GET /orgs/{org}/docker/conflicts}).
      *
-     * @param org organization login
-     * @return conflicting packages
+     * @param org the org
+     * @return the items
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public List<GitHubPackage> listDockerMigrationConflictingPackagesForOrg(final String org) throws IOException {
-        return caller.fetch(get(ORG_DOCKER_CONFLICTS, org), PACKAGES_TYPE);
+    public List<GitHubPackage> listDockerMigrationConflictingPackagesForOrganization(final String org)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(get(LIST_DOCKER_MIGRATION_CONFLICTING_PACKAG, org), PACKAGE_LIST_TYPE);
     }
 
     /**
-     * List conflicting packages during Docker migration for the authenticated user ({@code GET
-     * /user/docker/conflicts}).
+     * List packages for organization ({@code GET /orgs/{org}/packages}).
      *
-     * @return conflicting packages
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public List<GitHubPackage> listDockerMigrationConflictingPackagesForAuthenticatedUser() throws IOException {
-        return caller.fetch(get(USER_DOCKER_CONFLICTS), PACKAGES_TYPE);
-    }
-
-    /**
-     * List conflicting packages during Docker migration for a user ({@code GET /users/{username}/docker/conflicts}).
-     *
-     * @param username GitHub username
-     * @return conflicting packages
-     * @throws IllegalArgumentException if {@code username} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public List<GitHubPackage> listDockerMigrationConflictingPackagesForUser(final String username) throws IOException {
-        return caller.fetch(get(USERS_DOCKER_CONFLICTS, username), PACKAGES_TYPE);
-    }
-
-    /**
-     * List packages for an organization ({@code GET /orgs/{org}/packages}).
-     *
-     * @param org organization login
-     * @param filter query filters
-     * @return first HTTP page of packages
+     * @param org the org
+     * @param filter the query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubPackage> listPackagesForOrg(final String org, final GitHubListPackagesFilter filter)
-            throws IOException {
-        return listPackagesForOrg(org, filter, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubPackage> listPackagesForOrganization(
+            final String org, final GitHubListPackagesFilter filter) throws IOException {
+        return listPackagesForOrganization(org, filter, GitHubPageRequest.byPage());
     }
 
     /**
-     * List packages for an organization ({@code GET /orgs/{org}/packages}).
+     * List packages for organization ({@code GET /orgs/{org}/packages}).
      *
-     * @param org organization login
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of packages
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
+     * @param org the org
+     * @param filter the query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubPackage> listPackagesForOrg(
+    public GitHubPage<GitHubPackage> listPackagesForOrganization(
             final String org, final GitHubListPackagesFilter filter, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(ORG_PACKAGES, filter.toQueryParameters(), request, PACKAGES_TYPE, org);
+        return pageList(LIST_PACKAGES_FOR_ORGANIZATION, filter.toQueryParameters(), request, PACKAGE_SPEC, org);
     }
 
     /**
-     * List packages for the authenticated user ({@code GET /user/packages}).
+     * Get package for organization ({@code GET /orgs/{org}/packages/{package_type}/{package_name}}).
      *
-     * @param filter query filters
-     * @return first HTTP page of packages
-     * @throws NullPointerException if {@code filter} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPackage> listPackagesForAuthenticatedUser(final GitHubListPackagesFilter filter)
-            throws IOException {
-        return listPackagesForAuthenticatedUser(filter, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List packages for the authenticated user ({@code GET /user/packages}).
-     *
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of packages
-     * @throws IllegalArgumentException if {@code request} is a since or cursor variant
-     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPackage> listPackagesForAuthenticatedUser(
-            final GitHubListPackagesFilter filter, final GitHubPageRequest request) throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USER_PACKAGES, filter.toQueryParameters(), request, PACKAGES_TYPE);
-    }
-
-    /**
-     * List packages for a user ({@code GET /users/{username}/packages}).
-     *
-     * @param username GitHub username
-     * @param filter query filters
-     * @return first HTTP page of packages
-     * @throws IllegalArgumentException if {@code username} is blank
-     * @throws NullPointerException if {@code filter} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPackage> listPackagesForUser(final String username, final GitHubListPackagesFilter filter)
-            throws IOException {
-        return listPackagesForUser(username, filter, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List packages for a user ({@code GET /users/{username}/packages}).
-     *
-     * @param username GitHub username
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of packages
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is a since or cursor variant
-     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPackage> listPackagesForUser(
-            final String username, final GitHubListPackagesFilter filter, final GitHubPageRequest request)
-            throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USERS_PACKAGES, filter.toQueryParameters(), request, PACKAGES_TYPE, username);
-    }
-
-    /**
-     * Get a package for an organization ({@code GET /orgs/{org}/packages/{package_type}/{package_name}}).
-     *
-     * @param org organization login
-     * @param packageType package type
-     * @param packageName package name
-     * @return package, or empty on HTTP 404
+     * @param org the org
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<GitHubPackage> getPackageForOrg(
+    public Optional<GitHubPackage> getPackageForOrganization(
             final String org, final GitHubPackageType packageType, final String packageName) throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        return caller.fetchOrEmpty(get(ORG_PACKAGE, org, packageType.wireValue(), packageName), GitHubPackage.class);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        return caller.find(
+                get(GET_PACKAGE_FOR_ORGANIZATION, org, packageType.value(), packageName), GitHubPackage.class);
     }
 
     /**
-     * Get a package for the authenticated user ({@code GET /user/packages/{package_type}/{package_name}}).
+     * Delete package for org ({@code DELETE /orgs/{org}/packages/{package_type}/{package_name}}).
      *
-     * @param packageType package type
-     * @param packageName package name
-     * @return package, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubPackage> getPackageForAuthenticatedUser(
-            final GitHubPackageType packageType, final String packageName) throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        return caller.fetchOrEmpty(get(USER_PACKAGE, packageType.wireValue(), packageName), GitHubPackage.class);
-    }
-
-    /**
-     * Get a package for a user ({@code GET /users/{username}/packages/{package_type}/{package_name}}).
-     *
-     * @param username GitHub username
-     * @param packageType package type
-     * @param packageName package name
-     * @return package, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubPackage> getPackageForUser(
-            final String username, final GitHubPackageType packageType, final String packageName) throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        return caller.fetchOrEmpty(
-                get(USERS_PACKAGE, username, packageType.wireValue(), packageName), GitHubPackage.class);
-    }
-
-    /**
-     * Delete a package for an organization ({@code DELETE /orgs/{org}/packages/{package_type}/{package_name}}).
-     *
-     * @param org organization login
-     * @param packageType package type
-     * @param packageName package name
+     * @param org the org
+     * @param packageType the package_type
+     * @param packageName the package_name
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -284,52 +159,18 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      */
     public void deletePackageForOrg(final String org, final GitHubPackageType packageType, final String packageName)
             throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        caller.send(delete(ORG_PACKAGE, org, packageType.wireValue(), packageName));
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        caller.send(delete(GET_PACKAGE_FOR_ORGANIZATION, org, packageType.value(), packageName));
     }
 
     /**
-     * Delete a package for the authenticated user ({@code DELETE /user/packages/{package_type}/{package_name}}).
+     * Restore package for org ({@code POST /orgs/{org}/packages/{package_type}/{package_name}/restore}).
      *
-     * @param packageType package type
-     * @param packageName package name
-     * @throws IllegalArgumentException if {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void deletePackageForAuthenticatedUser(final GitHubPackageType packageType, final String packageName)
-            throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        caller.send(delete(USER_PACKAGE, packageType.wireValue(), packageName));
-    }
-
-    /**
-     * Delete a package for a user ({@code DELETE /users/{username}/packages/{package_type}/{package_name}}).
-     *
-     * @param username GitHub username
-     * @param packageType package type
-     * @param packageName package name
-     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void deletePackageForUser(
-            final String username, final GitHubPackageType packageType, final String packageName) throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        caller.send(delete(USERS_PACKAGE, username, packageType.wireValue(), packageName));
-    }
-
-    /**
-     * Restore a package for an organization ({@code POST /orgs/{org}/packages/{package_type}/{package_name}/restore}).
-     *
-     * @param org organization login
-     * @param packageType package type
-     * @param packageName package name
+     * @param org the org
+     * @param packageType the package_type
+     * @param packageName the package_name
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -341,12 +182,12 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
     }
 
     /**
-     * Restore a package for an organization ({@code POST /orgs/{org}/packages/{package_type}/{package_name}/restore}).
+     * Restore package for org ({@code POST /orgs/{org}/packages/{package_type}/{package_name}/restore}).
      *
-     * @param org organization login
-     * @param packageType package type
-     * @param packageName package name
-     * @param filter query filters
+     * @param org the org
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param filter the optional query parameters
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} or {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -358,391 +199,154 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
             final String packageName,
             final GitHubRestorePackageFilter filter)
             throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
         requireNonNull(filter, PARAM_FILTER);
-
-        caller.send(post(ORG_PACKAGE_RESTORE, org, packageType.wireValue(), packageName)
+        caller.send(post(RESTORE_PACKAGE_FOR_ORG, org, packageType.value(), packageName)
                 .withQuery(filter.toQueryParameters()));
     }
 
     /**
-     * Restore a package for the authenticated user ({@code POST /user/packages/{package_type}/{package_name}/restore}).
-     *
-     * @param packageType package type
-     * @param packageName package name
-     * @throws IllegalArgumentException if {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void restorePackageForAuthenticatedUser(final GitHubPackageType packageType, final String packageName)
-            throws IOException {
-        restorePackageForAuthenticatedUser(packageType, packageName, GitHubRestorePackageFilter.empty());
-    }
-
-    /**
-     * Restore a package for the authenticated user ({@code POST /user/packages/{package_type}/{package_name}/restore}).
-     *
-     * @param packageType package type
-     * @param packageName package name
-     * @param filter query filters
-     * @throws IllegalArgumentException if {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} or {@code filter} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void restorePackageForAuthenticatedUser(
-            final GitHubPackageType packageType, final String packageName, final GitHubRestorePackageFilter filter)
-            throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-        requireNonNull(filter, PARAM_FILTER);
-
-        caller.send(
-                post(USER_PACKAGE_RESTORE, packageType.wireValue(), packageName).withQuery(filter.toQueryParameters()));
-    }
-
-    /**
-     * Restore a package for a user ({@code POST /users/{username}/packages/{package_type}/{package_name}/restore}).
-     *
-     * @param username GitHub username
-     * @param packageType package type
-     * @param packageName package name
-     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void restorePackageForUser(
-            final String username, final GitHubPackageType packageType, final String packageName) throws IOException {
-        restorePackageForUser(username, packageType, packageName, GitHubRestorePackageFilter.empty());
-    }
-
-    /**
-     * Restore a package for a user ({@code POST /users/{username}/packages/{package_type}/{package_name}/restore}).
-     *
-     * @param username GitHub username
-     * @param packageType package type
-     * @param packageName package name
-     * @param filter query filters
-     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} or {@code filter} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void restorePackageForUser(
-            final String username,
-            final GitHubPackageType packageType,
-            final String packageName,
-            final GitHubRestorePackageFilter filter)
-            throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-        requireNonNull(filter, PARAM_FILTER);
-
-        caller.send(post(USERS_PACKAGE_RESTORE, username, packageType.wireValue(), packageName)
-                .withQuery(filter.toQueryParameters()));
-    }
-
-    /**
-     * List package versions for a package owned by an organization ({@code GET
+     * Get all package versions for package owned by org ({@code GET
      * /orgs/{org}/packages/{package_type}/{package_name}/versions}).
      *
-     * @param org organization login
-     * @param packageType package type
-     * @param packageName package name
-     * @return first HTTP page of package versions
+     * @param org the org
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubPackageVersion> listPackageVersionsForOrg(
+    public GitHubPage<GitHubPackageVersion> getAllPackageVersionsForPackageOwnedByOrg(
             final String org, final GitHubPackageType packageType, final String packageName) throws IOException {
-        return listPackageVersionsForOrg(
+        return getAllPackageVersionsForPackageOwnedByOrg(
                 org, packageType, packageName, GitHubListPackageVersionsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
-     * List package versions for a package owned by an organization ({@code GET
+     * Get all package versions for package owned by org ({@code GET
      * /orgs/{org}/packages/{package_type}/{package_name}/versions}).
      *
-     * @param org organization login
-     * @param packageType package type
-     * @param packageName package name
-     * @param filter query filters
-     * @return first HTTP page of package versions
+     * @param org the org
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} or {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPackageVersion> getAllPackageVersionsForPackageOwnedByOrg(
+            final String org,
+            final GitHubPackageType packageType,
+            final String packageName,
+            final GitHubPageRequest request)
+            throws IOException {
+        return getAllPackageVersionsForPackageOwnedByOrg(
+                org, packageType, packageName, GitHubListPackageVersionsFilter.empty(), request);
+    }
+
+    /**
+     * Get all package versions for package owned by org ({@code GET
+     * /orgs/{org}/packages/{package_type}/{package_name}/versions}).
+     *
+     * @param org the org
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} or {@code filter} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubPackageVersion> listPackageVersionsForOrg(
+    public GitHubPage<GitHubPackageVersion> getAllPackageVersionsForPackageOwnedByOrg(
             final String org,
             final GitHubPackageType packageType,
             final String packageName,
             final GitHubListPackageVersionsFilter filter)
             throws IOException {
-        return listPackageVersionsForOrg(org, packageType, packageName, filter, GitHubPageRequest.byPage());
+        return getAllPackageVersionsForPackageOwnedByOrg(
+                org, packageType, packageName, filter, GitHubPageRequest.byPage());
     }
 
     /**
-     * List package versions for a package owned by an organization ({@code GET
+     * Get all package versions for package owned by org ({@code GET
      * /orgs/{org}/packages/{package_type}/{package_name}/versions}).
      *
-     * @param org organization login
-     * @param packageType package type
-     * @param packageName package name
-     * @param request pagination token
-     * @return first HTTP page of package versions
-     * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank, or {@code request} is invalid
-     * @throws NullPointerException if {@code packageType} or {@code request} is {@code null}
+     * @param org the org
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType}, {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubPackageVersion> listPackageVersionsForOrg(
-            final String org,
-            final GitHubPackageType packageType,
-            final String packageName,
-            final GitHubPageRequest request)
-            throws IOException {
-        return listPackageVersionsForOrg(
-                org, packageType, packageName, GitHubListPackageVersionsFilter.empty(), request);
-    }
-
-    /**
-     * List package versions for a package owned by an organization ({@code GET
-     * /orgs/{org}/packages/{package_type}/{package_name}/versions}).
-     *
-     * @param org organization login
-     * @param packageType package type
-     * @param packageName package name
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of package versions
-     * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank, or {@code request} is invalid
-     * @throws NullPointerException if {@code packageType}, {@code filter}, or {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPackageVersion> listPackageVersionsForOrg(
+    public GitHubPage<GitHubPackageVersion> getAllPackageVersionsForPackageOwnedByOrg(
             final String org,
             final GitHubPackageType packageType,
             final String packageName,
             final GitHubListPackageVersionsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
         return pageList(
-                ORG_PACKAGE_VERSIONS,
+                GET_ALL_PACKAGE_VERSIONS_FOR_PACKAGE_OWN,
                 filter.toQueryParameters(),
                 request,
-                PACKAGE_VERSIONS_TYPE,
+                PACKAGE_VERSION_SPEC,
                 org,
-                packageType.wireValue(),
+                packageType.value(),
                 packageName);
     }
 
     /**
-     * List package versions for a package owned by the authenticated user ({@code GET
-     * /user/packages/{package_type}/{package_name}/versions}).
-     *
-     * @param packageType package type
-     * @param packageName package name
-     * @return first HTTP page of package versions
-     * @throws IllegalArgumentException if {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPackageVersion> listPackageVersionsForAuthenticatedUser(
-            final GitHubPackageType packageType, final String packageName) throws IOException {
-        return listPackageVersionsForAuthenticatedUser(
-                packageType, packageName, GitHubListPackageVersionsFilter.empty(), GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List package versions for a package owned by the authenticated user ({@code GET
-     * /user/packages/{package_type}/{package_name}/versions}).
-     *
-     * @param packageType package type
-     * @param packageName package name
-     * @param filter query filters
-     * @return first HTTP page of package versions
-     * @throws IllegalArgumentException if {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} or {@code filter} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPackageVersion> listPackageVersionsForAuthenticatedUser(
-            final GitHubPackageType packageType, final String packageName, final GitHubListPackageVersionsFilter filter)
-            throws IOException {
-        return listPackageVersionsForAuthenticatedUser(packageType, packageName, filter, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List package versions for a package owned by the authenticated user ({@code GET
-     * /user/packages/{package_type}/{package_name}/versions}).
-     *
-     * @param packageType package type
-     * @param packageName package name
-     * @param request pagination token
-     * @return first HTTP page of package versions
-     * @throws IllegalArgumentException if {@code packageName} is blank, or {@code request} is invalid
-     * @throws NullPointerException if {@code packageType} or {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPackageVersion> listPackageVersionsForAuthenticatedUser(
-            final GitHubPackageType packageType, final String packageName, final GitHubPageRequest request)
-            throws IOException {
-        return listPackageVersionsForAuthenticatedUser(
-                packageType, packageName, GitHubListPackageVersionsFilter.empty(), request);
-    }
-
-    /**
-     * List package versions for a package owned by the authenticated user ({@code GET
-     * /user/packages/{package_type}/{package_name}/versions}).
-     *
-     * @param packageType package type
-     * @param packageName package name
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of package versions
-     * @throws IllegalArgumentException if {@code packageName} is blank, or {@code request} is invalid
-     * @throws NullPointerException if {@code packageType}, {@code filter}, or {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPackageVersion> listPackageVersionsForAuthenticatedUser(
-            final GitHubPackageType packageType,
-            final String packageName,
-            final GitHubListPackageVersionsFilter filter,
-            final GitHubPageRequest request)
-            throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(
-                USER_PACKAGE_VERSIONS,
-                filter.toQueryParameters(),
-                request,
-                PACKAGE_VERSIONS_TYPE,
-                packageType.wireValue(),
-                packageName);
-    }
-
-    /**
-     * List package versions for a package owned by a user ({@code GET
-     * /users/{username}/packages/{package_type}/{package_name}/versions}).
-     *
-     * <p>The spec defines no {@code page}, {@code per_page} or {@code state} parameters for this endpoint, and it is
-     * not paginated (checked against the live API), so all versions come back as one list.
-     *
-     * @param username GitHub username
-     * @param packageType package type
-     * @param packageName package name
-     * @return package versions
-     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public List<GitHubPackageVersion> listPackageVersionsForUser(
-            final String username, final GitHubPackageType packageType, final String packageName) throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        return caller.fetch(
-                get(USERS_PACKAGE_VERSIONS, username, packageType.wireValue(), packageName), PACKAGE_VERSIONS_TYPE);
-    }
-
-    /**
-     * Get a package version for an organization ({@code GET
+     * Get package version for organization ({@code GET
      * /orgs/{org}/packages/{package_type}/{package_name}/versions/{package_version_id}}).
      *
-     * @param org organization login
-     * @param packageType package type
-     * @param packageName package name
-     * @param packageVersionId package version id
-     * @return package version, or empty on HTTP 404
+     * @param org the org
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param packageVersionId the package_version_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<GitHubPackageVersion> getPackageVersionForOrg(
+    public Optional<GitHubPackageVersion> getPackageVersionForOrganization(
             final String org,
             final GitHubPackageType packageType,
             final String packageName,
             final long packageVersionId)
             throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        return caller.fetchOrEmpty(
-                get(ORG_PACKAGE_VERSION, org, packageType.wireValue(), packageName, packageVersionId),
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        return caller.find(
+                get(GET_PACKAGE_VERSION_FOR_ORGANIZATION, org, packageType.value(), packageName, packageVersionId),
                 GitHubPackageVersion.class);
     }
 
     /**
-     * Get a package version for the authenticated user ({@code GET
-     * /user/packages/{package_type}/{package_name}/versions/{package_version_id}}).
-     *
-     * @param packageType package type
-     * @param packageName package name
-     * @param packageVersionId package version id
-     * @return package version, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubPackageVersion> getPackageVersionForAuthenticatedUser(
-            final GitHubPackageType packageType, final String packageName, final long packageVersionId)
-            throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        return caller.fetchOrEmpty(
-                get(USER_PACKAGE_VERSION, packageType.wireValue(), packageName, packageVersionId),
-                GitHubPackageVersion.class);
-    }
-
-    /**
-     * Get a package version for a user ({@code GET
-     * /users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}}).
-     *
-     * @param username GitHub username
-     * @param packageType package type
-     * @param packageName package name
-     * @param packageVersionId package version id
-     * @return package version, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubPackageVersion> getPackageVersionForUser(
-            final String username,
-            final GitHubPackageType packageType,
-            final String packageName,
-            final long packageVersionId)
-            throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        return caller.fetchOrEmpty(
-                get(USERS_PACKAGE_VERSION, username, packageType.wireValue(), packageName, packageVersionId),
-                GitHubPackageVersion.class);
-    }
-
-    /**
-     * Delete a package version for an organization ({@code DELETE
+     * Delete package version for org ({@code DELETE
      * /orgs/{org}/packages/{package_type}/{package_name}/versions/{package_version_id}}).
      *
-     * @param org organization login
-     * @param packageType package type
-     * @param packageName package name
-     * @param packageVersionId package version id
+     * @param org the org
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param packageVersionId the package_version_id
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -754,63 +358,21 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
             final String packageName,
             final long packageVersionId)
             throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        caller.send(delete(ORG_PACKAGE_VERSION, org, packageType.wireValue(), packageName, packageVersionId));
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        caller.send(
+                delete(GET_PACKAGE_VERSION_FOR_ORGANIZATION, org, packageType.value(), packageName, packageVersionId));
     }
 
     /**
-     * Delete a package version for the authenticated user ({@code DELETE
-     * /user/packages/{package_type}/{package_name}/versions/{package_version_id}}).
-     *
-     * @param packageType package type
-     * @param packageName package name
-     * @param packageVersionId package version id
-     * @throws IllegalArgumentException if {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void deletePackageVersionForAuthenticatedUser(
-            final GitHubPackageType packageType, final String packageName, final long packageVersionId)
-            throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        caller.send(delete(USER_PACKAGE_VERSION, packageType.wireValue(), packageName, packageVersionId));
-    }
-
-    /**
-     * Delete a package version for a user ({@code DELETE
-     * /users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}}).
-     *
-     * @param username GitHub username
-     * @param packageType package type
-     * @param packageName package name
-     * @param packageVersionId package version id
-     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
-     * @throws NullPointerException if {@code packageType} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void deletePackageVersionForUser(
-            final String username,
-            final GitHubPackageType packageType,
-            final String packageName,
-            final long packageVersionId)
-            throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        caller.send(delete(USERS_PACKAGE_VERSION, username, packageType.wireValue(), packageName, packageVersionId));
-    }
-
-    /**
-     * Restore a package version for an organization ({@code POST
+     * Restore package version for org ({@code POST
      * /orgs/{org}/packages/{package_type}/{package_name}/versions/{package_version_id}/restore}).
      *
-     * @param org organization login
-     * @param packageType package type
-     * @param packageName package name
-     * @param packageVersionId package version id
+     * @param org the org
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param packageVersionId the package_version_id
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -822,18 +384,268 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
             final String packageName,
             final long packageVersionId)
             throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        caller.send(post(ORG_PACKAGE_VERSION_RESTORE, org, packageType.wireValue(), packageName, packageVersionId));
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        caller.send(post(RESTORE_PACKAGE_VERSION_FOR_ORG, org, packageType.value(), packageName, packageVersionId));
     }
 
     /**
-     * Restore a package version for the authenticated user ({@code POST
+     * List docker migration conflicting packages for authenticated user ({@code GET /user/docker/conflicts}).
+     *
+     * @return the items
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public List<GitHubPackage> listDockerMigrationConflictingPackagesForAuthenticatedUser() throws IOException {
+        return caller.fetch(get(LIST_DOCKER_MIGRATION_CONFLICTING_PACK_2), PACKAGE_LIST_TYPE);
+    }
+
+    /**
+     * List packages for authenticated user ({@code GET /user/packages}).
+     *
+     * @param filter the query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPackage> listPackagesForAuthenticatedUser(final GitHubListPackagesFilter filter)
+            throws IOException {
+        return listPackagesForAuthenticatedUser(filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List packages for authenticated user ({@code GET /user/packages}).
+     *
+     * @param filter the query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPackage> listPackagesForAuthenticatedUser(
+            final GitHubListPackagesFilter filter, final GitHubPageRequest request) throws IOException {
+        requireNonNull(filter, PARAM_FILTER);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_PACKAGES_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, PACKAGE_SPEC);
+    }
+
+    /**
+     * Get package for authenticated user ({@code GET /user/packages/{package_type}/{package_name}}).
+     *
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Optional<GitHubPackage> getPackageForAuthenticatedUser(
+            final GitHubPackageType packageType, final String packageName) throws IOException {
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        return caller.find(
+                get(GET_PACKAGE_FOR_AUTHENTICATED_USER, packageType.value(), packageName), GitHubPackage.class);
+    }
+
+    /**
+     * Delete package for authenticated user ({@code DELETE /user/packages/{package_type}/{package_name}}).
+     *
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @throws IllegalArgumentException if {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void deletePackageForAuthenticatedUser(final GitHubPackageType packageType, final String packageName)
+            throws IOException {
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        caller.send(delete(GET_PACKAGE_FOR_AUTHENTICATED_USER, packageType.value(), packageName));
+    }
+
+    /**
+     * Restore package for authenticated user ({@code POST /user/packages/{package_type}/{package_name}/restore}).
+     *
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @throws IllegalArgumentException if {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void restorePackageForAuthenticatedUser(final GitHubPackageType packageType, final String packageName)
+            throws IOException {
+        restorePackageForAuthenticatedUser(packageType, packageName, GitHubRestorePackageFilter.empty());
+    }
+
+    /**
+     * Restore package for authenticated user ({@code POST /user/packages/{package_type}/{package_name}/restore}).
+     *
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param filter the optional query parameters
+     * @throws IllegalArgumentException if {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} or {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void restorePackageForAuthenticatedUser(
+            final GitHubPackageType packageType, final String packageName, final GitHubRestorePackageFilter filter)
+            throws IOException {
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        requireNonNull(filter, PARAM_FILTER);
+        caller.send(post(RESTORE_PACKAGE_FOR_AUTHENTICATED_USER, packageType.value(), packageName)
+                .withQuery(filter.toQueryParameters()));
+    }
+
+    /**
+     * Get all package versions for package owned by authenticated user ({@code GET
+     * /user/packages/{package_type}/{package_name}/versions}).
+     *
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPackageVersion> getAllPackageVersionsForPackageOwnedByAuthenticatedUser(
+            final GitHubPackageType packageType, final String packageName) throws IOException {
+        return getAllPackageVersionsForPackageOwnedByAuthenticatedUser(
+                packageType, packageName, GitHubListPackageVersionsFilter.empty(), GitHubPageRequest.byPage());
+    }
+
+    /**
+     * Get all package versions for package owned by authenticated user ({@code GET
+     * /user/packages/{package_type}/{package_name}/versions}).
+     *
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} or {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPackageVersion> getAllPackageVersionsForPackageOwnedByAuthenticatedUser(
+            final GitHubPackageType packageType, final String packageName, final GitHubPageRequest request)
+            throws IOException {
+        return getAllPackageVersionsForPackageOwnedByAuthenticatedUser(
+                packageType, packageName, GitHubListPackageVersionsFilter.empty(), request);
+    }
+
+    /**
+     * Get all package versions for package owned by authenticated user ({@code GET
+     * /user/packages/{package_type}/{package_name}/versions}).
+     *
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} or {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPackageVersion> getAllPackageVersionsForPackageOwnedByAuthenticatedUser(
+            final GitHubPackageType packageType, final String packageName, final GitHubListPackageVersionsFilter filter)
+            throws IOException {
+        return getAllPackageVersionsForPackageOwnedByAuthenticatedUser(
+                packageType, packageName, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * Get all package versions for package owned by authenticated user ({@code GET
+     * /user/packages/{package_type}/{package_name}/versions}).
+     *
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType}, {@code filter} or {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPackageVersion> getAllPackageVersionsForPackageOwnedByAuthenticatedUser(
+            final GitHubPackageType packageType,
+            final String packageName,
+            final GitHubListPackageVersionsFilter filter,
+            final GitHubPageRequest request)
+            throws IOException {
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        requireNonNull(filter, PARAM_FILTER);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                GET_ALL_PACKAGE_VERSIONS_FOR_PACKAGE_O_2,
+                filter.toQueryParameters(),
+                request,
+                PACKAGE_VERSION_SPEC,
+                packageType.value(),
+                packageName);
+    }
+
+    /**
+     * Get package version for authenticated user ({@code GET
+     * /user/packages/{package_type}/{package_name}/versions/{package_version_id}}).
+     *
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param packageVersionId the package_version_id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Optional<GitHubPackageVersion> getPackageVersionForAuthenticatedUser(
+            final GitHubPackageType packageType, final String packageName, final long packageVersionId)
+            throws IOException {
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        return caller.find(
+                get(GET_PACKAGE_VERSION_FOR_AUTHENTICATED_US, packageType.value(), packageName, packageVersionId),
+                GitHubPackageVersion.class);
+    }
+
+    /**
+     * Delete package version for authenticated user ({@code DELETE
+     * /user/packages/{package_type}/{package_name}/versions/{package_version_id}}).
+     *
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param packageVersionId the package_version_id
+     * @throws IllegalArgumentException if {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void deletePackageVersionForAuthenticatedUser(
+            final GitHubPackageType packageType, final String packageName, final long packageVersionId)
+            throws IOException {
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        caller.send(
+                delete(GET_PACKAGE_VERSION_FOR_AUTHENTICATED_US, packageType.value(), packageName, packageVersionId));
+    }
+
+    /**
+     * Restore package version for authenticated user ({@code POST
      * /user/packages/{package_type}/{package_name}/versions/{package_version_id}/restore}).
      *
-     * @param packageType package type
-     * @param packageName package name
-     * @param packageVersionId package version id
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param packageVersionId the package_version_id
      * @throws IllegalArgumentException if {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -842,19 +654,227 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
     public void restorePackageVersionForAuthenticatedUser(
             final GitHubPackageType packageType, final String packageName, final long packageVersionId)
             throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
-        caller.send(post(USER_PACKAGE_VERSION_RESTORE, packageType.wireValue(), packageName, packageVersionId));
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        caller.send(post(RESTORE_PACKAGE_VERSION_FOR_AUTHENTICATE, packageType.value(), packageName, packageVersionId));
     }
 
     /**
-     * Restore a package version for a user ({@code POST
+     * List docker migration conflicting packages for user ({@code GET /users/{username}/docker/conflicts}).
+     *
+     * @param username the username
+     * @return the items
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public List<GitHubPackage> listDockerMigrationConflictingPackagesForUser(final String username) throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.fetch(get(LIST_DOCKER_MIGRATION_CONFLICTING_PACK_3, username), PACKAGE_LIST_TYPE);
+    }
+
+    /**
+     * List packages for user ({@code GET /users/{username}/packages}).
+     *
+     * @param username the username
+     * @param filter the query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPackage> listPackagesForUser(final String username, final GitHubListPackagesFilter filter)
+            throws IOException {
+        return listPackagesForUser(username, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List packages for user ({@code GET /users/{username}/packages}).
+     *
+     * @param username the username
+     * @param filter the query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPackage> listPackagesForUser(
+            final String username, final GitHubListPackagesFilter filter, final GitHubPageRequest request)
+            throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(filter, PARAM_FILTER);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_PACKAGES_FOR_USER, filter.toQueryParameters(), request, PACKAGE_SPEC, username);
+    }
+
+    /**
+     * Get package for user ({@code GET /users/{username}/packages/{package_type}/{package_name}}).
+     *
+     * @param username the username
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Optional<GitHubPackage> getPackageForUser(
+            final String username, final GitHubPackageType packageType, final String packageName) throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        return caller.find(get(GET_PACKAGE_FOR_USER, username, packageType.value(), packageName), GitHubPackage.class);
+    }
+
+    /**
+     * Delete package for user ({@code DELETE /users/{username}/packages/{package_type}/{package_name}}).
+     *
+     * @param username the username
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void deletePackageForUser(
+            final String username, final GitHubPackageType packageType, final String packageName) throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        caller.send(delete(GET_PACKAGE_FOR_USER, username, packageType.value(), packageName));
+    }
+
+    /**
+     * Restore package for user ({@code POST /users/{username}/packages/{package_type}/{package_name}/restore}).
+     *
+     * @param username the username
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void restorePackageForUser(
+            final String username, final GitHubPackageType packageType, final String packageName) throws IOException {
+        restorePackageForUser(username, packageType, packageName, GitHubRestorePackageFilter.empty());
+    }
+
+    /**
+     * Restore package for user ({@code POST /users/{username}/packages/{package_type}/{package_name}/restore}).
+     *
+     * @param username the username
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param filter the optional query parameters
+     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} or {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void restorePackageForUser(
+            final String username,
+            final GitHubPackageType packageType,
+            final String packageName,
+            final GitHubRestorePackageFilter filter)
+            throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        requireNonNull(filter, PARAM_FILTER);
+        caller.send(post(RESTORE_PACKAGE_FOR_USER, username, packageType.value(), packageName)
+                .withQuery(filter.toQueryParameters()));
+    }
+
+    /**
+     * Get all package versions for package owned by user ({@code GET
+     * /users/{username}/packages/{package_type}/{package_name}/versions}).
+     *
+     * @param username the username
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @return the items
+     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public List<GitHubPackageVersion> getAllPackageVersionsForPackageOwnedByUser(
+            final String username, final GitHubPackageType packageType, final String packageName) throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        return caller.fetch(
+                get(GET_ALL_PACKAGE_VERSIONS_FOR_PACKAGE_O_3, username, packageType.value(), packageName),
+                PACKAGE_VERSION_LIST_TYPE);
+    }
+
+    /**
+     * Get package version for user ({@code GET
+     * /users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}}).
+     *
+     * @param username the username
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param packageVersionId the package_version_id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Optional<GitHubPackageVersion> getPackageVersionForUser(
+            final String username,
+            final GitHubPackageType packageType,
+            final String packageName,
+            final long packageVersionId)
+            throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        return caller.find(
+                get(GET_PACKAGE_VERSION_FOR_USER, username, packageType.value(), packageName, packageVersionId),
+                GitHubPackageVersion.class);
+    }
+
+    /**
+     * Delete package version for user ({@code DELETE
+     * /users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}}).
+     *
+     * @param username the username
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param packageVersionId the package_version_id
+     * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
+     * @throws NullPointerException if {@code packageType} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void deletePackageVersionForUser(
+            final String username,
+            final GitHubPackageType packageType,
+            final String packageName,
+            final long packageVersionId)
+            throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
+        caller.send(delete(GET_PACKAGE_VERSION_FOR_USER, username, packageType.value(), packageName, packageVersionId));
+    }
+
+    /**
+     * Restore package version for user ({@code POST
      * /users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}/restore}).
      *
-     * @param username GitHub username
-     * @param packageType package type
-     * @param packageName package name
-     * @param packageVersionId package version id
+     * @param username the username
+     * @param packageType the package_type
+     * @param packageName the package_name
+     * @param packageVersionId the package_version_id
      * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -866,9 +886,10 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
             final String packageName,
             final long packageVersionId)
             throws IOException {
-        requireNonNull(packageType, PARAM_PACKAGE_TYPE);
-
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(packageType, PARAM_PACKAGETYPE);
+        requireNotBlank(packageName, PARAM_PACKAGENAME);
         caller.send(
-                post(USERS_PACKAGE_VERSION_RESTORE, username, packageType.wireValue(), packageName, packageVersionId));
+                post(RESTORE_PACKAGE_VERSION_FOR_USER, username, packageType.value(), packageName, packageVersionId));
     }
 }

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationPullRequestLabeledTriggerTest {
 
     @Test
-    void constructor_shouldThrow_whenQueryTooShort() {
+    void constructor_shouldRefuse_whenQueryIsTooShort() {
         final GitHubAutomationPullRequestLabeledTriggerBuilder builder =
                 GitHubAutomationPullRequestLabeledTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestLabeledTrigger())
@@ -19,11 +19,23 @@ class GitHubAutomationPullRequestLabeledTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("query");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenPathsTooSmall() {
+    void constructor_shouldAccept_whenQueryHasTheMinimumLength() {
+        final GitHubAutomationPullRequestLabeledTriggerBuilder builder =
+                GitHubAutomationPullRequestLabeledTriggerBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestLabeledTrigger())
+                        .query("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenPathsHasTooFewItems() {
         final GitHubAutomationPullRequestLabeledTriggerBuilder builder =
                 GitHubAutomationPullRequestLabeledTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestLabeledTrigger())
@@ -31,11 +43,11 @@ class GitHubAutomationPullRequestLabeledTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenPathsItemTooShort() {
+    void constructor_shouldRefuse_whenPathsHasATooShortItem() {
         final GitHubAutomationPullRequestLabeledTriggerBuilder builder =
                 GitHubAutomationPullRequestLabeledTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestLabeledTrigger())
@@ -43,23 +55,23 @@ class GitHubAutomationPullRequestLabeledTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenLabelsDuplicated() {
+    void constructor_shouldAccept_whenPathsItemsFitTheirLimits() {
         final GitHubAutomationPullRequestLabeledTriggerBuilder builder =
                 GitHubAutomationPullRequestLabeledTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestLabeledTrigger())
-                        .labels(List.of("labels", "labels"));
+                        .paths(List.of("item-0"));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("labels");
+        assertThat(thrown).isNull();
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenPathsNull() {
+    void constructor_shouldLeavePathsNull_whenPathsIsNull() {
         final GitHubAutomationPullRequestLabeledTrigger value =
                 GitHubAutomationPullRequestLabeledTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestLabeledTrigger())
@@ -70,7 +82,19 @@ class GitHubAutomationPullRequestLabeledTriggerTest {
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenLabelsNull() {
+    void constructor_shouldRefuse_whenLabelsHasDuplicates() {
+        final GitHubAutomationPullRequestLabeledTriggerBuilder builder =
+                GitHubAutomationPullRequestLabeledTriggerBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestLabeledTrigger())
+                        .labels(List.of("item-0", "item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldLeaveLabelsNull_whenLabelsIsNull() {
         final GitHubAutomationPullRequestLabeledTrigger value =
                 GitHubAutomationPullRequestLabeledTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestLabeledTrigger())

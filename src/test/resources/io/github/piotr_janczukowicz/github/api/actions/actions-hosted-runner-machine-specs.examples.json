@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/actions-hosted-runner-machine-spec/value",
+      "json": {
+        "id": "4-core",
+        "cpu_cores": 4,
+        "memory_gb": 16,
+        "storage_gb": 150
+      },
+      "refused": "required missing at /machine_specs"
+    }
+  ]
+}

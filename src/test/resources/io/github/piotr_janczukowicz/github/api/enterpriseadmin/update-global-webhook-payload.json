@@ -6,7 +6,7 @@
     "insecure_ssl": "insecure_ssl"
   },
   "events": [
-    "events"
+    "event"
   ],
   "active": true
 }

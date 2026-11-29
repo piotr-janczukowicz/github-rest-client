@@ -10,8 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubAdvisoryPackageTest {
 
     @Test
-    void constructor_shouldThrow_whenEcosystemNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubAdvisoryPackage(null, "lodash"));
+    void constructor_shouldRefuseNull_whenEcosystemIsNull() {
+        final GitHubAdvisoryPackageBuilder builder = GitHubAdvisoryPackageBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.advisoryPackage())
+                .ecosystem(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("ecosystem");
     }

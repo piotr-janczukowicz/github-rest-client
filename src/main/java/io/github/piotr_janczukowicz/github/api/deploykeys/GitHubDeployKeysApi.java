@@ -1,10 +1,12 @@
 package io.github.piotr_janczukowicz.github.api.deploykeys;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -15,20 +17,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub repository deploy keys REST resource for API version {@code 2026-03-10}. */
 public final class GitHubDeployKeysApi extends GitHubResourceApi {
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate LIST_DEPLOY_KEYS = PathTemplate.of("/repos/{owner}/{repo}/keys");
+    private static final PathTemplate GET_DEPLOY_KEY = PathTemplate.of("/repos/{owner}/{repo}/keys/{key_id}");
+    private static final JsonType<List<GitHubDeployKey>> DEPLOY_KEY_LIST_TYPE = JsonTypes.listOf(GitHubDeployKey.class);
+    private static final GitHubListSpec<GitHubDeployKey> DEPLOY_KEY_SPEC = GitHubListSpec.pages(DEPLOY_KEY_LIST_TYPE);
 
-    private static final PathTemplate KEY = PathTemplate.of("/repos/{owner}/{repo}/keys/{key_id}");
-    private static final PathTemplate KEYS = PathTemplate.of("/repos/{owner}/{repo}/keys");
-
-    private static final JsonType<List<GitHubDeployKey>> DEPLOY_KEYS_TYPE = JsonTypes.listOf(GitHubDeployKey.class);
-
-    /**
-     * Deploy keys resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubDeployKeysApi(final GitHubCaller caller) {
         super(caller);
     }
@@ -36,9 +32,9 @@ public final class GitHubDeployKeysApi extends GitHubResourceApi {
     /**
      * List deploy keys ({@code GET /repos/{owner}/{repo}/keys}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of deploy keys
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -50,69 +46,74 @@ public final class GitHubDeployKeysApi extends GitHubResourceApi {
     /**
      * List deploy keys ({@code GET /repos/{owner}/{repo}/keys}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of deploy keys
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubDeployKey> listDeployKeys(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(KEYS, Map.of(), request, DEPLOY_KEYS_TYPE, owner, repo);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, "request");
+        return pageList(LIST_DEPLOY_KEYS, Map.of(), request, DEPLOY_KEY_SPEC, owner, repo);
     }
 
     /**
-     * Create a deploy key ({@code POST /repos/{owner}/{repo}/keys}).
+     * Create deploy key ({@code POST /repos/{owner}/{repo}/keys}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload deploy key to create
-     * @return created deploy key
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubDeployKey createDeployKey(
             final String owner, final String repo, final GitHubCreateDeployKeyPayload payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(KEYS, owner, repo), payload), GitHubDeployKey.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(post(LIST_DEPLOY_KEYS, owner, repo), payload), GitHubDeployKey.class);
     }
 
     /**
-     * Get a deploy key ({@code GET /repos/{owner}/{repo}/keys/{key_id}}).
+     * Get deploy key ({@code GET /repos/{owner}/{repo}/keys/{key_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param keyId deploy key id
-     * @return deploy key, or empty on HTTP 404
+     * @param owner the owner
+     * @param repo the repo
+     * @param keyId the key_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubDeployKey> getDeployKey(final String owner, final String repo, final long keyId)
             throws IOException {
-
-        return caller.fetchOrEmpty(get(KEY, owner, repo, keyId), GitHubDeployKey.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_DEPLOY_KEY, owner, repo, keyId), GitHubDeployKey.class);
     }
 
     /**
-     * Delete a deploy key ({@code DELETE /repos/{owner}/{repo}/keys/{key_id}}).
+     * Delete deploy key ({@code DELETE /repos/{owner}/{repo}/keys/{key_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param keyId deploy key id
+     * @param owner the owner
+     * @param repo the repo
+     * @param keyId the key_id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteDeployKey(final String owner, final String repo, final long keyId) throws IOException {
-        caller.send(delete(KEY, owner, repo, keyId));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(delete(GET_DEPLOY_KEY, owner, repo, keyId));
     }
 }

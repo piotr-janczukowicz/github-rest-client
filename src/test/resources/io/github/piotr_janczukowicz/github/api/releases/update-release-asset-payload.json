@@ -1,5 +1,5 @@
 {
-  "name": "foo.zip",
-  "label": "short description",
-  "state": "uploaded"
+  "name": "name",
+  "label": "label",
+  "state": "\"uploaded\""
 }

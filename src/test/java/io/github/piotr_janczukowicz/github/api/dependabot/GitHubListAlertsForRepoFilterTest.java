@@ -1,8 +1,8 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.entry;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,42 +13,98 @@ import org.junit.jupiter.api.Test;
 class GitHubListAlertsForRepoFilterTest {
 
     @Test
-    void empty_shouldReturnEmptyQueryParameters_whenCalled() {
-        final Map<String, String> query = GitHubListAlertsForRepoFilter.empty().toQueryParameters();
+    void constructor_shouldCopyHas_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubListAlertsForRepoFilter value = GitHubListAlertsForRepoFilterBuilder.builder(
+                        GitHubListAlertsForRepoFilterBuilder.builder()
+                                .classification("classification")
+                                .state("state")
+                                .severity("severity")
+                                .ecosystem("ecosystem")
+                                .packages("package")
+                                .manifest("manifest")
+                                .epssPercentage("epss_percentage")
+                                .has(List.of("patch"))
+                                .assignee("assignee")
+                                .scope(GitHubDependabotAlertScope.DEVELOPMENT)
+                                .relationship("relationship")
+                                .sort(GitHubDependabotAlertSort.CREATED)
+                                .direction(GitHubDirection.ASC)
+                                .build())
+                .has(source)
+                .build();
 
-        assertThat(query).isEmpty();
+        source.clear();
+
+        assertThat(value.has()).isEqualTo(List.of("item-0"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeAllSetFields_whenCalled() {
-        final GitHubListAlertsForRepoFilter filter = DependabotCatalogFixtures.listAlertsForRepoFilter();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListAlertsForRepoFilter filter = GitHubListAlertsForRepoFilterBuilder.builder()
+                .classification("classification")
+                .state("state")
+                .severity("severity")
+                .ecosystem("ecosystem")
+                .packages("package")
+                .manifest("manifest")
+                .epssPercentage("epss_percentage")
+                .has(List.of("patch"))
+                .assignee("assignee")
+                .scope(GitHubDependabotAlertScope.DEVELOPMENT)
+                .relationship("relationship")
+                .sort(GitHubDependabotAlertSort.CREATED)
+                .direction(GitHubDirection.ASC)
+                .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query)
                 .containsExactly(
-                        entry("classification", "general,malware"),
-                        entry("state", "open,fixed"),
-                        entry("severity", "high,critical"),
-                        entry("ecosystem", "npm,pip"),
-                        entry("package", "django,lodash"),
-                        entry("manifest", "path/to/requirements.txt"),
-                        entry("epss_percentage", ">0.5"),
-                        entry("has", "patch"),
-                        entry("assignee", "octocat"),
-                        entry("scope", "runtime"),
-                        entry("relationship", "direct"),
-                        entry("sort", "created"),
-                        entry("direction", "desc"));
+                        Map.entry("classification", "classification"),
+                        Map.entry("state", "state"),
+                        Map.entry("severity", "severity"),
+                        Map.entry("ecosystem", "ecosystem"),
+                        Map.entry("package", "package"),
+                        Map.entry("manifest", "manifest"),
+                        Map.entry("epss_percentage", "epss_percentage"),
+                        Map.entry("has", "patch"),
+                        Map.entry("assignee", "assignee"),
+                        Map.entry("scope", "development"),
+                        Map.entry("relationship", "relationship"),
+                        Map.entry("sort", "created"),
+                        Map.entry("direction", "asc"));
     }
 
     @Test
-    void constructor_shouldCopyHas_whenMutableList() {
-        final List<String> mutable = new ArrayList<>(List.of("patch"));
-        final GitHubListAlertsForRepoFilter sut =
-                GitHubListAlertsForRepoFilterBuilder.builder().has(mutable).build();
-        mutable.clear();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListAlertsForRepoFilter filter = GitHubListAlertsForRepoFilterBuilder.builder()
+                .classification("classification")
+                .build();
 
-        assertThat(sut.has()).containsExactly("patch");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("classification", "classification"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListAlertsForRepoFilter filter = GitHubListAlertsForRepoFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
+    }
+
+    @Test
+    void toQueryParameters_shouldJoinTheValues_whenHasHasTwo() {
+        final GitHubListAlertsForRepoFilter filter = GitHubListAlertsForRepoFilterBuilder.builder(
+                        GitHubListAlertsForRepoFilter.empty())
+                .has(List.of("a", "b"))
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsEntry("has", "a,b");
     }
 }

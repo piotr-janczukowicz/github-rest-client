@@ -1,9 +1,8 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.time.Instant;
 import java.util.Map;
@@ -13,33 +12,47 @@ import org.junit.jupiter.api.Test;
 class GitHubListForOrgFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithNoQueryParameters_whenCalled() {
-        final GitHubListForOrgFilter filter = GitHubListForOrgFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListForOrgFilter filter = GitHubListForOrgFilterBuilder.builder()
+                .filter(GitHubListIssuesFilterKind.ASSIGNED)
+                .state(GitHubListIssuesState.OPEN)
+                .labels("labels")
+                .type("type")
+                .sort(GitHubListIssuesSort.CREATED)
+                .direction(GitHubDirection.ASC)
+                .since(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("filter", "assigned"),
+                        Map.entry("state", "open"),
+                        Map.entry("labels", "labels"),
+                        Map.entry("type", "type"),
+                        Map.entry("sort", "created"),
+                        Map.entry("direction", "asc"),
+                        Map.entry("since", "2026-01-01T00:00:00Z"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeAllFilters_whenSet() {
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
         final GitHubListForOrgFilter filter = GitHubListForOrgFilterBuilder.builder()
-                .filter(GitHubListIssuesFilterKind.CREATED)
-                .state(GitHubListIssuesState.OPEN)
-                .labels("bug")
-                .type("Task")
-                .sort(GitHubListIssuesSort.UPDATED)
-                .direction(GitHubDirection.ASC)
-                .since(Instant.parse("2020-01-01T00:00:00Z"))
+                .filter(GitHubListIssuesFilterKind.ASSIGNED)
                 .build();
+
         final Map<String, String> query = filter.toQueryParameters();
 
-        assertSoftly(softly -> {
-            softly.assertThat(query).containsEntry("filter", "created");
-            softly.assertThat(query).containsEntry("state", "open");
-            softly.assertThat(query).containsEntry("labels", "bug");
-            softly.assertThat(query).containsEntry("type", "Task");
-            softly.assertThat(query).containsEntry("sort", "updated");
-            softly.assertThat(query).containsEntry("direction", "asc");
-            softly.assertThat(query).containsEntry("since", "2020-01-01T00:00:00Z");
-        });
+        assertThat(query).containsExactly(Map.entry("filter", "assigned"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListForOrgFilter filter = GitHubListForOrgFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

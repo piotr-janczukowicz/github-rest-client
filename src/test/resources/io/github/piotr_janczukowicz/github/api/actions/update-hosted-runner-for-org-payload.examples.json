@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1actions~1hosted-runners~1{hosted_runner_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "My larger runner",
+        "runner_group_id": 1,
+        "maximum_runners": 50,
+        "enable_static_ip": false
+      }
+    }
+  ]
+}

@@ -10,12 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubSetCopilotCodingAgentPermissionsOrganizationPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenEnabledRepositoriesNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubSetCopilotCodingAgentPermissionsOrganizationPayloadBuilder.builder(
+    void constructor_shouldRefuseNull_whenEnabledRepositoriesIsNull() {
+        final GitHubSetCopilotCodingAgentPermissionsOrganizationPayloadBuilder builder =
+                GitHubSetCopilotCodingAgentPermissionsOrganizationPayloadBuilder.builder(
                                 CopilotCatalogFixtures.setCopilotCodingAgentPermissionsOrganizationPayload())
-                        .enabledRepositories(null)
-                        .build());
+                        .enabledRepositories(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("enabledRepositories");
     }

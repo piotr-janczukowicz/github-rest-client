@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Hello-World",
+        "description": "This is your first repository",
+        "homepage": "https://github.com",
+        "private": true,
+        "has_issues": true,
+        "has_projects": true,
+        "has_wiki": true
+      }
+    }
+  ]
+}

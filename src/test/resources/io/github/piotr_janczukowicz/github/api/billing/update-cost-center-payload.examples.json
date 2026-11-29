@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1settings~1billing~1cost-centers~1{cost_center_id}/patch/requestBody/content/application~1json/examples/update-cost-center/value",
+      "json": {
+        "name": "New Cost Center Name"
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1settings~1billing~1cost-centers~1{cost_center_id}/patch/requestBody/content/application~1json/examples/update-cost-center-with-cap/value",
+      "json": {
+        "ai_credit_pool_enabled": true
+      }
+    }
+  ]
+}

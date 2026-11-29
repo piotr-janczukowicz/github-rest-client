@@ -1,12 +1,12 @@
 {
-  "product": "actions",
-  "sku": "actions_linux",
-  "unitType": "minutes",
-  "pricePerUnit": 0.04,
-  "grossQuantity": 100.0,
-  "grossAmount": 4.0,
-  "discountQuantity": 0.0,
-  "discountAmount": 0.0,
-  "netQuantity": 100.0,
-  "netAmount": 4.0
+  "product": "product",
+  "sku": "sku",
+  "unitType": "unitType",
+  "pricePerUnit": 1.5,
+  "grossQuantity": 1.5,
+  "grossAmount": 1.5,
+  "discountQuantity": 1.5,
+  "discountAmount": 1.5,
+  "netQuantity": 1.5,
+  "netAmount": 1.5
 }

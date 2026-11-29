@@ -4,128 +4,58 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubOrgMembershipTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(() -> sampleMembership(null, null, null, null));
+    private static GitHubOrgMembershipBuilder valid() {
+        return GitHubOrgMembershipBuilder.builder(OrganizationsCatalogFixtures.orgMembership());
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("state", valid().state(null)),
+                Arguments.of("role", valid().role(null)),
+                Arguments.of("organizationUrl", valid().organizationUrl(null)),
+                Arguments.of("organization", valid().organization(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubOrgMembershipBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final Throwable thrown = catchThrowable(
-                () -> sampleMembership("https://api.github.com/orgs/octocat/memberships/defunkt", null, null, null));
+    void constructor_shouldRefuse_whenEnterpriseTeamsProvidingIndirectMembershipHasTooManyItems() {
+        final GitHubOrgMembershipBuilder builder = GitHubOrgMembershipBuilder.builder(
+                        OrganizationsCatalogFixtures.orgMembership())
+                .enterpriseTeamsProvidingIndirectMembership(
+                        IntStream.rangeClosed(0, 100).mapToObj(i -> "item-" + i).toList());
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenRoleNull() {
-        final Throwable thrown = catchThrowable(() -> sampleMembership(
-                "https://api.github.com/orgs/octocat/memberships/defunkt",
-                GitHubOrgMembershipState.ACTIVE,
-                null,
-                null));
+    void
+            constructor_shouldLeaveEnterpriseTeamsProvidingIndirectMembershipNull_whenEnterpriseTeamsProvidingIndirectMembershipIsNull() {
+        final GitHubOrgMembership value = GitHubOrgMembershipBuilder.builder(
+                        OrganizationsCatalogFixtures.orgMembership())
+                .enterpriseTeamsProvidingIndirectMembership(null)
+                .build();
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("role");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenOrganizationUrlNull() {
-        final Throwable thrown = catchThrowable(() -> sampleMembership(
-                "https://api.github.com/orgs/octocat/memberships/defunkt",
-                GitHubOrgMembershipState.ACTIVE,
-                GitHubOrgMembershipRole.ADMIN,
-                null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("organizationUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenOrganizationNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubOrgMembership(
-                "https://api.github.com/orgs/octocat/memberships/defunkt",
-                GitHubOrgMembershipState.ACTIVE,
-                GitHubOrgMembershipRole.ADMIN,
-                true,
-                null,
-                "https://api.github.com/orgs/octocat",
-                null,
-                null,
-                null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("organization");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenEnterpriseTeamsExceedMaxItems() {
-        final List<String> teams =
-                IntStream.rangeClosed(1, 101).mapToObj(i -> "ent:team-" + i).toList();
-
-        final Throwable thrown = catchThrowable(() -> new GitHubOrgMembership(
-                "https://api.github.com/orgs/octocat/memberships/defunkt",
-                GitHubOrgMembershipState.ACTIVE,
-                GitHubOrgMembershipRole.ADMIN,
-                true,
-                teams,
-                "https://api.github.com/orgs/octocat",
-                OrganizationsCatalogFixtures.organizationSimple(),
-                null,
-                null));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("enterpriseTeamsProvidingIndirectMembership");
-    }
-
-    @Test
-    void constructor_shouldCopyEnterpriseTeams_whenPresent() {
-        final GitHubOrgMembership membership = new GitHubOrgMembership(
-                "https://api.github.com/orgs/octocat/memberships/defunkt",
-                GitHubOrgMembershipState.ACTIVE,
-                GitHubOrgMembershipRole.ADMIN,
-                true,
-                List.of("ent:justice-league"),
-                "https://api.github.com/orgs/octocat",
-                OrganizationsCatalogFixtures.organizationSimple(),
-                null,
-                null);
-
-        assertThat(membership.enterpriseTeamsProvidingIndirectMembership()).containsExactly("ent:justice-league");
-    }
-
-    @Test
-    void constructor_shouldLeaveEnterpriseTeamsNull_whenEnterpriseTeamsProvidingIndirectMembershipNull() {
-        final GitHubOrgMembership membership = sampleMembership(
-                "https://api.github.com/orgs/octocat/memberships/defunkt",
-                GitHubOrgMembershipState.ACTIVE,
-                GitHubOrgMembershipRole.ADMIN,
-                "https://api.github.com/orgs/octocat");
-
-        assertThat(membership.enterpriseTeamsProvidingIndirectMembership()).isNull();
-    }
-
-    private static GitHubOrgMembership sampleMembership(
-            final String url,
-            final GitHubOrgMembershipState state,
-            final GitHubOrgMembershipRole role,
-            final String organizationUrl) {
-        return new GitHubOrgMembership(
-                url,
-                state,
-                role,
-                true,
-                null,
-                organizationUrl,
-                OrganizationsCatalogFixtures.organizationSimple(),
-                null,
-                null);
+        assertThat(value.enterpriseTeamsProvidingIndirectMembership()).isNull();
     }
 }

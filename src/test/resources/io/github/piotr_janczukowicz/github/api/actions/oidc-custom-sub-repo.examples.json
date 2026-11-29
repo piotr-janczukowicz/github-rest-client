@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/oidc-custom-sub-repo/value",
+      "json": {
+        "use_default": false,
+        "include_claim_keys": [
+          "repo",
+          "context"
+        ]
+      }
+    }
+  ]
+}

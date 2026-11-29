@@ -1,51 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.checks;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Filters check runs by their {@code completed_at} timestamp. */
-@CatalogSchema({"operations/checks/list-for-suite/parameters/5", "operations/checks/list-for-ref/parameters/5"})
 public enum GitHubCheckRunFilterMode {
     LATEST("latest"),
     ALL("all");
 
-    private static final EnumUtils.WireIndex<GitHubCheckRunFilterMode> WIRE_INDEX =
-            EnumUtils.index(GitHubCheckRunFilterMode.class, GitHubCheckRunFilterMode::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCheckRunFilterMode> VALUE_INDEX =
+            EnumUtils.index(GitHubCheckRunFilterMode.class, GitHubCheckRunFilterMode::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCheckRunFilterMode(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCheckRunFilterMode(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves check run filter mode from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCheckRunFilterMode
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known check run filter mode
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCheckRunFilterMode fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub check run filter mode: " + value));
+    public static GitHubCheckRunFilterMode of(final String value) {
+        return VALUE_INDEX.require(value, "check run filter mode");
     }
 }

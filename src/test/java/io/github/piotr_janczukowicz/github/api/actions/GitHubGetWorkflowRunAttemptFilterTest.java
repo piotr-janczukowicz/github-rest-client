@@ -10,20 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubGetWorkflowRunAttemptFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubGetWorkflowRunAttemptFilter sut = GitHubGetWorkflowRunAttemptFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetWorkflowRunAttemptFilter filter = GitHubGetWorkflowRunAttemptFilterBuilder.builder()
+                .excludePullRequests(true)
+                .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).isEmpty();
+        assertThat(query).containsExactly(Map.entry("exclude_pull_requests", "true"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeExcludePullRequests_whenSet() {
-        final GitHubGetWorkflowRunAttemptFilter sut = new GitHubGetWorkflowRunAttemptFilter(false);
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetWorkflowRunAttemptFilter filter = GitHubGetWorkflowRunAttemptFilter.empty();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactlyEntriesOf(Map.of("exclude_pull_requests", "false"));
+        assertThat(query).isEmpty();
     }
 }

@@ -1,0 +1,35 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1org-properties~1schema/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "properties": [
+          {
+            "property_name": "environment",
+            "source_type": "enterprise",
+            "value_type": "single_select",
+            "required": true,
+            "default_value": "production",
+            "description": "Prod or dev environment",
+            "allowed_values": [
+              "production",
+              "development"
+            ],
+            "values_editable_by": "enterprise_actors"
+          },
+          {
+            "property_name": "service",
+            "source_type": "enterprise",
+            "value_type": "string"
+          },
+          {
+            "property_name": "team",
+            "source_type": "enterprise",
+            "value_type": "string",
+            "description": "Team owning the organization"
+          }
+        ]
+      }
+    }
+  ]
+}

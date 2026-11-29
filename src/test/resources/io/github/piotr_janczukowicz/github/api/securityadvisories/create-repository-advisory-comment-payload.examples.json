@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1security-advisories~1{ghsa_id}~1comments/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "body": "Thanks for the report. We are working on a fix."
+      }
+    }
+  ]
+}

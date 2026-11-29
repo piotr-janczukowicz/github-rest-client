@@ -2,50 +2,50 @@
   "schemas": [
     "urn:ietf:params:scim:schemas:core:2.0:User"
   ],
-  "id": "edefdfedf-050c-11e7-8d32",
-  "externalId": "a7d0f98382",
-  "userName": "mona.octocat@okta.example.com",
-  "profileUrl": "https://github.com/mona",
-  "displayName": "Monalisa Octocat",
+  "id": "1b78eada-9baa-11e6-9eb6-a431576d590e",
+  "externalId": "a7b0f98395",
+  "userName": "someone@example.com",
+  "profileUrl": "https://github.com/octocat",
+  "displayName": "Jon Doe",
   "name": {
-    "givenName": "Monalisa",
-    "familyName": "Octocat",
-    "formatted": "Monalisa Octocat"
+    "givenName": "givenName",
+    "familyName": "familyName",
+    "formatted": "formatted"
   },
   "emails": [
     {
-      "value": "mona.octocat@okta.example.com",
+      "value": "value",
       "primary": true,
-      "type": "work"
+      "type": "type"
     }
   ],
   "active": true,
   "meta": {
     "resourceType": "User",
-    "created": "2017-03-09T21:11:13Z",
-    "lastModified": "2017-03-09T21:11:13Z",
-    "location": "https://api.github.com/scim/v2/organizations/octo-org/Users/edefdfedf-050c-11e7-8d32"
+    "created": "2026-01-01T00:00:00Z",
+    "lastModified": "2026-01-01T00:00:00Z",
+    "location": "https://api.github.com/scim/v2/organizations/myorg-123abc55141bfd8f/Users/c42772b5-2029-11e9-8543-9264a97dec8d"
   },
-  "organization_id": 1,
+  "organization_id": 3000000000,
   "operations": [
     {
-      "op": "replace",
-      "path": "active",
-      "value": "false"
+      "op": "add",
+      "path": "path",
+      "value": "text"
     }
   ],
   "groups": [
     {
-      "value": "engineering",
-      "display": "Engineering"
+      "value": "value",
+      "display": "display"
     }
   ],
   "roles": [
     {
-      "value": "admin",
-      "primary": false,
-      "type": "member",
-      "display": "Member"
+      "value": "value",
+      "primary": true,
+      "type": "type",
+      "display": "display"
     }
   ]
 }

@@ -10,18 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubGetProvisioningInformationForEnterpriseGroupFilterTest {
 
     @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenFilterNotSet() {
-        final Map<String, String> query =
-                GitHubGetProvisioningInformationForEnterpriseGroupFilter.empty().toQueryParameters();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetProvisioningInformationForEnterpriseGroupFilter filter =
+                GitHubGetProvisioningInformationForEnterpriseGroupFilterBuilder.builder()
+                        .excludedAttributes("members")
+                        .build();
 
-        assertThat(query).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("excludedAttributes", "members"));
     }
 
     @Test
-    void toQueryParameters_shouldSendEveryQueryParameter_whenFilterSet() {
-        final Map<String, String> query =
-                EnterpriseAdminCatalogFixtures.getGroupProvisioningFilter().toQueryParameters();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetProvisioningInformationForEnterpriseGroupFilter filter =
+                GitHubGetProvisioningInformationForEnterpriseGroupFilter.empty();
 
-        assertThat(query).containsExactly(Map.entry("excludedAttributes", "members"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

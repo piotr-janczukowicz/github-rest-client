@@ -1,58 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Issue list {@code state} query parameter. */
-@CatalogSchema({
-    "operations/issues/list/parameters/1",
-    "operations/issues/list-for-org/parameters/2",
-    "operations/issues/list-for-repo/parameters/3",
-    "operations/issues/list-for-authenticated-user/parameters/1",
-    "operations/issues/list-milestones/parameters/2"
-})
 public enum GitHubListIssuesState {
     OPEN("open"),
     CLOSED("closed"),
     ALL("all");
 
-    private static final EnumUtils.WireIndex<GitHubListIssuesState> WIRE_INDEX =
-            EnumUtils.index(GitHubListIssuesState.class, GitHubListIssuesState::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubListIssuesState> VALUE_INDEX =
+            EnumUtils.index(GitHubListIssuesState.class, GitHubListIssuesState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubListIssuesState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubListIssuesState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * List state from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching list state
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known list state
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubListIssuesState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub list issues state: " + value));
+    public static GitHubListIssuesState of(final String value) {
+        return VALUE_INDEX.require(value, "list issues state");
     }
 }

@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1actions~1permissions~1self-hosted-runners~1repositories/put/requestBody/content/application~1json/examples/application~1json/value",
+      "json": {
+        "selected_repository_ids": [
+          1,
+          2,
+          3
+        ]
+      }
+    }
+  ]
+}

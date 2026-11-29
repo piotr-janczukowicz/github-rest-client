@@ -2,103 +2,211 @@ package io.github.piotr_janczukowicz.github.api.securityadvisories;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import io.github.piotr_janczukowicz.json.OptionalNull;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubUpdateRepositoryAdvisoryPayloadTest {
 
     @Test
-    void constructor_shouldCopyLists_whenPresent() {
-        final List<GitHubRepositoryAdvisoryVulnerabilityPayload> vulnerabilities =
-                new ArrayList<>(List.of(SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryVulnerabilityPayload()));
-        final List<String> cweIds = new ArrayList<>(List.of("CWE-79"));
-        final List<GitHubRepositoryAdvisoryCreditPayload> credits = new ArrayList<>(List.of(
-                new GitHubRepositoryAdvisoryCreditPayload("octocat", GitHubSecurityAdvisoryCreditType.REPORTER)));
-        final List<String> collaboratingUsers = new ArrayList<>(List.of("octocat"));
-        final List<String> collaboratingTeams = new ArrayList<>(List.of("security"));
+    void constructor_shouldRefuse_whenSummaryIsTooLong() {
+        final GitHubUpdateRepositoryAdvisoryPayloadBuilder builder =
+                GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                                SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                        .summary("x".repeat(1025));
 
-        final GitHubUpdateRepositoryAdvisoryPayload payload = new GitHubUpdateRepositoryAdvisoryPayload(
-                null,
-                null,
-                null,
-                vulnerabilities,
-                cweIds,
-                credits,
-                null,
-                null,
-                null,
-                collaboratingUsers,
-                collaboratingTeams);
-        vulnerabilities.add(SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryVulnerabilityPayload());
-        cweIds.add("CWE-20");
-        credits.add(new GitHubRepositoryAdvisoryCreditPayload("monalisa", GitHubSecurityAdvisoryCreditType.ANALYST));
-        collaboratingUsers.add("monalisa");
-        collaboratingTeams.add("developers");
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.vulnerabilities()).hasSize(1);
-            softly.assertThat(payload.cweIds()).containsExactly("CWE-79");
-            softly.assertThat(payload.credits()).hasSize(1);
-            softly.assertThat(payload.collaboratingUsers()).containsExactly("octocat");
-            softly.assertThat(payload.collaboratingTeams()).containsExactly("security");
-        });
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAccept_whenSeverityAndCvssBothSet() {
-        final GitHubUpdateRepositoryAdvisoryPayload payload = new GitHubUpdateRepositoryAdvisoryPayload(
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                GitHubRepositoryAdvisorySeverity.HIGH,
-                "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
-                null,
-                null,
-                null);
+    void constructor_shouldAccept_whenSummaryHasTheMaximumLength() {
+        final GitHubUpdateRepositoryAdvisoryPayloadBuilder builder =
+                GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                                SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                        .summary("x".repeat(1024));
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.severity()).isEqualTo(GitHubRepositoryAdvisorySeverity.HIGH);
-            softly.assertThat(payload.cvssVectorString()).isEqualTo("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H");
-        });
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 
-    @ParameterizedTest
-    @MethodSource("invalidConstructors")
-    void constructor_shouldThrow_whenInvalid(
-            final ConstructorCall call, final Class<? extends Throwable> type, final String message) {
-        final Throwable thrown = catchThrowable(call::run);
+    @Test
+    void constructor_shouldRefuse_whenDescriptionIsTooLong() {
+        final GitHubUpdateRepositoryAdvisoryPayloadBuilder builder =
+                GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                                SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                        .description("x".repeat(65_536));
 
-        assertThat(thrown).isInstanceOf(type).hasMessageContaining(message);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
-    private static Stream<Arguments> invalidConstructors() {
-        return Stream.of(
-                Arguments.of(
-                        (ConstructorCall) () -> new GitHubUpdateRepositoryAdvisoryPayload(
-                                "a".repeat(1025), null, null, null, null, null, null, null, null, null, null),
-                        IllegalArgumentException.class,
-                        "summary"),
-                Arguments.of(
-                        (ConstructorCall) () -> new GitHubUpdateRepositoryAdvisoryPayload(
-                                null, "a".repeat(65_536), null, null, null, null, null, null, null, null, null),
-                        IllegalArgumentException.class,
-                        "description"));
+    @Test
+    void constructor_shouldAccept_whenDescriptionHasTheMaximumLength() {
+        final GitHubUpdateRepositoryAdvisoryPayloadBuilder builder =
+                GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                                SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                        .description("x".repeat(65_535));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 
-    @FunctionalInterface
-    interface ConstructorCall {
-        void run();
+    @Test
+    void constructor_shouldCopyVulnerabilities_whenSourceChanges() {
+        final List<GitHubRepositoryAdvisoryVulnerabilityPayload> source =
+                new ArrayList<>(List.of(SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryVulnerabilityPayload()));
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .vulnerabilities(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.vulnerabilities())
+                .isEqualTo(List.of(SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryVulnerabilityPayload()));
+    }
+
+    @Test
+    void constructor_shouldCopyCweIds_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .cweIds(OptionalNull.of(source))
+                .build();
+
+        source.clear();
+
+        assertThat(value.cweIds()).isEqualTo(OptionalNull.of(List.of("item-0")));
+    }
+
+    @Test
+    void constructor_shouldKeepCweIdsCleared_whenCweIdsIsOfNull() {
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .cweIds(OptionalNull.ofNull())
+                .build();
+
+        assertThat(value.cweIds()).isEqualTo(OptionalNull.ofNull());
+    }
+
+    @Test
+    void constructor_shouldLeaveCweIdsNull_whenCweIdsIsNull() {
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .cweIds(null)
+                .build();
+
+        assertThat(value.cweIds()).isNull();
+    }
+
+    @Test
+    void constructor_shouldCopyCredits_whenSourceChanges() {
+        final List<GitHubRepositoryAdvisoryCreditPayload> source =
+                new ArrayList<>(List.of(SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryCreditPayload()));
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .credits(OptionalNull.of(source))
+                .build();
+
+        source.clear();
+
+        assertThat(value.credits())
+                .isEqualTo(
+                        OptionalNull.of(List.of(SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryCreditPayload())));
+    }
+
+    @Test
+    void constructor_shouldKeepCreditsCleared_whenCreditsIsOfNull() {
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .credits(OptionalNull.ofNull())
+                .build();
+
+        assertThat(value.credits()).isEqualTo(OptionalNull.ofNull());
+    }
+
+    @Test
+    void constructor_shouldLeaveCreditsNull_whenCreditsIsNull() {
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .credits(null)
+                .build();
+
+        assertThat(value.credits()).isNull();
+    }
+
+    @Test
+    void constructor_shouldCopyCollaboratingUsers_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .collaboratingUsers(OptionalNull.of(source))
+                .build();
+
+        source.clear();
+
+        assertThat(value.collaboratingUsers()).isEqualTo(OptionalNull.of(List.of("item-0")));
+    }
+
+    @Test
+    void constructor_shouldKeepCollaboratingUsersCleared_whenCollaboratingUsersIsOfNull() {
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .collaboratingUsers(OptionalNull.ofNull())
+                .build();
+
+        assertThat(value.collaboratingUsers()).isEqualTo(OptionalNull.ofNull());
+    }
+
+    @Test
+    void constructor_shouldLeaveCollaboratingUsersNull_whenCollaboratingUsersIsNull() {
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .collaboratingUsers(null)
+                .build();
+
+        assertThat(value.collaboratingUsers()).isNull();
+    }
+
+    @Test
+    void constructor_shouldCopyCollaboratingTeams_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .collaboratingTeams(OptionalNull.of(source))
+                .build();
+
+        source.clear();
+
+        assertThat(value.collaboratingTeams()).isEqualTo(OptionalNull.of(List.of("item-0")));
+    }
+
+    @Test
+    void constructor_shouldKeepCollaboratingTeamsCleared_whenCollaboratingTeamsIsOfNull() {
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .collaboratingTeams(OptionalNull.ofNull())
+                .build();
+
+        assertThat(value.collaboratingTeams()).isEqualTo(OptionalNull.ofNull());
+    }
+
+    @Test
+    void constructor_shouldLeaveCollaboratingTeamsNull_whenCollaboratingTeamsIsNull() {
+        final GitHubUpdateRepositoryAdvisoryPayload value = GitHubUpdateRepositoryAdvisoryPayloadBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload())
+                .collaboratingTeams(null)
+                .build();
+
+        assertThat(value.collaboratingTeams()).isNull();
     }
 }

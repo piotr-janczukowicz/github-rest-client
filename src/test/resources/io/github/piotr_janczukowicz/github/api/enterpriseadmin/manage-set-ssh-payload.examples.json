@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1manage~1v1~1access~1ssh/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "key": "ssh-rsa AAAAB3NzaC1yc2EAAAADCIABAAAAgQCY/ZiDDOFWcZnYXPwMbvwQDofXPdHxLfxPK+HWGVPd1DLcDncYBUSB0bmCU2g9Sc+oHKLoHhXp0ivau9h+EpmQJ7V8vqsRdD9pc4aL/WAnUyF4o3Y7xL94rlRpVbVo/tNjzcvqxxyzBiYyy3GciCMpYQh/uKt56B94/5PNyIGEEw=="
+      }
+    }
+  ]
+}

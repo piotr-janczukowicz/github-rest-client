@@ -1,6 +1,6 @@
 {
-  "name": "octo-security-configuration",
-  "description": "Security configuration for production repositories",
+  "name": "name",
+  "description": "description",
   "advanced_security": "enabled",
   "code_security": "enabled",
   "dependency_graph": "enabled",
@@ -9,6 +9,7 @@
     "labeled_runners": true
   },
   "dependabot_alerts": "enabled",
+  "dependabot_reachability": "enabled",
   "dependabot_security_updates": "enabled",
   "code_scanning_options": {
     "allow_advanced": true
@@ -16,7 +17,7 @@
   "code_scanning_default_setup": "enabled",
   "code_scanning_default_setup_options": {
     "runner_type": "standard",
-    "runner_label": "ubuntu-latest"
+    "runner_label": "runner_label"
   },
   "code_scanning_delegated_alert_dismissal": "enabled",
   "secret_protection": "enabled",
@@ -26,7 +27,6 @@
   "secret_scanning_non_provider_patterns": "enabled",
   "secret_scanning_generic_secrets": "enabled",
   "secret_scanning_generic_secrets_push_protection": "enabled",
-  "dependabot_reachability": "enabled",
   "secret_scanning_delegated_alert_dismissal": "enabled",
   "secret_scanning_extended_metadata": "enabled",
   "private_vulnerability_reporting": "enabled",

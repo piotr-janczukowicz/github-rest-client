@@ -1,52 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Pull request list state filter. */
-@CatalogSchema("operations/pulls/list/parameters/2")
 public enum GitHubListPullRequestsState {
     OPEN("open"),
     CLOSED("closed"),
     ALL("all");
 
-    private static final EnumUtils.WireIndex<GitHubListPullRequestsState> WIRE_INDEX =
-            EnumUtils.index(GitHubListPullRequestsState.class, GitHubListPullRequestsState::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubListPullRequestsState> VALUE_INDEX =
+            EnumUtils.index(GitHubListPullRequestsState.class, GitHubListPullRequestsState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubListPullRequestsState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubListPullRequestsState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * State filter for GitHub pull request list {@code state} parameters.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching state
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known state
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubListPullRequestsState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub list pull requests state: " + value));
+    public static GitHubListPullRequestsState of(final String value) {
+        return VALUE_INDEX.require(value, "list pull requests state");
     }
 }

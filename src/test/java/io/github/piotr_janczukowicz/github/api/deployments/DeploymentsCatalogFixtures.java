@@ -1,9 +1,8 @@
 package io.github.piotr_janczukowicz.github.api.deployments;
 
-import io.github.piotr_janczukowicz.github.api.apps.GitHubIntegration;
-import io.github.piotr_janczukowicz.github.api.apps.GitHubIntegrationOwner;
-import io.github.piotr_janczukowicz.github.api.apps.GitHubIntegrationPermissions;
-import io.github.piotr_janczukowicz.github.api.users.UsersCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDeploymentPayloadValue;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDeploymentReviewerType;
 import io.github.piotr_janczukowicz.json.OptionalNull;
 import java.time.Instant;
 import java.util.List;
@@ -11,208 +10,191 @@ import java.util.Map;
 
 public final class DeploymentsCatalogFixtures {
 
-    static final String PAYLOAD_TEXT = "{ \"deploy\": \"migrate\" }";
-
-    static final Instant DEPLOYED_AT = Instant.parse("2012-07-20T01:19:13Z");
-
-    static final Instant ENVIRONMENT_AT = Instant.parse("2020-11-23T22:00:40Z");
-
     private DeploymentsCatalogFixtures() {}
 
-    static GitHubDeploymentPayloadValue payloadText() {
-        return GitHubDeploymentPayloadValue.ofText(PAYLOAD_TEXT);
+    public static GitHubCreateDeploymentBranchPolicyPayload createDeploymentBranchPolicyPayload() {
+        return GitHubCreateDeploymentBranchPolicyPayloadBuilder.builder()
+                .name("release/*")
+                .type(GitHubDeploymentBranchPolicyType.BRANCH)
+                .build();
     }
 
-    static GitHubDeploymentPayloadValue payloadObject() {
-        return GitHubDeploymentPayloadValue.ofObject(Map.of("deploy", "migrate"));
+    public static GitHubCreateDeploymentPayload createDeploymentPayload() {
+        return GitHubCreateDeploymentPayloadBuilder.builder()
+                .ref("ref")
+                .task("task")
+                .autoMerge(true)
+                .requiredContexts(List.of("required_context"))
+                .payload(GitHubDeploymentPayloadValue.of(Map.of("key", "value")))
+                .environment("environment")
+                .description(OptionalNull.of("description"))
+                .transientEnvironment(true)
+                .productionEnvironment(true)
+                .build();
     }
 
-    public static GitHubDeployment deployment() {
-        return deployment(payloadText());
+    public static GitHubCreateDeploymentProtectionRulePayload createDeploymentProtectionRulePayload() {
+        return GitHubCreateDeploymentProtectionRulePayloadBuilder.builder()
+                .integrationId(3_000_000_000L)
+                .build();
     }
 
-    static GitHubDeployment deploymentWithObjectPayload() {
-        return deployment(payloadObject());
+    public static GitHubCreateDeploymentStatusPayload createDeploymentStatusPayload() {
+        return GitHubCreateDeploymentStatusPayloadBuilder.builder()
+                .state(GitHubDeploymentStatusState.ERROR)
+                .targetUrl("target_url")
+                .logUrl("log_url")
+                .description("description")
+                .environment("environment")
+                .environmentUrl("environment_url")
+                .autoInactive(true)
+                .build();
     }
 
-    static GitHubDeploymentStatus deploymentStatus() {
-        return new GitHubDeploymentStatus(
-                "https://api.github.com/repos/octocat/example/deployments/42/statuses/1",
-                1L,
-                "MDE2OkRlcGxveW1lbnRTdGF0dXMx",
-                GitHubDeploymentStatusState.SUCCESS,
-                UsersCatalogFixtures.octocat(),
-                "Deployment finished successfully.",
-                "production",
-                "https://example.com/deployment/42/output",
-                DEPLOYED_AT,
-                DEPLOYED_AT,
-                "https://api.github.com/repos/octocat/example/deployments/42",
-                "https://api.github.com/repos/octocat/example",
-                "https://example.com/environment",
-                "https://example.com/deployment/42/output",
-                integration());
+    public static GitHubCreateOrUpdateEnvironmentPayload createOrUpdateEnvironmentPayload() {
+        return GitHubCreateOrUpdateEnvironmentPayloadBuilder.builder()
+                .waitTimer(1)
+                .preventSelfReview(true)
+                .reviewers(OptionalNull.of(List.of(createOrUpdateEnvironmentReviewerPayload())))
+                .deploymentBranchPolicy(OptionalNull.of(deploymentBranchPolicySettings()))
+                .build();
     }
 
-    static GitHubDeploymentBranchPolicy deploymentBranchPolicy() {
-        return new GitHubDeploymentBranchPolicy(
-                361_471L, "MDE2OkdhdGVCcmFuY2hQb2xpY3kzNjE0NzE=", "release/*", GitHubDeploymentBranchPolicyType.BRANCH);
+    public static GitHubCreateOrUpdateEnvironmentReviewerPayload createOrUpdateEnvironmentReviewerPayload() {
+        return GitHubCreateOrUpdateEnvironmentReviewerPayloadBuilder.builder()
+                .type(GitHubDeploymentReviewerType.USER)
+                .id(3_000_000_000L)
+                .build();
     }
 
-    static GitHubDeploymentBranchPolicySettings deploymentBranchPolicySettings() {
-        return new GitHubDeploymentBranchPolicySettings(false, true);
+    public static GitHubCustomDeploymentRuleApp customDeploymentRuleApp() {
+        return GitHubCustomDeploymentRuleAppBuilder.builder()
+                .id(3_000_000_000L)
+                .slug("my-custom-app")
+                .integrationUrl("https://api.github.com/apps/custom-app-slug")
+                .nodeId("MDQ6R2F0ZTM1MTU=")
+                .build();
     }
 
-    static GitHubDeploymentProtectionRule deploymentProtectionRule() {
-        return new GitHubDeploymentProtectionRule(3, "IEH37kRlcGxveW1lbnRTdGF0ddiv", true, customDeploymentRuleApp());
+    public static GitHubCustomDeploymentRuleIntegrationsPage customDeploymentRuleIntegrationsPage() {
+        return GitHubCustomDeploymentRuleIntegrationsPageBuilder.builder()
+                .totalCount(1)
+                .availableCustomDeploymentRuleIntegrations(List.of(customDeploymentRuleApp()))
+                .build();
     }
 
-    static GitHubCustomDeploymentRuleApp customDeploymentRuleApp() {
-        return new GitHubCustomDeploymentRuleApp(
-                1, "a-custom-app", "https://api.github.com/apps/a-custom-app", "GHT58kRlcGxveW1lbnRTdTY!bbcy");
+    public static GitHubDeploymentBranchPoliciesPage deploymentBranchPoliciesPage() {
+        return GitHubDeploymentBranchPoliciesPageBuilder.builder()
+                .totalCount(1)
+                .branchPolicies(List.of(deploymentBranchPolicy()))
+                .build();
     }
 
-    static GitHubEnvironment environment() {
-        return new GitHubEnvironment(
-                56_780_428L,
-                "MDExOkVudmlyb25tZW50NTY3ODA0Mjg=",
-                "staging",
-                "https://api.github.com/repos/github/hello-world/environments/staging",
-                "https://github.com/github/hello-world/deployments/activity_log?environments_filter=staging",
-                ENVIRONMENT_AT,
-                ENVIRONMENT_AT,
-                List.of(environmentProtectionRule()),
-                deploymentBranchPolicySettings());
+    public static GitHubDeploymentBranchPolicy deploymentBranchPolicy() {
+        return GitHubDeploymentBranchPolicyBuilder.builder()
+                .id(3_000_000_000L)
+                .nodeId("MDE2OkdhdGVCcmFuY2hQb2xpY3kzNjE0NzE=")
+                .name("release/*")
+                .type(GitHubDeploymentBranchPolicyType.BRANCH)
+                .build();
     }
 
-    static GitHubEnvironmentProtectionRule environmentProtectionRule() {
-        return new GitHubEnvironmentProtectionRule(
-                1, "n", "required_reviewers", 30, false, List.of(environmentReviewerEntry()));
+    public static GitHubDeploymentBranchPolicySettings deploymentBranchPolicySettings() {
+        return GitHubDeploymentBranchPolicySettingsBuilder.builder()
+                .protectedBranches(true)
+                .customBranchPolicies(true)
+                .build();
     }
 
-    static GitHubEnvironmentReviewerEntry environmentReviewerEntry() {
-        return new GitHubEnvironmentReviewerEntry(
-                GitHubDeploymentReviewerType.USER, GitHubEnvironmentReviewer.ofUser(UsersCatalogFixtures.octocat()));
+    public static GitHubDeploymentMergedBranch deploymentMergedBranch() {
+        return GitHubDeploymentMergedBranchBuilder.builder().message("message").build();
     }
 
-    static GitHubCreateDeploymentPayload createDeploymentPayload() {
-        return createDeploymentPayload(payloadText());
+    public static GitHubDeploymentProtectionRule deploymentProtectionRule() {
+        return GitHubDeploymentProtectionRuleBuilder.builder()
+                .id(3_000_000_000L)
+                .nodeId("MDQ6R2F0ZTM1MTU=")
+                .enabled(true)
+                .app(customDeploymentRuleApp())
+                .build();
     }
 
-    static GitHubCreateDeploymentPayload createDeploymentPayloadWithObject() {
-        return createDeploymentPayload(payloadObject());
+    public static GitHubDeploymentProtectionRulesPage deploymentProtectionRulesPage() {
+        return GitHubDeploymentProtectionRulesPageBuilder.builder()
+                .totalCount(1)
+                .customDeploymentProtectionRules(List.of(deploymentProtectionRule()))
+                .build();
     }
 
-    static GitHubCreateDeploymentStatusPayload createDeploymentStatusPayload() {
-        return new GitHubCreateDeploymentStatusPayload(
-                GitHubDeploymentStatusState.SUCCESS,
-                "https://example.com/deployment/42/output",
-                "https://example.com/deployment/42/output",
-                "Deployment finished successfully.",
-                "production",
-                "https://example.com/environment",
-                true);
+    public static GitHubDeploymentStatus deploymentStatus() {
+        return GitHubDeploymentStatusBuilder.builder()
+                .url("https://api.github.com/repos/octocat/example/deployments/42/statuses/1")
+                .id(3_000_000_000L)
+                .nodeId("MDE2OkRlcGxveW1lbnRTdGF0dXMx")
+                .state(GitHubDeploymentStatusState.ERROR)
+                .creator(CommonCatalogFixtures.simpleUser())
+                .description("Deployment finished successfully.")
+                .environment("production")
+                .targetUrl("https://example.com/deployment/42/output")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .deploymentUrl("https://api.github.com/repos/octocat/example/deployments/42")
+                .repositoryUrl("https://api.github.com/repos/octocat/example")
+                .environmentUrl("https://staging.example.com/")
+                .logUrl("https://example.com/deployment/42/output")
+                .performedViaGithubApp(CommonCatalogFixtures.integration())
+                .build();
     }
 
-    static GitHubCreateDeploymentProtectionRulePayload createDeploymentProtectionRulePayload() {
-        return new GitHubCreateDeploymentProtectionRulePayload(1L);
+    public static GitHubEnvironment environment() {
+        return GitHubEnvironmentBuilder.builder()
+                .id(3_000_000_000L)
+                .nodeId("MDExOkVudmlyb25tZW50NTY3ODA0Mjg=")
+                .name("staging")
+                .url("https://api.github.com/repos/github/hello-world/environments/staging")
+                .htmlUrl("https://github.com/github/hello-world/deployments/activity_log?environments_filter=staging")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .protectionRules(List.of(environmentProtectionRule()))
+                .deploymentBranchPolicy(deploymentBranchPolicySettings())
+                .build();
     }
 
-    static GitHubCreateDeploymentBranchPolicyPayload createDeploymentBranchPolicyPayload() {
-        return new GitHubCreateDeploymentBranchPolicyPayload("release/*", GitHubDeploymentBranchPolicyType.BRANCH);
+    public static GitHubEnvironmentProtectionRule environmentProtectionRule() {
+        return GitHubEnvironmentProtectionRuleBuilder.builder()
+                .id(3_000_000_000L)
+                .nodeId("MDQ6R2F0ZTM1MTU=")
+                .type("branch_policy")
+                .waitTimer(1)
+                .build();
     }
 
-    static GitHubCreateOrUpdateEnvironmentPayload createOrUpdateEnvironmentPayload() {
-        return new GitHubCreateOrUpdateEnvironmentPayload(
-                30,
-                true,
-                List.of(createOrUpdateEnvironmentReviewerPayload()),
-                OptionalNull.of(deploymentBranchPolicySettings()));
+    public static GitHubEnvironmentReviewerEntry environmentReviewerEntry() {
+        return GitHubEnvironmentReviewerEntryBuilder.builder()
+                .type(GitHubDeploymentReviewerType.USER)
+                .reviewer(CommonCatalogFixtures.simpleUser())
+                .build();
     }
 
-    static GitHubCreateOrUpdateEnvironmentReviewerPayload createOrUpdateEnvironmentReviewerPayload() {
-        return new GitHubCreateOrUpdateEnvironmentReviewerPayload(GitHubDeploymentReviewerType.USER, 1L);
+    public static GitHubEnvironmentsPage environmentsPage() {
+        return GitHubEnvironmentsPageBuilder.builder()
+                .totalCount(1)
+                .environments(List.of(environment()))
+                .build();
     }
 
-    static GitHubUpdateDeploymentBranchPolicyPayload updateDeploymentBranchPolicyPayload() {
-        return new GitHubUpdateDeploymentBranchPolicyPayload("release/*");
+    public static GitHubListDeploymentsFilter listDeploymentsFilter() {
+        return GitHubListDeploymentsFilterBuilder.builder()
+                .sha("sha")
+                .ref("ref")
+                .task("task")
+                .environment("environment")
+                .build();
     }
 
-    static GitHubListDeploymentsFilter listDeploymentsFilter() {
-        return new GitHubListDeploymentsFilter(
-                "a84d88e7554fc1fa21bcbc4efae3c782a70d2b9d", "topic-branch", "deploy", "production");
-    }
-
-    static GitHubDeploymentMergedBranch deploymentMergedBranch() {
-        return new GitHubDeploymentMergedBranch("Auto-merged the default branch into the requested ref.");
-    }
-
-    static GitHubEnvironmentsPage environmentsPage() {
-        return new GitHubEnvironmentsPage(1, List.of(environment()));
-    }
-
-    static GitHubDeploymentBranchPoliciesPage deploymentBranchPoliciesPage() {
-        return new GitHubDeploymentBranchPoliciesPage(1, List.of(deploymentBranchPolicy()));
-    }
-
-    static GitHubDeploymentProtectionRulesPage deploymentProtectionRulesPage() {
-        return new GitHubDeploymentProtectionRulesPage(1, List.of(deploymentProtectionRule()));
-    }
-
-    static GitHubCustomDeploymentRuleIntegrationsPage customDeploymentRuleIntegrationsPage() {
-        return new GitHubCustomDeploymentRuleIntegrationsPage(1, List.of(customDeploymentRuleApp()));
-    }
-
-    private static GitHubDeployment deployment(final GitHubDeploymentPayloadValue payload) {
-        return new GitHubDeployment(
-                "https://api.github.com/repos/octocat/example/deployments/42",
-                42L,
-                "MDEwOkRlcGxveW1lbnQx",
-                "a84d88e7554fc1fa21bcbc4efae3c782a70d2b9d",
-                "topic-branch",
-                "deploy",
-                payload,
-                "staging",
-                "production",
-                "Deploy request from hubot",
-                UsersCatalogFixtures.octocat(),
-                DEPLOYED_AT,
-                DEPLOYED_AT,
-                "https://api.github.com/repos/octocat/example/deployments/42/statuses",
-                "https://api.github.com/repos/octocat/example",
-                true,
-                true,
-                integration());
-    }
-
-    private static GitHubCreateDeploymentPayload createDeploymentPayload(final GitHubDeploymentPayloadValue payload) {
-        return new GitHubCreateDeploymentPayload(
-                "topic-branch",
-                "deploy",
-                true,
-                List.of("ci/travis"),
-                payload,
-                "production",
-                "Deploy request from hubot",
-                true,
-                true);
-    }
-
-    private static GitHubIntegration integration() {
-        return new GitHubIntegration(
-                37L,
-                "probot-owners",
-                "MDExOkludGVncmF0aW9uMQ==",
-                "Iv1.25b5d1e65ffc4022",
-                GitHubIntegrationOwner.ofUser(UsersCatalogFixtures.octocat()),
-                "Probot Owners",
-                "The description of the app.",
-                "https://example.com",
-                "https://github.com/apps/super-ci",
-                Instant.parse("2017-07-08T20:18:44Z"),
-                Instant.parse("2017-07-08T20:18:44Z"),
-                new GitHubIntegrationPermissions("read", "read", "read", "read", "write", Map.of()),
-                List.of("label", "deployment"),
-                5);
+    public static GitHubUpdateDeploymentBranchPolicyPayload updateDeploymentBranchPolicyPayload() {
+        return GitHubUpdateDeploymentBranchPolicyPayloadBuilder.builder()
+                .name("release/*")
+                .build();
     }
 }

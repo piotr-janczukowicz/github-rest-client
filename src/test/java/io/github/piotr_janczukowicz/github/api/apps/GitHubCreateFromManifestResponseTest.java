@@ -5,156 +5,99 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCreateFromManifestResponseTest {
 
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
-                        AppsCatalogFixtures.createFromManifestResponse())
-                .nodeId(null);
+    private static GitHubCreateFromManifestResponseBuilder valid() {
+        return GitHubCreateFromManifestResponseBuilder.builder(AppsCatalogFixtures.createFromManifestResponse());
+    }
 
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("clientId", valid().clientId(null)),
+                Arguments.of("owner", valid().owner(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("externalUrl", valid().externalUrl(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)),
+                Arguments.of("permissions", valid().permissions(null)),
+                Arguments.of("events", valid().events(null)),
+                Arguments.of("clientSecret", valid().clientSecret(null)),
+                Arguments.of("pem", valid().pem(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCreateFromManifestResponseBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrow_whenClientIdNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
+    void constructor_shouldGiveAnEmptyMap_whenAdditionalPropertiesIsNull() {
+        final GitHubCreateFromManifestResponse value = GitHubCreateFromManifestResponseBuilder.builder(
                         AppsCatalogFixtures.createFromManifestResponse())
-                .clientId(null);
+                .additionalProperties(null)
+                .build();
 
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("clientId");
+        assertThat(value.additionalProperties()).isEmpty();
     }
 
     @Test
-    void constructor_shouldThrow_whenClientSecretNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
+    void toString_shouldMaskTheValue_whenClientSecretIsACredential() {
+        final GitHubCreateFromManifestResponse value = GitHubCreateFromManifestResponseBuilder.builder(
                         AppsCatalogFixtures.createFromManifestResponse())
-                .clientSecret(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("clientSecret");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenPemNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
-                        AppsCatalogFixtures.createFromManifestResponse())
-                .pem(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("pem");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenOwnerNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
-                        AppsCatalogFixtures.createFromManifestResponse())
-                .owner(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("owner");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
-                        AppsCatalogFixtures.createFromManifestResponse())
-                .name(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenExternalUrlNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
-                        AppsCatalogFixtures.createFromManifestResponse())
-                .externalUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("externalUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenHtmlUrlNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
-                        AppsCatalogFixtures.createFromManifestResponse())
-                .htmlUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("htmlUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
-                        AppsCatalogFixtures.createFromManifestResponse())
-                .createdAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUpdatedAtNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
-                        AppsCatalogFixtures.createFromManifestResponse())
-                .updatedAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("updatedAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenPermissionsNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
-                        AppsCatalogFixtures.createFromManifestResponse())
-                .permissions(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("permissions");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenEventsNull() {
-        final GitHubCreateFromManifestResponseBuilder builder = GitHubCreateFromManifestResponseBuilder.builder(
-                        AppsCatalogFixtures.createFromManifestResponse())
-                .events(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("events");
-    }
-
-    @Test
-    void toString_shouldHideSecrets() {
-        final GitHubCreateFromManifestResponse value = AppsCatalogFixtures.createFromManifestResponse();
+                .clientSecret("s3cr3t-pr0be")
+                .build();
 
         final String text = value.toString();
 
         assertSoftly(softly -> {
             softly.assertThat(text).contains("clientSecret=<redacted>");
-            softly.assertThat(text).doesNotContain(value.clientSecret());
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.clientSecret()).isEqualTo("s3cr3t-pr0be");
+        });
+    }
+
+    @Test
+    void toString_shouldMaskTheValue_whenWebhookSecretIsACredential() {
+        final GitHubCreateFromManifestResponse value = GitHubCreateFromManifestResponseBuilder.builder(
+                        AppsCatalogFixtures.createFromManifestResponse())
+                .webhookSecret("s3cr3t-pr0be")
+                .build();
+
+        final String text = value.toString();
+
+        assertSoftly(softly -> {
             softly.assertThat(text).contains("webhookSecret=<redacted>");
-            softly.assertThat(text).doesNotContain(value.webhookSecret());
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.webhookSecret()).isEqualTo("s3cr3t-pr0be");
+        });
+    }
+
+    @Test
+    void toString_shouldMaskTheValue_whenPemIsACredential() {
+        final GitHubCreateFromManifestResponse value = GitHubCreateFromManifestResponseBuilder.builder(
+                        AppsCatalogFixtures.createFromManifestResponse())
+                .pem("s3cr3t-pr0be")
+                .build();
+
+        final String text = value.toString();
+
+        assertSoftly(softly -> {
             softly.assertThat(text).contains("pem=<redacted>");
-            softly.assertThat(text).doesNotContain(value.pem());
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.pem()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

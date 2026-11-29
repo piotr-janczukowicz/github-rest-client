@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "stream_type": "Azure Event Hubs",
+  "vendor_specific": {
+    "name": "name",
+    "encrypted_connstring": "encrypted_connstring",
+    "key_id": "key_id"
+  }
+}

@@ -10,21 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateRefPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenRefNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateRefPayloadBuilder.builder(GitDatabaseCatalogFixtures.createRefPayload())
-                        .ref(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenRefIsNull() {
+        final GitHubCreateRefPayloadBuilder builder = GitHubCreateRefPayloadBuilder.builder(
+                        GitDatabaseCatalogFixtures.createRefPayload())
+                .ref(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("ref");
     }
 
     @Test
-    void constructor_shouldThrow_whenShaNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateRefPayloadBuilder.builder(GitDatabaseCatalogFixtures.createRefPayload())
-                        .sha(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenShaIsNull() {
+        final GitHubCreateRefPayloadBuilder builder = GitHubCreateRefPayloadBuilder.builder(
+                        GitDatabaseCatalogFixtures.createRefPayload())
+                .sha(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sha");
     }

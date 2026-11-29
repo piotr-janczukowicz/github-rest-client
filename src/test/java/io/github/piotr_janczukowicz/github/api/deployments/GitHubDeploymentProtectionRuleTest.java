@@ -10,8 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubDeploymentProtectionRuleTest {
 
     @Test
-    void constructor_shouldThrow_whenAppNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubDeploymentProtectionRule(1, "n", true, null));
+    void constructor_shouldRefuseNull_whenNodeIdIsNull() {
+        final GitHubDeploymentProtectionRuleBuilder builder = GitHubDeploymentProtectionRuleBuilder.builder(
+                        DeploymentsCatalogFixtures.deploymentProtectionRule())
+                .nodeId(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenAppIsNull() {
+        final GitHubDeploymentProtectionRuleBuilder builder = GitHubDeploymentProtectionRuleBuilder.builder(
+                        DeploymentsCatalogFixtures.deploymentProtectionRule())
+                .app(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("app");
     }

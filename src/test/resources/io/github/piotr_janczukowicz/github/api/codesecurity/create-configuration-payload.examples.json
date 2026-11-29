@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1code-security~1configurations/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "octo-org recommended settings",
+        "description": "This is a code security configuration for octo-org",
+        "advanced_security": "enabled",
+        "dependabot_alerts": "enabled",
+        "dependabot_security_updates": "not_set",
+        "secret_scanning": "enabled"
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,11 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubRevokeCredentialTypeForEnterprisePayloadTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubRevokeCredentialTypeForEnterprisePayload value =
-                EnterpriseAdminCatalogFixtures.revokeCredentialTypeForEnterprisePayload();
+    void constructor_shouldRefuseNull_whenCredentialTypeIsNull() {
+        final GitHubRevokeCredentialTypeForEnterprisePayloadBuilder builder =
+                GitHubRevokeCredentialTypeForEnterprisePayloadBuilder.builder(
+                                EnterpriseAdminCatalogFixtures.revokeCredentialTypeForEnterprisePayload())
+                        .credentialType(null);
 
-        assertThat(value.credentialType()).isEqualTo(GitHubRevokeCredentialTypeForEnterpriseCredentialType.CLASSIC_PAT);
-        assertThat(value.revokeCredentials()).isTrue();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("credentialType");
     }
 }

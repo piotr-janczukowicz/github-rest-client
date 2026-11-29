@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1applications~1{client_id}~1token~1scoped/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "access_token": "e72e16c7e42f292c6912e7710c838347ae178b4a",
+        "target": "octocat",
+        "permissions": {
+          "metadata": "read",
+          "issues": "write",
+          "contents": "read"
+        }
+      }
+    }
+  ]
+}

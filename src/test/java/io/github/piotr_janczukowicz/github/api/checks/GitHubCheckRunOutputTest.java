@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCheckRunOutputTest {
 
     @Test
-    void constructor_shouldThrow_whenAnnotationsUrlNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCheckRunOutputBuilder.builder(ChecksCatalogFixtures.checkRunOutput())
-                        .annotationsUrl(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenAnnotationsUrlIsNull() {
+        final GitHubCheckRunOutputBuilder builder = GitHubCheckRunOutputBuilder.builder(
+                        ChecksCatalogFixtures.checkRunOutput())
+                .annotationsUrl(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("annotationsUrl");
     }

@@ -4,118 +4,38 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubReleaseEventReleaseTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubReleaseEventReleaseBuilder builder = GitHubReleaseEventReleaseBuilder.builder(
-                        ActivityCatalogFixtures.releaseEventRelease())
-                .url(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static GitHubReleaseEventReleaseBuilder valid() {
+        return GitHubReleaseEventReleaseBuilder.builder(ActivityCatalogFixtures.releaseEventRelease());
     }
 
-    @Test
-    void constructor_shouldThrow_whenHtmlUrlNull() {
-        final GitHubReleaseEventReleaseBuilder builder = GitHubReleaseEventReleaseBuilder.builder(
-                        ActivityCatalogFixtures.releaseEventRelease())
-                .htmlUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("htmlUrl");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("assetsUrl", valid().assetsUrl(null)),
+                Arguments.of("uploadUrl", valid().uploadUrl(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("tagName", valid().tagName(null)),
+                Arguments.of("targetCommitish", valid().targetCommitish(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("author", valid().author(null)),
+                Arguments.of("assets", valid().assets(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenAssetsUrlNull() {
-        final GitHubReleaseEventReleaseBuilder builder = GitHubReleaseEventReleaseBuilder.builder(
-                        ActivityCatalogFixtures.releaseEventRelease())
-                .assetsUrl(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubReleaseEventReleaseBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("assetsUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUploadUrlNull() {
-        final GitHubReleaseEventReleaseBuilder builder = GitHubReleaseEventReleaseBuilder.builder(
-                        ActivityCatalogFixtures.releaseEventRelease())
-                .uploadUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("uploadUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final GitHubReleaseEventReleaseBuilder builder = GitHubReleaseEventReleaseBuilder.builder(
-                        ActivityCatalogFixtures.releaseEventRelease())
-                .nodeId(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenTagNameNull() {
-        final GitHubReleaseEventReleaseBuilder builder = GitHubReleaseEventReleaseBuilder.builder(
-                        ActivityCatalogFixtures.releaseEventRelease())
-                .tagName(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("tagName");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenTargetCommitishNull() {
-        final GitHubReleaseEventReleaseBuilder builder = GitHubReleaseEventReleaseBuilder.builder(
-                        ActivityCatalogFixtures.releaseEventRelease())
-                .targetCommitish(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("targetCommitish");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final GitHubReleaseEventReleaseBuilder builder = GitHubReleaseEventReleaseBuilder.builder(
-                        ActivityCatalogFixtures.releaseEventRelease())
-                .createdAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenAuthorNull() {
-        final GitHubReleaseEventReleaseBuilder builder = GitHubReleaseEventReleaseBuilder.builder(
-                        ActivityCatalogFixtures.releaseEventRelease())
-                .author(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("author");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenAssetsNull() {
-        final GitHubReleaseEventReleaseBuilder builder = GitHubReleaseEventReleaseBuilder.builder(
-                        ActivityCatalogFixtures.releaseEventRelease())
-                .assets(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("assets");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

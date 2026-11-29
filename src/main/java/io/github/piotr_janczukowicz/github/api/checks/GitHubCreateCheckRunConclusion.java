@@ -1,14 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.checks;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The final conclusion of the check run when creating it. */
-@CatalogSchema("operations/checks/create/requestBody/properties/conclusion")
 public enum GitHubCreateCheckRunConclusion {
     ACTION_REQUIRED("action_required"),
     CANCELLED("cancelled"),
@@ -19,40 +14,30 @@ public enum GitHubCreateCheckRunConclusion {
     STALE("stale"),
     TIMED_OUT("timed_out");
 
-    private static final EnumUtils.WireIndex<GitHubCreateCheckRunConclusion> WIRE_INDEX =
-            EnumUtils.index(GitHubCreateCheckRunConclusion.class, GitHubCreateCheckRunConclusion::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCreateCheckRunConclusion> VALUE_INDEX =
+            EnumUtils.index(GitHubCreateCheckRunConclusion.class, GitHubCreateCheckRunConclusion::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCreateCheckRunConclusion(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCreateCheckRunConclusion(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves create check run conclusion from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCreateCheckRunConclusion
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known create check run conclusion
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCreateCheckRunConclusion fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub create check run conclusion: " + value));
+    public static GitHubCreateCheckRunConclusion of(final String value) {
+        return VALUE_INDEX.require(value, "create check run conclusion");
     }
 }

@@ -1,0 +1,113 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async/put/responses/202/content/application~1json/examples/direct-merge/value",
+      "json": {
+        "status": "pending",
+        "details": {
+          "message": "Merge request enqueued.",
+          "uuid": "630b9d5e-3f2a-4f7e-8b0c-2d5f9a8c1e42",
+          "merge_method": "squash",
+          "merge_action": "direct_merge",
+          "expected_head_sha": "6358cd125586d9def8c3e5943f23506202da81cc"
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async/put/responses/202/content/application~1json/examples/merge-queue/value",
+      "json": {
+        "status": "pending",
+        "details": {
+          "message": "Merge request enqueued.",
+          "uuid": "630b9d5e-3f2a-4f7e-8b0c-2d5f9a8c1e42",
+          "merge_method": "default",
+          "merge_action": "merge_queue",
+          "expected_head_sha": "6358cd125586d9def8c3e5943f23506202da81cc"
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async/put/responses/200/content/application~1json/examples/direct-merge/value",
+      "json": {
+        "status": "merged",
+        "details": {
+          "message": "Pull request is already merged.",
+          "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e"
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async/put/responses/200/content/application~1json/examples/merge-queue/value",
+      "json": {
+        "status": "enqueued",
+        "details": {
+          "message": "Pull request is already in the merge queue."
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async/put/responses/409/content/application~1json/examples/response-if-a-merge-request-already-exists/value",
+      "json": {
+        "status": "pending",
+        "details": {
+          "message": "A merge request already exists for this pull request.",
+          "uuid": "630b9d5e-3f2a-4f7e-8b0c-2d5f9a8c1e42",
+          "merge_method": "squash",
+          "merge_action": "default",
+          "expected_head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e"
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async/put/responses/400/content/application~1json/examples/response-if-pull-request-is-not-ready-to-be-merged/value",
+      "json": {
+        "status": "failed",
+        "details": {
+          "message": "Pull request is closed."
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async~1{uuid}/get/responses/200/content/application~1json/examples/response-if-the-merge-is-still-queued/value",
+      "json": {
+        "status": "pending",
+        "details": {
+          "message": "Merge request is in progress.",
+          "uuid": "630b9d5e-3f2a-4f7e-8b0c-2d5f9a8c1e42",
+          "merge_method": "merge",
+          "merge_action": "default",
+          "expected_head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+          "bypass_rules": false
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async~1{uuid}/get/responses/200/content/application~1json/examples/response-if-the-pull-request-is-enqueued/value",
+      "json": {
+        "status": "enqueued",
+        "details": {
+          "message": "Pull request is in the merge queue."
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async~1{uuid}/get/responses/200/content/application~1json/examples/response-if-the-merge-succeeded/value",
+      "json": {
+        "status": "merged",
+        "details": {
+          "message": "Pull request was merged.",
+          "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e"
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async~1{uuid}/get/responses/200/content/application~1json/examples/response-if-the-merge-failed/value",
+      "json": {
+        "status": "failed",
+        "details": {
+          "message": "Merge conflict: the pull request could not be merged."
+        }
+      }
+    }
+  ]
+}

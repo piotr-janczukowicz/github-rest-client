@@ -1,0 +1,21 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1apps~1installable_organizations~1{org}~1accessible_repositories/get/responses/200/content/application~1json/examples/default/value[0]",
+      "json": {
+        "id": 1,
+        "name": "Hello World",
+        "full_name": "octocat/Hello-World"
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1apps~1installable_organizations~1{org}~1accessible_repositories/get/responses/200/content/application~1json/examples/default/value[1]",
+      "json": {
+        "id": 2,
+        "login": "Goodbye World",
+        "full_name": "octocat/Goodbye-World"
+      },
+      "refused": "required missing at /name"
+    }
+  ]
+}

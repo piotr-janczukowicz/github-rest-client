@@ -1,20 +1,35 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubUpdateEnterpriseModelPoliciesResponseModelTest {
 
-    @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubUpdateEnterpriseModelPoliciesResponseModel value =
-                EnterpriseAdminCatalogFixtures.updateEnterpriseModelPoliciesResponseModel();
+    private static GitHubUpdateEnterpriseModelPoliciesResponseModelBuilder valid() {
+        return GitHubUpdateEnterpriseModelPoliciesResponseModelBuilder.builder(
+                EnterpriseAdminCatalogFixtures.updateEnterpriseModelPoliciesResponseModel());
+    }
 
-        assertThat(value.modelName()).isEqualTo("sample-model_name");
-        assertThat(value.displayName()).isEqualTo("sample-display_name");
-        assertThat(value.policyState()).isEqualTo(GitHubUpdateEnterpriseModelPoliciesResponsePolicyState.ENABLED);
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("modelName", valid().modelName(null)),
+                Arguments.of("displayName", valid().displayName(null)),
+                Arguments.of("policyState", valid().policyState(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubUpdateEnterpriseModelPoliciesResponseModelBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

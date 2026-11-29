@@ -3,118 +3,53 @@ package io.github.piotr_janczukowicz.github.api.copilot;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.BeforeEach;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubCopilotApiTest {
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
-    }
-
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubCopilotApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void copilotCloudAgentManagement_shouldReturnApi_whenConstructed() {
-        final GitHubCopilotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubCopilotApi(TestClients.caller(client));
-        }
+    void accessors_shouldReturnTheSameApi_whenAskedTwice() {
+        final GitHubCaller caller = GitHubApiTestClients.caller(HttpTransportMocks.mock());
+        final GitHubCopilotApi target = new GitHubCopilotApi(caller);
 
-        assertThat(api.cloudAgentManagement()).isNotNull();
-    }
+        final List<Object> first = List.of(
+                target.cloudAgentManagement(),
+                target.codeReview(),
+                target.codingAgentManagement(),
+                target.contentExclusionManagement(),
+                target.customAgents(),
+                target.featurePolicyManagement(),
+                target.modelPolicyManagement(),
+                target.teamCustomizations(),
+                target.usageMetrics(),
+                target.userManagement());
+        final List<Object> second = List.of(
+                target.cloudAgentManagement(),
+                target.codeReview(),
+                target.codingAgentManagement(),
+                target.contentExclusionManagement(),
+                target.customAgents(),
+                target.featurePolicyManagement(),
+                target.modelPolicyManagement(),
+                target.teamCustomizations(),
+                target.usageMetrics(),
+                target.userManagement());
 
-    @Test
-    void copilotCodingAgentManagement_shouldReturnApi_whenConstructed() {
-        final GitHubCopilotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubCopilotApi(TestClients.caller(client));
-        }
-
-        assertThat(api.codingAgentManagement()).isNotNull();
-    }
-
-    @Test
-    void copilotContentExclusionManagement_shouldReturnApi_whenConstructed() {
-        final GitHubCopilotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubCopilotApi(TestClients.caller(client));
-        }
-
-        assertThat(api.contentExclusionManagement()).isNotNull();
-    }
-
-    @Test
-    void copilotUsageMetrics_shouldReturnApi_whenConstructed() {
-        final GitHubCopilotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubCopilotApi(TestClients.caller(client));
-        }
-
-        assertThat(api.usageMetrics()).isNotNull();
-    }
-
-    @Test
-    void copilotUserManagement_shouldReturnApi_whenConstructed() {
-        final GitHubCopilotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubCopilotApi(TestClients.caller(client));
-        }
-
-        assertThat(api.userManagement()).isNotNull();
-    }
-
-    @Test
-    void copilotCustomAgents_shouldReturnApi_whenConstructed() {
-        final GitHubCopilotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubCopilotApi(TestClients.caller(client));
-        }
-
-        assertThat(api.customAgents()).isNotNull();
-    }
-
-    @Test
-    void copilotModelPolicyManagement_shouldReturnApi_whenConstructed() {
-        final GitHubCopilotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubCopilotApi(TestClients.caller(client));
-        }
-
-        assertThat(api.modelPolicyManagement()).isNotNull();
-    }
-
-    @Test
-    void copilotCodeReview_shouldReturnApi_whenConstructed() {
-        final GitHubCopilotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubCopilotApi(TestClients.caller(client));
-        }
-
-        assertThat(api.codeReview()).isNotNull();
-    }
-
-    @Test
-    void copilotTeamCustomizations_shouldReturnApi_whenConstructed() {
-        final GitHubCopilotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubCopilotApi(TestClients.caller(client));
-        }
-
-        assertThat(api.teamCustomizations()).isNotNull();
+        assertThat(second)
+                .usingElementComparator((left, right) -> left == right ? 0 : 1)
+                .containsExactlyElementsOf(first);
     }
 }

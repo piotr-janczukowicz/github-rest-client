@@ -1,51 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.dependencygraph;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Whether a dependency is requested directly by a manifest or is a dependency of another dependency. */
-@CatalogSchema("components/schemas/dependency/properties/relationship")
 public enum GitHubDependencyRelationship {
     DIRECT("direct"),
     INDIRECT("indirect");
 
-    private static final EnumUtils.WireIndex<GitHubDependencyRelationship> WIRE_INDEX =
-            EnumUtils.index(GitHubDependencyRelationship.class, GitHubDependencyRelationship::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDependencyRelationship> VALUE_INDEX =
+            EnumUtils.index(GitHubDependencyRelationship.class, GitHubDependencyRelationship::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDependencyRelationship(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDependencyRelationship(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * dependency relationship from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching dependency relationship
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known dependency relationship
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubDependencyRelationship fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub dependency relationship: " + value));
+    public static GitHubDependencyRelationship of(final String value) {
+        return VALUE_INDEX.require(value, "dependency relationship");
     }
 }

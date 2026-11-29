@@ -11,25 +11,15 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateForAuthenticatedUserPayloadTest {
 
     @Test
-    void constructor_shouldCopyRecentFolders_whenMutableList() {
-        final List<String> mutable = new ArrayList<>(List.of("/workspaces/hello-world"));
-        final GitHubUpdateForAuthenticatedUserPayload sut = GitHubUpdateForAuthenticatedUserPayloadBuilder.builder(
+    void constructor_shouldCopyRecentFolders_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubUpdateForAuthenticatedUserPayload value = GitHubUpdateForAuthenticatedUserPayloadBuilder.builder(
                         CodespacesCatalogFixtures.updateForAuthenticatedUserPayload())
-                .recentFolders(mutable)
+                .recentFolders(source)
                 .build();
 
-        mutable.clear();
+        source.clear();
 
-        assertThat(sut.recentFolders()).containsExactly("/workspaces/hello-world");
-    }
-
-    @Test
-    void constructor_shouldLeaveRecentFoldersNull_whenNull() {
-        final GitHubUpdateForAuthenticatedUserPayload sut = GitHubUpdateForAuthenticatedUserPayloadBuilder.builder(
-                        CodespacesCatalogFixtures.updateForAuthenticatedUserPayload())
-                .recentFolders(null)
-                .build();
-
-        assertThat(sut.recentFolders()).isNull();
+        assertThat(value.recentFolders()).isEqualTo(List.of("item-0"));
     }
 }

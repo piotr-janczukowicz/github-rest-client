@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,19 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubUserResponseTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubUserResponse value = EnterpriseAdminCatalogFixtures.userResponse();
+    void constructor_shouldRefuseNull_whenSchemasIsNull() {
+        final GitHubUserResponseBuilder builder = GitHubUserResponseBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.userResponse())
+                .schemas(null);
 
-        assertThat(GitHubUserResponseBuilder.builder(value).build()).isEqualTo(value);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("schemas");
     }
 
     @Test
-    void constructor_shouldLeaveRolesNull_whenNull() {
-        final GitHubUserResponse value = GitHubUserResponseBuilder.builder(
+    void constructor_shouldRefuseNull_whenEmailsIsNull() {
+        final GitHubUserResponseBuilder builder = GitHubUserResponseBuilder.builder(
                         EnterpriseAdminCatalogFixtures.userResponse())
-                .roles(null)
-                .build();
+                .emails(null);
 
-        assertThat(value.roles()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("emails");
     }
 }

@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1repos~1{owner}~1{repo}~1license-compliance~1package-checks/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "purls": [
+          "pkg:npm/lodash@4.17.21"
+        ]
+      }
+    },
+    {
+      "from": "ghec#/paths/~1repos~1{owner}~1{repo}~1license-compliance~1package-checks/post/requestBody/content/application~1json/examples/empty/value",
+      "json": {
+        "purls": []
+      }
+    }
+  ]
+}

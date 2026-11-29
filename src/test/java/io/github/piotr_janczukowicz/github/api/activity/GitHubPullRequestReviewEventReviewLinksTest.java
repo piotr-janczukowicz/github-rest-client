@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubPullRequestReviewEventReviewLinksTest {
 
     @Test
-    void constructor_shouldThrow_whenHtmlNull() {
+    void constructor_shouldRefuseNull_whenHtmlIsNull() {
         final GitHubPullRequestReviewEventReviewLinksBuilder builder =
                 GitHubPullRequestReviewEventReviewLinksBuilder.builder(
                                 ActivityCatalogFixtures.pullRequestReviewEventReviewLinks())
@@ -22,7 +22,7 @@ class GitHubPullRequestReviewEventReviewLinksTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenPullRequestNull() {
+    void constructor_shouldRefuseNull_whenPullRequestIsNull() {
         final GitHubPullRequestReviewEventReviewLinksBuilder builder =
                 GitHubPullRequestReviewEventReviewLinksBuilder.builder(
                                 ActivityCatalogFixtures.pullRequestReviewEventReviewLinks())

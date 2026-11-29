@@ -5,20 +5,20 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.scimApi;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubStartIndexRequest;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -26,154 +26,183 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubScimApiIntegrationTest {
 
-    private static final String ORG = "octo-org";
-    private static final String SCIM_USER_ID = "edefdfedf-050c-11e7-8d32";
-    private static final String USERS_PATH = "/scim/v2/organizations/octo-org/Users";
-    private static final String USER_PATH = "/scim/v2/organizations/octo-org/Users/edefdfedf-050c-11e7-8d32";
-    private static final String USER_JSON = "scim-user.json";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubScimApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubScimApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubScimApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubScimApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listProvisionedIdentities_shouldFollowStartIndex_whenBodyTotalAllowsNextPage() throws Exception {
+    void listProvisionedIdentities_shouldReadTheOnlyPage_whenTheBodyNamesNoNextPage() throws Exception {
         HTTP.stub(
                 GET,
-                USERS_PATH,
-                okJson(jsonBytes(GitHubScimApiIntegrationTest.class, "scim-user-list-first-page.json")),
-                okJson(jsonBytes(GitHubScimApiIntegrationTest.class, "scim-user-list-last-page.json")));
+                "/scim/v2/organizations/org/Users",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubScimUserList.class, "scim-user-list.json")));
 
-        final GitHubPage<GitHubScimUser> first;
-        final Optional<GitHubPage<GitHubScimUser>> second;
-        try (final GitHubApiWireMockSupport.ScimApiClient api = scimApi(HTTP)) {
-            first = api.api().listProvisionedIdentities(ORG);
-            second = first.next();
-        }
+        final List<GitHubScimUser> items =
+                call(api -> api.listProvisionedIdentities("org").all());
 
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).hasSize(2);
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactly(ScimCatalogFixtures.scimUser());
-        });
-        HTTP.verifyQueryParam(GET, USERS_PATH, "startIndex", "1");
-        HTTP.verifyQueryParam(GET, USERS_PATH, "startIndex", "3");
-        HTTP.verifyRequested(GET, USERS_PATH, 2);
-        HTTP.verifyHeader(GET, USERS_PATH, "Accept", "application/scim+json");
+        assertThat(items)
+                .containsExactlyElementsOf(ScimCatalogFixtures.scimUserList().resources());
+        HTTP.verifyRequested(GET, "/scim/v2/organizations/org/Users");
+        HTTP.verifyQueryParam(GET, "/scim/v2/organizations/org/Users", "startIndex", "1");
+        HTTP.verifyNoQueryParam(GET, "/scim/v2/organizations/org/Users", "count");
+        HTTP.verifyNoQueryParam(GET, "/scim/v2/organizations/org/Users", "filter");
+        HTTP.verifyAbsentBody(GET, "/scim/v2/organizations/org/Users");
+        HTTP.verifyHeader(GET, "/scim/v2/organizations/org/Users", "Accept", "application/scim+json");
     }
 
     @Test
-    void listProvisionedIdentities_shouldSendFilterAndCountOnEveryPage_whenFilterHasSpecialCharacters()
-            throws Exception {
-        final String expression = "userName eq \"a+b@x.com\"";
+    void provisionAndInviteUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/scim/v2/organizations/org/Users",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubScimUser.class, "scim-user.json")));
+
+        final GitHubScimUser result =
+                call(api -> api.provisionAndInviteUser("org", ScimCatalogFixtures.provisionAndInviteUserPayload()));
+
+        assertThat(result).isEqualTo(ScimCatalogFixtures.scimUser());
+        HTTP.verifyRequested(POST, "/scim/v2/organizations/org/Users");
+        HTTP.verifyBody(
+                POST,
+                "/scim/v2/organizations/org/Users",
+                GitHubApiStubSupport.json(ScimCatalogFixtures.provisionAndInviteUserPayload()));
+        HTTP.verifyHeader(POST, "/scim/v2/organizations/org/Users", "Content-Type", "application/json");
+        HTTP.verifyHeader(POST, "/scim/v2/organizations/org/Users", "Accept", "application/scim+json");
+    }
+
+    @Test
+    void provisionAndInviteUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/scim/v2/organizations/org/Users", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubScimApi, Object> request =
+                api -> api.provisionAndInviteUser("org", ScimCatalogFixtures.provisionAndInviteUserPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/scim/v2/organizations/org/Users");
+    }
+
+    @Test
+    void getProvisioningInformationForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                USERS_PATH,
-                okJson(jsonBytes(GitHubScimApiIntegrationTest.class, "scim-user-list-first-page.json"))
-                        .header("Link", "<http://evil.example/scim?startIndex=99>; rel=\"next\""),
-                okJson(jsonBytes(GitHubScimApiIntegrationTest.class, "scim-user-list-last-page.json")));
+                "/scim/v2/organizations/org/Users/scim_user_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubScimUser.class, "scim-user.json")));
 
-        final GitHubPage<GitHubScimUser> first;
-        final Optional<GitHubPage<GitHubScimUser>> second;
-        try (final GitHubApiWireMockSupport.ScimApiClient api = scimApi(HTTP)) {
-            first = api.api()
-                    .listProvisionedIdentities(
-                            ORG,
-                            new GitHubListProvisionedIdentitiesFilter(expression),
-                            GitHubStartIndexRequest.of(1, 2));
-            second = first.next();
-        }
+        final Optional<GitHubScimUser> result =
+                call(api -> api.getProvisioningInformationForUser("org", "scim_user_id"));
 
-        assertThat(second).isPresent();
-        HTTP.verifyQueryParam(GET, USERS_PATH, "filter", expression);
-        HTTP.verifyQueryParam(GET, USERS_PATH, "count", "2");
-        HTTP.verifyQueryParam(GET, USERS_PATH, "startIndex", "1");
-        HTTP.verifyQueryParam(GET, USERS_PATH, "startIndex", "3");
-        HTTP.verifyNoQueryParam(GET, USERS_PATH, "per_page");
-        HTTP.verifyRequested(GET, USERS_PATH, 2);
-        HTTP.verifyHeader(GET, USERS_PATH, "Accept", "application/scim+json");
+        assertThat(result).contains(ScimCatalogFixtures.scimUser());
+        HTTP.verifyRequested(GET, "/scim/v2/organizations/org/Users/scim_user_id");
+        HTTP.verifyAbsentBody(GET, "/scim/v2/organizations/org/Users/scim_user_id");
+        HTTP.verifyHeader(GET, "/scim/v2/organizations/org/Users/scim_user_id", "Accept", "application/scim+json");
     }
 
     @Test
-    void getProvisioningInformationForUser_shouldReturnUser_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, USER_PATH, okJson(jsonBytes(GitHubScimApiIntegrationTest.class, USER_JSON)));
+    void getProvisioningInformationForUser_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/scim/v2/organizations/org/Users/scim_user_id", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubScimUser> user;
-        try (final GitHubApiWireMockSupport.ScimApiClient api = scimApi(HTTP)) {
-            user = api.api().getProvisioningInformationForUser(ORG, SCIM_USER_ID);
-        }
+        final Optional<GitHubScimUser> result =
+                call(api -> api.getProvisioningInformationForUser("org", "scim_user_id"));
 
-        assertThat(user).contains(ScimCatalogFixtures.scimUser());
-        HTTP.verifyRequested(GET, USER_PATH);
-        HTTP.verifyHeader(GET, USER_PATH, "Accept", "application/scim+json");
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/scim/v2/organizations/org/Users/scim_user_id");
     }
 
     @Test
-    void getProvisioningInformationForUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, USER_PATH, notFound());
+    void setInformationForProvisionedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/scim/v2/organizations/org/Users/scim_user_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubScimUser.class, "scim-user.json")));
 
-        final Optional<GitHubScimUser> user;
-        try (final GitHubApiWireMockSupport.ScimApiClient api = scimApi(HTTP)) {
-            user = api.api().getProvisioningInformationForUser(ORG, SCIM_USER_ID);
-        }
+        final GitHubScimUser result = call(api -> api.setInformationForProvisionedUser(
+                "org", "scim_user_id", ScimCatalogFixtures.setInformationForProvisionedUserPayload()));
 
-        assertThat(user).isEmpty();
+        assertThat(result).isEqualTo(ScimCatalogFixtures.scimUser());
+        HTTP.verifyRequested(PUT, "/scim/v2/organizations/org/Users/scim_user_id");
+        HTTP.verifyBody(
+                PUT,
+                "/scim/v2/organizations/org/Users/scim_user_id",
+                GitHubApiStubSupport.json(ScimCatalogFixtures.setInformationForProvisionedUserPayload()));
+        HTTP.verifyHeader(PUT, "/scim/v2/organizations/org/Users/scim_user_id", "Content-Type", "application/json");
+        HTTP.verifyHeader(PUT, "/scim/v2/organizations/org/Users/scim_user_id", "Accept", "application/scim+json");
     }
 
     @Test
-    void provisionAndInviteUser_shouldReturnUser_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, USERS_PATH, createdJson(jsonBytes(GitHubScimApiIntegrationTest.class, USER_JSON)));
+    void setInformationForProvisionedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/scim/v2/organizations/org/Users/scim_user_id", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubScimApi, Object> request = api -> api.setInformationForProvisionedUser(
+                "org", "scim_user_id", ScimCatalogFixtures.setInformationForProvisionedUserPayload());
 
-        final GitHubScimUser user;
-        try (final GitHubApiWireMockSupport.ScimApiClient api = scimApi(HTTP)) {
-            user = api.api().provisionAndInviteUser(ORG, ScimCatalogFixtures.provisionAndInviteUserPayload());
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(user).isEqualTo(ScimCatalogFixtures.scimUser());
-        HTTP.verifyRequested(POST, USERS_PATH);
-        HTTP.verifyHeader(POST, USERS_PATH, "Accept", "application/scim+json");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/scim/v2/organizations/org/Users/scim_user_id");
     }
 
     @Test
-    void setInformationForProvisionedUser_shouldReturnUser_whenResponseIsOk() throws Exception {
-        HTTP.stub(PUT, USER_PATH, okJson(jsonBytes(GitHubScimApiIntegrationTest.class, USER_JSON)));
+    void updateAttributeForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/scim/v2/organizations/org/Users/scim_user_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubScimUser.class, "scim-user.json")));
 
-        final GitHubScimUser user;
-        try (final GitHubApiWireMockSupport.ScimApiClient api = scimApi(HTTP)) {
-            user = api.api()
-                    .setInformationForProvisionedUser(
-                            ORG, SCIM_USER_ID, ScimCatalogFixtures.setInformationForProvisionedUserPayload());
-        }
+        final GitHubScimUser result = call(api ->
+                api.updateAttributeForUser("org", "scim_user_id", ScimCatalogFixtures.updateAttributeForUserPayload()));
 
-        assertThat(user).isEqualTo(ScimCatalogFixtures.scimUser());
-        HTTP.verifyRequested(PUT, USER_PATH);
-        HTTP.verifyHeader(PUT, USER_PATH, "Accept", "application/scim+json");
+        assertThat(result).isEqualTo(ScimCatalogFixtures.scimUser());
+        HTTP.verifyRequested(PATCH, "/scim/v2/organizations/org/Users/scim_user_id");
+        HTTP.verifyBody(
+                PATCH,
+                "/scim/v2/organizations/org/Users/scim_user_id",
+                GitHubApiStubSupport.json(ScimCatalogFixtures.updateAttributeForUserPayload()));
+        HTTP.verifyHeader(PATCH, "/scim/v2/organizations/org/Users/scim_user_id", "Content-Type", "application/json");
+        HTTP.verifyHeader(PATCH, "/scim/v2/organizations/org/Users/scim_user_id", "Accept", "application/scim+json");
     }
 
     @Test
-    void updateAttributeForUser_shouldReturnUser_whenResponseIsOk() throws Exception {
-        HTTP.stub(PATCH, USER_PATH, okJson(jsonBytes(GitHubScimApiIntegrationTest.class, USER_JSON)));
+    void updateAttributeForUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/scim/v2/organizations/org/Users/scim_user_id", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubScimApi, Object> request = api ->
+                api.updateAttributeForUser("org", "scim_user_id", ScimCatalogFixtures.updateAttributeForUserPayload());
 
-        final GitHubScimUser user;
-        try (final GitHubApiWireMockSupport.ScimApiClient api = scimApi(HTTP)) {
-            user = api.api()
-                    .updateAttributeForUser(ORG, SCIM_USER_ID, ScimCatalogFixtures.updateAttributeForUserPayload());
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(user).isEqualTo(ScimCatalogFixtures.scimUser());
-        HTTP.verifyRequested(PATCH, USER_PATH);
-        HTTP.verifyHeader(PATCH, USER_PATH, "Accept", "application/scim+json");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/scim/v2/organizations/org/Users/scim_user_id");
     }
 
     @Test
-    void deleteUserFromOrg_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, USER_PATH, noContent());
+    void deleteUserFromOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/scim/v2/organizations/org/Users/scim_user_id", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.ScimApiClient api = scimApi(HTTP)) {
-            api.api().deleteUserFromOrg(ORG, SCIM_USER_ID);
-        }
+        run(api -> api.deleteUserFromOrg("org", "scim_user_id"));
 
-        HTTP.verifyRequested(DELETE, USER_PATH);
+        HTTP.verifyRequested(DELETE, "/scim/v2/organizations/org/Users/scim_user_id");
+        HTTP.verifyAbsentBody(DELETE, "/scim/v2/organizations/org/Users/scim_user_id");
+        HTTP.verifyHeader(DELETE, "/scim/v2/organizations/org/Users/scim_user_id", "Accept", "application/scim+json");
+    }
 
-        HTTP.verifyHeader(DELETE, USER_PATH, "Accept", "application/scim+json");
+    @Test
+    void deleteUserFromOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/scim/v2/organizations/org/Users/scim_user_id", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubScimApi> request = api -> api.deleteUserFromOrg("org", "scim_user_id");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/scim/v2/organizations/org/Users/scim_user_id");
     }
 }

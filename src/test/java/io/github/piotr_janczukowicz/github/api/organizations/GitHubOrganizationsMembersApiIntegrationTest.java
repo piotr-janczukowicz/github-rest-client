@@ -1,35 +1,27 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.http.HttpStatus.FOUND;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.acceptedJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.organizationsApi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.teams.GitHubOrganizationInvitation;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubTeam;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationInvitation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.GitHubTeam;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -38,396 +30,462 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubOrganizationsMembersApiIntegrationTest {
 
-    private static final JsonType<List<GitHubOrganizationInvitation>> INVITATIONS_TYPE =
-            JsonTypes.listOf(GitHubOrganizationInvitation.class);
-    private static final JsonType<List<GitHubTeam>> TEAMS_TYPE = JsonTypes.listOf(GitHubTeam.class);
-    private static final JsonType<List<GitHubSimpleUser>> USERS_TYPE = JsonTypes.listOf(GitHubSimpleUser.class);
-    private static final JsonType<List<GitHubOrgMembership>> MEMBERSHIPS_TYPE =
-            JsonTypes.listOf(GitHubOrgMembership.class);
-
-    private static final String ORG = "github";
-    private static final String USERNAME = "octocat";
-    private static final long INVITATION_ID = 1L;
-
-    private static final String FAILED_INVITATIONS_PATH = "/orgs/github/failed_invitations";
-    private static final String INVITATIONS_PATH = "/orgs/github/invitations";
-    private static final String INVITATION_PATH = "/orgs/github/invitations/1";
-    private static final String INVITATION_TEAMS_PATH = "/orgs/github/invitations/1/teams";
-    private static final String MEMBERS_PATH = "/orgs/github/members";
-    private static final String MEMBER_PATH = "/orgs/github/members/octocat";
-    private static final String MEMBER_MISSING_PATH = "/orgs/github/members/missing";
-    private static final String MEMBERSHIP_PATH = "/orgs/github/memberships/octocat";
-    private static final String MEMBERSHIP_MISSING_PATH = "/orgs/github/memberships/missing";
-    private static final String PUBLIC_MEMBERS_PATH = "/orgs/github/public_members";
-    private static final String PUBLIC_MEMBER_PATH = "/orgs/github/public_members/octocat";
-    private static final String PUBLIC_MEMBER_MISSING_PATH = "/orgs/github/public_members/missing";
-    private static final String AUTH_MEMBERSHIPS_PATH = "/user/memberships/orgs";
-    private static final String AUTH_MEMBERSHIP_PATH = "/user/memberships/orgs/github";
-    private static final String AUTH_MEMBERSHIP_MISSING_PATH = "/user/memberships/orgs/missing";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listFailedInvitations_shouldReturnInvitations_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                FAILED_INVITATIONS_PATH,
-                okJson(listJsonBytes(GitHubOrganizationInvitation.class, "organization-invitation.json")));
-
-        final GitHubPage<GitHubOrganizationInvitation> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().members().listFailedInvitations(ORG);
+    private static <R> R call(final IoFunction<GitHubOrganizationsMembersApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubOrganizationsMembersApi(GitHubCaller.of(client)));
         }
+    }
 
-        final List<GitHubOrganizationInvitation> expected = CODEC.decode(
-                listJsonBytes(GitHubOrganizationInvitation.class, "organization-invitation.json"), INVITATIONS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, FAILED_INVITATIONS_PATH);
+    private static void run(final IoConsumer<GitHubOrganizationsMembersApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubOrganizationsMembersApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void listPendingInvitations_shouldReturnInvitations_whenResponseIsOk() throws Exception {
+    void listFailedInvitations_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                INVITATIONS_PATH,
-                okJson(listJsonBytes(GitHubOrganizationInvitation.class, "organization-invitation.json")));
+                "/orgs/org/failed_invitations",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]")
+                        .header("Link", "<" + base + "/orgs/org/failed_invitations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]"));
 
-        final GitHubPage<GitHubOrganizationInvitation> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().members().listPendingInvitations(ORG);
-        }
+        final List<GitHubOrganizationInvitation> items =
+                call(api -> api.listFailedInvitations("org").all());
 
-        final List<GitHubOrganizationInvitation> expected = CODEC.decode(
-                listJsonBytes(GitHubOrganizationInvitation.class, "organization-invitation.json"), INVITATIONS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, INVITATIONS_PATH);
+        assertThat(items)
+                .containsExactly(
+                        CommonCatalogFixtures.organizationInvitation(), CommonCatalogFixtures.organizationInvitation());
+        HTTP.verifyRequested(GET, "/orgs/org/failed_invitations", 2);
     }
 
     @Test
-    void createInvitation_shouldReturnInvitation_whenResponseIsCreated() throws Exception {
+    void listPendingInvitations_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/invitations",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]")
+                        .header("Link", "<" + base + "/orgs/org/invitations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]"));
+
+        final List<GitHubOrganizationInvitation> items =
+                call(api -> api.listPendingInvitations("org").all());
+
+        assertThat(items)
+                .containsExactly(
+                        CommonCatalogFixtures.organizationInvitation(), CommonCatalogFixtures.organizationInvitation());
+        HTTP.verifyRequested(GET, "/orgs/org/invitations", 2);
+    }
+
+    @Test
+    void createInvitation_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                INVITATIONS_PATH,
-                createdJson(jsonBytes(GitHubOrganizationInvitation.class, "organization-invitation.json")));
-        final GitHubCreateOrganizationInvitationPayload payload =
-                OrganizationsCatalogFixtures.createOrganizationInvitationPayload();
+                "/orgs/org/invitations",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")));
 
-        final GitHubOrganizationInvitation invitation;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            invitation = organizations.api().members().createInvitation(ORG, payload);
-        }
+        final GitHubOrganizationInvitation result = call(
+                api -> api.createInvitation("org", OrganizationsCatalogFixtures.createOrganizationInvitationPayload()));
 
-        final GitHubOrganizationInvitation expected = CODEC.decode(
-                jsonBytes(GitHubOrganizationInvitation.class, "organization-invitation.json"),
-                GitHubOrganizationInvitation.class);
-
-        assertThat(invitation).isEqualTo(expected);
-        HTTP.verifyRequested(POST, INVITATIONS_PATH);
-        HTTP.verifyHeader(POST, INVITATIONS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, INVITATIONS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CommonCatalogFixtures.organizationInvitation());
+        HTTP.verifyRequested(POST, "/orgs/org/invitations");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/invitations",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.createOrganizationInvitationPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/invitations", "Content-Type", "application/json");
     }
 
     @Test
-    void cancelInvitation_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, INVITATION_PATH, noContent());
+    void createInvitation_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/invitations", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsMembersApi, Object> request =
+                api -> api.createInvitation("org", OrganizationsCatalogFixtures.createOrganizationInvitationPayload());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().members().cancelInvitation(ORG, INVITATION_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, INVITATION_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/invitations");
     }
 
     @Test
-    void listInvitationTeams_shouldReturnTeams_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, INVITATION_TEAMS_PATH, okJson(listJsonBytes(GitHubTeam.class, "team.json")));
-
-        final GitHubPage<GitHubTeam> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().members().listInvitationTeams(ORG, INVITATION_ID);
-        }
-
-        final List<GitHubTeam> expected = CODEC.decode(listJsonBytes(GitHubTeam.class, "team.json"), TEAMS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, INVITATION_TEAMS_PATH);
-    }
-
-    @Test
-    void listMembers_shouldReturnMembers_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, MEMBERS_PATH, okJson(jsonBytes(GitHubSimpleUser.class, "users-one.json")));
-
-        final GitHubPage<GitHubSimpleUser> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().members().listMembers(ORG);
-        }
-
-        final List<GitHubSimpleUser> expected =
-                CODEC.decode(jsonBytes(GitHubSimpleUser.class, "users-one.json"), USERS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, MEMBERS_PATH);
-    }
-
-    @Test
-    void isMember_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, MEMBER_PATH, noContent());
-
-        final boolean member;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            member = organizations.api().members().isMember(ORG, USERNAME);
-        }
-
-        assertThat(member).isTrue();
-        HTTP.verifyRequested(GET, MEMBER_PATH);
-    }
-
-    @Test
-    void isMember_shouldReturnFalse_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, MEMBER_MISSING_PATH, notFound());
-
-        final boolean member;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            member = organizations.api().members().isMember(ORG, "missing");
-        }
-
-        assertThat(member).isFalse();
-        HTTP.verifyRequested(GET, MEMBER_MISSING_PATH);
-    }
-
-    @Test
-    void isMember_shouldThrow_whenResponseIsFound() throws Exception {
-        HTTP.stubRedirect(MEMBER_PATH, "https://github.com/orgs/github", FOUND.code());
-
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            final GitHubOrganizationsMembersApi members = organizations.api().members();
-
-            thrown = catchThrowable(() -> members.isMember(ORG, USERNAME));
-        }
-
-        assertThat(thrown)
-                .isInstanceOf(GitHubApiException.class)
-                .extracting(ex -> ((GitHubApiException) ex).statusCode())
-                .isEqualTo(FOUND.code());
-        HTTP.verifyRequested(GET, MEMBER_PATH);
-    }
-
-    @Test
-    void removeMember_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, MEMBER_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().members().removeMember(ORG, USERNAME);
-        }
-
-        HTTP.verifyRequested(DELETE, MEMBER_PATH);
-    }
-
-    @Test
-    void getMembership_shouldReturnMembership_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, MEMBERSHIP_PATH, okJson(jsonBytes(GitHubOrgMembership.class, "org-membership.json")));
-
-        final Optional<GitHubOrgMembership> membership;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            membership = organizations.api().members().getMembership(ORG, USERNAME);
-        }
-
-        final GitHubOrgMembership expected =
-                CODEC.decode(jsonBytes(GitHubOrgMembership.class, "org-membership.json"), GitHubOrgMembership.class);
-
-        assertThat(membership).contains(expected);
-        HTTP.verifyRequested(GET, MEMBERSHIP_PATH);
-    }
-
-    @Test
-    void getMembership_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, MEMBERSHIP_MISSING_PATH, notFound());
-
-        final Optional<GitHubOrgMembership> membership;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            membership = organizations.api().members().getMembership(ORG, "missing");
-        }
-
-        assertThat(membership).isEmpty();
-        HTTP.verifyRequested(GET, MEMBERSHIP_MISSING_PATH);
-    }
-
-    @Test
-    void setMembership_shouldReturnMembership_whenResponseIsOk() throws Exception {
-        HTTP.stub(PUT, MEMBERSHIP_PATH, okJson(jsonBytes(GitHubOrgMembership.class, "org-membership.json")));
-
-        final GitHubOrgMembership membership;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            membership = organizations.api().members().setMembership(ORG, USERNAME);
-        }
-
-        final GitHubOrgMembership expected =
-                CODEC.decode(jsonBytes(GitHubOrgMembership.class, "org-membership.json"), GitHubOrgMembership.class);
-
-        assertThat(membership).isEqualTo(expected);
-        HTTP.verifyRequested(PUT, MEMBERSHIP_PATH);
-    }
-
-    @Test
-    void removeMembership_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, MEMBERSHIP_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().members().removeMembership(ORG, USERNAME);
-        }
-
-        HTTP.verifyRequested(DELETE, MEMBERSHIP_PATH);
-    }
-
-    @Test
-    void listPublicMembers_shouldReturnMembers_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, PUBLIC_MEMBERS_PATH, okJson(jsonBytes(GitHubSimpleUser.class, "users-one.json")));
-
-        final GitHubPage<GitHubSimpleUser> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().members().listPublicMembers(ORG);
-        }
-
-        final List<GitHubSimpleUser> expected =
-                CODEC.decode(jsonBytes(GitHubSimpleUser.class, "users-one.json"), USERS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, PUBLIC_MEMBERS_PATH);
-    }
-
-    @Test
-    void isPublicMember_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, PUBLIC_MEMBER_PATH, noContent());
-
-        final boolean member;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            member = organizations.api().members().isPublicMember(ORG, USERNAME);
-        }
-
-        assertThat(member).isTrue();
-        HTTP.verifyRequested(GET, PUBLIC_MEMBER_PATH);
-    }
-
-    @Test
-    void isPublicMember_shouldReturnFalse_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, PUBLIC_MEMBER_MISSING_PATH, notFound());
-
-        final boolean member;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            member = organizations.api().members().isPublicMember(ORG, "missing");
-        }
-
-        assertThat(member).isFalse();
-        HTTP.verifyRequested(GET, PUBLIC_MEMBER_MISSING_PATH);
-    }
-
-    @Test
-    void setPublicMembershipForAuthenticatedUser_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, PUBLIC_MEMBER_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().members().setPublicMembershipForAuthenticatedUser(ORG, USERNAME);
-        }
-
-        HTTP.verifyRequested(PUT, PUBLIC_MEMBER_PATH);
-    }
-
-    @Test
-    void removePublicMembershipForAuthenticatedUser_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, PUBLIC_MEMBER_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().members().removePublicMembershipForAuthenticatedUser(ORG, USERNAME);
-        }
-
-        HTTP.verifyRequested(DELETE, PUBLIC_MEMBER_PATH);
-    }
-
-    @Test
-    void listMembershipsForAuthenticatedUser_shouldReturnMemberships_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, AUTH_MEMBERSHIPS_PATH, okJson(listJsonBytes(GitHubOrgMembership.class, "org-membership.json")));
-
-        final GitHubPage<GitHubOrgMembership> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().members().listMembershipsForAuthenticatedUser();
-        }
-
-        final List<GitHubOrgMembership> expected =
-                CODEC.decode(listJsonBytes(GitHubOrgMembership.class, "org-membership.json"), MEMBERSHIPS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, AUTH_MEMBERSHIPS_PATH);
-    }
-
-    @Test
-    void getMembershipForAuthenticatedUser_shouldReturnMembership_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, AUTH_MEMBERSHIP_PATH, okJson(jsonBytes(GitHubOrgMembership.class, "org-membership.json")));
-
-        final Optional<GitHubOrgMembership> membership;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            membership = organizations.api().members().getMembershipForAuthenticatedUser(ORG);
-        }
-
-        final GitHubOrgMembership expected =
-                CODEC.decode(jsonBytes(GitHubOrgMembership.class, "org-membership.json"), GitHubOrgMembership.class);
-
-        assertThat(membership).contains(expected);
-        HTTP.verifyRequested(GET, AUTH_MEMBERSHIP_PATH);
-    }
-
-    @Test
-    void getMembershipForAuthenticatedUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, AUTH_MEMBERSHIP_MISSING_PATH, notFound());
-
-        final Optional<GitHubOrgMembership> membership;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            membership = organizations.api().members().getMembershipForAuthenticatedUser("missing");
-        }
-
-        assertThat(membership).isEmpty();
-        HTTP.verifyRequested(GET, AUTH_MEMBERSHIP_MISSING_PATH);
-    }
-
-    @Test
-    void updateMembershipForAuthenticatedUser_shouldReturnMembership_whenResponseIsOk() throws Exception {
-        HTTP.stub(PATCH, AUTH_MEMBERSHIP_PATH, okJson(jsonBytes(GitHubOrgMembership.class, "org-membership.json")));
-        final GitHubUpdateAuthenticatedOrganizationMembershipPayload payload =
-                OrganizationsCatalogFixtures.updateAuthenticatedOrganizationMembershipPayload();
-
-        final GitHubOrgMembership membership;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            membership = organizations.api().members().updateMembershipForAuthenticatedUser(ORG, payload);
-        }
-
-        final GitHubOrgMembership expected =
-                CODEC.decode(jsonBytes(GitHubOrgMembership.class, "org-membership.json"), GitHubOrgMembership.class);
-
-        assertThat(membership).isEqualTo(expected);
-        HTTP.verifyRequested(PATCH, AUTH_MEMBERSHIP_PATH);
-        HTTP.verifyHeader(PATCH, AUTH_MEMBERSHIP_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, AUTH_MEMBERSHIP_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void updateMembershipForAuthenticatedUser_shouldReturnMembership_whenResponseIsAccepted() throws Exception {
+    void createInvitationWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
-                PATCH, AUTH_MEMBERSHIP_PATH, acceptedJson(jsonBytes(GitHubOrgMembership.class, "org-membership.json")));
-        final GitHubUpdateAuthenticatedOrganizationMembershipPayload payload =
-                OrganizationsCatalogFixtures.updateAuthenticatedOrganizationMembershipPayload();
+                POST,
+                "/orgs/org/invitations",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")));
 
-        final GitHubOrgMembership membership;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            membership = organizations.api().members().updateMembershipForAuthenticatedUser(ORG, payload);
-        }
+        final GitHubOrganizationInvitation result = call(api -> api.createInvitation("org"));
 
-        final GitHubOrgMembership expected =
-                CODEC.decode(jsonBytes(GitHubOrgMembership.class, "org-membership.json"), GitHubOrgMembership.class);
+        assertThat(result).isEqualTo(CommonCatalogFixtures.organizationInvitation());
+        HTTP.verifyRequested(POST, "/orgs/org/invitations");
+        HTTP.verifyAbsentBody(POST, "/orgs/org/invitations");
+    }
 
-        assertThat(membership).isEqualTo(expected);
-        HTTP.verifyRequested(PATCH, AUTH_MEMBERSHIP_PATH);
+    @Test
+    void createInvitationWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/invitations", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsMembersApi, Object> request = api -> api.createInvitation("org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/invitations");
+    }
+
+    @Test
+    void cancelInvitation_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/invitations/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.cancelInvitation("org", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/invitations/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/invitations/3000000000");
+    }
+
+    @Test
+    void cancelInvitation_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/invitations/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsMembersApi> request = api -> api.cancelInvitation("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/invitations/3000000000");
+    }
+
+    @Test
+    void listInvitationTeams_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/invitations/3000000000/teams",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]")
+                        .header("Link", "<" + base + "/orgs/org/invitations/3000000000/teams?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final List<GitHubTeam> items =
+                call(api -> api.listInvitationTeams("org", 3_000_000_000L).all());
+
+        assertThat(items).containsExactly(CommonCatalogFixtures.team(), CommonCatalogFixtures.team());
+        HTTP.verifyRequested(GET, "/orgs/org/invitations/3000000000/teams", 2);
+    }
+
+    @Test
+    void listMembers_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/members",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]")
+                        .header("Link", "<" + base + "/orgs/org/members?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final List<GitHubSimpleUser> items = call(api -> api.listMembers("org").all());
+
+        assertThat(items).containsExactly(CommonCatalogFixtures.simpleUser(), CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(GET, "/orgs/org/members", 2);
+    }
+
+    @Test
+    void checkMembershipForUser_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        HTTP.stub(GET, "/orgs/org/members/username", 200);
+
+        final boolean exists = call(api -> api.checkMembershipForUser("org", "username"));
+
+        assertThat(exists).isTrue();
+    }
+
+    @Test
+    void removeMember_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/members/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeMember("org", "username"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/members/username");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/members/username");
+    }
+
+    @Test
+    void removeMember_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/members/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsMembersApi> request = api -> api.removeMember("org", "username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/members/username");
+    }
+
+    @Test
+    void getMembershipForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/memberships/username",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubOrgMembership.class, "org-membership.json")));
+
+        final Optional<GitHubOrgMembership> result = call(api -> api.getMembershipForUser("org", "username"));
+
+        assertThat(result).contains(OrganizationsCatalogFixtures.orgMembership());
+        HTTP.verifyRequested(GET, "/orgs/org/memberships/username");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/memberships/username");
+    }
+
+    @Test
+    void getMembershipForUser_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/memberships/username", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubOrgMembership> result = call(api -> api.getMembershipForUser("org", "username"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/memberships/username");
+    }
+
+    @Test
+    void setMembershipForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/orgs/org/memberships/username",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubOrgMembership.class, "org-membership.json")));
+
+        final GitHubOrgMembership result = call(api -> api.setMembershipForUser(
+                "org", "username", OrganizationsCatalogFixtures.setOrganizationMembershipPayload()));
+
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgMembership());
+        HTTP.verifyRequested(PUT, "/orgs/org/memberships/username");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/memberships/username",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.setOrganizationMembershipPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/memberships/username", "Content-Type", "application/json");
+    }
+
+    @Test
+    void setMembershipForUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/memberships/username", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsMembersApi, Object> request = api -> api.setMembershipForUser(
+                "org", "username", OrganizationsCatalogFixtures.setOrganizationMembershipPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/memberships/username");
+    }
+
+    @Test
+    void setMembershipForUserWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/orgs/org/memberships/username",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubOrgMembership.class, "org-membership.json")));
+
+        final GitHubOrgMembership result = call(api -> api.setMembershipForUser("org", "username"));
+
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgMembership());
+        HTTP.verifyRequested(PUT, "/orgs/org/memberships/username");
+        HTTP.verifyAbsentBody(PUT, "/orgs/org/memberships/username");
+    }
+
+    @Test
+    void setMembershipForUserWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/memberships/username", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsMembersApi, Object> request =
+                api -> api.setMembershipForUser("org", "username");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/memberships/username");
+    }
+
+    @Test
+    void removeMembershipForUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/memberships/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeMembershipForUser("org", "username"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/memberships/username");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/memberships/username");
+    }
+
+    @Test
+    void removeMembershipForUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/memberships/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsMembersApi> request = api -> api.removeMembershipForUser("org", "username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/memberships/username");
+    }
+
+    @Test
+    void listPublicMembers_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/public_members",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]")
+                        .header("Link", "<" + base + "/orgs/org/public_members?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final List<GitHubSimpleUser> items =
+                call(api -> api.listPublicMembers("org").all());
+
+        assertThat(items).containsExactly(CommonCatalogFixtures.simpleUser(), CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(GET, "/orgs/org/public_members", 2);
+    }
+
+    @Test
+    void checkPublicMembershipForUser_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        HTTP.stub(GET, "/orgs/org/public_members/username", 200);
+
+        final boolean exists = call(api -> api.checkPublicMembershipForUser("org", "username"));
+
+        assertThat(exists).isTrue();
+    }
+
+    @Test
+    void setPublicMembershipForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/public_members/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.setPublicMembershipForAuthenticatedUser("org", "username"));
+
+        HTTP.verifyRequested(PUT, "/orgs/org/public_members/username");
+        HTTP.verifyAbsentBody(PUT, "/orgs/org/public_members/username");
+    }
+
+    @Test
+    void setPublicMembershipForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/public_members/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsMembersApi> request =
+                api -> api.setPublicMembershipForAuthenticatedUser("org", "username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/public_members/username");
+    }
+
+    @Test
+    void removePublicMembershipForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/public_members/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removePublicMembershipForAuthenticatedUser("org", "username"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/public_members/username");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/public_members/username");
+    }
+
+    @Test
+    void removePublicMembershipForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/public_members/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsMembersApi> request =
+                api -> api.removePublicMembershipForAuthenticatedUser("org", "username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/public_members/username");
+    }
+
+    @Test
+    void listMembershipsForAuthenticatedUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/user/memberships/orgs",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubOrgMembership.class, "org-membership.json") + "]")
+                        .header("Link", "<" + base + "/user/memberships/orgs?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubOrgMembership.class, "org-membership.json") + "]"));
+
+        final List<GitHubOrgMembership> items =
+                call(api -> api.listMembershipsForAuthenticatedUser().all());
+
+        assertThat(items)
+                .containsExactly(
+                        OrganizationsCatalogFixtures.orgMembership(), OrganizationsCatalogFixtures.orgMembership());
+        HTTP.verifyRequested(GET, "/user/memberships/orgs", 2);
+    }
+
+    @Test
+    void getMembershipForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/user/memberships/orgs/org",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubOrgMembership.class, "org-membership.json")));
+
+        final Optional<GitHubOrgMembership> result = call(api -> api.getMembershipForAuthenticatedUser("org"));
+
+        assertThat(result).contains(OrganizationsCatalogFixtures.orgMembership());
+        HTTP.verifyRequested(GET, "/user/memberships/orgs/org");
+        HTTP.verifyAbsentBody(GET, "/user/memberships/orgs/org");
+    }
+
+    @Test
+    void getMembershipForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/user/memberships/orgs/org", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubOrgMembership> result = call(api -> api.getMembershipForAuthenticatedUser("org"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/user/memberships/orgs/org");
+    }
+
+    @Test
+    void updateMembershipForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/user/memberships/orgs/org",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubOrgMembership.class, "org-membership.json")));
+
+        final GitHubOrgMembership result = call(api -> api.updateMembershipForAuthenticatedUser(
+                "org", OrganizationsCatalogFixtures.updateAuthenticatedOrganizationMembershipPayload()));
+
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgMembership());
+        HTTP.verifyRequested(PATCH, "/user/memberships/orgs/org");
+        HTTP.verifyBody(
+                PATCH,
+                "/user/memberships/orgs/org",
+                GitHubApiStubSupport.json(
+                        OrganizationsCatalogFixtures.updateAuthenticatedOrganizationMembershipPayload()));
+        HTTP.verifyHeader(PATCH, "/user/memberships/orgs/org", "Content-Type", "application/json");
+    }
+
+    @Test
+    void updateMembershipForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/user/memberships/orgs/org", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsMembersApi, Object> request =
+                api -> api.updateMembershipForAuthenticatedUser(
+                        "org", OrganizationsCatalogFixtures.updateAuthenticatedOrganizationMembershipPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/user/memberships/orgs/org");
     }
 }

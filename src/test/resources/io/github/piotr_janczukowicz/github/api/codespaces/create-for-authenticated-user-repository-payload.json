@@ -1,0 +1,14 @@
+{
+  "repository_id": 3000000000,
+  "ref": "ref",
+  "location": "location",
+  "geo": "EuropeWest",
+  "client_ip": "client_ip",
+  "machine": "machine",
+  "devcontainer_path": "devcontainer_path",
+  "multi_repo_permissions_opt_out": true,
+  "working_directory": "working_directory",
+  "idle_timeout_minutes": 1,
+  "display_name": "display_name",
+  "retention_period_minutes": 1
+}

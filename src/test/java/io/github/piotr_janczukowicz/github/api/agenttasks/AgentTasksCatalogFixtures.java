@@ -3,502 +3,514 @@ package io.github.piotr_janczukowicz.github.api.agenttasks;
 import java.time.Instant;
 import java.util.List;
 
-final class AgentTasksCatalogFixtures {
+public final class AgentTasksCatalogFixtures {
 
     private AgentTasksCatalogFixtures() {}
 
-    static GitHubListTasksForRepoTaskCreator listTasksForRepoTaskCreator() {
-        return new GitHubListTasksForRepoTaskCreator(1L);
+    public static GitHubCreateTaskInRepoPayload createTaskInRepoPayload() {
+        return GitHubCreateTaskInRepoPayloadBuilder.builder()
+                .prompt("prompt")
+                .model("model")
+                .customAgent("custom_agent")
+                .createPullRequest(true)
+                .baseRef("base_ref")
+                .headRef("head_ref")
+                .build();
+    }
+
+    public static GitHubCreateTaskInRepoResponse createTaskInRepoResponse() {
+        return GitHubCreateTaskInRepoResponseBuilder.builder()
+                .id("id")
+                .url("url")
+                .htmlUrl("html_url")
+                .name("name")
+                .creator(createTaskInRepoResponseCreator())
+                .creatorType(GitHubCreateTaskInRepoResponseCreatorType.USER)
+                .userCollaborators(List.of(createTaskInRepoResponseUserCollaborator()))
+                .owner(createTaskInRepoResponseOwner())
+                .repository(createTaskInRepoResponseRepository())
+                .state(GitHubCreateTaskInRepoResponseState.QUEUED)
+                .sessionCount(1)
+                .artifacts(List.of(createTaskInRepoResponseArtifact()))
+                .archivedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .customAgent(createTaskInRepoResponseCustomAgent())
+                .build();
+    }
+
+    public static GitHubCreateTaskInRepoResponseArtifact createTaskInRepoResponseArtifact() {
+        return GitHubCreateTaskInRepoResponseArtifactBuilder.builder()
+                .provider(GitHubCreateTaskInRepoResponseArtifactProvider.GITHUB)
+                .type(GitHubCreateTaskInRepoResponseArtifactType.PULL)
+                .data(createTaskInRepoResponseArtifactDataById())
+                .build();
+    }
+
+    public static GitHubCreateTaskInRepoResponseArtifactDataById createTaskInRepoResponseArtifactDataById() {
+        return GitHubCreateTaskInRepoResponseArtifactDataByIdBuilder.builder()
+                .id(3_000_000_000L)
+                .globalId("global_id")
+                .build();
+    }
+
+    public static GitHubCreateTaskInRepoResponseArtifactDataByRef createTaskInRepoResponseArtifactDataByRef() {
+        return GitHubCreateTaskInRepoResponseArtifactDataByRefBuilder.builder()
+                .headRef("head_ref")
+                .baseRef("base_ref")
+                .build();
+    }
+
+    public static GitHubCreateTaskInRepoResponseCreator createTaskInRepoResponseCreator() {
+        return GitHubCreateTaskInRepoResponseCreatorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubCreateTaskInRepoResponseCustomAgent createTaskInRepoResponseCustomAgent() {
+        return GitHubCreateTaskInRepoResponseCustomAgentBuilder.builder()
+                .id("id")
+                .build();
+    }
+
+    public static GitHubCreateTaskInRepoResponseOwner createTaskInRepoResponseOwner() {
+        return GitHubCreateTaskInRepoResponseOwnerBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubCreateTaskInRepoResponseRepository createTaskInRepoResponseRepository() {
+        return GitHubCreateTaskInRepoResponseRepositoryBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubCreateTaskInRepoResponseUserCollaborator createTaskInRepoResponseUserCollaborator() {
+        return GitHubCreateTaskInRepoResponseUserCollaboratorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByIdResponse getTaskByIdResponse() {
+        return GitHubGetTaskByIdResponseBuilder.builder()
+                .id("id")
+                .url("url")
+                .htmlUrl("html_url")
+                .name("name")
+                .creator(getTaskByIdResponseCreator())
+                .creatorType(GitHubGetTaskByIdResponseCreatorType.USER)
+                .userCollaborators(List.of(getTaskByIdResponseUserCollaborator()))
+                .owner(getTaskByIdResponseOwner())
+                .repository(getTaskByIdResponseRepository())
+                .state(GitHubGetTaskByIdResponseState.QUEUED)
+                .sessionCount(1)
+                .artifacts(List.of(getTaskByIdResponseArtifact()))
+                .archivedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .customAgent(getTaskByIdResponseCustomAgent())
+                .sessions(List.of(getTaskByIdResponseSession()))
+                .build();
     }
 
-    static GitHubListTasksForRepoTaskCreatorType listTasksForRepoTaskCreatorType() {
-        return GitHubListTasksForRepoTaskCreatorType.USER;
+    public static GitHubGetTaskByIdResponseArtifact getTaskByIdResponseArtifact() {
+        return GitHubGetTaskByIdResponseArtifactBuilder.builder()
+                .provider(GitHubGetTaskByIdResponseArtifactProvider.GITHUB)
+                .type(GitHubGetTaskByIdResponseArtifactType.PULL)
+                .data(getTaskByIdResponseArtifactDataById())
+                .build();
     }
 
-    static GitHubListTasksForRepoTaskUserCollaborator listTasksForRepoTaskUserCollaborator() {
-        return new GitHubListTasksForRepoTaskUserCollaborator(1L);
+    public static GitHubGetTaskByIdResponseArtifactDataById getTaskByIdResponseArtifactDataById() {
+        return GitHubGetTaskByIdResponseArtifactDataByIdBuilder.builder()
+                .id(3_000_000_000L)
+                .globalId("global_id")
+                .build();
     }
 
-    static GitHubListTasksForRepoTaskOwner listTasksForRepoTaskOwner() {
-        return new GitHubListTasksForRepoTaskOwner(1L);
+    public static GitHubGetTaskByIdResponseArtifactDataByRef getTaskByIdResponseArtifactDataByRef() {
+        return GitHubGetTaskByIdResponseArtifactDataByRefBuilder.builder()
+                .headRef("head_ref")
+                .baseRef("base_ref")
+                .build();
+    }
+
+    public static GitHubGetTaskByIdResponseCreator getTaskByIdResponseCreator() {
+        return GitHubGetTaskByIdResponseCreatorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByIdResponseCustomAgent getTaskByIdResponseCustomAgent() {
+        return GitHubGetTaskByIdResponseCustomAgentBuilder.builder().id("id").build();
+    }
+
+    public static GitHubGetTaskByIdResponseOwner getTaskByIdResponseOwner() {
+        return GitHubGetTaskByIdResponseOwnerBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByIdResponseRepository getTaskByIdResponseRepository() {
+        return GitHubGetTaskByIdResponseRepositoryBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByIdResponseSession getTaskByIdResponseSession() {
+        return GitHubGetTaskByIdResponseSessionBuilder.builder()
+                .id("id")
+                .name("name")
+                .user(getTaskByIdResponseSessionUser())
+                .owner(getTaskByIdResponseSessionOwner())
+                .repository(getTaskByIdResponseSessionRepository())
+                .taskId("task_id")
+                .state(GitHubGetTaskByIdResponseSessionState.QUEUED)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .completedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .prompt("prompt")
+                .headRef("head_ref")
+                .baseRef("base_ref")
+                .model("model")
+                .usage(getTaskByIdResponseSessionUsage())
+                .error(getTaskByIdResponseSessionError())
+                .build();
     }
 
-    static GitHubListTasksForRepoTaskRepository listTasksForRepoTaskRepository() {
-        return new GitHubListTasksForRepoTaskRepository(1L);
+    public static GitHubGetTaskByIdResponseSessionError getTaskByIdResponseSessionError() {
+        return GitHubGetTaskByIdResponseSessionErrorBuilder.builder()
+                .message("message")
+                .build();
     }
 
-    static GitHubListTasksForRepoTaskState listTasksForRepoTaskState() {
-        return GitHubListTasksForRepoTaskState.QUEUED;
+    public static GitHubGetTaskByIdResponseSessionOwner getTaskByIdResponseSessionOwner() {
+        return GitHubGetTaskByIdResponseSessionOwnerBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
     }
 
-    static GitHubListTasksForRepoTaskCustomAgent listTasksForRepoTaskCustomAgent() {
-        return new GitHubListTasksForRepoTaskCustomAgent("task-1");
+    public static GitHubGetTaskByIdResponseSessionRepository getTaskByIdResponseSessionRepository() {
+        return GitHubGetTaskByIdResponseSessionRepositoryBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByIdResponseSessionUsage getTaskByIdResponseSessionUsage() {
+        return GitHubGetTaskByIdResponseSessionUsageBuilder.builder()
+                .type(GitHubGetTaskByIdResponseSessionUsageType.AI_CREDITS)
+                .amount(1.5)
+                .build();
+    }
+
+    public static GitHubGetTaskByIdResponseSessionUser getTaskByIdResponseSessionUser() {
+        return GitHubGetTaskByIdResponseSessionUserBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByIdResponseUserCollaborator getTaskByIdResponseUserCollaborator() {
+        return GitHubGetTaskByIdResponseUserCollaboratorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByRepoAndIdResponse getTaskByRepoAndIdResponse() {
+        return GitHubGetTaskByRepoAndIdResponseBuilder.builder()
+                .id("id")
+                .url("url")
+                .htmlUrl("html_url")
+                .name("name")
+                .creator(getTaskByRepoAndIdResponseCreator())
+                .creatorType(GitHubGetTaskByRepoAndIdResponseCreatorType.USER)
+                .userCollaborators(List.of(getTaskByRepoAndIdResponseUserCollaborator()))
+                .owner(getTaskByRepoAndIdResponseOwner())
+                .repository(getTaskByRepoAndIdResponseRepository())
+                .state(GitHubGetTaskByRepoAndIdResponseState.QUEUED)
+                .sessionCount(1)
+                .artifacts(List.of(getTaskByRepoAndIdResponseArtifact()))
+                .archivedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .customAgent(getTaskByRepoAndIdResponseCustomAgent())
+                .sessions(List.of(getTaskByRepoAndIdResponseSession()))
+                .build();
     }
 
-    static GitHubListTasksForRepoTaskArtifactProvider listTasksForRepoTaskArtifactProvider() {
-        return GitHubListTasksForRepoTaskArtifactProvider.GITHUB;
+    public static GitHubGetTaskByRepoAndIdResponseArtifact getTaskByRepoAndIdResponseArtifact() {
+        return GitHubGetTaskByRepoAndIdResponseArtifactBuilder.builder()
+                .provider(GitHubGetTaskByRepoAndIdResponseArtifactProvider.GITHUB)
+                .type(GitHubGetTaskByRepoAndIdResponseArtifactType.PULL)
+                .data(getTaskByRepoAndIdResponseArtifactDataById())
+                .build();
     }
 
-    static GitHubListTasksForRepoTaskArtifactType listTasksForRepoTaskArtifactType() {
-        return GitHubListTasksForRepoTaskArtifactType.PULL;
+    public static GitHubGetTaskByRepoAndIdResponseArtifactDataById getTaskByRepoAndIdResponseArtifactDataById() {
+        return GitHubGetTaskByRepoAndIdResponseArtifactDataByIdBuilder.builder()
+                .id(3_000_000_000L)
+                .globalId("global_id")
+                .build();
     }
 
-    static GitHubListTasksForRepoTaskArtifactDataById listTasksForRepoTaskArtifactDataById() {
-        return new GitHubListTasksForRepoTaskArtifactDataById(1L, "MDExOlB1bGxSZXF1ZXN0MQ==");
+    public static GitHubGetTaskByRepoAndIdResponseArtifactDataByRef getTaskByRepoAndIdResponseArtifactDataByRef() {
+        return GitHubGetTaskByRepoAndIdResponseArtifactDataByRefBuilder.builder()
+                .headRef("head_ref")
+                .baseRef("base_ref")
+                .build();
+    }
+
+    public static GitHubGetTaskByRepoAndIdResponseCreator getTaskByRepoAndIdResponseCreator() {
+        return GitHubGetTaskByRepoAndIdResponseCreatorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
     }
+
+    public static GitHubGetTaskByRepoAndIdResponseCustomAgent getTaskByRepoAndIdResponseCustomAgent() {
+        return GitHubGetTaskByRepoAndIdResponseCustomAgentBuilder.builder()
+                .id("id")
+                .build();
+    }
 
-    static GitHubListTasksForRepoTaskArtifactDataByRef listTasksForRepoTaskArtifactDataByRef() {
-        return new GitHubListTasksForRepoTaskArtifactDataByRef("feature/fix", "main");
+    public static GitHubGetTaskByRepoAndIdResponseOwner getTaskByRepoAndIdResponseOwner() {
+        return GitHubGetTaskByRepoAndIdResponseOwnerBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByRepoAndIdResponseRepository getTaskByRepoAndIdResponseRepository() {
+        return GitHubGetTaskByRepoAndIdResponseRepositoryBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByRepoAndIdResponseSession getTaskByRepoAndIdResponseSession() {
+        return GitHubGetTaskByRepoAndIdResponseSessionBuilder.builder()
+                .id("id")
+                .name("name")
+                .user(getTaskByRepoAndIdResponseSessionUser())
+                .owner(getTaskByRepoAndIdResponseSessionOwner())
+                .repository(getTaskByRepoAndIdResponseSessionRepository())
+                .taskId("task_id")
+                .state(GitHubGetTaskByRepoAndIdResponseSessionState.QUEUED)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .completedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .prompt("prompt")
+                .headRef("head_ref")
+                .baseRef("base_ref")
+                .model("model")
+                .usage(getTaskByRepoAndIdResponseSessionUsage())
+                .error(getTaskByRepoAndIdResponseSessionError())
+                .build();
+    }
+
+    public static GitHubGetTaskByRepoAndIdResponseSessionError getTaskByRepoAndIdResponseSessionError() {
+        return GitHubGetTaskByRepoAndIdResponseSessionErrorBuilder.builder()
+                .message("message")
+                .build();
+    }
+
+    public static GitHubGetTaskByRepoAndIdResponseSessionOwner getTaskByRepoAndIdResponseSessionOwner() {
+        return GitHubGetTaskByRepoAndIdResponseSessionOwnerBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByRepoAndIdResponseSessionRepository getTaskByRepoAndIdResponseSessionRepository() {
+        return GitHubGetTaskByRepoAndIdResponseSessionRepositoryBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByRepoAndIdResponseSessionUsage getTaskByRepoAndIdResponseSessionUsage() {
+        return GitHubGetTaskByRepoAndIdResponseSessionUsageBuilder.builder()
+                .type(GitHubGetTaskByRepoAndIdResponseSessionUsageType.AI_CREDITS)
+                .amount(1.5)
+                .build();
+    }
+
+    public static GitHubGetTaskByRepoAndIdResponseSessionUser getTaskByRepoAndIdResponseSessionUser() {
+        return GitHubGetTaskByRepoAndIdResponseSessionUserBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetTaskByRepoAndIdResponseUserCollaborator getTaskByRepoAndIdResponseUserCollaborator() {
+        return GitHubGetTaskByRepoAndIdResponseUserCollaboratorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubListTasksFilter listTasksFilter() {
+        return GitHubListTasksFilterBuilder.builder()
+                .sort(GitHubListTasksSort.UPDATED_AT)
+                .direction(GitHubListTasksDirection.ASC)
+                .state("state")
+                .isArchived(true)
+                .since(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
     }
 
-    static GitHubListTasksForRepoTaskArtifact listTasksForRepoTaskArtifact() {
-        return new GitHubListTasksForRepoTaskArtifact(
-                listTasksForRepoTaskArtifactProvider(),
-                listTasksForRepoTaskArtifactType(),
-                listTasksForRepoTaskArtifactDataById());
+    public static GitHubListTasksForRepoFilter listTasksForRepoFilter() {
+        return GitHubListTasksForRepoFilterBuilder.builder()
+                .sort(GitHubListTasksForRepoSort.UPDATED_AT)
+                .direction(GitHubListTasksForRepoDirection.ASC)
+                .state("state")
+                .isArchived(true)
+                .since(Instant.parse("2026-01-01T00:00:00Z"))
+                .creatorId(List.of(3_000_000_000L))
+                .build();
+    }
+
+    public static GitHubListTasksForRepoResponse listTasksForRepoResponse() {
+        return GitHubListTasksForRepoResponseBuilder.builder()
+                .tasks(List.of(listTasksForRepoTask()))
+                .totalActiveCount(1)
+                .totalArchivedCount(1)
+                .build();
+    }
+
+    public static GitHubListTasksForRepoTask listTasksForRepoTask() {
+        return GitHubListTasksForRepoTaskBuilder.builder()
+                .id("id")
+                .url("url")
+                .htmlUrl("html_url")
+                .name("name")
+                .creator(listTasksForRepoTaskCreator())
+                .creatorType(GitHubListTasksForRepoTaskCreatorType.USER)
+                .userCollaborators(List.of(listTasksForRepoTaskUserCollaborator()))
+                .owner(listTasksForRepoTaskOwner())
+                .repository(listTasksForRepoTaskRepository())
+                .state(GitHubListTasksForRepoTaskState.QUEUED)
+                .sessionCount(1)
+                .artifacts(List.of(listTasksForRepoTaskArtifact()))
+                .archivedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .customAgent(listTasksForRepoTaskCustomAgent())
+                .build();
+    }
+
+    public static GitHubListTasksForRepoTaskArtifact listTasksForRepoTaskArtifact() {
+        return GitHubListTasksForRepoTaskArtifactBuilder.builder()
+                .provider(GitHubListTasksForRepoTaskArtifactProvider.GITHUB)
+                .type(GitHubListTasksForRepoTaskArtifactType.PULL)
+                .data(listTasksForRepoTaskArtifactDataById())
+                .build();
+    }
+
+    public static GitHubListTasksForRepoTaskArtifactDataById listTasksForRepoTaskArtifactDataById() {
+        return GitHubListTasksForRepoTaskArtifactDataByIdBuilder.builder()
+                .id(3_000_000_000L)
+                .globalId("global_id")
+                .build();
     }
 
-    static GitHubListTasksForRepoTask listTasksForRepoTask() {
-        return new GitHubListTasksForRepoTask(
-                "task-1",
-                "https://api.github.com/agents/tasks/1",
-                "https://github.com/octocat/Hello-World/tasks/1",
-                "Fix flaky test",
-                listTasksForRepoTaskCreator(),
-                listTasksForRepoTaskCreatorType(),
-                List.of(listTasksForRepoTaskUserCollaborator()),
-                listTasksForRepoTaskOwner(),
-                listTasksForRepoTaskRepository(),
-                listTasksForRepoTaskState(),
-                1,
-                List.of(listTasksForRepoTaskArtifact()),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                listTasksForRepoTaskCustomAgent());
+    public static GitHubListTasksForRepoTaskArtifactDataByRef listTasksForRepoTaskArtifactDataByRef() {
+        return GitHubListTasksForRepoTaskArtifactDataByRefBuilder.builder()
+                .headRef("head_ref")
+                .baseRef("base_ref")
+                .build();
     }
 
-    static GitHubListTasksForRepoResponse listTasksForRepoResponse() {
-        return new GitHubListTasksForRepoResponse(List.of(listTasksForRepoTask()), 1, 1);
+    public static GitHubListTasksForRepoTaskCreator listTasksForRepoTaskCreator() {
+        return GitHubListTasksForRepoTaskCreatorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
     }
 
-    static GitHubListTasksForRepoSort listTasksForRepoSort() {
-        return GitHubListTasksForRepoSort.UPDATED_AT;
+    public static GitHubListTasksForRepoTaskCustomAgent listTasksForRepoTaskCustomAgent() {
+        return GitHubListTasksForRepoTaskCustomAgentBuilder.builder().id("id").build();
     }
 
-    static GitHubListTasksForRepoDirection listTasksForRepoDirection() {
-        return GitHubListTasksForRepoDirection.ASC;
+    public static GitHubListTasksForRepoTaskOwner listTasksForRepoTaskOwner() {
+        return GitHubListTasksForRepoTaskOwnerBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
     }
 
-    static GitHubListTasksForRepoFilter listTasksForRepoFilter() {
-        return new GitHubListTasksForRepoFilter(
-                listTasksForRepoSort(),
-                listTasksForRepoDirection(),
-                "completed",
-                false,
-                Instant.parse("2026-01-01T00:00:00Z"),
-                List.of(1L, 2L));
+    public static GitHubListTasksForRepoTaskRepository listTasksForRepoTaskRepository() {
+        return GitHubListTasksForRepoTaskRepositoryBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
     }
 
-    static GitHubListTasksTaskCreator listTasksTaskCreator() {
-        return new GitHubListTasksTaskCreator(1L);
+    public static GitHubListTasksForRepoTaskUserCollaborator listTasksForRepoTaskUserCollaborator() {
+        return GitHubListTasksForRepoTaskUserCollaboratorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
     }
 
-    static GitHubListTasksTaskCreatorType listTasksTaskCreatorType() {
-        return GitHubListTasksTaskCreatorType.USER;
+    public static GitHubListTasksResponse listTasksResponse() {
+        return GitHubListTasksResponseBuilder.builder()
+                .tasks(List.of(listTasksTask()))
+                .totalActiveCount(1)
+                .totalArchivedCount(1)
+                .build();
     }
 
-    static GitHubListTasksTaskUserCollaborator listTasksTaskUserCollaborator() {
-        return new GitHubListTasksTaskUserCollaborator(1L);
+    public static GitHubListTasksTask listTasksTask() {
+        return GitHubListTasksTaskBuilder.builder()
+                .id("id")
+                .url("url")
+                .htmlUrl("html_url")
+                .name("name")
+                .creator(listTasksTaskCreator())
+                .creatorType(GitHubListTasksTaskCreatorType.USER)
+                .userCollaborators(List.of(listTasksTaskUserCollaborator()))
+                .owner(listTasksTaskOwner())
+                .repository(listTasksTaskRepository())
+                .state(GitHubListTasksTaskState.QUEUED)
+                .sessionCount(1)
+                .artifacts(List.of(listTasksTaskArtifact()))
+                .archivedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .customAgent(listTasksTaskCustomAgent())
+                .build();
     }
 
-    static GitHubListTasksTaskOwner listTasksTaskOwner() {
-        return new GitHubListTasksTaskOwner(1L);
+    public static GitHubListTasksTaskArtifact listTasksTaskArtifact() {
+        return GitHubListTasksTaskArtifactBuilder.builder()
+                .provider(GitHubListTasksTaskArtifactProvider.GITHUB)
+                .type(GitHubListTasksTaskArtifactType.PULL)
+                .data(listTasksTaskArtifactDataById())
+                .build();
     }
 
-    static GitHubListTasksTaskRepository listTasksTaskRepository() {
-        return new GitHubListTasksTaskRepository(1L);
+    public static GitHubListTasksTaskArtifactDataById listTasksTaskArtifactDataById() {
+        return GitHubListTasksTaskArtifactDataByIdBuilder.builder()
+                .id(3_000_000_000L)
+                .globalId("global_id")
+                .build();
     }
 
-    static GitHubListTasksTaskState listTasksTaskState() {
-        return GitHubListTasksTaskState.QUEUED;
+    public static GitHubListTasksTaskArtifactDataByRef listTasksTaskArtifactDataByRef() {
+        return GitHubListTasksTaskArtifactDataByRefBuilder.builder()
+                .headRef("head_ref")
+                .baseRef("base_ref")
+                .build();
     }
 
-    static GitHubListTasksTaskCustomAgent listTasksTaskCustomAgent() {
-        return new GitHubListTasksTaskCustomAgent("task-1");
+    public static GitHubListTasksTaskCreator listTasksTaskCreator() {
+        return GitHubListTasksTaskCreatorBuilder.builder().id(3_000_000_000L).build();
     }
 
-    static GitHubListTasksTaskArtifactProvider listTasksTaskArtifactProvider() {
-        return GitHubListTasksTaskArtifactProvider.GITHUB;
+    public static GitHubListTasksTaskCustomAgent listTasksTaskCustomAgent() {
+        return GitHubListTasksTaskCustomAgentBuilder.builder().id("id").build();
     }
 
-    static GitHubListTasksTaskArtifactType listTasksTaskArtifactType() {
-        return GitHubListTasksTaskArtifactType.PULL;
+    public static GitHubListTasksTaskOwner listTasksTaskOwner() {
+        return GitHubListTasksTaskOwnerBuilder.builder().id(3_000_000_000L).build();
     }
 
-    static GitHubListTasksTaskArtifactDataById listTasksTaskArtifactDataById() {
-        return new GitHubListTasksTaskArtifactDataById(1L, "MDExOlB1bGxSZXF1ZXN0MQ==");
+    public static GitHubListTasksTaskRepository listTasksTaskRepository() {
+        return GitHubListTasksTaskRepositoryBuilder.builder().id(3_000_000_000L).build();
     }
 
-    static GitHubListTasksTaskArtifactDataByRef listTasksTaskArtifactDataByRef() {
-        return new GitHubListTasksTaskArtifactDataByRef("feature/fix", "main");
-    }
-
-    static GitHubListTasksTaskArtifact listTasksTaskArtifact() {
-        return new GitHubListTasksTaskArtifact(
-                listTasksTaskArtifactProvider(), listTasksTaskArtifactType(), listTasksTaskArtifactDataById());
-    }
-
-    static GitHubListTasksTask listTasksTask() {
-        return new GitHubListTasksTask(
-                "task-1",
-                "https://api.github.com/agents/tasks/1",
-                "https://github.com/octocat/Hello-World/tasks/1",
-                "Fix flaky test",
-                listTasksTaskCreator(),
-                listTasksTaskCreatorType(),
-                List.of(listTasksTaskUserCollaborator()),
-                listTasksTaskOwner(),
-                listTasksTaskRepository(),
-                listTasksTaskState(),
-                1,
-                List.of(listTasksTaskArtifact()),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                listTasksTaskCustomAgent());
-    }
-
-    static GitHubListTasksResponse listTasksResponse() {
-        return new GitHubListTasksResponse(List.of(listTasksTask()), 1, 1);
-    }
-
-    static GitHubListTasksSort listTasksSort() {
-        return GitHubListTasksSort.UPDATED_AT;
-    }
-
-    static GitHubListTasksDirection listTasksDirection() {
-        return GitHubListTasksDirection.ASC;
-    }
-
-    static GitHubListTasksFilter listTasksFilter() {
-        return new GitHubListTasksFilter(
-                listTasksSort(), listTasksDirection(), "completed", false, Instant.parse("2026-01-01T00:00:00Z"));
-    }
-
-    static GitHubCreateTaskInRepoResponseCreator createTaskInRepoResponseCreator() {
-        return new GitHubCreateTaskInRepoResponseCreator(1L);
-    }
-
-    static GitHubCreateTaskInRepoResponseCreatorType createTaskInRepoResponseCreatorType() {
-        return GitHubCreateTaskInRepoResponseCreatorType.USER;
-    }
-
-    static GitHubCreateTaskInRepoResponseUserCollaborator createTaskInRepoResponseUserCollaborator() {
-        return new GitHubCreateTaskInRepoResponseUserCollaborator(1L);
-    }
-
-    static GitHubCreateTaskInRepoResponseOwner createTaskInRepoResponseOwner() {
-        return new GitHubCreateTaskInRepoResponseOwner(1L);
-    }
-
-    static GitHubCreateTaskInRepoResponseRepository createTaskInRepoResponseRepository() {
-        return new GitHubCreateTaskInRepoResponseRepository(1L);
-    }
-
-    static GitHubCreateTaskInRepoResponseState createTaskInRepoResponseState() {
-        return GitHubCreateTaskInRepoResponseState.QUEUED;
-    }
-
-    static GitHubCreateTaskInRepoResponseCustomAgent createTaskInRepoResponseCustomAgent() {
-        return new GitHubCreateTaskInRepoResponseCustomAgent("task-1");
-    }
-
-    static GitHubCreateTaskInRepoResponseArtifactProvider createTaskInRepoResponseArtifactProvider() {
-        return GitHubCreateTaskInRepoResponseArtifactProvider.GITHUB;
-    }
-
-    static GitHubCreateTaskInRepoResponseArtifactType createTaskInRepoResponseArtifactType() {
-        return GitHubCreateTaskInRepoResponseArtifactType.PULL;
-    }
-
-    static GitHubCreateTaskInRepoResponseArtifactDataById createTaskInRepoResponseArtifactDataById() {
-        return new GitHubCreateTaskInRepoResponseArtifactDataById(1L, "MDExOlB1bGxSZXF1ZXN0MQ==");
-    }
-
-    static GitHubCreateTaskInRepoResponseArtifactDataByRef createTaskInRepoResponseArtifactDataByRef() {
-        return new GitHubCreateTaskInRepoResponseArtifactDataByRef("feature/fix", "main");
-    }
-
-    static GitHubCreateTaskInRepoResponseArtifact createTaskInRepoResponseArtifact() {
-        return new GitHubCreateTaskInRepoResponseArtifact(
-                createTaskInRepoResponseArtifactProvider(),
-                createTaskInRepoResponseArtifactType(),
-                createTaskInRepoResponseArtifactDataById());
-    }
-
-    static GitHubCreateTaskInRepoResponse createTaskInRepoResponse() {
-        return new GitHubCreateTaskInRepoResponse(
-                "task-1",
-                "https://api.github.com/agents/tasks/1",
-                "https://github.com/octocat/Hello-World/tasks/1",
-                "Fix flaky test",
-                createTaskInRepoResponseCreator(),
-                createTaskInRepoResponseCreatorType(),
-                List.of(createTaskInRepoResponseUserCollaborator()),
-                createTaskInRepoResponseOwner(),
-                createTaskInRepoResponseRepository(),
-                createTaskInRepoResponseState(),
-                1,
-                List.of(createTaskInRepoResponseArtifact()),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                createTaskInRepoResponseCustomAgent());
-    }
-
-    static GitHubCreateTaskInRepoPayload createTaskInRepoPayload() {
-        return new GitHubCreateTaskInRepoPayload(
-                "Fix the flaky test", "gpt-5", "reviewer", true, "main", "feature/fix");
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseCreator getTaskByRepoAndIdResponseCreator() {
-        return new GitHubGetTaskByRepoAndIdResponseCreator(1L);
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseCreatorType getTaskByRepoAndIdResponseCreatorType() {
-        return GitHubGetTaskByRepoAndIdResponseCreatorType.USER;
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseUserCollaborator getTaskByRepoAndIdResponseUserCollaborator() {
-        return new GitHubGetTaskByRepoAndIdResponseUserCollaborator(1L);
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseOwner getTaskByRepoAndIdResponseOwner() {
-        return new GitHubGetTaskByRepoAndIdResponseOwner(1L);
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseRepository getTaskByRepoAndIdResponseRepository() {
-        return new GitHubGetTaskByRepoAndIdResponseRepository(1L);
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseState getTaskByRepoAndIdResponseState() {
-        return GitHubGetTaskByRepoAndIdResponseState.QUEUED;
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseCustomAgent getTaskByRepoAndIdResponseCustomAgent() {
-        return new GitHubGetTaskByRepoAndIdResponseCustomAgent("task-1");
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseArtifactProvider getTaskByRepoAndIdResponseArtifactProvider() {
-        return GitHubGetTaskByRepoAndIdResponseArtifactProvider.GITHUB;
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseArtifactType getTaskByRepoAndIdResponseArtifactType() {
-        return GitHubGetTaskByRepoAndIdResponseArtifactType.PULL;
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseArtifactDataById getTaskByRepoAndIdResponseArtifactDataById() {
-        return new GitHubGetTaskByRepoAndIdResponseArtifactDataById(1L, "MDExOlB1bGxSZXF1ZXN0MQ==");
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseArtifactDataByRef getTaskByRepoAndIdResponseArtifactDataByRef() {
-        return new GitHubGetTaskByRepoAndIdResponseArtifactDataByRef("feature/fix", "main");
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseArtifact getTaskByRepoAndIdResponseArtifact() {
-        return new GitHubGetTaskByRepoAndIdResponseArtifact(
-                getTaskByRepoAndIdResponseArtifactProvider(),
-                getTaskByRepoAndIdResponseArtifactType(),
-                getTaskByRepoAndIdResponseArtifactDataById());
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseSessionUser getTaskByRepoAndIdResponseSessionUser() {
-        return new GitHubGetTaskByRepoAndIdResponseSessionUser(1L);
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseSessionOwner getTaskByRepoAndIdResponseSessionOwner() {
-        return new GitHubGetTaskByRepoAndIdResponseSessionOwner(1L);
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseSessionRepository getTaskByRepoAndIdResponseSessionRepository() {
-        return new GitHubGetTaskByRepoAndIdResponseSessionRepository(1L);
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseSessionState getTaskByRepoAndIdResponseSessionState() {
-        return GitHubGetTaskByRepoAndIdResponseSessionState.QUEUED;
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseSessionUsageType getTaskByRepoAndIdResponseSessionUsageType() {
-        return GitHubGetTaskByRepoAndIdResponseSessionUsageType.AI_CREDITS;
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseSessionUsage getTaskByRepoAndIdResponseSessionUsage() {
-        return new GitHubGetTaskByRepoAndIdResponseSessionUsage(getTaskByRepoAndIdResponseSessionUsageType(), 1.5);
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseSessionError getTaskByRepoAndIdResponseSessionError() {
-        return new GitHubGetTaskByRepoAndIdResponseSessionError("Session failed");
-    }
-
-    static GitHubGetTaskByRepoAndIdResponseSession getTaskByRepoAndIdResponseSession() {
-        return new GitHubGetTaskByRepoAndIdResponseSession(
-                "task-1",
-                "Fix flaky test",
-                getTaskByRepoAndIdResponseSessionUser(),
-                getTaskByRepoAndIdResponseSessionOwner(),
-                getTaskByRepoAndIdResponseSessionRepository(),
-                "task-1",
-                getTaskByRepoAndIdResponseSessionState(),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                "Fix the flaky test",
-                "feature/fix",
-                "main",
-                "gpt-5",
-                getTaskByRepoAndIdResponseSessionUsage(),
-                getTaskByRepoAndIdResponseSessionError());
-    }
-
-    static GitHubGetTaskByRepoAndIdResponse getTaskByRepoAndIdResponse() {
-        return new GitHubGetTaskByRepoAndIdResponse(
-                "task-1",
-                "https://api.github.com/agents/tasks/1",
-                "https://github.com/octocat/Hello-World/tasks/1",
-                "Fix flaky test",
-                getTaskByRepoAndIdResponseCreator(),
-                getTaskByRepoAndIdResponseCreatorType(),
-                List.of(getTaskByRepoAndIdResponseUserCollaborator()),
-                getTaskByRepoAndIdResponseOwner(),
-                getTaskByRepoAndIdResponseRepository(),
-                getTaskByRepoAndIdResponseState(),
-                1,
-                List.of(getTaskByRepoAndIdResponseArtifact()),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                getTaskByRepoAndIdResponseCustomAgent(),
-                List.of(getTaskByRepoAndIdResponseSession()));
-    }
-
-    static GitHubGetTaskByIdResponseCreator getTaskByIdResponseCreator() {
-        return new GitHubGetTaskByIdResponseCreator(1L);
-    }
-
-    static GitHubGetTaskByIdResponseCreatorType getTaskByIdResponseCreatorType() {
-        return GitHubGetTaskByIdResponseCreatorType.USER;
-    }
-
-    static GitHubGetTaskByIdResponseUserCollaborator getTaskByIdResponseUserCollaborator() {
-        return new GitHubGetTaskByIdResponseUserCollaborator(1L);
-    }
-
-    static GitHubGetTaskByIdResponseOwner getTaskByIdResponseOwner() {
-        return new GitHubGetTaskByIdResponseOwner(1L);
-    }
-
-    static GitHubGetTaskByIdResponseRepository getTaskByIdResponseRepository() {
-        return new GitHubGetTaskByIdResponseRepository(1L);
-    }
-
-    static GitHubGetTaskByIdResponseState getTaskByIdResponseState() {
-        return GitHubGetTaskByIdResponseState.QUEUED;
-    }
-
-    static GitHubGetTaskByIdResponseCustomAgent getTaskByIdResponseCustomAgent() {
-        return new GitHubGetTaskByIdResponseCustomAgent("task-1");
-    }
-
-    static GitHubGetTaskByIdResponseArtifactProvider getTaskByIdResponseArtifactProvider() {
-        return GitHubGetTaskByIdResponseArtifactProvider.GITHUB;
-    }
-
-    static GitHubGetTaskByIdResponseArtifactType getTaskByIdResponseArtifactType() {
-        return GitHubGetTaskByIdResponseArtifactType.PULL;
-    }
-
-    static GitHubGetTaskByIdResponseArtifactDataById getTaskByIdResponseArtifactDataById() {
-        return new GitHubGetTaskByIdResponseArtifactDataById(1L, "MDExOlB1bGxSZXF1ZXN0MQ==");
-    }
-
-    static GitHubGetTaskByIdResponseArtifactDataByRef getTaskByIdResponseArtifactDataByRef() {
-        return new GitHubGetTaskByIdResponseArtifactDataByRef("feature/fix", "main");
-    }
-
-    static GitHubGetTaskByIdResponseArtifact getTaskByIdResponseArtifact() {
-        return new GitHubGetTaskByIdResponseArtifact(
-                getTaskByIdResponseArtifactProvider(),
-                getTaskByIdResponseArtifactType(),
-                getTaskByIdResponseArtifactDataById());
-    }
-
-    static GitHubGetTaskByIdResponseSessionUser getTaskByIdResponseSessionUser() {
-        return new GitHubGetTaskByIdResponseSessionUser(1L);
-    }
-
-    static GitHubGetTaskByIdResponseSessionOwner getTaskByIdResponseSessionOwner() {
-        return new GitHubGetTaskByIdResponseSessionOwner(1L);
-    }
-
-    static GitHubGetTaskByIdResponseSessionRepository getTaskByIdResponseSessionRepository() {
-        return new GitHubGetTaskByIdResponseSessionRepository(1L);
-    }
-
-    static GitHubGetTaskByIdResponseSessionState getTaskByIdResponseSessionState() {
-        return GitHubGetTaskByIdResponseSessionState.QUEUED;
-    }
-
-    static GitHubGetTaskByIdResponseSessionUsageType getTaskByIdResponseSessionUsageType() {
-        return GitHubGetTaskByIdResponseSessionUsageType.AI_CREDITS;
-    }
-
-    static GitHubGetTaskByIdResponseSessionUsage getTaskByIdResponseSessionUsage() {
-        return new GitHubGetTaskByIdResponseSessionUsage(getTaskByIdResponseSessionUsageType(), 1.5);
-    }
-
-    static GitHubGetTaskByIdResponseSessionError getTaskByIdResponseSessionError() {
-        return new GitHubGetTaskByIdResponseSessionError("Session failed");
-    }
-
-    static GitHubGetTaskByIdResponseSession getTaskByIdResponseSession() {
-        return new GitHubGetTaskByIdResponseSession(
-                "task-1",
-                "Fix flaky test",
-                getTaskByIdResponseSessionUser(),
-                getTaskByIdResponseSessionOwner(),
-                getTaskByIdResponseSessionRepository(),
-                "task-1",
-                getTaskByIdResponseSessionState(),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                "Fix the flaky test",
-                "feature/fix",
-                "main",
-                "gpt-5",
-                getTaskByIdResponseSessionUsage(),
-                getTaskByIdResponseSessionError());
-    }
-
-    static GitHubGetTaskByIdResponse getTaskByIdResponse() {
-        return new GitHubGetTaskByIdResponse(
-                "task-1",
-                "https://api.github.com/agents/tasks/1",
-                "https://github.com/octocat/Hello-World/tasks/1",
-                "Fix flaky test",
-                getTaskByIdResponseCreator(),
-                getTaskByIdResponseCreatorType(),
-                List.of(getTaskByIdResponseUserCollaborator()),
-                getTaskByIdResponseOwner(),
-                getTaskByIdResponseRepository(),
-                getTaskByIdResponseState(),
-                1,
-                List.of(getTaskByIdResponseArtifact()),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                getTaskByIdResponseCustomAgent(),
-                List.of(getTaskByIdResponseSession()));
+    public static GitHubListTasksTaskUserCollaborator listTasksTaskUserCollaborator() {
+        return GitHubListTasksTaskUserCollaboratorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
     }
 }

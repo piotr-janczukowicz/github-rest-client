@@ -1,0 +1,20 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/code-scanning-autofix/value",
+      "json": {
+        "status": "success",
+        "description": "This fixes an XSS vulnerability by escaping the user input.",
+        "started_at": "2024-02-14T12:29:18Z"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/code-scanning-autofix-pending/value",
+      "json": {
+        "status": "pending",
+        "description": null,
+        "started_at": "2024-02-14T12:29:18Z"
+      }
+    }
+  ]
+}

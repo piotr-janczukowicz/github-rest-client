@@ -11,22 +11,15 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateOrgWebhookPayloadTest {
 
     @Test
-    void constructor_shouldCopyEvents_whenPresent() {
-        final List<String> events = new ArrayList<>(List.of("push"));
-
-        final GitHubUpdateOrgWebhookPayload payload = new GitHubUpdateOrgWebhookPayload(null, events, null, null);
-        events.clear();
-
-        assertThat(payload.events()).containsExactly("push");
-    }
-
-    @Test
-    void constructor_shouldLeaveEventsNull_whenNull() {
-        final GitHubUpdateOrgWebhookPayload payload = GitHubUpdateOrgWebhookPayloadBuilder.builder(
+    void constructor_shouldCopyEvents_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubUpdateOrgWebhookPayload value = GitHubUpdateOrgWebhookPayloadBuilder.builder(
                         OrganizationsCatalogFixtures.updateOrgWebhookPayload())
-                .events(null)
+                .events(source)
                 .build();
 
-        assertThat(payload.events()).isNull();
+        source.clear();
+
+        assertThat(value.events()).isEqualTo(List.of("item-0"));
     }
 }

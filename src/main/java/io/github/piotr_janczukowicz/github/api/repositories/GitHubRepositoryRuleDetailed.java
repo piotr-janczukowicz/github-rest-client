@@ -2,14 +2,7 @@ package io.github.piotr_janczukowicz.github.api.repositories;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 
-/** Repository rule with ruleset details. */
-@JsonTypeInfo(
-        use = JsonTypeInfo.Id.NAME,
-        include = JsonTypeInfo.As.EXISTING_PROPERTY,
-        property = "type",
-        visible = true)
 @JsonSubTypes({
     @JsonSubTypes.Type(value = GitHubRepositoryRuleCreationDetailed.class, name = "creation"),
     @JsonSubTypes.Type(value = GitHubRepositoryRuleUpdateDetailed.class, name = "update"),
@@ -47,7 +40,12 @@ import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
             name = "file_extension_restriction"),
     @JsonSubTypes.Type(value = GitHubRepositoryRuleMaxFileSizeDetailed.class, name = "max_file_size")
 })
-@CatalogSchema("components/schemas/repository-rule-detailed")
+@JsonTypeInfo(
+        use = JsonTypeInfo.Id.NAME,
+        include = JsonTypeInfo.As.EXISTING_PROPERTY,
+        property = "type",
+        visible = true,
+        defaultImpl = GitHubRepositoryRuleDetailedUnknown.class)
 public sealed interface GitHubRepositoryRuleDetailed
         permits GitHubRepositoryRuleCreationDetailed,
                 GitHubRepositoryRuleUpdateDetailed,
@@ -73,4 +71,5 @@ public sealed interface GitHubRepositoryRuleDetailed
                 GitHubRepositoryRuleFilePathRestrictionDetailed,
                 GitHubRepositoryRuleMaxFilePathLengthDetailed,
                 GitHubRepositoryRuleFileExtensionRestrictionDetailed,
-                GitHubRepositoryRuleMaxFileSizeDetailed {}
+                GitHubRepositoryRuleMaxFileSizeDetailed,
+                GitHubRepositoryRuleDetailedUnknown {}

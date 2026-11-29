@@ -1,47 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubReviewCommentCopilotCodeReviewSourceKindTest {
+class GitHubReviewCommentCopilotCodeReviewSourceKindTest
+        extends AbstractOpenStringEnumTest<GitHubReviewCommentCopilotCodeReviewSourceKind> {
 
-    @ParameterizedTest
-    @CsvSource({"SKILL,SKILL", "MCP,MCP", "CUSTOM_INSTRUCTIONS,CUSTOM_INSTRUCTIONS"})
-    void fromWire_shouldReturnConstant_whenKnownValue(
-            final String wire, final GitHubReviewCommentCopilotCodeReviewSourceKind value) {
-        final GitHubReviewCommentCopilotCodeReviewSourceKind decoded =
-                GitHubReviewCommentCopilotCodeReviewSourceKind.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(value);
-            softly.assertThat(decoded.wireValue()).isEqualTo(wire);
-        });
-    }
-
-    @Test
-    void fromWire_shouldThrow_whenValueNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubReviewCommentCopilotCodeReviewSourceKind.fromWire(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
-    }
-
-    @Test
-    void fromWire_shouldReturnUnrecognized_whenValueNotKnown() {
-        final String wire = "brand_new_value";
-
-        final GitHubReviewCommentCopilotCodeReviewSourceKind decoded =
-                GitHubReviewCommentCopilotCodeReviewSourceKind.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(GitHubReviewCommentCopilotCodeReviewSourceKind.UNRECOGNIZED);
-            softly.assertThat(decoded.wireValue()).isEqualTo("unrecognized");
-        });
+    GitHubReviewCommentCopilotCodeReviewSourceKindTest() {
+        super(
+                GitHubReviewCommentCopilotCodeReviewSourceKind.class,
+                GitHubReviewCommentCopilotCodeReviewSourceKind::of,
+                GitHubReviewCommentCopilotCodeReviewSourceKind::value,
+                "unknown-value",
+                GitHubReviewCommentCopilotCodeReviewSourceKind.UNRECOGNIZED);
     }
 }

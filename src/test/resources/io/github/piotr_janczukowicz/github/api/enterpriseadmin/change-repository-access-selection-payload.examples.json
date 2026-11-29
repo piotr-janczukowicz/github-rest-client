@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1apps~1organizations~1{org}~1installations~1{installation_id}~1repositories/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "repository_selection": "selected",
+        "repositories": [
+          "hello-world",
+          "hello-world-2"
+        ]
+      }
+    }
+  ]
+}

@@ -1,29 +1,19 @@
 package io.github.piotr_janczukowicz.github.api.commits;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LINK;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.commitsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.linkNext;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -32,154 +22,91 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubCommitsStatusesApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String REF = "6dcb09b5b57875f334f61aebed695e2e4193db5e";
-
-    private static final String CREATE_PATH = "/repos/octocat/Hello-World/statuses/" + REF;
-    private static final String LIST_PATH = "/repos/octocat/Hello-World/commits/" + REF + "/statuses";
-    private static final String COMBINED_PATH = "/repos/octocat/Hello-World/commits/" + REF + "/status";
-
-    private static final JsonType<List<GitHubCommitStatus>> STATUSES_TYPE = JsonTypes.listOf(GitHubCommitStatus.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubCommitsStatusesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubCommitsStatusesApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void createCommitStatus_shouldReturnStatus_whenResponseIsCreated() throws Exception {
+    void getCombinedStatusForRef_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/commits/ref/status",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubCombinedCommitStatus.class, "combined-commit-status.json")));
+
+        final Optional<GitHubCombinedCommitStatus> result =
+                call(api -> api.getCombinedStatusForRef("owner", "repo", "ref"));
+
+        assertThat(result).contains(CommitsCatalogFixtures.combinedCommitStatus());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/commits/ref/status");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/commits/ref/status", "per_page");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/commits/ref/status", "page");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/commits/ref/status");
+    }
+
+    @Test
+    void getCombinedStatusForRef_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/commits/ref/status", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubCombinedCommitStatus> result =
+                call(api -> api.getCombinedStatusForRef("owner", "repo", "ref"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/commits/ref/status");
+    }
+
+    @Test
+    void listCommitStatusesForRef_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/commits/ref/statuses",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubCommitStatus.class, "commit-status.json") + "]")
+                        .header("Link", "<" + base + "/repos/owner/repo/commits/ref/statuses?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubCommitStatus.class, "commit-status.json") + "]"));
+
+        final List<GitHubCommitStatus> items =
+                call(api -> api.listCommitStatusesForRef("owner", "repo", "ref").all());
+
+        assertThat(items).containsExactly(CommitsCatalogFixtures.commitStatus(), CommitsCatalogFixtures.commitStatus());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/commits/ref/statuses", 2);
+    }
+
+    @Test
+    void createCommitStatus_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                CREATE_PATH,
-                createdJson(jsonBytes(GitHubCommitsStatusesApiIntegrationTest.class, "commit-status.json")));
-        final GitHubCreateCommitStatusPayload payload = CommitsCatalogFixtures.createCommitStatusPayload();
+                "/repos/owner/repo/statuses/sha",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCommitStatus.class, "commit-status.json")));
 
-        final GitHubCommitStatus status;
-        try (final GitHubApiWireMockSupport.CommitsApiClient api = commitsApi(HTTP)) {
-            status = api.api().statuses().createCommitStatus(OWNER, REPO, REF, payload);
-        }
+        final GitHubCommitStatus result = call(api ->
+                api.createCommitStatus("owner", "repo", "sha", CommitsCatalogFixtures.createCommitStatusPayload()));
 
-        final GitHubCommitStatus expected = CODEC.decode(
-                jsonBytes(GitHubCommitsStatusesApiIntegrationTest.class, "commit-status.json"),
-                GitHubCommitStatus.class);
-
-        assertThat(status).isEqualTo(expected);
-        HTTP.verifyRequested(POST, CREATE_PATH);
-        HTTP.verifyHeader(POST, CREATE_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, CREATE_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CommitsCatalogFixtures.commitStatus());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/statuses/sha");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/statuses/sha",
+                GitHubApiStubSupport.json(CommitsCatalogFixtures.createCommitStatusPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/statuses/sha", "Content-Type", "application/json");
     }
 
     @Test
-    void listCommitStatusesForRef_shouldReturnStatuses_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                LIST_PATH,
-                okJson(listJsonBytes(GitHubCommitsStatusesApiIntegrationTest.class, "commit-status.json")));
+    void createCommitStatus_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/statuses/sha", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCommitsStatusesApi, Object> request = api ->
+                api.createCommitStatus("owner", "repo", "sha", CommitsCatalogFixtures.createCommitStatusPayload());
 
-        final GitHubPage<GitHubCommitStatus> page;
-        try (final GitHubApiWireMockSupport.CommitsApiClient api = commitsApi(HTTP)) {
-            page = api.api().statuses().listCommitStatusesForRef(OWNER, REPO, REF);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedStatuses());
-        HTTP.verifyRequested(GET, LIST_PATH);
-        HTTP.verifyQueryParam(GET, LIST_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, LIST_PATH, "per_page", "100");
-    }
-
-    @Test
-    void listCommitStatusesForRef_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
-        HTTP.stub(
-                GET,
-                LIST_PATH,
-                okJson(listJsonBytes(GitHubCommitsStatusesApiIntegrationTest.class, "commit-status.json"))
-                        .header(LINK, linkNext(HTTP.uri(LIST_PATH + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(listJsonBytes(GitHubCommitsStatusesApiIntegrationTest.class, "commit-status.json")));
-
-        final GitHubPage<GitHubCommitStatus> first;
-        final Optional<GitHubPage<GitHubCommitStatus>> second;
-        final Optional<GitHubPage<GitHubCommitStatus>> third;
-        try (final GitHubApiWireMockSupport.CommitsApiClient api = commitsApi(HTTP)) {
-            first = api.api().statuses().listCommitStatusesForRef(OWNER, REPO, REF);
-            second = first.next();
-            third = second.isPresent() ? second.get().next() : Optional.empty();
-        }
-
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactlyElementsOf(expectedStatuses());
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactlyElementsOf(expectedStatuses());
-            softly.assertThat(third).isEmpty();
-        });
-        HTTP.verifyRequested(GET, LIST_PATH, 2);
-    }
-
-    @Test
-    void listCommitStatusesForRef_shouldSendPageAndPerPage_whenCustomGitHubPageNumberRequest() throws Exception {
-        HTTP.stub(
-                GET,
-                LIST_PATH,
-                okJson(listJsonBytes(GitHubCommitsStatusesApiIntegrationTest.class, "commit-status.json")));
-
-        try (final GitHubApiWireMockSupport.CommitsApiClient api = commitsApi(HTTP)) {
-            api.api().statuses().listCommitStatusesForRef(OWNER, REPO, REF, GitHubPageNumberRequest.of(2, 10));
-        }
-
-        HTTP.verifyQueryParam(GET, LIST_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, LIST_PATH, "per_page", "10");
-    }
-
-    @Test
-    void getCombinedStatusForRef_shouldReturnStatus_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                COMBINED_PATH,
-                okJson(jsonBytes(GitHubCommitsStatusesApiIntegrationTest.class, "combined-commit-status.json")));
-
-        final Optional<GitHubCombinedCommitStatus> status;
-        try (final GitHubApiWireMockSupport.CommitsApiClient api = commitsApi(HTTP)) {
-            status = api.api().statuses().getCombinedStatusForRef(OWNER, REPO, REF);
-        }
-
-        final GitHubCombinedCommitStatus expected = CODEC.decode(
-                jsonBytes(GitHubCommitsStatusesApiIntegrationTest.class, "combined-commit-status.json"),
-                GitHubCombinedCommitStatus.class);
-
-        assertThat(status).contains(expected);
-        HTTP.verifyRequested(GET, COMBINED_PATH);
-        HTTP.verifyQueryParam(GET, COMBINED_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, COMBINED_PATH, "per_page", "100");
-    }
-
-    @Test
-    void getCombinedStatusForRef_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, COMBINED_PATH, notFound());
-
-        final Optional<GitHubCombinedCommitStatus> status;
-        try (final GitHubApiWireMockSupport.CommitsApiClient api = commitsApi(HTTP)) {
-            status = api.api().statuses().getCombinedStatusForRef(OWNER, REPO, REF);
-        }
-
-        assertThat(status).isEmpty();
-        HTTP.verifyRequested(GET, COMBINED_PATH);
-    }
-
-    @Test
-    void getCombinedStatusForRef_shouldSendPageAndPerPage_whenCustomGitHubPageNumberRequest() throws Exception {
-        HTTP.stub(
-                GET,
-                COMBINED_PATH,
-                okJson(jsonBytes(GitHubCommitsStatusesApiIntegrationTest.class, "combined-commit-status.json")));
-
-        try (final GitHubApiWireMockSupport.CommitsApiClient api = commitsApi(HTTP)) {
-            api.api().statuses().getCombinedStatusForRef(OWNER, REPO, REF, GitHubPageNumberRequest.of(2, 10));
-        }
-
-        HTTP.verifyQueryParam(GET, COMBINED_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, COMBINED_PATH, "per_page", "10");
-    }
-
-    private static List<GitHubCommitStatus> expectedStatuses() {
-        return CODEC.decode(
-                listJsonBytes(GitHubCommitsStatusesApiIntegrationTest.class, "commit-status.json"), STATUSES_TYPE);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/statuses/sha");
     }
 }

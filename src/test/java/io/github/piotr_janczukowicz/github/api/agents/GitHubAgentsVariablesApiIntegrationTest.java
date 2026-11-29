@@ -5,303 +5,409 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.agentsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubOrganizationActionsVariable;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubActionsVariable;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationActionsVariable;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubAgentsVariablesApiIntegrationTest {
 
-    private static final String ORG = "octo-org";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final String NAME = "USERNAME";
-    private static final long REPOSITORY_ID = 64_780_797L;
-
-    private static final String ORG_VARIABLES_PATH = "/orgs/octo-org/agents/variables";
-    private static final String ORG_VARIABLE_PATH = ORG_VARIABLES_PATH + "/USERNAME";
-    private static final String ORG_VARIABLE_REPOSITORIES_PATH = ORG_VARIABLE_PATH + "/repositories";
-    private static final String ORG_VARIABLE_REPOSITORY_PATH = ORG_VARIABLE_REPOSITORIES_PATH + "/64780797";
-    private static final String REPO_ORGANIZATION_VARIABLES_PATH =
-            "/repos/octocat/hello-world/agents/organization-variables";
-    private static final String REPO_VARIABLES_PATH = "/repos/octocat/hello-world/agents/variables";
-    private static final String REPO_VARIABLE_PATH = REPO_VARIABLES_PATH + "/USERNAME";
-
-    private static final byte[] EMPTY_OBJECT = "{}".getBytes(StandardCharsets.UTF_8);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubAgentsVariablesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubAgentsVariablesApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubAgentsVariablesApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubAgentsVariablesApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listOrgVariables_shouldReturnVariables_whenResponseIsOk() throws Exception {
+    void listOrgVariables_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                ORG_VARIABLES_PATH,
-                okJson(jsonBytes(GitHubAgentsVariablesApiIntegrationTest.class, "org-actions-variables-page.json")));
+                "/orgs/org/agents/variables",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubOrgActionsVariablesPage.class, "org-actions-variables-page.json"))
+                        .header("Link", "<" + base + "/orgs/org/agents/variables?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrgActionsVariablesPage.class, "org-actions-variables-page.json")));
 
-        final GitHubPage<GitHubOrganizationActionsVariable> page;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            page = agents.api().variables().listOrgVariables(ORG);
-        }
+        final List<GitHubOrganizationActionsVariable> items =
+                call(api -> api.listOrgVariables("org").all());
 
-        final GitHubOrgActionsVariablesPage expected = CODEC.decode(
-                jsonBytes(GitHubAgentsVariablesApiIntegrationTest.class, "org-actions-variables-page.json"),
-                GitHubOrgActionsVariablesPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.variables());
-        HTTP.verifyRequested(GET, ORG_VARIABLES_PATH);
-        HTTP.verifyQueryParam(GET, ORG_VARIABLES_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, ORG_VARIABLES_PATH, "per_page", "30");
+        final List<GitHubOrganizationActionsVariable> once =
+                AgentsCatalogFixtures.orgActionsVariablesPage().variables();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/agents/variables", 2);
     }
 
     @Test
-    void createOrgVariable_shouldPost_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, ORG_VARIABLES_PATH, createdJson(EMPTY_OBJECT));
+    void createOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/orgs/org/agents/variables", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api().variables().createOrgVariable(ORG, AgentsCatalogFixtures.createOrgVariablePayload());
-        }
+        run(api -> api.createOrgVariable("org", AgentsCatalogFixtures.createOrgVariablePayload()));
 
-        HTTP.verifyRequested(POST, ORG_VARIABLES_PATH);
+        HTTP.verifyRequested(POST, "/orgs/org/agents/variables");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/agents/variables",
+                GitHubApiStubSupport.json(AgentsCatalogFixtures.createOrgVariablePayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/agents/variables", "Content-Type", "application/json");
     }
 
     @Test
-    void getOrgVariable_shouldReturnVariable_whenResponseIsOk() throws Exception {
+    void createOrgVariable_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/agents/variables", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsVariablesApi> request =
+                api -> api.createOrgVariable("org", AgentsCatalogFixtures.createOrgVariablePayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/agents/variables");
+    }
+
+    @Test
+    void getOrgVariable_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ORG_VARIABLE_PATH,
-                okJson(jsonBytes(GitHubAgentsVariablesApiIntegrationTest.class, "organization-actions-variable.json")));
+                "/orgs/org/agents/variables/name",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrganizationActionsVariable.class, "organization-actions-variable.json")));
 
-        final GitHubOrganizationActionsVariable variable;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            variable = agents.api().variables().getOrgVariable(ORG, NAME).orElseThrow();
-        }
+        final Optional<GitHubOrganizationActionsVariable> result = call(api -> api.getOrgVariable("org", "name"));
 
-        final GitHubOrganizationActionsVariable expected = CODEC.decode(
-                jsonBytes(GitHubAgentsVariablesApiIntegrationTest.class, "organization-actions-variable.json"),
-                GitHubOrganizationActionsVariable.class);
-
-        assertThat(variable).isEqualTo(expected);
-        HTTP.verifyRequested(GET, ORG_VARIABLE_PATH);
+        assertThat(result).contains(CommonCatalogFixtures.organizationActionsVariable());
+        HTTP.verifyRequested(GET, "/orgs/org/agents/variables/name");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/agents/variables/name");
     }
 
     @Test
-    void getOrgVariable_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ORG_VARIABLE_PATH, notFound());
+    void getOrgVariable_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/agents/variables/name", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubOrganizationActionsVariable> variable;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            variable = agents.api().variables().getOrgVariable(ORG, NAME);
-        }
+        final Optional<GitHubOrganizationActionsVariable> result = call(api -> api.getOrgVariable("org", "name"));
 
-        assertThat(variable).isEmpty();
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/agents/variables/name");
     }
 
     @Test
-    void updateOrgVariable_shouldPatch_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PATCH, ORG_VARIABLE_PATH, noContent());
+    void updateOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PATCH, "/orgs/org/agents/variables/name", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api().variables().updateOrgVariable(ORG, NAME, AgentsCatalogFixtures.updateOrgVariablePayload());
-        }
+        run(api -> api.updateOrgVariable("org", "name", AgentsCatalogFixtures.updateOrgVariablePayload()));
 
-        HTTP.verifyRequested(PATCH, ORG_VARIABLE_PATH);
+        HTTP.verifyRequested(PATCH, "/orgs/org/agents/variables/name");
+        HTTP.verifyBody(
+                PATCH,
+                "/orgs/org/agents/variables/name",
+                GitHubApiStubSupport.json(AgentsCatalogFixtures.updateOrgVariablePayload()));
+        HTTP.verifyHeader(PATCH, "/orgs/org/agents/variables/name", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteOrgVariable_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ORG_VARIABLE_PATH, noContent());
+    void updateOrgVariable_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org/agents/variables/name", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsVariablesApi> request =
+                api -> api.updateOrgVariable("org", "name", AgentsCatalogFixtures.updateOrgVariablePayload());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api().variables().deleteOrgVariable(ORG, NAME);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(DELETE, ORG_VARIABLE_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org/agents/variables/name");
     }
 
     @Test
-    void listSelectedReposForOrgVariable_shouldReturnRepositories_whenResponseIsOk() throws Exception {
+    void deleteOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/agents/variables/name", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteOrgVariable("org", "name"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/agents/variables/name");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/agents/variables/name");
+    }
+
+    @Test
+    void deleteOrgVariable_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/agents/variables/name", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsVariablesApi> request = api -> api.deleteOrgVariable("org", "name");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/agents/variables/name");
+    }
+
+    @Test
+    void listSelectedReposForOrgVariable_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                ORG_VARIABLE_REPOSITORIES_PATH,
-                okJson(jsonBytes(
-                        GitHubAgentsVariablesApiIntegrationTest.class,
+                "/orgs/org/agents/variables/name/repositories",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubOrgVariableSelectedRepositoriesPage.class,
+                                "org-variable-selected-repositories-page.json"))
+                        .header(
+                                "Link",
+                                "<" + base + "/orgs/org/agents/variables/name/repositories?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrgVariableSelectedRepositoriesPage.class,
                         "org-variable-selected-repositories-page.json")));
 
-        final GitHubPage<GitHubMinimalRepository> page;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            page = agents.api().variables().listSelectedReposForOrgVariable(ORG, NAME);
-        }
+        final List<GitHubMinimalRepository> items =
+                call(api -> api.listSelectedReposForOrgVariable("org", "name").all());
 
-        final GitHubOrgVariableSelectedRepositoriesPage expected = CODEC.decode(
-                jsonBytes(
-                        GitHubAgentsVariablesApiIntegrationTest.class, "org-variable-selected-repositories-page.json"),
-                GitHubOrgVariableSelectedRepositoriesPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.repositories());
-        HTTP.verifyRequested(GET, ORG_VARIABLE_REPOSITORIES_PATH);
+        final List<GitHubMinimalRepository> once =
+                AgentsCatalogFixtures.orgVariableSelectedRepositoriesPage().repositories();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/agents/variables/name/repositories", 2);
     }
 
     @Test
-    void setSelectedReposForOrgVariable_shouldPut_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, ORG_VARIABLE_REPOSITORIES_PATH, noContent());
+    void setSelectedReposForOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/agents/variables/name/repositories", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api()
-                    .variables()
-                    .setSelectedReposForOrgVariable(
-                            ORG, NAME, AgentsCatalogFixtures.setSelectedReposForOrgVariablePayload());
-        }
+        run(api -> api.setSelectedReposForOrgVariable(
+                "org", "name", AgentsCatalogFixtures.setSelectedReposForOrgVariablePayload()));
 
-        HTTP.verifyRequested(PUT, ORG_VARIABLE_REPOSITORIES_PATH);
+        HTTP.verifyRequested(PUT, "/orgs/org/agents/variables/name/repositories");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/agents/variables/name/repositories",
+                GitHubApiStubSupport.json(AgentsCatalogFixtures.setSelectedReposForOrgVariablePayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/agents/variables/name/repositories", "Content-Type", "application/json");
     }
 
     @Test
-    void addSelectedRepoToOrgVariable_shouldPut_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, ORG_VARIABLE_REPOSITORY_PATH, noContent());
+    void setSelectedReposForOrgVariable_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/agents/variables/name/repositories", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsVariablesApi> request = api -> api.setSelectedReposForOrgVariable(
+                "org", "name", AgentsCatalogFixtures.setSelectedReposForOrgVariablePayload());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api().variables().addSelectedRepoToOrgVariable(ORG, NAME, REPOSITORY_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(PUT, ORG_VARIABLE_REPOSITORY_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/agents/variables/name/repositories");
     }
 
     @Test
-    void removeSelectedRepoFromOrgVariable_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ORG_VARIABLE_REPOSITORY_PATH, noContent());
+    void addSelectedRepoToOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/agents/variables/name/repositories/3000000000", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api().variables().removeSelectedRepoFromOrgVariable(ORG, NAME, REPOSITORY_ID);
-        }
+        run(api -> api.addSelectedRepoToOrgVariable("org", "name", 3_000_000_000L));
 
-        HTTP.verifyRequested(DELETE, ORG_VARIABLE_REPOSITORY_PATH);
+        HTTP.verifyRequested(PUT, "/orgs/org/agents/variables/name/repositories/3000000000");
+        HTTP.verifyAbsentBody(PUT, "/orgs/org/agents/variables/name/repositories/3000000000");
     }
 
     @Test
-    void listRepoOrganizationVariables_shouldReturnVariables_whenResponseIsOk() throws Exception {
+    void addSelectedRepoToOrgVariable_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/agents/variables/name/repositories/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsVariablesApi> request =
+                api -> api.addSelectedRepoToOrgVariable("org", "name", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/agents/variables/name/repositories/3000000000");
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/agents/variables/name/repositories/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeSelectedRepoFromOrgVariable("org", "name", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/agents/variables/name/repositories/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/agents/variables/name/repositories/3000000000");
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgVariable_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/agents/variables/name/repositories/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsVariablesApi> request =
+                api -> api.removeSelectedRepoFromOrgVariable("org", "name", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/agents/variables/name/repositories/3000000000");
+    }
+
+    @Test
+    void listRepoOrganizationVariables_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                REPO_ORGANIZATION_VARIABLES_PATH,
-                okJson(jsonBytes(
-                        GitHubAgentsVariablesApiIntegrationTest.class, "repo-organization-variables-page.json")));
+                "/repos/owner/repo/agents/organization-variables",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubRepoOrganizationVariablesPage.class, "repo-organization-variables-page.json"))
+                        .header(
+                                "Link",
+                                "<" + base + "/repos/owner/repo/agents/organization-variables?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubRepoOrganizationVariablesPage.class, "repo-organization-variables-page.json")));
 
-        final GitHubPage<GitHubActionsVariable> page;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            page = agents.api().variables().listRepoOrganizationVariables(OWNER, REPO);
-        }
+        final List<GitHubActionsVariable> items =
+                call(api -> api.listRepoOrganizationVariables("owner", "repo").all());
 
-        final GitHubRepoOrganizationVariablesPage expected = CODEC.decode(
-                jsonBytes(GitHubAgentsVariablesApiIntegrationTest.class, "repo-organization-variables-page.json"),
-                GitHubRepoOrganizationVariablesPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.variables());
-        HTTP.verifyRequested(GET, REPO_ORGANIZATION_VARIABLES_PATH);
-        HTTP.verifyQueryParam(GET, REPO_ORGANIZATION_VARIABLES_PATH, "per_page", "30");
+        final List<GitHubActionsVariable> once =
+                AgentsCatalogFixtures.repoOrganizationVariablesPage().variables();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/agents/organization-variables", 2);
     }
 
     @Test
-    void listRepoVariables_shouldReturnVariables_whenResponseIsOk() throws Exception {
+    void listRepoVariables_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                REPO_VARIABLES_PATH,
-                okJson(jsonBytes(GitHubAgentsVariablesApiIntegrationTest.class, "actions-variables-page.json")));
+                "/repos/owner/repo/agents/variables",
+                GitHubApiStubSupport.okJson(
+                                FileUtils.readString(GitHubActionsVariablesPage.class, "actions-variables-page.json"))
+                        .header("Link", "<" + base + "/repos/owner/repo/agents/variables?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubActionsVariablesPage.class, "actions-variables-page.json")));
 
-        final GitHubPage<GitHubActionsVariable> page;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            page = agents.api().variables().listRepoVariables(OWNER, REPO);
-        }
+        final List<GitHubActionsVariable> items =
+                call(api -> api.listRepoVariables("owner", "repo").all());
 
-        final GitHubActionsVariablesPage expected = CODEC.decode(
-                jsonBytes(GitHubAgentsVariablesApiIntegrationTest.class, "actions-variables-page.json"),
-                GitHubActionsVariablesPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.variables());
-        HTTP.verifyRequested(GET, REPO_VARIABLES_PATH);
-        HTTP.verifyQueryParam(GET, REPO_VARIABLES_PATH, "per_page", "30");
+        final List<GitHubActionsVariable> once =
+                AgentsCatalogFixtures.actionsVariablesPage().variables();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/agents/variables", 2);
     }
 
     @Test
-    void createRepoVariable_shouldPost_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, REPO_VARIABLES_PATH, createdJson(EMPTY_OBJECT));
+    void createRepoVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/repos/owner/repo/agents/variables", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api().variables().createRepoVariable(OWNER, REPO, AgentsCatalogFixtures.createRepoVariablePayload());
-        }
+        run(api -> api.createRepoVariable("owner", "repo", AgentsCatalogFixtures.createRepoVariablePayload()));
 
-        HTTP.verifyRequested(POST, REPO_VARIABLES_PATH);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/agents/variables");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/agents/variables",
+                GitHubApiStubSupport.json(AgentsCatalogFixtures.createRepoVariablePayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/agents/variables", "Content-Type", "application/json");
     }
 
     @Test
-    void getRepoVariable_shouldReturnVariable_whenResponseIsOk() throws Exception {
+    void createRepoVariable_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/agents/variables", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsVariablesApi> request =
+                api -> api.createRepoVariable("owner", "repo", AgentsCatalogFixtures.createRepoVariablePayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/agents/variables");
+    }
+
+    @Test
+    void getRepoVariable_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                REPO_VARIABLE_PATH,
-                okJson(jsonBytes(GitHubAgentsVariablesApiIntegrationTest.class, "actions-variable.json")));
+                "/repos/owner/repo/agents/variables/name",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubActionsVariable.class, "actions-variable.json")));
 
-        final GitHubActionsVariable variable;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            variable =
-                    agents.api().variables().getRepoVariable(OWNER, REPO, NAME).orElseThrow();
-        }
+        final Optional<GitHubActionsVariable> result = call(api -> api.getRepoVariable("owner", "repo", "name"));
 
-        final GitHubActionsVariable expected = CODEC.decode(
-                jsonBytes(GitHubAgentsVariablesApiIntegrationTest.class, "actions-variable.json"),
-                GitHubActionsVariable.class);
-
-        assertThat(variable).isEqualTo(expected);
-        HTTP.verifyRequested(GET, REPO_VARIABLE_PATH);
+        assertThat(result).contains(CommonCatalogFixtures.actionsVariable());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/agents/variables/name");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/agents/variables/name");
     }
 
     @Test
-    void getRepoVariable_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, REPO_VARIABLE_PATH, notFound());
+    void getRepoVariable_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/agents/variables/name", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubActionsVariable> variable;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            variable = agents.api().variables().getRepoVariable(OWNER, REPO, NAME);
-        }
+        final Optional<GitHubActionsVariable> result = call(api -> api.getRepoVariable("owner", "repo", "name"));
 
-        assertThat(variable).isEmpty();
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/agents/variables/name");
     }
 
     @Test
-    void updateRepoVariable_shouldPatch_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PATCH, REPO_VARIABLE_PATH, noContent());
+    void updateRepoVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PATCH, "/repos/owner/repo/agents/variables/name", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api()
-                    .variables()
-                    .updateRepoVariable(OWNER, REPO, NAME, AgentsCatalogFixtures.updateRepoVariablePayload());
-        }
+        run(api -> api.updateRepoVariable("owner", "repo", "name", AgentsCatalogFixtures.updateRepoVariablePayload()));
 
-        HTTP.verifyRequested(PATCH, REPO_VARIABLE_PATH);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/agents/variables/name");
+        HTTP.verifyBody(
+                PATCH,
+                "/repos/owner/repo/agents/variables/name",
+                GitHubApiStubSupport.json(AgentsCatalogFixtures.updateRepoVariablePayload()));
+        HTTP.verifyHeader(PATCH, "/repos/owner/repo/agents/variables/name", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteRepoVariable_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, REPO_VARIABLE_PATH, noContent());
+    void updateRepoVariable_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/repos/owner/repo/agents/variables/name", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsVariablesApi> request = api ->
+                api.updateRepoVariable("owner", "repo", "name", AgentsCatalogFixtures.updateRepoVariablePayload());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api().variables().deleteRepoVariable(OWNER, REPO, NAME);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(DELETE, REPO_VARIABLE_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/agents/variables/name");
+    }
+
+    @Test
+    void deleteRepoVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/agents/variables/name", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteRepoVariable("owner", "repo", "name"));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/agents/variables/name");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/agents/variables/name");
+    }
+
+    @Test
+    void deleteRepoVariable_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/agents/variables/name", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsVariablesApi> request = api -> api.deleteRepoVariable("owner", "repo", "name");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/agents/variables/name");
     }
 }

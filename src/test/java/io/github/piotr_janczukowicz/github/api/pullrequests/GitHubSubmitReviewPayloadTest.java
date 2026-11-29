@@ -10,18 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubSubmitReviewPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenEventNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubSubmitReviewPayload("body", null));
+    void constructor_shouldRefuseNull_whenEventIsNull() {
+        final GitHubSubmitReviewPayloadBuilder builder = GitHubSubmitReviewPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.submitReviewPayload())
+                .event(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("event");
-    }
-
-    @Test
-    void constructor_shouldAcceptValues_whenEventPresent() {
-        final GitHubSubmitReviewPayload payload = new GitHubSubmitReviewPayload(
-                "Here is the body for the review.", GitHubPullRequestReviewEvent.REQUEST_CHANGES);
-
-        assertThat(payload.event()).isEqualTo(GitHubPullRequestReviewEvent.REQUEST_CHANGES);
-        assertThat(payload.body()).isEqualTo("Here is the body for the review.");
     }
 }

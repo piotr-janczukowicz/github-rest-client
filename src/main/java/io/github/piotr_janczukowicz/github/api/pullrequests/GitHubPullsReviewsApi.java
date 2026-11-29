@@ -1,10 +1,12 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -14,259 +16,280 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
-/** GitHub pull request reviews REST resource for API version {@code 2026-03-10}. */
 public final class GitHubPullsReviewsApi extends GitHubResourceApi {
-
-    private static final PathTemplate PULL_REVIEW =
-            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}");
-    private static final PathTemplate PULL_REVIEW_EVENTS =
-            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/events");
-    private static final PathTemplate PULL_REVIEW_DISMISSALS =
-            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/dismissals");
-    private static final PathTemplate PULL_REVIEW_COMMENTS =
-            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments");
-    private static final PathTemplate PULL_REVIEWS =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate LIST_REVIEWS =
             PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/reviews");
-
-    private static final JsonType<List<GitHubPullRequestReview>> REVIEWS_TYPE =
+    private static final PathTemplate GET_REVIEW =
+            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}");
+    private static final PathTemplate LIST_COMMENTS_FOR_REVIEW =
+            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments");
+    private static final PathTemplate DISMISS_REVIEW =
+            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/dismissals");
+    private static final PathTemplate SUBMIT_REVIEW =
+            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/events");
+    private static final JsonType<List<GitHubPullRequestReview>> PULL_REQUEST_REVIEW_LIST_TYPE =
             JsonTypes.listOf(GitHubPullRequestReview.class);
-    private static final JsonType<List<GitHubReviewComment>> REVIEW_COMMENTS_TYPE =
+    private static final JsonType<List<GitHubReviewComment>> REVIEW_COMMENT_LIST_TYPE =
             JsonTypes.listOf(GitHubReviewComment.class);
+    private static final GitHubListSpec<GitHubPullRequestReview> PULL_REQUEST_REVIEW_SPEC =
+            GitHubListSpec.pages(PULL_REQUEST_REVIEW_LIST_TYPE);
+    private static final GitHubListSpec<GitHubReviewComment> REVIEW_COMMENT_SPEC =
+            GitHubListSpec.pages(REVIEW_COMMENT_LIST_TYPE);
 
-    /**
-     * Reviews resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubPullsReviewsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List reviews for a pull request ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews}).
+     * List reviews ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @return first HTTP page of reviews
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubPullRequestReview> list(final String owner, final String repo, final int pullNumber)
+    public GitHubPage<GitHubPullRequestReview> listReviews(final String owner, final String repo, final long pullNumber)
             throws IOException {
-        return list(owner, repo, pullNumber, GitHubPageRequest.byPage());
+        return listReviews(owner, repo, pullNumber, GitHubPageRequest.byPage());
     }
 
     /**
-     * List reviews for a pull request ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews}).
+     * List reviews ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param request pagination token
-     * @return first HTTP page of reviews
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubPullRequestReview> list(
-            final String owner, final String repo, final int pullNumber, final GitHubPageRequest request)
+    public GitHubPage<GitHubPullRequestReview> listReviews(
+            final String owner, final String repo, final long pullNumber, final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(PULL_REVIEWS, Map.of(), request, REVIEWS_TYPE, owner, repo, pullNumber);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, "request");
+        return pageList(LIST_REVIEWS, Map.of(), request, PULL_REQUEST_REVIEW_SPEC, owner, repo, pullNumber);
     }
 
     /**
-     * Create a review ({@code POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews}).
+     * Create review ({@code POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param payload optional review to create
-     * @return created review
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPullRequestReview create(
-            final String owner,
-            final String repo,
-            final int pullNumber,
-            final @Nullable GitHubCreateReviewPayload payload)
-            throws IOException {
-
-        return caller.fetch(
-                caller.jsonIfPresent(post(PULL_REVIEWS, owner, repo, pullNumber), payload),
-                GitHubPullRequestReview.class);
-    }
-
-    /**
-     * Get a review ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param reviewId review id
-     * @return review, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubPullRequestReview> get(
-            final String owner, final String repo, final int pullNumber, final long reviewId) throws IOException {
-
-        return caller.fetchOrEmpty(get(PULL_REVIEW, owner, repo, pullNumber, reviewId), GitHubPullRequestReview.class);
-    }
-
-    /**
-     * Update a review ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param reviewId review id
-     * @param payload updated review body
-     * @return updated review
      * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPullRequestReview createReview(
+            final String owner, final String repo, final long pullNumber, final GitHubCreateReviewPayload payload)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(post(LIST_REVIEWS, owner, repo, pullNumber), payload), GitHubPullRequestReview.class);
+    }
+
+    /**
+     * Create review ({@code POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPullRequestReview update(
+    public GitHubPullRequestReview createReview(final String owner, final String repo, final long pullNumber)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(post(LIST_REVIEWS, owner, repo, pullNumber), GitHubPullRequestReview.class);
+    }
+
+    /**
+     * Get review ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param reviewId the review_id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Optional<GitHubPullRequestReview> getReview(
+            final String owner, final String repo, final long pullNumber, final long reviewId) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_REVIEW, owner, repo, pullNumber, reviewId), GitHubPullRequestReview.class);
+    }
+
+    /**
+     * Update review ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param reviewId the review_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPullRequestReview updateReview(
             final String owner,
             final String repo,
-            final int pullNumber,
+            final long pullNumber,
             final long reviewId,
             final GitHubUpdateReviewPayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(put(PULL_REVIEW, owner, repo, pullNumber, reviewId), payload),
+                caller.json(put(GET_REVIEW, owner, repo, pullNumber, reviewId), payload),
                 GitHubPullRequestReview.class);
     }
 
     /**
-     * Delete a pending review ({@code DELETE /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}}).
+     * Delete pending review ({@code DELETE /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param reviewId review id
-     * @return deleted review
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param reviewId the review_id
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPullRequestReview deletePending(
-            final String owner, final String repo, final int pullNumber, final long reviewId) throws IOException {
-
-        return caller.fetch(delete(PULL_REVIEW, owner, repo, pullNumber, reviewId), GitHubPullRequestReview.class);
+    public GitHubPullRequestReview deletePendingReview(
+            final String owner, final String repo, final long pullNumber, final long reviewId) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(delete(GET_REVIEW, owner, repo, pullNumber, reviewId), GitHubPullRequestReview.class);
     }
 
     /**
-     * List comments for a review ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments}).
+     * List comments for review ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param reviewId review id
-     * @return first HTTP page of legacy review comments
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param reviewId the review_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubReviewComment> listComments(
-            final String owner, final String repo, final int pullNumber, final long reviewId) throws IOException {
-        return listComments(owner, repo, pullNumber, reviewId, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubReviewComment> listCommentsForReview(
+            final String owner, final String repo, final long pullNumber, final long reviewId) throws IOException {
+        return listCommentsForReview(owner, repo, pullNumber, reviewId, GitHubPageRequest.byPage());
     }
 
     /**
-     * List comments for a review ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments}).
+     * List comments for review ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param reviewId review id
-     * @param request pagination token
-     * @return first HTTP page of legacy review comments
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param reviewId the review_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubReviewComment> listComments(
+    public GitHubPage<GitHubReviewComment> listCommentsForReview(
             final String owner,
             final String repo,
-            final int pullNumber,
+            final long pullNumber,
             final long reviewId,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, "request");
         return pageList(
-                PULL_REVIEW_COMMENTS, Map.of(), request, REVIEW_COMMENTS_TYPE, owner, repo, pullNumber, reviewId);
+                LIST_COMMENTS_FOR_REVIEW, Map.of(), request, REVIEW_COMMENT_SPEC, owner, repo, pullNumber, reviewId);
     }
 
     /**
-     * Dismiss a review ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/dismissals}).
+     * Dismiss review ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/dismissals}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param reviewId review id
-     * @param payload dismissal message
-     * @return dismissed review
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param reviewId the review_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPullRequestReview dismiss(
+    public GitHubPullRequestReview dismissReview(
             final String owner,
             final String repo,
-            final int pullNumber,
+            final long pullNumber,
             final long reviewId,
             final GitHubDismissReviewPayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(put(PULL_REVIEW_DISMISSALS, owner, repo, pullNumber, reviewId), payload),
+                caller.json(put(DISMISS_REVIEW, owner, repo, pullNumber, reviewId), payload),
                 GitHubPullRequestReview.class);
     }
 
     /**
-     * Submit a pending review ({@code POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/events}).
+     * Submit review ({@code POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/events}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param reviewId review id
-     * @param payload submit action
-     * @return submitted review
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param reviewId the review_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPullRequestReview submit(
+    public GitHubPullRequestReview submitReview(
             final String owner,
             final String repo,
-            final int pullNumber,
+            final long pullNumber,
             final long reviewId,
             final GitHubSubmitReviewPayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(PULL_REVIEW_EVENTS, owner, repo, pullNumber, reviewId), payload),
+                caller.json(post(SUBMIT_REVIEW, owner, repo, pullNumber, reviewId), payload),
                 GitHubPullRequestReview.class);
     }
 }

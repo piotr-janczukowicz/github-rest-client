@@ -1,53 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The policy that controls when fork PR workflows require approval from a maintainer. */
-@CatalogSchema("components/schemas/actions-fork-pr-contributor-approval/properties/approval_policy")
 public enum GitHubForkPrContributorApprovalPolicy {
     FIRST_TIME_CONTRIBUTORS_NEW_TO_GITHUB("first_time_contributors_new_to_github"),
     FIRST_TIME_CONTRIBUTORS("first_time_contributors"),
-    ALL_EXTERNAL_CONTRIBUTORS("all_external_contributors");
+    ALL_EXTERNAL_CONTRIBUTORS("all_external_contributors"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubForkPrContributorApprovalPolicy> WIRE_INDEX = EnumUtils.index(
-            GitHubForkPrContributorApprovalPolicy.class, GitHubForkPrContributorApprovalPolicy::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubForkPrContributorApprovalPolicy> VALUE_INDEX =
+            EnumUtils.index(GitHubForkPrContributorApprovalPolicy.class, GitHubForkPrContributorApprovalPolicy::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubForkPrContributorApprovalPolicy(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubForkPrContributorApprovalPolicy(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
      */
     @JsonCreator
-    public static GitHubForkPrContributorApprovalPolicy fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Unknown GitHubForkPrContributorApprovalPolicy value: " + value));
+    public static GitHubForkPrContributorApprovalPolicy of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1credentials~1exports/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "owner": "octocat"
+      }
+    }
+  ]
+}

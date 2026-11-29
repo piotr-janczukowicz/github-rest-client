@@ -1,19 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.privateregistries;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Private registry type. */
-@CatalogSchema({
-    "components/schemas/org-private-registry-configuration/properties/registry_type",
-    "components/schemas/org-private-registry-configuration-with-selected-repositories/properties/registry_type",
-    "operations/private-registries/create-org-private-registry/requestBody/properties/registry_type",
-    "operations/private-registries/update-org-private-registry/requestBody/properties/registry_type"
-})
 public enum GitHubPrivateRegistryType {
     MAVEN_REPOSITORY("maven_repository"),
     NUGET_FEED("nuget_feed"),
@@ -29,41 +19,32 @@ public enum GitHubPrivateRegistryType {
     HEX_REPOSITORY("hex_repository"),
     PUB_REPOSITORY("pub_repository"),
     PYTHON_INDEX("python_index"),
-    TERRAFORM_REGISTRY("terraform_registry");
+    TERRAFORM_REGISTRY("terraform_registry"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubPrivateRegistryType> WIRE_INDEX =
-            EnumUtils.index(GitHubPrivateRegistryType.class, GitHubPrivateRegistryType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubPrivateRegistryType> VALUE_INDEX =
+            EnumUtils.index(GitHubPrivateRegistryType.class, GitHubPrivateRegistryType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubPrivateRegistryType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubPrivateRegistryType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Registry type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
      */
     @JsonCreator
-    public static GitHubPrivateRegistryType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub private registry type: " + value));
+    public static GitHubPrivateRegistryType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

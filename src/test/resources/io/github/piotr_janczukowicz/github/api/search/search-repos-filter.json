@@ -1,1 +1,5 @@
-{"q":"tetris","sort":"stars","order":"desc"}
+{
+  "q": "q",
+  "sort": "stars",
+  "order": "desc"
+}

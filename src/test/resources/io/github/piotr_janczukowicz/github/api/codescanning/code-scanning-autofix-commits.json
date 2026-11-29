@@ -1,4 +1,4 @@
 {
-  "target_ref": "refs/heads/main",
-  "message": "Fix code scanning alert"
+  "target_ref": "target_ref",
+  "message": "message"
 }

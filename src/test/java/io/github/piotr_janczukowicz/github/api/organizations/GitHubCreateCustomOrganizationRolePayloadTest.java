@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -11,29 +12,40 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateCustomOrganizationRolePayloadTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubCreateCustomOrganizationRolePayload value =
-                OrganizationsCatalogFixtures.createCustomOrganizationRolePayload();
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateCustomOrganizationRolePayloadBuilder builder =
+                GitHubCreateCustomOrganizationRolePayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createCustomOrganizationRolePayload())
+                        .name(null);
 
-        assertThat(value.name()).isEqualTo("Auditor");
-        assertThat(value.permissions()).containsExactly("read_audit_logs");
-        assertThat(value.baseRole()).isEqualTo(GitHubCustomOrganizationRoleCreateBaseRole.READ);
-        assertThat(value).hasSameHashCodeAs(OrganizationsCatalogFixtures.createCustomOrganizationRolePayload());
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubCreateCustomOrganizationRolePayload(null, null, List.of("read_audit_logs"), null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrow_whenPermissionsNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubCreateCustomOrganizationRolePayload("Auditor", null, null, null));
+    void constructor_shouldRefuseNull_whenPermissionsIsNull() {
+        final GitHubCreateCustomOrganizationRolePayloadBuilder builder =
+                GitHubCreateCustomOrganizationRolePayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createCustomOrganizationRolePayload())
+                        .permissions(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("permissions");
+    }
+
+    @Test
+    void constructor_shouldCopyPermissions_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubCreateCustomOrganizationRolePayload value =
+                GitHubCreateCustomOrganizationRolePayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createCustomOrganizationRolePayload())
+                        .permissions(source)
+                        .build();
+
+        source.clear();
+
+        assertThat(value.permissions()).isEqualTo(List.of("item-0"));
     }
 }

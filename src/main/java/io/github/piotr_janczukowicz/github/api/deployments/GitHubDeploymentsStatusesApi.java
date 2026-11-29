@@ -1,10 +1,12 @@
 package io.github.piotr_janczukowicz.github.api.deployments;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -15,23 +17,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub deployment statuses REST resource for API version {@code 2026-03-10}. */
 public final class GitHubDeploymentsStatusesApi extends GitHubResourceApi {
-
-    private static final PathTemplate DEPLOYMENT_STATUSES =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate LIST_DEPLOYMENT_STATUSES =
             PathTemplate.of("/repos/{owner}/{repo}/deployments/{deployment_id}/statuses");
-    private static final PathTemplate DEPLOYMENT_STATUS =
+    private static final PathTemplate GET_DEPLOYMENT_STATUS =
             PathTemplate.of("/repos/{owner}/{repo}/deployments/{deployment_id}/statuses/{status_id}");
-
-    private static final JsonType<List<GitHubDeploymentStatus>> DEPLOYMENT_STATUSES_TYPE =
+    private static final JsonType<List<GitHubDeploymentStatus>> DEPLOYMENT_STATUS_LIST_TYPE =
             JsonTypes.listOf(GitHubDeploymentStatus.class);
+    private static final GitHubListSpec<GitHubDeploymentStatus> DEPLOYMENT_STATUS_SPEC =
+            GitHubListSpec.pages(DEPLOYMENT_STATUS_LIST_TYPE);
 
-    /**
-     * Deployment statuses resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubDeploymentsStatusesApi(final GitHubCaller caller) {
         super(caller);
     }
@@ -39,10 +36,10 @@ public final class GitHubDeploymentsStatusesApi extends GitHubResourceApi {
     /**
      * List deployment statuses ({@code GET /repos/{owner}/{repo}/deployments/{deployment_id}/statuses}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param deploymentId deployment id
-     * @return first HTTP page of deployment statuses
+     * @param owner the owner
+     * @param repo the repo
+     * @param deploymentId the deployment_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -55,12 +52,12 @@ public final class GitHubDeploymentsStatusesApi extends GitHubResourceApi {
     /**
      * List deployment statuses ({@code GET /repos/{owner}/{repo}/deployments/{deployment_id}/statuses}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param deploymentId deployment id
-     * @param request pagination token
-     * @return first HTTP page of deployment statuses
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param deploymentId the deployment_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -68,40 +65,22 @@ public final class GitHubDeploymentsStatusesApi extends GitHubResourceApi {
     public GitHubPage<GitHubDeploymentStatus> listDeploymentStatuses(
             final String owner, final String repo, final long deploymentId, final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(DEPLOYMENT_STATUSES, Map.of(), request, DEPLOYMENT_STATUSES_TYPE, owner, repo, deploymentId);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, "request");
+        return pageList(LIST_DEPLOYMENT_STATUSES, Map.of(), request, DEPLOYMENT_STATUS_SPEC, owner, repo, deploymentId);
     }
 
     /**
-     * Get a deployment status ({@code GET /repos/{owner}/{repo}/deployments/{deployment_id}/statuses/{status_id}}).
+     * Create deployment status ({@code POST /repos/{owner}/{repo}/deployments/{deployment_id}/statuses}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param deploymentId deployment id
-     * @param statusId status id
-     * @return deployment status, or empty on HTTP 404
+     * @param owner the owner
+     * @param repo the repo
+     * @param deploymentId the deployment_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubDeploymentStatus> getDeploymentStatus(
-            final String owner, final String repo, final long deploymentId, final long statusId) throws IOException {
-
-        return caller.fetchOrEmpty(
-                get(DEPLOYMENT_STATUS, owner, repo, deploymentId, statusId), GitHubDeploymentStatus.class);
-    }
-
-    /**
-     * Create a deployment status ({@code POST /repos/{owner}/{repo}/deployments/{deployment_id}/statuses}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param deploymentId deployment id
-     * @param payload status to create
-     * @return created deployment status
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -111,10 +90,31 @@ public final class GitHubDeploymentsStatusesApi extends GitHubResourceApi {
             final long deploymentId,
             final GitHubCreateDeploymentStatusPayload payload)
             throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(post(DEPLOYMENT_STATUSES, owner, repo, deploymentId), payload),
+                caller.json(post(LIST_DEPLOYMENT_STATUSES, owner, repo, deploymentId), payload),
                 GitHubDeploymentStatus.class);
+    }
+
+    /**
+     * Get deployment status ({@code GET /repos/{owner}/{repo}/deployments/{deployment_id}/statuses/{status_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param deploymentId the deployment_id
+     * @param statusId the status_id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Optional<GitHubDeploymentStatus> getDeploymentStatus(
+            final String owner, final String repo, final long deploymentId, final long statusId) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(
+                get(GET_DEPLOYMENT_STATUS, owner, repo, deploymentId, statusId), GitHubDeploymentStatus.class);
     }
 }

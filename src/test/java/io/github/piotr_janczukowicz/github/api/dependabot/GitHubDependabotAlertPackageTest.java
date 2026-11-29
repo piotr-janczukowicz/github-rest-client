@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDependabotAlertPackageTest {
 
     @Test
-    void constructor_shouldThrow_whenEcosystemNull() {
+    void constructor_shouldRefuseNull_whenEcosystemIsNull() {
         final GitHubDependabotAlertPackageBuilder builder = GitHubDependabotAlertPackageBuilder.builder(
                         DependabotCatalogFixtures.dependabotAlertPackage())
                 .ecosystem(null);
@@ -21,7 +21,7 @@ class GitHubDependabotAlertPackageTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubDependabotAlertPackageBuilder builder = GitHubDependabotAlertPackageBuilder.builder(
                         DependabotCatalogFixtures.dependabotAlertPackage())
                 .name(null);

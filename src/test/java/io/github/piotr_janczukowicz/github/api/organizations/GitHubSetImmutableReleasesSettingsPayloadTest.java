@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -11,25 +12,28 @@ import org.junit.jupiter.api.Test;
 class GitHubSetImmutableReleasesSettingsPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenEnforcedRepositoriesNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubSetImmutableReleasesSettingsPayload(null, List.of(1L)));
+    void constructor_shouldRefuseNull_whenEnforcedRepositoriesIsNull() {
+        final GitHubSetImmutableReleasesSettingsPayloadBuilder builder =
+                GitHubSetImmutableReleasesSettingsPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.setImmutableReleasesSettingsPayload())
+                        .enforcedRepositories(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("enforcedRepositories");
     }
 
     @Test
-    void constructor_shouldKeepNullSelectedRepositoryIds_whenAbsent() {
-        final GitHubSetImmutableReleasesSettingsPayload payload =
-                new GitHubSetImmutableReleasesSettingsPayload(GitHubImmutableReleasesEnforcedRepositories.ALL, null);
+    void constructor_shouldCopySelectedRepositoryIds_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubSetImmutableReleasesSettingsPayload value =
+                GitHubSetImmutableReleasesSettingsPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.setImmutableReleasesSettingsPayload())
+                        .selectedRepositoryIds(source)
+                        .build();
 
-        assertThat(payload.selectedRepositoryIds()).isNull();
-    }
+        source.clear();
 
-    @Test
-    void constructor_shouldCopySelectedRepositoryIds_whenPresent() {
-        final GitHubSetImmutableReleasesSettingsPayload payload = new GitHubSetImmutableReleasesSettingsPayload(
-                GitHubImmutableReleasesEnforcedRepositories.SELECTED, List.of(1L));
-
-        assertThat(payload.selectedRepositoryIds()).containsExactly(1L);
+        assertThat(value.selectedRepositoryIds()).isEqualTo(List.of(1L));
     }
 }

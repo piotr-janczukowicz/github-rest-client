@@ -1,192 +1,421 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LOCATION;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.http.HttpBody;
-import io.github.piotr_janczukowicz.http.HttpHeaders;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpResponse;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.http.HttpStreamResponse;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
-import java.util.Map;
+import java.nio.file.Path;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubActionsArtifactsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final URI ARCHIVE_LOCATION = URI.create("https://example.com/archive.zip");
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubActionsArtifactsApi api() {
+        return new GitHubActionsArtifactsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubActionsArtifactsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listArtifactsForRepo_shouldReturnArtifacts_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("artifacts.json")));
+    void listArtifactsForRepo_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubArtifacts.class, "artifacts.json")));
 
-        final GitHubPage<GitHubArtifact> page = api().listArtifactsForRepo(OWNER, REPO);
+        final GitHubPage<GitHubArtifact> page = api().listArtifactsForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(ActionsCatalogFixtures.artifacts().artifacts());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.artifacts().artifacts());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/actions/artifacts");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
     }
 
     @Test
-    void listArtifactsForRepo_shouldSendPageRequest_whenRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("artifacts.json")));
+    void listArtifactsForRepo_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubArtifacts.class, "artifacts.json")));
 
-        api().listArtifactsForRepo(OWNER, REPO, GitHubPageNumberRequest.of(2, 10));
+        final GitHubPage<GitHubArtifact> page =
+                api().listArtifactsForRepo("owner", "repo", ActionsCatalogFixtures.listArtifactsForRepoFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(captureSingleRequest().uri()).hasParameter("page", "2");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.artifacts().artifacts());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/actions/artifacts");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("name", "name");
+        });
     }
 
     @Test
-    void listArtifactsForRepo_shouldSendFilterQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("artifacts.json")));
+    void listArtifactsForRepo_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubArtifacts.class, "artifacts.json")));
 
-        api().listArtifactsForRepo(
-                        OWNER,
-                        REPO,
-                        GitHubListArtifactsForRepoFilterBuilder.builder()
-                                .name("build")
-                                .build(),
-                        GitHubPageNumberRequest.of(1, 10));
+        final GitHubPage<GitHubArtifact> page =
+                api().listArtifactsForRepo("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(captureSingleRequest().uri()).hasParameter("name", "build");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.artifacts().artifacts());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/actions/artifacts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void getArtifact_shouldReturnArtifact_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("artifact.json")));
+    void listArtifactsForRepo_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubArtifacts.class, "artifacts.json")));
 
-        final GitHubArtifact artifact = api().getArtifact(OWNER, REPO, 1L).orElseThrow();
+        final GitHubPage<GitHubArtifact> page = api().listArtifactsForRepo(
+                        "owner",
+                        "repo",
+                        ActionsCatalogFixtures.listArtifactsForRepoFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(artifact).isEqualTo(ActionsCatalogFixtures.artifact());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.artifacts().artifacts());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/actions/artifacts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("name", "name");
+        });
+    }
+
+    @Test
+    void listArtifactsForRepo_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubActionsArtifactsApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listArtifactsForRepo("owner", "repo", (GitHubListArtifactsForRepoFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listArtifactsForRepo_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActionsArtifactsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listArtifactsForRepo("owner", "repo", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listArtifactsForRepo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActionsArtifactsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listArtifactsForRepo("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listArtifactsForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsArtifactsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listArtifactsForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getArtifact_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubArtifact.class, "artifact.json")));
+
+        final Optional<GitHubArtifact> result = api().getArtifact("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(ActionsCatalogFixtures.artifact());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/artifacts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getArtifact_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubArtifact> result = api().getArtifact(OWNER, REPO, 1L);
+        final Optional<GitHubArtifact> result = api().getArtifact("owner", "repo", 3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void deleteArtifact_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getArtifact_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsArtifactsApi api = api();
 
-        api().deleteArtifact(OWNER, REPO, 1L);
+        final Throwable thrown = catchThrowable(() -> api.getArtifact(value, "repo", 3_000_000_000L));
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("DELETE https://api.github.com/repos/octocat/Hello-World/actions/artifacts/1");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void downloadArtifact_shouldReturnLocation_whenResponseIsFound() throws Exception {
+    void deleteArtifact_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteArtifact("owner", "repo", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/actions/artifacts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteArtifact_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteArtifact("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteArtifact_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsArtifactsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteArtifact(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void downloadArtifact_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(redirectResponse(HttpStatus.FOUND.code(), ARCHIVE_LOCATION.toString()));
+                .thenReturn(response(302, null, "Location", "https://github.example.test/files/1"));
 
-        final URI location = api().downloadArtifact(OWNER, REPO, 1L, "zip");
+        final URI location =
+                api().downloadArtifact("owner", "repo", 3_000_000_000L, GitHubDownloadArtifactArchiveFormat.ZIP);
 
-        assertThat(location).isEqualTo(ARCHIVE_LOCATION);
+        assertThat(location).hasToString("https://github.example.test/files/1");
     }
 
     @Test
-    void downloadArtifact_shouldAskForZip_whenFormatOmitted() throws Exception {
+    void downloadArtifact_shouldWriteTheBytes_whenResponseIsOk() throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        final long written =
+                api().downloadArtifact("owner", "repo", 3_000_000_000L, GitHubDownloadArtifactArchiveFormat.ZIP, out);
+
+        assertSoftly(softly -> {
+            softly.assertThat(written).isEqualTo(3L);
+            softly.assertThat(out).hasToString("abc");
+        });
+    }
+
+    @Test
+    void downloadArtifact_shouldWriteTheFile_whenTheTargetIsAPath(@TempDir final Path directory) throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final Path target = directory.resolve("download.bin");
+
+        final Path written = api().downloadArtifact(
+                        "owner", "repo", 3_000_000_000L, GitHubDownloadArtifactArchiveFormat.ZIP, target);
+
+        assertThat(written).hasContent("abc");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void downloadArtifact_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsArtifactsApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.downloadArtifact(value, "repo", 3_000_000_000L, GitHubDownloadArtifactArchiveFormat.ZIP));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listWorkflowRunArtifacts_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(redirectResponse(HttpStatus.FOUND.code(), ARCHIVE_LOCATION.toString()));
+                .thenReturn(response(200, FileUtils.readString(GitHubArtifacts.class, "artifacts.json")));
 
-        final URI location = api().downloadArtifact(OWNER, REPO, 1L);
-        final ArgumentCaptor<HttpRequest> request = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(request.capture());
+        final GitHubPage<GitHubArtifact> page = api().listWorkflowRunArtifacts("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(location).isEqualTo(ARCHIVE_LOCATION);
-        assertThat(request.getValue().uri().getPath()).endsWith("/actions/artifacts/1/zip");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.artifacts().artifacts());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/runs/3000000000/artifacts");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
     }
 
     @Test
-    void listWorkflowRunArtifacts_shouldReturnArtifacts_whenRequestOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("artifacts.json")));
+    void listWorkflowRunArtifacts_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubArtifacts.class, "artifacts.json")));
 
-        final GitHubPage<GitHubArtifact> page = api().listWorkflowRunArtifacts(OWNER, REPO, 1L);
+        final GitHubPage<GitHubArtifact> page = api().listWorkflowRunArtifacts(
+                        "owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.listWorkflowRunArtifactsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(ActionsCatalogFixtures.artifacts().artifacts());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.artifacts().artifacts());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/runs/3000000000/artifacts");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("name", "name");
+        });
     }
 
     @Test
-    void listWorkflowRunArtifacts_shouldSendPageNumber_whenRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("artifacts.json")));
+    void listWorkflowRunArtifacts_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubArtifacts.class, "artifacts.json")));
 
-        api().listWorkflowRunArtifacts(OWNER, REPO, 1L, GitHubPageNumberRequest.of(2, 10));
+        final GitHubPage<GitHubArtifact> page =
+                api().listWorkflowRunArtifacts("owner", "repo", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(captureSingleRequest().uri()).hasParameter("page", "2");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.artifacts().artifacts());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/runs/3000000000/artifacts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void listWorkflowRunArtifacts_shouldSendFilterQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("artifacts.json")));
+    void listWorkflowRunArtifacts_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubArtifacts.class, "artifacts.json")));
 
-        api().listWorkflowRunArtifacts(
-                        OWNER,
-                        REPO,
-                        1L,
-                        GitHubListWorkflowRunArtifactsFilterBuilder.builder()
-                                .name("build")
-                                .build(),
-                        GitHubPageNumberRequest.of(1, 10));
+        final GitHubPage<GitHubArtifact> page = api().listWorkflowRunArtifacts(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        ActionsCatalogFixtures.listWorkflowRunArtifactsFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(captureSingleRequest().uri()).hasParameter("name", "build");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.artifacts().artifacts());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/runs/3000000000/artifacts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("name", "name");
+        });
     }
 
-    private GitHubActionsArtifactsApi api() {
-        return new GitHubActionsArtifactsApi(TestClients.caller(transport));
+    @Test
+    void listWorkflowRunArtifacts_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubActionsArtifactsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listWorkflowRunArtifacts(
+                "owner", "repo", 3_000_000_000L, (GitHubListWorkflowRunArtifactsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubActionsArtifactsApiTest.class, fileName);
+    @Test
+    void listWorkflowRunArtifacts_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActionsArtifactsApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listWorkflowRunArtifacts("owner", "repo", 3_000_000_000L, (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static HttpResponse redirectResponse(final int statusCode, final String location) {
-        return new HttpResponse(statusCode, HttpHeaders.of(Map.of(LOCATION, location)), HttpBody.absent());
+    @Test
+    void listWorkflowRunArtifacts_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActionsArtifactsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listWorkflowRunArtifacts("owner", "repo", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String line(final HttpRequest request) {
-        return request.method() + " " + request.uri();
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listWorkflowRunArtifacts_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsArtifactsApi api = api();
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        final Throwable thrown = catchThrowable(() -> api.listWorkflowRunArtifacts(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

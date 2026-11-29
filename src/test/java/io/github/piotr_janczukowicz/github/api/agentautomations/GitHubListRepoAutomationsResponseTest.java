@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListRepoAutomationsResponseTest {
 
     @Test
-    void constructor_shouldThrow_whenAutomationsNull() {
+    void constructor_shouldRefuseNull_whenAutomationsIsNull() {
         final GitHubListRepoAutomationsResponseBuilder builder = GitHubListRepoAutomationsResponseBuilder.builder(
                         AgentAutomationsCatalogFixtures.listRepoAutomationsResponse())
                 .automations(null);

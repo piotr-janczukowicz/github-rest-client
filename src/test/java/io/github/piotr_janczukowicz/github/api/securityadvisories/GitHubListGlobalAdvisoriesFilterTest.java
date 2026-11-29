@@ -2,113 +2,213 @@ package io.github.piotr_janczukowicz.github.api.securityadvisories;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubListGlobalAdvisoriesFilterTest {
 
     @Test
-    void empty_shouldReturnAllNulls_whenCalled() {
-        final GitHubListGlobalAdvisoriesFilter filter = GitHubListGlobalAdvisoriesFilter.empty();
+    void constructor_shouldCopyCwes_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubListGlobalAdvisoriesFilter value = GitHubListGlobalAdvisoriesFilterBuilder.builder(
+                        GitHubListGlobalAdvisoriesFilterBuilder.builder()
+                                .ghsaId("ghsa_id")
+                                .type(GitHubGlobalAdvisoryType.REVIEWED)
+                                .cveId("cve_id")
+                                .ecosystem(GitHubSecurityAdvisoryEcosystem.RUBYGEMS)
+                                .severity(GitHubListGlobalAdvisoriesSeverity.UNKNOWN)
+                                .cwes(List.of("text"))
+                                .isWithdrawn(true)
+                                .affects(List.of("text"))
+                                .published("published")
+                                .updated("updated")
+                                .modified("modified")
+                                .epssPercentage("epss_percentage")
+                                .epssPercentile("epss_percentile")
+                                .direction(GitHubDirection.ASC)
+                                .sort(GitHubGlobalAdvisoriesSort.UPDATED)
+                                .build())
+                .cwes(source)
+                .build();
 
-        assertSoftly(softly -> {
-            softly.assertThat(filter.ghsaId()).isNull();
-            softly.assertThat(filter.type()).isNull();
-            softly.assertThat(filter.cveId()).isNull();
-            softly.assertThat(filter.ecosystem()).isNull();
-            softly.assertThat(filter.severity()).isNull();
-            softly.assertThat(filter.cwes()).isNull();
-            softly.assertThat(filter.isWithdrawn()).isNull();
-            softly.assertThat(filter.affects()).isNull();
-            softly.assertThat(filter.published()).isNull();
-            softly.assertThat(filter.updated()).isNull();
-            softly.assertThat(filter.modified()).isNull();
-            softly.assertThat(filter.epssPercentage()).isNull();
-            softly.assertThat(filter.epssPercentile()).isNull();
-            softly.assertThat(filter.direction()).isNull();
-            softly.assertThat(filter.sort()).isNull();
-        });
+        source.clear();
+
+        assertThat(value.cwes()).isEqualTo(List.of("item-0"));
     }
 
     @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenAllNull() {
-        final Map<String, String> query =
-                GitHubListGlobalAdvisoriesFilter.empty().toQueryParameters();
+    void constructor_shouldRefuse_whenAffectsHasTooManyItems() {
+        final GitHubListGlobalAdvisoriesFilterBuilder builder = GitHubListGlobalAdvisoriesFilterBuilder.builder(
+                        GitHubListGlobalAdvisoriesFilterBuilder.builder()
+                                .ghsaId("ghsa_id")
+                                .type(GitHubGlobalAdvisoryType.REVIEWED)
+                                .cveId("cve_id")
+                                .ecosystem(GitHubSecurityAdvisoryEcosystem.RUBYGEMS)
+                                .severity(GitHubListGlobalAdvisoriesSeverity.UNKNOWN)
+                                .cwes(List.of("text"))
+                                .isWithdrawn(true)
+                                .affects(List.of("text"))
+                                .published("published")
+                                .updated("updated")
+                                .modified("modified")
+                                .epssPercentage("epss_percentage")
+                                .epssPercentile("epss_percentile")
+                                .direction(GitHubDirection.ASC)
+                                .sort(GitHubGlobalAdvisoriesSort.UPDATED)
+                                .build())
+                .affects(IntStream.rangeClosed(0, 1000)
+                        .mapToObj(i -> "item-" + i)
+                        .toList());
 
-        assertThat(query).isEmpty();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void toQueryParameters_shouldOmitNullsAndJoinLists_whenSomeFieldsSet() {
+    void constructor_shouldLeaveAffectsNull_whenAffectsIsNull() {
+        final GitHubListGlobalAdvisoriesFilter value = GitHubListGlobalAdvisoriesFilterBuilder.builder(
+                        GitHubListGlobalAdvisoriesFilterBuilder.builder()
+                                .ghsaId("ghsa_id")
+                                .type(GitHubGlobalAdvisoryType.REVIEWED)
+                                .cveId("cve_id")
+                                .ecosystem(GitHubSecurityAdvisoryEcosystem.RUBYGEMS)
+                                .severity(GitHubListGlobalAdvisoriesSeverity.UNKNOWN)
+                                .cwes(List.of("text"))
+                                .isWithdrawn(true)
+                                .affects(List.of("text"))
+                                .published("published")
+                                .updated("updated")
+                                .modified("modified")
+                                .epssPercentage("epss_percentage")
+                                .epssPercentile("epss_percentile")
+                                .direction(GitHubDirection.ASC)
+                                .sort(GitHubGlobalAdvisoriesSort.UPDATED)
+                                .build())
+                .affects(null)
+                .build();
+
+        assertThat(value.affects()).isNull();
+    }
+
+    @Test
+    void constructor_shouldCopyAffects_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubListGlobalAdvisoriesFilter value = GitHubListGlobalAdvisoriesFilterBuilder.builder(
+                        GitHubListGlobalAdvisoriesFilterBuilder.builder()
+                                .ghsaId("ghsa_id")
+                                .type(GitHubGlobalAdvisoryType.REVIEWED)
+                                .cveId("cve_id")
+                                .ecosystem(GitHubSecurityAdvisoryEcosystem.RUBYGEMS)
+                                .severity(GitHubListGlobalAdvisoriesSeverity.UNKNOWN)
+                                .cwes(List.of("text"))
+                                .isWithdrawn(true)
+                                .affects(List.of("text"))
+                                .published("published")
+                                .updated("updated")
+                                .modified("modified")
+                                .epssPercentage("epss_percentage")
+                                .epssPercentile("epss_percentile")
+                                .direction(GitHubDirection.ASC)
+                                .sort(GitHubGlobalAdvisoriesSort.UPDATED)
+                                .build())
+                .affects(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.affects()).isEqualTo(List.of("item-0"));
+    }
+
+    @Test
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListGlobalAdvisoriesFilter filter = GitHubListGlobalAdvisoriesFilterBuilder.builder()
-                .ghsaId("GHSA-xxxx")
+                .ghsaId("ghsa_id")
                 .type(GitHubGlobalAdvisoryType.REVIEWED)
-                .cveId("CVE-2024-0001")
-                .ecosystem(GitHubSecurityAdvisoryEcosystem.NPM)
-                .severity(GitHubListGlobalAdvisoriesSeverity.HIGH)
-                .cwes(List.of("79", "284"))
+                .cveId("cve_id")
+                .ecosystem(GitHubSecurityAdvisoryEcosystem.RUBYGEMS)
+                .severity(GitHubListGlobalAdvisoriesSeverity.UNKNOWN)
+                .cwes(List.of("text"))
                 .isWithdrawn(true)
-                .affects(List.of("pkg1", "pkg2@1.0.0"))
-                .published("2024-01-01")
-                .updated("2024-02-01")
-                .modified("2024-03-01")
-                .epssPercentage(">0.5")
-                .epssPercentile("<0.9")
-                .direction(GitHubDirection.DESC)
+                .affects(List.of("text"))
+                .published("published")
+                .updated("updated")
+                .modified("modified")
+                .epssPercentage("epss_percentage")
+                .epssPercentile("epss_percentile")
+                .direction(GitHubDirection.ASC)
                 .sort(GitHubGlobalAdvisoriesSort.UPDATED)
                 .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query)
-                .containsEntry("ghsa_id", "GHSA-xxxx")
-                .containsEntry("type", "reviewed")
-                .containsEntry("cve_id", "CVE-2024-0001")
-                .containsEntry("ecosystem", "npm")
-                .containsEntry("severity", "high")
-                .containsEntry("cwes", "79,284")
-                .containsEntry("is_withdrawn", "true")
-                .containsEntry("affects", "pkg1,pkg2@1.0.0")
-                .containsEntry("published", "2024-01-01")
-                .containsEntry("updated", "2024-02-01")
-                .containsEntry("modified", "2024-03-01")
-                .containsEntry("epss_percentage", ">0.5")
-                .containsEntry("epss_percentile", "<0.9")
-                .containsEntry("direction", "desc")
-                .containsEntry("sort", "updated");
+                .containsExactly(
+                        Map.entry("ghsa_id", "ghsa_id"),
+                        Map.entry("type", "reviewed"),
+                        Map.entry("cve_id", "cve_id"),
+                        Map.entry("ecosystem", "rubygems"),
+                        Map.entry("severity", "unknown"),
+                        Map.entry("cwes", "text"),
+                        Map.entry("is_withdrawn", "true"),
+                        Map.entry("affects", "text"),
+                        Map.entry("published", "published"),
+                        Map.entry("updated", "updated"),
+                        Map.entry("modified", "modified"),
+                        Map.entry("epss_percentage", "epss_percentage"),
+                        Map.entry("epss_percentile", "epss_percentile"),
+                        Map.entry("direction", "asc"),
+                        Map.entry("sort", "updated"));
     }
 
     @Test
-    void constructor_shouldThrow_whenAffectsExceedsMaxItems() {
-        final List<String> affects = Collections.nCopies(1001, "pkg");
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListGlobalAdvisoriesFilter filter = GitHubListGlobalAdvisoriesFilterBuilder.builder()
+                .ghsaId("ghsa_id")
+                .build();
 
-        final Throwable thrown = catchThrowable(() -> new GitHubListGlobalAdvisoriesFilter(
-                null, null, null, null, null, null, null, affects, null, null, null, null, null, null, null));
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("affects");
+        assertThat(query).containsExactly(Map.entry("ghsa_id", "ghsa_id"));
     }
 
     @Test
-    void constructor_shouldCopyLists_whenPresent() {
-        final List<String> cwes = new ArrayList<>(List.of("79"));
-        final List<String> affects = new ArrayList<>(List.of("pkg"));
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListGlobalAdvisoriesFilter filter = GitHubListGlobalAdvisoriesFilter.empty();
 
-        final GitHubListGlobalAdvisoriesFilter filter = new GitHubListGlobalAdvisoriesFilter(
-                null, null, null, null, null, cwes, null, affects, null, null, null, null, null, null, null);
-        cwes.add("284");
-        affects.add("other");
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertSoftly(softly -> {
-            softly.assertThat(filter.cwes()).containsExactly("79");
-            softly.assertThat(filter.affects()).containsExactly("pkg");
-        });
+        assertThat(query).isEmpty();
+    }
+
+    @Test
+    void toQueryParameters_shouldJoinTheValues_whenCwesHasTwo() {
+        final GitHubListGlobalAdvisoriesFilter filter = GitHubListGlobalAdvisoriesFilterBuilder.builder(
+                        GitHubListGlobalAdvisoriesFilter.empty())
+                .cwes(List.of("a", "b"))
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsEntry("cwes", "a,b");
+    }
+
+    @Test
+    void toQueryParameters_shouldJoinTheValues_whenAffectsHasTwo() {
+        final GitHubListGlobalAdvisoriesFilter filter = GitHubListGlobalAdvisoriesFilterBuilder.builder(
+                        GitHubListGlobalAdvisoriesFilter.empty())
+                .affects(List.of("a", "b"))
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsEntry("affects", "a,b");
     }
 }

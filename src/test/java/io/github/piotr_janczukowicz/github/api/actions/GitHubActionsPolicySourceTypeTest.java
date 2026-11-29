@@ -1,31 +1,17 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubActionsPolicySourceTypeTest {
+class GitHubActionsPolicySourceTypeTest extends AbstractOpenStringEnumTest<GitHubActionsPolicySourceType> {
 
-    @Test
-    void fromWire_shouldThrowNullPointerException_whenValueNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubActionsPolicySourceType.fromWire(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
-    }
-
-    @Test
-    void fromWire_shouldReturnUnrecognized_whenValueNotKnown() {
-        final String wire = "brand_new_value";
-
-        final GitHubActionsPolicySourceType decoded = GitHubActionsPolicySourceType.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(GitHubActionsPolicySourceType.UNRECOGNIZED);
-            softly.assertThat(decoded.wireValue()).isEqualTo("unrecognized");
-        });
+    GitHubActionsPolicySourceTypeTest() {
+        super(
+                GitHubActionsPolicySourceType.class,
+                GitHubActionsPolicySourceType::of,
+                GitHubActionsPolicySourceType::value,
+                "unknown-value",
+                GitHubActionsPolicySourceType.UNRECOGNIZED);
     }
 }

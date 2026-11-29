@@ -10,19 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubInstallableOrganizationTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubInstallableOrganization value = EnterpriseAdminCatalogFixtures.installableOrganization();
-
-        assertThat(GitHubInstallableOrganizationBuilder.builder(value).build()).isEqualTo(value);
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenLoginNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubInstallableOrganizationBuilder.builder(
+    void constructor_shouldRefuseNull_whenLoginIsNull() {
+        final GitHubInstallableOrganizationBuilder builder = GitHubInstallableOrganizationBuilder.builder(
                         EnterpriseAdminCatalogFixtures.installableOrganization())
-                .login(null)
-                .build());
+                .login(null);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("login");
     }
 }

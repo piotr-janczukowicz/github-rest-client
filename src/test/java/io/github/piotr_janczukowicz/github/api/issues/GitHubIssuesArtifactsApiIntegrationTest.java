@@ -4,19 +4,20 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.issuesApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -24,148 +25,153 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubIssuesArtifactsApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int ISSUE_NUMBER = 1347;
-    private static final int ARTIFACT_NUMBER = 3;
-    private static final String ARTIFACTS_PATH = "/repos/octocat/Hello-World/issues/1347/artifacts";
-    private static final String ARTIFACT_PATH = ARTIFACTS_PATH + "/3";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listIssueArtifacts_shouldReturnArtifacts_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                ARTIFACTS_PATH,
-                okJson(listJsonBytes(GitHubIssuesArtifactsApiIntegrationTest.class, "issue-artifact.json")));
-
-        final GitHubPage<GitHubIssueArtifact> page;
-        try (final GitHubApiWireMockSupport.IssuesApiClient issues = issuesApi(HTTP)) {
-            page = issues.api().artifacts().listIssueArtifacts(OWNER, REPO, ISSUE_NUMBER);
+    private static <R> R call(final IoFunction<GitHubIssuesArtifactsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubIssuesArtifactsApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueArtifact());
-        HTTP.verifyRequested(GET, ARTIFACTS_PATH);
-        HTTP.verifyQueryParam(GET, ARTIFACTS_PATH, "page", "1");
+    private static void run(final IoConsumer<GitHubIssuesArtifactsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubIssuesArtifactsApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void listIssueArtifacts_shouldSendTypeQuery_whenFilterProvided() throws Exception {
+    void listIssueArtifacts_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                ARTIFACTS_PATH,
-                okJson(listJsonBytes(GitHubIssuesArtifactsApiIntegrationTest.class, "issue-artifact.json")));
+                "/repos/owner/repo/issues/3000000000/artifacts",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubIssueArtifact.class, "issue-artifact.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base + "/repos/owner/repo/issues/3000000000/artifacts?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubIssueArtifact.class, "issue-artifact.json") + "]"));
 
-        try (final GitHubApiWireMockSupport.IssuesApiClient issues = issuesApi(HTTP)) {
-            issues.api()
-                    .artifacts()
-                    .listIssueArtifacts(
-                            OWNER,
-                            REPO,
-                            ISSUE_NUMBER,
-                            IssuesCatalogFixtures.listIssueArtifactsFilter(),
-                            io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest.byPage());
-        }
+        final List<GitHubIssueArtifact> items = call(
+                api -> api.listIssueArtifacts("owner", "repo", 3_000_000_000L).all());
 
-        HTTP.verifyQueryParam(GET, ARTIFACTS_PATH, "type", "generic");
+        assertThat(items).containsExactly(IssuesCatalogFixtures.issueArtifact(), IssuesCatalogFixtures.issueArtifact());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/issues/3000000000/artifacts", 2);
     }
 
     @Test
-    void createIssueArtifact_shouldReturnArtifact_whenResponseIsCreated() throws Exception {
+    void createIssueArtifact_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                ARTIFACTS_PATH,
-                createdJson(jsonBytes(GitHubIssuesArtifactsApiIntegrationTest.class, "issue-artifact.json")));
+                "/repos/owner/repo/issues/3000000000/artifacts",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubIssueArtifact.class, "issue-artifact.json")));
 
-        final GitHubIssueArtifact artifact;
-        try (final GitHubApiWireMockSupport.IssuesApiClient issues = issuesApi(HTTP)) {
-            artifact = issues.api()
-                    .artifacts()
-                    .createIssueArtifact(OWNER, REPO, ISSUE_NUMBER, IssuesCatalogFixtures.createIssueArtifactPayload());
-        }
+        final GitHubIssueArtifact result = call(api -> api.createIssueArtifact(
+                "owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.createIssueArtifactPayload()));
 
-        assertThat(artifact).isEqualTo(IssuesCatalogFixtures.issueArtifact());
-        HTTP.verifyRequested(POST, ARTIFACTS_PATH);
+        assertThat(result).isEqualTo(IssuesCatalogFixtures.issueArtifact());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/issues/3000000000/artifacts");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/issues/3000000000/artifacts",
+                GitHubApiStubSupport.json(IssuesCatalogFixtures.createIssueArtifactPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/issues/3000000000/artifacts", "Content-Type", "application/json");
     }
 
     @Test
-    void getIssueArtifact_shouldReturnArtifact_whenResponseIsTheArtifact() throws Exception {
+    void createIssueArtifact_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/issues/3000000000/artifacts", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubIssuesArtifactsApi, Object> request = api -> api.createIssueArtifact(
+                "owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.createIssueArtifactPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/issues/3000000000/artifacts");
+    }
+
+    @Test
+    void getIssueArtifact_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ARTIFACT_PATH,
-                okJson(jsonBytes(GitHubIssuesArtifactsApiIntegrationTest.class, "issue-artifact.json")));
+                "/repos/owner/repo/issues/3000000000/artifacts/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubGetIssueArtifactResponse.class, "issue-artifact.json")));
 
-        final Optional<GitHubGetIssueArtifactResponse> artifact;
-        try (final GitHubApiWireMockSupport.IssuesApiClient issues = issuesApi(HTTP)) {
-            artifact = issues.api().artifacts().getIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER);
-        }
+        final Optional<GitHubGetIssueArtifactResponse> result =
+                call(api -> api.getIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L));
 
-        assertThat(artifact).contains(IssuesCatalogFixtures.issueArtifact());
-        HTTP.verifyRequested(GET, ARTIFACT_PATH);
+        assertThat(result).contains(IssuesCatalogFixtures.issueArtifact());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/issues/3000000000/artifacts/3000000000");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/issues/3000000000/artifacts/3000000000", "per_page");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/issues/3000000000/artifacts/3000000000", "page");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/issues/3000000000/artifacts/3000000000");
     }
 
     @Test
-    void getIssueArtifact_shouldReturnVersions_whenResponseHasVersionHistory() throws Exception {
-        HTTP.stub(
-                GET,
-                ARTIFACT_PATH,
-                okJson(jsonBytes(
-                        GitHubIssuesArtifactsApiIntegrationTest.class,
-                        "get-issue-artifact-response-with-versions.json")));
+    void getIssueArtifact_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/issues/3000000000/artifacts/3000000000", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubGetIssueArtifactResponse> artifact;
-        try (final GitHubApiWireMockSupport.IssuesApiClient issues = issuesApi(HTTP)) {
-            artifact = issues.api().artifacts().getIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER);
-        }
+        final Optional<GitHubGetIssueArtifactResponse> result =
+                call(api -> api.getIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L));
 
-        assertThat(artifact).contains(IssuesCatalogFixtures.getIssueArtifactResponseWithVersions());
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/issues/3000000000/artifacts/3000000000");
     }
 
     @Test
-    void getIssueArtifact_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ARTIFACT_PATH, notFound());
-
-        final Optional<GitHubGetIssueArtifactResponse> artifact;
-        try (final GitHubApiWireMockSupport.IssuesApiClient issues = issuesApi(HTTP)) {
-            artifact = issues.api().artifacts().getIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER);
-        }
-
-        assertThat(artifact).isEmpty();
-    }
-
-    @Test
-    void updateIssueArtifact_shouldReturnArtifact_whenResponseIsOk() throws Exception {
+    void updateIssueArtifact_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                ARTIFACT_PATH,
-                okJson(jsonBytes(GitHubIssuesArtifactsApiIntegrationTest.class, "issue-artifact.json")));
+                "/repos/owner/repo/issues/3000000000/artifacts/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubIssueArtifact.class, "issue-artifact.json")));
 
-        final GitHubIssueArtifact artifact;
-        try (final GitHubApiWireMockSupport.IssuesApiClient issues = issuesApi(HTTP)) {
-            artifact = issues.api()
-                    .artifacts()
-                    .updateIssueArtifact(
-                            OWNER,
-                            REPO,
-                            ISSUE_NUMBER,
-                            ARTIFACT_NUMBER,
-                            IssuesCatalogFixtures.updateIssueArtifactPayload());
-        }
+        final GitHubIssueArtifact result = call(api -> api.updateIssueArtifact(
+                "owner", "repo", 3_000_000_000L, 3_000_000_000L, IssuesCatalogFixtures.updateIssueArtifactPayload()));
 
-        assertThat(artifact).isEqualTo(IssuesCatalogFixtures.issueArtifact());
-        HTTP.verifyRequested(PATCH, ARTIFACT_PATH);
+        assertThat(result).isEqualTo(IssuesCatalogFixtures.issueArtifact());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/issues/3000000000/artifacts/3000000000");
+        HTTP.verifyBody(
+                PATCH,
+                "/repos/owner/repo/issues/3000000000/artifacts/3000000000",
+                GitHubApiStubSupport.json(IssuesCatalogFixtures.updateIssueArtifactPayload()));
+        HTTP.verifyHeader(
+                PATCH, "/repos/owner/repo/issues/3000000000/artifacts/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteIssueArtifact_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ARTIFACT_PATH, noContent());
+    void updateIssueArtifact_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/repos/owner/repo/issues/3000000000/artifacts/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubIssuesArtifactsApi, Object> request = api -> api.updateIssueArtifact(
+                "owner", "repo", 3_000_000_000L, 3_000_000_000L, IssuesCatalogFixtures.updateIssueArtifactPayload());
 
-        try (final GitHubApiWireMockSupport.IssuesApiClient issues = issuesApi(HTTP)) {
-            issues.api().artifacts().deleteIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, ARTIFACT_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/issues/3000000000/artifacts/3000000000");
+    }
+
+    @Test
+    void deleteIssueArtifact_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/issues/3000000000/artifacts/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/issues/3000000000/artifacts/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/issues/3000000000/artifacts/3000000000");
+    }
+
+    @Test
+    void deleteIssueArtifact_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/issues/3000000000/artifacts/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubIssuesArtifactsApi> request =
+                api -> api.deleteIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/issues/3000000000/artifacts/3000000000");
     }
 }

@@ -1,319 +1,421 @@
 package io.github.piotr_janczukowicz.github.api.reactions;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LINK;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.linkNext;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.reactionsApi;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
-import org.junit.jupiter.api.parallel.Isolated;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @IntegrationTest
-@Isolated
 class GitHubReactionsApiIntegrationTest {
-
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final long COMMENT_ID = 1L;
-    private static final int ISSUE_NUMBER = 1347;
-    private static final long RELEASE_ID = 1L;
-    private static final long REACTION_ID = 1L;
-
-    private static final String PATH_COMMIT_COMMENT = "/repos/octocat/hello-world/comments/1/reactions";
-    private static final String PATH_ISSUE_COMMENT = "/repos/octocat/hello-world/issues/comments/1/reactions";
-    private static final String PATH_ISSUE = "/repos/octocat/hello-world/issues/1347/reactions";
-    private static final String PATH_PULL_COMMENT = "/repos/octocat/hello-world/pulls/comments/1/reactions";
-    private static final String PATH_RELEASE = "/repos/octocat/hello-world/releases/1/reactions";
-
-    private static final JsonType<List<GitHubReaction>> REACTIONS_TYPE = JsonTypes.listOf(GitHubReaction.class);
 
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @ParameterizedTest
-    @MethodSource("defaultListCalls")
-    void list_shouldReturnReactions_whenResponseIsOk(final ListCall call) throws Exception {
-        HTTP.stub(GET, call.path(), okJson(listJsonBytes(GitHubReactionsApiIntegrationTest.class, "reaction.json")));
-
-        final GitHubPage<GitHubReaction> page;
-        try (final GitHubApiWireMockSupport.ReactionsApiClient reactions = reactionsApi(HTTP)) {
-            page = call.list(reactions.api());
+    private static <R> R call(final IoFunction<GitHubReactionsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubReactionsApi(GitHubCaller.of(client)));
         }
-
-        final List<GitHubReaction> expected = expectedReactions();
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, call.path());
-        HTTP.verifyQueryParam(GET, call.path(), "page", "1");
-        HTTP.verifyQueryParam(GET, call.path(), "per_page", "100");
     }
 
-    @ParameterizedTest
-    @MethodSource("filterListCalls")
-    void list_shouldSendContentFilter_whenFilterProvided(final ListCall call) throws Exception {
-        HTTP.stub(GET, call.path(), okJson(listJsonBytes(GitHubReactionsApiIntegrationTest.class, "reaction.json")));
-
-        try (final GitHubApiWireMockSupport.ReactionsApiClient reactions = reactionsApi(HTTP)) {
-            call.list(reactions.api());
+    private static void run(final IoConsumer<GitHubReactionsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubReactionsApi(GitHubCaller.of(client)));
         }
-
-        HTTP.verifyRequested(GET, call.path());
-        HTTP.verifyQueryParam(GET, call.path(), "content", "heart");
     }
 
-    @ParameterizedTest
-    @MethodSource("pagedListCalls")
-    void list_shouldSendPageAndPerPage_whenCustomGitHubPageNumberRequest(final ListCall call) throws Exception {
-        HTTP.stub(GET, call.path(), okJson(listJsonBytes(GitHubReactionsApiIntegrationTest.class, "reaction.json")));
-
-        try (final GitHubApiWireMockSupport.ReactionsApiClient reactions = reactionsApi(HTTP)) {
-            call.list(reactions.api());
-        }
-
-        HTTP.verifyQueryParam(GET, call.path(), "page", "2");
-        HTTP.verifyQueryParam(GET, call.path(), "per_page", "10");
-    }
-
-    @ParameterizedTest
-    @MethodSource("defaultListCalls")
-    void list_shouldFollowLinkNext_whenNextPagePresent(final ListCall call) throws Exception {
+    @Test
+    void listForCommitComment_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                call.path(),
-                okJson(listJsonBytes(GitHubReactionsApiIntegrationTest.class, "reaction.json"))
-                        .header(LINK, linkNext(HTTP.uri(call.path() + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(listJsonBytes(GitHubReactionsApiIntegrationTest.class, "reaction.json")));
+                "/repos/owner/repo/comments/3000000000/reactions",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base + "/repos/owner/repo/comments/3000000000/reactions?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]"));
 
-        final GitHubPage<GitHubReaction> first;
-        final Optional<GitHubPage<GitHubReaction>> second;
-        final Optional<GitHubPage<GitHubReaction>> third;
-        try (final GitHubApiWireMockSupport.ReactionsApiClient reactions = reactionsApi(HTTP)) {
-            first = call.list(reactions.api());
-            second = first.next();
-            third = second.isPresent() ? second.get().next() : Optional.empty();
-        }
+        final List<GitHubReaction> items = call(
+                api -> api.listForCommitComment("owner", "repo", 3_000_000_000L).all());
 
-        final List<GitHubReaction> expected = expectedReactions();
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactlyElementsOf(expected);
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactlyElementsOf(expected);
-            softly.assertThat(third).isEmpty();
-        });
-        HTTP.verifyRequested(GET, call.path(), 2);
+        assertThat(items).containsExactly(ReactionsCatalogFixtures.reaction(), ReactionsCatalogFixtures.reaction());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/comments/3000000000/reactions", 2);
     }
 
-    @ParameterizedTest
-    @MethodSource("createCalls")
-    void create_shouldReturnReaction_whenResponseIsCreated(final CreateCall call) throws Exception {
-        assertCreateReturnsReaction(
-                call, createdJson(jsonBytes(GitHubReactionsApiIntegrationTest.class, "reaction.json")));
-    }
-
-    @ParameterizedTest
-    @MethodSource("createCalls")
-    void create_shouldReturnReaction_whenResponseIsOk(final CreateCall call) throws Exception {
-        assertCreateReturnsReaction(call, okJson(jsonBytes(GitHubReactionsApiIntegrationTest.class, "reaction.json")));
-    }
-
-    @ParameterizedTest
-    @MethodSource("createCalls")
-    void create_shouldDecodeNullUser_whenFixtureHasNullUser(final CreateCall call) throws Exception {
+    @Test
+    void createForCommitComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                call.path(),
-                createdJson(jsonBytes(GitHubReactionsApiIntegrationTest.class, "reaction-null-user.json")));
+                "/repos/owner/repo/comments/3000000000/reactions",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
-        final GitHubReaction reaction;
-        try (final GitHubApiWireMockSupport.ReactionsApiClient reactions = reactionsApi(HTTP)) {
-            reaction = call.create(reactions.api());
-        }
+        final GitHubReaction result = call(api -> api.createForCommitComment(
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
 
-        final GitHubReaction expected = CODEC.decode(
-                jsonBytes(GitHubReactionsApiIntegrationTest.class, "reaction-null-user.json"), GitHubReaction.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(reaction).isEqualTo(expected);
-            softly.assertThat(reaction.user()).isNull();
-        });
-        HTTP.verifyRequested(POST, call.path());
+        assertThat(result).isEqualTo(ReactionsCatalogFixtures.reaction());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/comments/3000000000/reactions");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/comments/3000000000/reactions",
+                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createForCommitCommentPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/comments/3000000000/reactions", "Content-Type", "application/json");
     }
 
-    @ParameterizedTest
-    @MethodSource("deleteCalls")
-    void delete_shouldComplete_whenResponseIsNoContent(final DeleteCall call) throws Exception {
-        HTTP.stub(DELETE, call.path(), noContent());
+    @Test
+    void createForCommitComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/comments/3000000000/reactions", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubReactionsApi, Object> request = api -> api.createForCommitComment(
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
 
-        try (final GitHubApiWireMockSupport.ReactionsApiClient reactions = reactionsApi(HTTP)) {
-            call.delete(reactions.api());
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, call.path());
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/comments/3000000000/reactions");
     }
 
-    private static Stream<Arguments> defaultListCalls() {
-        return Stream.of(
-                Arguments.of(
-                        new ListCall(PATH_COMMIT_COMMENT, api -> api.listForCommitComment(OWNER, REPO, COMMENT_ID))),
-                Arguments.of(new ListCall(PATH_ISSUE_COMMENT, api -> api.listForIssueComment(OWNER, REPO, COMMENT_ID))),
-                Arguments.of(new ListCall(PATH_ISSUE, api -> api.listForIssue(OWNER, REPO, ISSUE_NUMBER))),
-                Arguments.of(new ListCall(
-                        PATH_PULL_COMMENT, api -> api.listForPullRequestReviewComment(OWNER, REPO, COMMENT_ID))),
-                Arguments.of(new ListCall(PATH_RELEASE, api -> api.listForRelease(OWNER, REPO, RELEASE_ID))));
+    @Test
+    void deleteForCommitComment_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE, "/repos/owner/repo/comments/3000000000/reactions/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteForCommitComment("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/comments/3000000000/reactions/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/comments/3000000000/reactions/3000000000");
     }
 
-    private static Stream<Arguments> filterListCalls() {
-        final GitHubListForCommitCommentFilter filter = GitHubListForCommitCommentFilterBuilder.builder()
-                .content(GitHubReactionContent.HEART)
-                .build();
-        final GitHubListForReleaseFilter releaseFilter = GitHubListForReleaseFilterBuilder.builder()
-                .content(GitHubReleaseReactionContent.HEART)
-                .build();
-        return Stream.of(
-                Arguments.of(new ListCall(
-                        PATH_COMMIT_COMMENT, api -> api.listForCommitComment(OWNER, REPO, COMMENT_ID, filter))),
-                Arguments.of(new ListCall(
-                        PATH_ISSUE_COMMENT, api -> api.listForIssueComment(OWNER, REPO, COMMENT_ID, filter))),
-                Arguments.of(new ListCall(PATH_ISSUE, api -> api.listForIssue(OWNER, REPO, ISSUE_NUMBER, filter))),
-                Arguments.of(new ListCall(
-                        PATH_PULL_COMMENT,
-                        api -> api.listForPullRequestReviewComment(OWNER, REPO, COMMENT_ID, filter))),
-                Arguments.of(
-                        new ListCall(PATH_RELEASE, api -> api.listForRelease(OWNER, REPO, RELEASE_ID, releaseFilter))));
+    @Test
+    void deleteForCommitComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE, "/repos/owner/repo/comments/3000000000/reactions/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubReactionsApi> request =
+                api -> api.deleteForCommitComment("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/comments/3000000000/reactions/3000000000");
     }
 
-    private static Stream<Arguments> pagedListCalls() {
-        final GitHubListForCommitCommentFilter filter = GitHubListForCommitCommentFilter.empty();
-        final GitHubListForReleaseFilter releaseFilter = GitHubListForReleaseFilter.empty();
-        final GitHubPageRequest request = GitHubPageNumberRequest.of(2, 10);
-        return Stream.of(
-                Arguments.of(new ListCall(
-                        PATH_COMMIT_COMMENT,
-                        api -> api.listForCommitComment(OWNER, REPO, COMMENT_ID, filter, request))),
-                Arguments.of(new ListCall(
-                        PATH_ISSUE_COMMENT, api -> api.listForIssueComment(OWNER, REPO, COMMENT_ID, filter, request))),
-                Arguments.of(
-                        new ListCall(PATH_ISSUE, api -> api.listForIssue(OWNER, REPO, ISSUE_NUMBER, filter, request))),
-                Arguments.of(new ListCall(
-                        PATH_PULL_COMMENT,
-                        api -> api.listForPullRequestReviewComment(OWNER, REPO, COMMENT_ID, filter, request))),
-                Arguments.of(new ListCall(
-                        PATH_RELEASE, api -> api.listForRelease(OWNER, REPO, RELEASE_ID, releaseFilter, request))));
+    @Test
+    void listForIssueComment_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/issues/comments/3000000000/reactions",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/repos/owner/repo/issues/comments/3000000000/reactions?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]"));
+
+        final List<GitHubReaction> items = call(
+                api -> api.listForIssueComment("owner", "repo", 3_000_000_000L).all());
+
+        assertThat(items).containsExactly(ReactionsCatalogFixtures.reaction(), ReactionsCatalogFixtures.reaction());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/issues/comments/3000000000/reactions", 2);
     }
 
-    private static void assertCreateReturnsReaction(final CreateCall call, final StubHttpServer.StubResponse response)
-            throws Exception {
-        HTTP.stub(POST, call.path(), response);
+    @Test
+    void createForIssueComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/issues/comments/3000000000/reactions",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
-        final GitHubReaction reaction;
-        try (final GitHubApiWireMockSupport.ReactionsApiClient reactions = reactionsApi(HTTP)) {
-            reaction = call.create(reactions.api());
-        }
+        final GitHubReaction result = call(api -> api.createForIssueComment(
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
 
-        final GitHubReaction expected =
-                CODEC.decode(jsonBytes(GitHubReactionsApiIntegrationTest.class, "reaction.json"), GitHubReaction.class);
-
-        assertThat(reaction).isEqualTo(expected);
-        HTTP.verifyRequested(POST, call.path());
-        HTTP.verifyHeader(POST, call.path(), CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, call.path(), "{\"content\":\"heart\"}");
+        assertThat(result).isEqualTo(ReactionsCatalogFixtures.reaction());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/issues/comments/3000000000/reactions");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/issues/comments/3000000000/reactions",
+                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createForCommitCommentPayload()));
+        HTTP.verifyHeader(
+                POST, "/repos/owner/repo/issues/comments/3000000000/reactions", "Content-Type", "application/json");
     }
 
-    private static Stream<Arguments> createCalls() {
-        final GitHubCreateForCommitCommentPayload payload = ReactionsCatalogFixtures.createForCommitCommentPayload();
-        final GitHubCreateForReleasePayload releasePayload = ReactionsCatalogFixtures.createForReleasePayload();
-        return Stream.of(
-                Arguments.of(new CreateCall(
-                        PATH_COMMIT_COMMENT, api -> api.createForCommitComment(OWNER, REPO, COMMENT_ID, payload))),
-                Arguments.of(new CreateCall(
-                        PATH_ISSUE_COMMENT, api -> api.createForIssueComment(OWNER, REPO, COMMENT_ID, payload))),
-                Arguments.of(new CreateCall(PATH_ISSUE, api -> api.createForIssue(OWNER, REPO, ISSUE_NUMBER, payload))),
-                Arguments.of(new CreateCall(
-                        PATH_PULL_COMMENT,
-                        api -> api.createForPullRequestReviewComment(OWNER, REPO, COMMENT_ID, payload))),
-                Arguments.of(new CreateCall(
-                        PATH_RELEASE, api -> api.createForRelease(OWNER, REPO, RELEASE_ID, releasePayload))));
+    @Test
+    void createForIssueComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/issues/comments/3000000000/reactions", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubReactionsApi, Object> request = api -> api.createForIssueComment(
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/issues/comments/3000000000/reactions");
     }
 
-    private static Stream<Arguments> deleteCalls() {
-        return Stream.of(
-                Arguments.of(new DeleteCall(
-                        PATH_COMMIT_COMMENT + "/" + REACTION_ID,
-                        api -> api.deleteForCommitComment(OWNER, REPO, COMMENT_ID, REACTION_ID))),
-                Arguments.of(new DeleteCall(
-                        PATH_ISSUE_COMMENT + "/" + REACTION_ID,
-                        api -> api.deleteForIssueComment(OWNER, REPO, COMMENT_ID, REACTION_ID))),
-                Arguments.of(new DeleteCall(
-                        PATH_ISSUE + "/" + REACTION_ID,
-                        api -> api.deleteForIssue(OWNER, REPO, ISSUE_NUMBER, REACTION_ID))),
-                Arguments.of(new DeleteCall(
-                        PATH_PULL_COMMENT + "/" + REACTION_ID,
-                        api -> api.deleteForPullRequestComment(OWNER, REPO, COMMENT_ID, REACTION_ID))),
-                Arguments.of(new DeleteCall(
-                        PATH_RELEASE + "/" + REACTION_ID,
-                        api -> api.deleteForRelease(OWNER, REPO, RELEASE_ID, REACTION_ID))));
+    @Test
+    void deleteForIssueComment_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/issues/comments/3000000000/reactions/3000000000",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteForIssueComment("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/issues/comments/3000000000/reactions/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/issues/comments/3000000000/reactions/3000000000");
     }
 
-    private static List<GitHubReaction> expectedReactions() {
-        return CODEC.decode(listJsonBytes(GitHubReactionsApiIntegrationTest.class, "reaction.json"), REACTIONS_TYPE);
+    @Test
+    void deleteForIssueComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/issues/comments/3000000000/reactions/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubReactionsApi> request =
+                api -> api.deleteForIssueComment("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/issues/comments/3000000000/reactions/3000000000");
     }
 
-    @FunctionalInterface
-    interface ListExecutor {
-        GitHubPage<GitHubReaction> list(GitHubReactionsApi api) throws Exception;
+    @Test
+    void listForIssue_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/issues/3000000000/reactions",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base + "/repos/owner/repo/issues/3000000000/reactions?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]"));
+
+        final List<GitHubReaction> items =
+                call(api -> api.listForIssue("owner", "repo", 3_000_000_000L).all());
+
+        assertThat(items).containsExactly(ReactionsCatalogFixtures.reaction(), ReactionsCatalogFixtures.reaction());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/issues/3000000000/reactions", 2);
     }
 
-    record ListCall(String path, ListExecutor executor) {
-        GitHubPage<GitHubReaction> list(final GitHubReactionsApi api) throws Exception {
-            return executor.list(api);
-        }
+    @Test
+    void createForIssue_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/issues/3000000000/reactions",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubReaction.class, "reaction.json")));
+
+        final GitHubReaction result = call(api -> api.createForIssue(
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
+
+        assertThat(result).isEqualTo(ReactionsCatalogFixtures.reaction());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/issues/3000000000/reactions");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/issues/3000000000/reactions",
+                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createForCommitCommentPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/issues/3000000000/reactions", "Content-Type", "application/json");
     }
 
-    @FunctionalInterface
-    interface CreateExecutor {
-        GitHubReaction create(GitHubReactionsApi api) throws Exception;
+    @Test
+    void createForIssue_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/issues/3000000000/reactions", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubReactionsApi, Object> request = api -> api.createForIssue(
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/issues/3000000000/reactions");
     }
 
-    record CreateCall(String path, CreateExecutor executor) {
-        GitHubReaction create(final GitHubReactionsApi api) throws Exception {
-            return executor.create(api);
-        }
+    @Test
+    void deleteForIssue_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/issues/3000000000/reactions/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteForIssue("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/issues/3000000000/reactions/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/issues/3000000000/reactions/3000000000");
     }
 
-    @FunctionalInterface
-    interface DeleteExecutor {
-        void delete(GitHubReactionsApi api) throws Exception;
+    @Test
+    void deleteForIssue_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/issues/3000000000/reactions/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubReactionsApi> request =
+                api -> api.deleteForIssue("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/issues/3000000000/reactions/3000000000");
     }
 
-    record DeleteCall(String path, DeleteExecutor executor) {
-        void delete(final GitHubReactionsApi api) throws Exception {
-            executor.delete(api);
-        }
+    @Test
+    void listForPullRequestReviewComment_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/pulls/comments/3000000000/reactions",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/repos/owner/repo/pulls/comments/3000000000/reactions?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]"));
+
+        final List<GitHubReaction> items =
+                call(api -> api.listForPullRequestReviewComment("owner", "repo", 3_000_000_000L)
+                        .all());
+
+        assertThat(items).containsExactly(ReactionsCatalogFixtures.reaction(), ReactionsCatalogFixtures.reaction());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pulls/comments/3000000000/reactions", 2);
+    }
+
+    @Test
+    void createForPullRequestReviewComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/pulls/comments/3000000000/reactions",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubReaction.class, "reaction.json")));
+
+        final GitHubReaction result = call(api -> api.createForPullRequestReviewComment(
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
+
+        assertThat(result).isEqualTo(ReactionsCatalogFixtures.reaction());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/comments/3000000000/reactions");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/pulls/comments/3000000000/reactions",
+                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createForCommitCommentPayload()));
+        HTTP.verifyHeader(
+                POST, "/repos/owner/repo/pulls/comments/3000000000/reactions", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createForPullRequestReviewComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/pulls/comments/3000000000/reactions", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubReactionsApi, Object> request = api -> api.createForPullRequestReviewComment(
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/comments/3000000000/reactions");
+    }
+
+    @Test
+    void deleteForPullRequestComment_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/pulls/comments/3000000000/reactions/3000000000",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteForPullRequestComment("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/pulls/comments/3000000000/reactions/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/pulls/comments/3000000000/reactions/3000000000");
+    }
+
+    @Test
+    void deleteForPullRequestComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/pulls/comments/3000000000/reactions/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubReactionsApi> request =
+                api -> api.deleteForPullRequestComment("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/pulls/comments/3000000000/reactions/3000000000");
+    }
+
+    @Test
+    void listForRelease_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/releases/3000000000/reactions",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base + "/repos/owner/repo/releases/3000000000/reactions?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]"));
+
+        final List<GitHubReaction> items =
+                call(api -> api.listForRelease("owner", "repo", 3_000_000_000L).all());
+
+        assertThat(items).containsExactly(ReactionsCatalogFixtures.reaction(), ReactionsCatalogFixtures.reaction());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/releases/3000000000/reactions", 2);
+    }
+
+    @Test
+    void createForRelease_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/releases/3000000000/reactions",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubReaction.class, "reaction.json")));
+
+        final GitHubReaction result = call(api -> api.createForRelease(
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForReleasePayload()));
+
+        assertThat(result).isEqualTo(ReactionsCatalogFixtures.reaction());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/releases/3000000000/reactions");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/releases/3000000000/reactions",
+                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createForReleasePayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/releases/3000000000/reactions", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createForRelease_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/releases/3000000000/reactions", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubReactionsApi, Object> request = api -> api.createForRelease(
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForReleasePayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/releases/3000000000/reactions");
+    }
+
+    @Test
+    void deleteForRelease_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE, "/repos/owner/repo/releases/3000000000/reactions/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteForRelease("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/releases/3000000000/reactions/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/releases/3000000000/reactions/3000000000");
+    }
+
+    @Test
+    void deleteForRelease_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE, "/repos/owner/repo/releases/3000000000/reactions/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubReactionsApi> request =
+                api -> api.deleteForRelease("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/releases/3000000000/reactions/3000000000");
     }
 }

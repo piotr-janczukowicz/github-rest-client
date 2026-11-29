@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 class GitHubListInstallationReposForAuthenticatedUserPageTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoriesNull() {
+    void constructor_shouldRefuseNull_whenRepositoriesIsNull() {
         final GitHubListInstallationReposForAuthenticatedUserPageBuilder builder =
                 GitHubListInstallationReposForAuthenticatedUserPageBuilder.builder(
-                                AppsCatalogFixtures.installationReposForAuthenticatedUserPage())
+                                AppsCatalogFixtures.listInstallationReposForAuthenticatedUserPage())
                         .repositories(null);
 
         final Throwable thrown = catchThrowable(builder::build);

@@ -3,13 +3,13 @@ package io.github.piotr_janczukowicz.github.api.repositories;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRuleRequiredLinearHistoryType;
 import org.jspecify.annotations.Nullable;
 
-/** required_linear_history rule with ruleset info. */
-@CatalogSchema("components/schemas/repository-rule-detailed/oneOf/3")
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
 @RecordBuilder
 public record GitHubRepositoryRuleRequiredLinearHistoryDetailed(
         GitHubRepositoryRuleRequiredLinearHistoryType type,
@@ -17,7 +17,6 @@ public record GitHubRepositoryRuleRequiredLinearHistoryDetailed(
         @Nullable String rulesetSource,
         @Nullable Long rulesetId)
         implements GitHubRepositoryRuleDetailed {
-
     public GitHubRepositoryRuleRequiredLinearHistoryDetailed {
         requireNonNull(type, "type");
     }

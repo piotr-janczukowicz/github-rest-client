@@ -10,9 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateDeployKeyPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenKeyNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateDeployKeyPayloadBuilder.builder().key(null).build());
+    void constructor_shouldRefuseNull_whenKeyIsNull() {
+        final GitHubCreateDeployKeyPayloadBuilder builder = GitHubCreateDeployKeyPayloadBuilder.builder(
+                        DeployKeysCatalogFixtures.createDeployKeyPayload())
+                .key(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("key");
     }

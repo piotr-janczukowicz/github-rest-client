@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1enterprises~1{enterprise}~1code-security~1configurations~1{configuration_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "octo-enterprise recommended settings v2",
+        "secret_scanning": "disabled",
+        "code_scanning_default_setup": "enabled"
+      }
+    }
+  ]
+}

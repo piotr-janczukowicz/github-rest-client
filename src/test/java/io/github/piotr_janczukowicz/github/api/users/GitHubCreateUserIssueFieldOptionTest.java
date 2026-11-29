@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateUserIssueFieldOptionTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubCreateUserIssueFieldOptionBuilder builder = GitHubCreateUserIssueFieldOptionBuilder.builder(
                         UsersCatalogFixtures.createUserIssueFieldOption())
                 .name(null);
@@ -21,7 +21,7 @@ class GitHubCreateUserIssueFieldOptionTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenColorNull() {
+    void constructor_shouldRefuseNull_whenColorIsNull() {
         final GitHubCreateUserIssueFieldOptionBuilder builder = GitHubCreateUserIssueFieldOptionBuilder.builder(
                         UsersCatalogFixtures.createUserIssueFieldOption())
                 .color(null);

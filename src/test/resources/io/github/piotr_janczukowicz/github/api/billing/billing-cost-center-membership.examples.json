@@ -1,0 +1,74 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/examples/billing-cost-center-membership-user/value",
+      "json": {
+        "resource": {
+          "type": "user",
+          "identifier": {
+            "login": "octocat"
+          }
+        },
+        "memberships": [
+          {
+            "cost_center": {
+              "id": "12345678-1234-1234-1234-123456789012",
+              "name": "Engineering Team"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "from": "ghec#/components/examples/billing-cost-center-membership-org/value",
+      "json": {
+        "resource": {
+          "type": "organization",
+          "identifier": {
+            "name": "github"
+          }
+        },
+        "memberships": [
+          {
+            "cost_center": {
+              "id": "87654321-4321-4321-4321-210987654321",
+              "name": "Marketing Team"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "from": "ghec#/components/examples/billing-cost-center-membership-repo/value",
+      "json": {
+        "resource": {
+          "type": "repository",
+          "identifier": {
+            "owner": "github",
+            "name": "docs"
+          }
+        },
+        "memberships": [
+          {
+            "cost_center": {
+              "id": "11111111-2222-3333-4444-555555555555",
+              "name": "Documentation Team"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "from": "ghec#/components/examples/billing-cost-center-membership-none/value",
+      "json": {
+        "resource": {
+          "type": "user",
+          "identifier": {
+            "login": "octocat"
+          }
+        },
+        "memberships": []
+      }
+    }
+  ]
+}

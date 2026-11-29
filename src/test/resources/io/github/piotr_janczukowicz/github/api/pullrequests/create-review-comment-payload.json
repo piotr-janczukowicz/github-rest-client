@@ -1,12 +1,12 @@
 {
-  "body": "Great stuff!",
-  "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
-  "path": "file1.txt",
-  "position": 5,
+  "body": "body",
+  "commit_id": "commit_id",
+  "path": "path",
+  "position": 1,
+  "side": "LEFT",
+  "line": 1,
   "start_line": 1,
-  "start_side": "RIGHT",
-  "line": 2,
-  "side": "RIGHT",
-  "subject_type": "line",
-  "in_reply_to": 426899381
+  "start_side": "LEFT",
+  "in_reply_to": 3000000000,
+  "subject_type": "line"
 }

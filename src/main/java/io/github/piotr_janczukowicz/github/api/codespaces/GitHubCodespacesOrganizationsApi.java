@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.codespaces;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -15,35 +16,35 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 
-/** GitHub Codespaces organizations REST resource for API version {@code 2026-03-10}. */
 public final class GitHubCodespacesOrganizationsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ORG_CODESPACES = PathTemplate.of("/orgs/{org}/codespaces");
-    private static final PathTemplate ORG_CODESPACES_ACCESS = PathTemplate.of("/orgs/{org}/codespaces/access");
-    private static final PathTemplate ORG_CODESPACES_ACCESS_SELECTED_USERS =
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_USERNAME = "username";
+    private static final PathTemplate LIST_IN_ORGANIZATION = PathTemplate.of("/orgs/{org}/codespaces");
+    private static final PathTemplate SET_CODESPACES_ACCESS = PathTemplate.of("/orgs/{org}/codespaces/access");
+    private static final PathTemplate SET_CODESPACES_ACCESS_USERS =
             PathTemplate.of("/orgs/{org}/codespaces/access/selected_users");
-    private static final PathTemplate ORG_MEMBER_CODESPACES =
+    private static final PathTemplate GET_CODESPACES_FOR_USER_IN_ORG =
             PathTemplate.of("/orgs/{org}/members/{username}/codespaces");
-    private static final PathTemplate ORG_MEMBER_CODESPACE =
+    private static final PathTemplate DELETE_FROM_ORGANIZATION =
             PathTemplate.of("/orgs/{org}/members/{username}/codespaces/{codespace_name}");
-    private static final PathTemplate ORG_MEMBER_CODESPACE_STOP =
+    private static final PathTemplate STOP_IN_ORGANIZATION =
             PathTemplate.of("/orgs/{org}/members/{username}/codespaces/{codespace_name}/stop");
+    private static final GitHubListSpec<GitHubCodespace> CODESPACES_PAGE_SPEC = GitHubListSpec.wrapped(
+            GitHubPageRequestKindValidators.PAGE,
+            GitHubCodespacesPage.class,
+            GitHubCodespacesPage::codespaces,
+            GitHubCodespacesPage::totalCount);
 
-    /**
-     * Codespaces organizations resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubCodespacesOrganizationsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List codespaces for the organization ({@code GET /orgs/{org}/codespaces}).
+     * List in organization ({@code GET /orgs/{org}/codespaces}).
      *
-     * @param org organization name
-     * @return first HTTP page of codespaces
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -56,12 +57,12 @@ public final class GitHubCodespacesOrganizationsApi extends GitHubResourceApi {
     }
 
     /**
-     * List codespaces for the organization ({@code GET /orgs/{org}/codespaces}).
+     * List in organization ({@code GET /orgs/{org}/codespaces}).
      *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of codespaces
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -72,96 +73,86 @@ public final class GitHubCodespacesOrganizationsApi extends GitHubResourceApi {
     public GitHubPage<GitHubCodespace> listInOrganization(final String org, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ORG_CODESPACES,
-                Map.of(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubCodespacesPage.class,
-                        GitHubCodespacesPage::codespaces,
-                        GitHubCodespacesPage::totalCount),
-                org);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, "request");
+        return pageList(LIST_IN_ORGANIZATION, Map.of(), request, CODESPACES_PAGE_SPEC, org);
     }
 
     /**
-     * Manage access control for organization codespaces ({@code PUT /orgs/{org}/codespaces/access}).
+     * Set codespaces access ({@code PUT /orgs/{org}/codespaces/access}).
      *
-     * @deprecated GitHub marks this operation deprecated in the REST API description.
-     * @param org organization name
-     * @param payload visibility and selected members
+     * @param org the org
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated
     public void setCodespacesAccess(final String org, final GitHubSetCodespacesAccessPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_CODESPACES_ACCESS, org), payload));
+        caller.send(caller.json(put(SET_CODESPACES_ACCESS, org), payload));
     }
 
     /**
-     * Add users to Codespaces access for an organization ({@code POST /orgs/{org}/codespaces/access/selected_users}).
+     * Set codespaces access users ({@code POST /orgs/{org}/codespaces/access/selected_users}).
      *
-     * @deprecated GitHub marks this operation deprecated in the REST API description.
-     * @param org organization name
-     * @param payload usernames to add
+     * @param org the org
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated
     public void setCodespacesAccessUsers(final String org, final GitHubSetCodespacesAccessUsersPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(post(ORG_CODESPACES_ACCESS_SELECTED_USERS, org), payload));
+        caller.send(caller.json(post(SET_CODESPACES_ACCESS_USERS, org), payload));
     }
 
     /**
-     * Remove users from Codespaces access for an organization ({@code DELETE
-     * /orgs/{org}/codespaces/access/selected_users}).
+     * Delete codespaces access users ({@code DELETE /orgs/{org}/codespaces/access/selected_users}).
      *
-     * @deprecated GitHub marks this operation deprecated in the REST API description.
-     * @param org organization name
-     * @param payload usernames to remove
+     * @param org the org
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated
     public void deleteCodespacesAccessUsers(final String org, final GitHubDeleteCodespacesAccessUsersPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(delete(ORG_CODESPACES_ACCESS_SELECTED_USERS, org), payload));
+        caller.send(caller.json(delete(SET_CODESPACES_ACCESS_USERS, org), payload));
     }
 
     /**
-     * List codespaces for a user in organization ({@code GET /orgs/{org}/members/{username}/codespaces}).
+     * Get codespaces for user in org ({@code GET /orgs/{org}/members/{username}/codespaces}).
      *
-     * @param org organization name
-     * @param username user login
-     * @return first HTTP page of codespaces
+     * @param org the org
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -169,19 +160,19 @@ public final class GitHubCodespacesOrganizationsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubCodespace> listForUserInOrganization(final String org, final String username)
+    public GitHubPage<GitHubCodespace> getCodespacesForUserInOrg(final String org, final String username)
             throws IOException {
-        return listForUserInOrganization(org, username, GitHubPageRequest.byPage());
+        return getCodespacesForUserInOrg(org, username, GitHubPageRequest.byPage());
     }
 
     /**
-     * List codespaces for a user in organization ({@code GET /orgs/{org}/members/{username}/codespaces}).
+     * Get codespaces for user in org ({@code GET /orgs/{org}/members/{username}/codespaces}).
      *
-     * @param org organization name
-     * @param username user login
-     * @param request pagination token
-     * @return first HTTP page of codespaces
-     * @throws IllegalArgumentException if {@code org} or {@code username} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -189,32 +180,22 @@ public final class GitHubCodespacesOrganizationsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubCodespace> listForUserInOrganization(
+    public GitHubPage<GitHubCodespace> getCodespacesForUserInOrg(
             final String org, final String username, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ORG_MEMBER_CODESPACES,
-                Map.of(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubCodespacesPage.class,
-                        GitHubCodespacesPage::codespaces,
-                        GitHubCodespacesPage::totalCount),
-                org,
-                username);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(request, "request");
+        return pageList(GET_CODESPACES_FOR_USER_IN_ORG, Map.of(), request, CODESPACES_PAGE_SPEC, org, username);
     }
 
     /**
-     * Delete a codespace from the organization ({@code DELETE
-     * /orgs/{org}/members/{username}/codespaces/{codespace_name}} ).
+     * Delete from organization ({@code DELETE /orgs/{org}/members/{username}/codespaces/{codespace_name}}).
      *
-     * @param org organization name
-     * @param username user login
-     * @param codespaceName codespace name
-     * @throws IllegalArgumentException if {@code org}, {@code username}, or {@code codespaceName} is blank
+     * @param org the org
+     * @param username the username
+     * @param codespaceName the codespace_name
+     * @throws IllegalArgumentException if {@code org}, {@code username} or {@code codespaceName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -224,18 +205,20 @@ public final class GitHubCodespacesOrganizationsApi extends GitHubResourceApi {
     public void deleteFromOrganization(final String org, final String username, final String codespaceName)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(ORG_MEMBER_CODESPACE, org, username, codespaceName));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNotBlank(codespaceName, "codespaceName");
+        caller.send(delete(DELETE_FROM_ORGANIZATION, org, username, codespaceName));
     }
 
     /**
-     * Stop a codespace for an organization user ({@code POST
-     * /orgs/{org}/members/{username}/codespaces/{codespace_name}/stop}).
+     * Stop in organization ({@code POST /orgs/{org}/members/{username}/codespaces/{codespace_name}/stop}).
      *
-     * @param org organization name
-     * @param username user login
-     * @param codespaceName codespace name
-     * @return stopped codespace
-     * @throws IllegalArgumentException if {@code org}, {@code username}, or {@code codespaceName} is blank
+     * @param org the org
+     * @param username the username
+     * @param codespaceName the codespace_name
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org}, {@code username} or {@code codespaceName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -245,6 +228,9 @@ public final class GitHubCodespacesOrganizationsApi extends GitHubResourceApi {
     public GitHubCodespace stopInOrganization(final String org, final String username, final String codespaceName)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(post(ORG_MEMBER_CODESPACE_STOP, org, username, codespaceName), GitHubCodespace.class);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNotBlank(codespaceName, "codespaceName");
+        return caller.fetch(post(STOP_IN_ORGANIZATION, org, username, codespaceName), GitHubCodespace.class);
     }
 }

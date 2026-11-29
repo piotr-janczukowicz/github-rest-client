@@ -10,15 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubSocialAccountTest {
 
     @Test
-    void constructor_shouldThrow_whenProviderNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubSocialAccount(null, "https://x"));
+    void constructor_shouldRefuseNull_whenProviderIsNull() {
+        final GitHubSocialAccountBuilder builder = GitHubSocialAccountBuilder.builder(
+                        UsersCatalogFixtures.socialAccount())
+                .provider(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("provider");
     }
 
     @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubSocialAccount("twitter", null));
+    void constructor_shouldRefuseNull_whenUrlIsNull() {
+        final GitHubSocialAccountBuilder builder = GitHubSocialAccountBuilder.builder(
+                        UsersCatalogFixtures.socialAccount())
+                .url(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
     }

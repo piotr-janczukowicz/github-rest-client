@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/actions-fork-pr-contributor-approval/value",
+      "json": {
+        "approval_policy": "first_time_contributors"
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
 {
   "enabled_repositories": "all",
-  "selected_repositories_url": "https://api.github.com/example"
+  "selected_repositories_url": "selected_repositories_url"
 }

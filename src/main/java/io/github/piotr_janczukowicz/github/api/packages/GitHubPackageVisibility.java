@@ -1,50 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.packages;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** GitHub package visibility in API responses. */
-@CatalogSchema("components/schemas/package/properties/visibility")
 public enum GitHubPackageVisibility {
     PRIVATE("private"),
     PUBLIC("public"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubPackageVisibility> WIRE_INDEX =
-            EnumUtils.index(GitHubPackageVisibility.class, GitHubPackageVisibility::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubPackageVisibility> VALUE_INDEX =
+            EnumUtils.index(GitHubPackageVisibility.class, GitHubPackageVisibility::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubPackageVisibility(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubPackageVisibility(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Package visibility from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching visibility
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubPackageVisibility fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubPackageVisibility of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

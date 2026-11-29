@@ -3,6 +3,7 @@ package io.github.piotr_janczukowicz.github.api.actions;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.time.Instant;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -10,49 +11,48 @@ import org.junit.jupiter.api.Test;
 class GitHubListWorkflowRunsFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubListWorkflowRunsFilter sut = GitHubListWorkflowRunsFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListWorkflowRunsFilter filter = GitHubListWorkflowRunsFilterBuilder.builder()
+                .actor("actor")
+                .branch("branch")
+                .event("event")
+                .status(GitHubWorkflowRunStatus.COMPLETED)
+                .created(Instant.parse("2026-01-01T00:00:00Z"))
+                .excludePullRequests(true)
+                .checkSuiteId(3_000_000_000L)
+                .headSha("head_sha")
+                .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
-
-        assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeStatusAndHeadSha_whenSet() {
-        final GitHubListWorkflowRunsFilter sut = new GitHubListWorkflowRunsFilter(
-                null, null, null, GitHubWorkflowRunStatus.SUCCESS, null, null, null, "abc123");
-
-        final Map<String, String> query = sut.toQueryParameters();
-
-        assertThat(query).containsExactlyInAnyOrderEntriesOf(Map.of("status", "success", "head_sha", "abc123"));
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeEveryField_whenAllSet() {
-        final GitHubListWorkflowRunsFilter sut = ActionsCatalogFixtures.listWorkflowRunsFilter();
-
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query)
-                .containsOnlyKeys(
-                        "actor",
-                        "branch",
-                        "event",
-                        "status",
-                        "created",
-                        "exclude_pull_requests",
-                        "check_suite_id",
-                        "head_sha");
+                .containsExactly(
+                        Map.entry("actor", "actor"),
+                        Map.entry("branch", "branch"),
+                        Map.entry("event", "event"),
+                        Map.entry("status", "completed"),
+                        Map.entry("created", "2026-01-01T00:00:00Z"),
+                        Map.entry("exclude_pull_requests", "true"),
+                        Map.entry("check_suite_id", "3000000000"),
+                        Map.entry("head_sha", "head_sha"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeActorOnly_whenOnlyActorSet() {
-        final GitHubListWorkflowRunsFilter sut =
-                GitHubListWorkflowRunsFilterBuilder.builder().actor("octocat").build();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListWorkflowRunsFilter filter =
+                GitHubListWorkflowRunsFilterBuilder.builder().actor("actor").build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsOnlyKeys("actor");
+        assertThat(query).containsExactly(Map.entry("actor", "actor"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListWorkflowRunsFilter filter = GitHubListWorkflowRunsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

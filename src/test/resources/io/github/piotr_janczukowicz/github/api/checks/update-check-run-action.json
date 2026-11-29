@@ -1,5 +1,5 @@
 {
-  "label": "Fix",
-  "description": "Fix the issue",
-  "identifier": "fix_it"
+  "label": "label",
+  "description": "description",
+  "identifier": "identifier"
 }

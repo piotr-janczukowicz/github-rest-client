@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1code-security~1configurations~1detach/delete/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "selected_repository_ids": [
+          32,
+          91
+        ]
+      }
+    }
+  ]
+}

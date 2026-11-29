@@ -10,8 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubOrgPrivateRegistryConfigurationsPageTest {
 
     @Test
-    void constructor_shouldThrow_whenConfigurationsNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubOrgPrivateRegistryConfigurationsPage(0, null));
+    void constructor_shouldRefuseNull_whenConfigurationsIsNull() {
+        final GitHubOrgPrivateRegistryConfigurationsPageBuilder builder =
+                GitHubOrgPrivateRegistryConfigurationsPageBuilder.builder(
+                                PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfigurationsPage())
+                        .configurations(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("configurations");
     }

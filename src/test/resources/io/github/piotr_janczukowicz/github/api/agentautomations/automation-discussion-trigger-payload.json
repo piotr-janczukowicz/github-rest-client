@@ -1,6 +1,6 @@
 {
   "categories": [
-    "categories"
+    "category"
   ],
   "body_substring": "body_substring",
   "write_scope": "trigger",

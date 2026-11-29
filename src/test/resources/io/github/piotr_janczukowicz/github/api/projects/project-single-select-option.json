@@ -1,12 +1,12 @@
 {
-  "id": "opt-1",
+  "id": "id",
   "name": {
-    "raw": "Todo",
-    "html": "<p>Todo</p>"
+    "raw": "raw",
+    "html": "html"
   },
   "description": {
-    "raw": "desc",
-    "html": "<p>desc</p>"
+    "raw": "raw",
+    "html": "html"
   },
-  "color": "BLUE"
+  "color": "color"
 }

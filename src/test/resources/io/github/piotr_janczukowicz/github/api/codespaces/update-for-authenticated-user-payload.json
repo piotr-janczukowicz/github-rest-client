@@ -1,7 +1,7 @@
 {
-  "machine": "standardLinux32gb",
-  "display_name": "bookish space pancake",
+  "machine": "machine",
+  "display_name": "display_name",
   "recent_folders": [
-    "/workspaces/hello-world"
+    "recent_folder"
   ]
 }

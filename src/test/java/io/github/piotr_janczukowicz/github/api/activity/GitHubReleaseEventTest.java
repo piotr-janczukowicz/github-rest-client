@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubReleaseEventTest {
 
     @Test
-    void constructor_shouldThrow_whenActionNull() {
+    void constructor_shouldRefuseNull_whenActionIsNull() {
         final GitHubReleaseEventBuilder builder = GitHubReleaseEventBuilder.builder(
                         ActivityCatalogFixtures.releaseEvent())
                 .action(null);
@@ -21,7 +21,7 @@ class GitHubReleaseEventTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenReleaseNull() {
+    void constructor_shouldRefuseNull_whenReleaseIsNull() {
         final GitHubReleaseEventBuilder builder = GitHubReleaseEventBuilder.builder(
                         ActivityCatalogFixtures.releaseEvent())
                 .release(null);

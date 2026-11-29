@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.codesecurity;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -17,98 +18,101 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub code security configurations REST resource for API version {@code 2026-03-10}. */
 public final class GitHubCodeSecurityApi extends GitHubResourceApi {
-
-    private static final PathTemplate ENTERPRISE_CONFIGURATIONS =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate GET_CONFIGURATIONS_FOR_ENTERPRISE =
             PathTemplate.of("/enterprises/{enterprise}/code-security/configurations");
-    private static final PathTemplate ENTERPRISE_CONFIGURATION =
-            PathTemplate.of("/enterprises/{enterprise}/code-security/configurations/{configuration_id}");
-    private static final PathTemplate ENTERPRISE_DEFAULT_CONFIGURATIONS =
+    private static final PathTemplate GET_DEFAULT_CONFIGURATIONS_FOR_ENTERPRIS =
             PathTemplate.of("/enterprises/{enterprise}/code-security/configurations/defaults");
-    private static final PathTemplate ENTERPRISE_CONFIGURATION_ATTACH =
+    private static final PathTemplate GET_SINGLE_CONFIGURATION_FOR_ENTERPRISE =
+            PathTemplate.of("/enterprises/{enterprise}/code-security/configurations/{configuration_id}");
+    private static final PathTemplate ATTACH_ENTERPRISE_CONFIGURATION =
             PathTemplate.of("/enterprises/{enterprise}/code-security/configurations/{configuration_id}/attach");
-    private static final PathTemplate ENTERPRISE_CONFIGURATION_DEFAULTS =
+    private static final PathTemplate SET_CONFIGURATION_AS_DEFAULT_FOR_ENTERPR =
             PathTemplate.of("/enterprises/{enterprise}/code-security/configurations/{configuration_id}/defaults");
-    private static final PathTemplate ENTERPRISE_CONFIGURATION_REPOSITORIES =
+    private static final PathTemplate GET_REPOSITORIES_FOR_ENTERPRISE_CONFIGUR =
             PathTemplate.of("/enterprises/{enterprise}/code-security/configurations/{configuration_id}/repositories");
-    private static final PathTemplate ORG_CONFIGURATIONS = PathTemplate.of("/orgs/{org}/code-security/configurations");
-    private static final PathTemplate ORG_DEFAULT_CONFIGURATIONS =
+    private static final PathTemplate GET_CONFIGURATIONS_FOR_ORG =
+            PathTemplate.of("/orgs/{org}/code-security/configurations");
+    private static final PathTemplate GET_DEFAULT_CONFIGURATIONS =
             PathTemplate.of("/orgs/{org}/code-security/configurations/defaults");
-    private static final PathTemplate ORG_CONFIGURATIONS_DETACH =
+    private static final PathTemplate DETACH_CONFIGURATION =
             PathTemplate.of("/orgs/{org}/code-security/configurations/detach");
-    private static final PathTemplate ORG_CONFIGURATION =
+    private static final PathTemplate GET_CONFIGURATION =
             PathTemplate.of("/orgs/{org}/code-security/configurations/{configuration_id}");
-    private static final PathTemplate ORG_CONFIGURATION_ATTACH =
+    private static final PathTemplate ATTACH_CONFIGURATION =
             PathTemplate.of("/orgs/{org}/code-security/configurations/{configuration_id}/attach");
-    private static final PathTemplate ORG_CONFIGURATION_DEFAULTS =
+    private static final PathTemplate SET_CONFIGURATION_AS_DEFAULT =
             PathTemplate.of("/orgs/{org}/code-security/configurations/{configuration_id}/defaults");
-    private static final PathTemplate ORG_CONFIGURATION_REPOSITORIES =
+    private static final PathTemplate GET_REPOSITORIES_FOR_CONFIGURATION =
             PathTemplate.of("/orgs/{org}/code-security/configurations/{configuration_id}/repositories");
-    private static final PathTemplate REPO_CODE_SECURITY_CONFIGURATION =
+    private static final PathTemplate GET_CONFIGURATION_FOR_REPOSITORY =
             PathTemplate.of("/repos/{owner}/{repo}/code-security-configuration");
+    private static final JsonType<List<GitHubCodeSecurityConfiguration>> CODE_SECURITY_CONFIGURATION_LIST_TYPE =
+            JsonTypes.listOf(GitHubCodeSecurityConfiguration.class);
+    private static final JsonType<List<GitHubCodeSecurityDefaultConfiguration>>
+            CODE_SECURITY_DEFAULT_CONFIGURATION_LIST_TYPE =
+                    JsonTypes.listOf(GitHubCodeSecurityDefaultConfiguration.class);
+    private static final JsonType<List<GitHubCodeSecurityConfigurationRepositories>>
+            CODE_SECURITY_CONFIGURATION_REPOSITORIES_LIST_TYPE =
+                    JsonTypes.listOf(GitHubCodeSecurityConfigurationRepositories.class);
+    private static final GitHubListSpec<GitHubCodeSecurityConfiguration> CODE_SECURITY_CONFIGURATION_CURSOR_SPEC =
+            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, CODE_SECURITY_CONFIGURATION_LIST_TYPE);
+    private static final GitHubListSpec<GitHubCodeSecurityConfigurationRepositories>
+            CODE_SECURITY_CONFIGURATION_REPOSITORIES_CURSOR_SPEC = GitHubListSpec.array(
+                    GitHubPageRequestKindValidators.CURSOR, CODE_SECURITY_CONFIGURATION_REPOSITORIES_LIST_TYPE);
 
-    private static final JsonType<List<GitHubCodeSecurityDefaultConfiguration>> DEFAULT_CONFIGURATIONS_TYPE =
-            JsonTypes.listOf(GitHubCodeSecurityDefaultConfiguration.class);
-
-    private static final GitHubListSpec<GitHubCodeSecurityConfiguration> CONFIGURATIONS_SPEC = GitHubListSpec.array(
-            GitHubPageRequestKindValidators.CURSOR, JsonTypes.listOf(GitHubCodeSecurityConfiguration.class));
-    private static final GitHubListSpec<GitHubCodeSecurityConfigurationRepositories> REPOSITORIES_SPEC =
-            GitHubListSpec.array(
-                    GitHubPageRequestKindValidators.CURSOR,
-                    JsonTypes.listOf(GitHubCodeSecurityConfigurationRepositories.class));
-
-    /**
-     * Code security configurations resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubCodeSecurityApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List code security configurations for an enterprise ({@code GET
-     * /enterprises/{enterprise}/code-security/configurations}).
+     * Get configurations for enterprise ({@code GET /enterprises/{enterprise}/code-security/configurations}).
      *
-     * @param enterprise enterprise slug
-     * @return first page of configurations
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubCodeSecurityConfiguration> listConfigurationsForEnterprise(final String enterprise)
+    public GitHubPage<GitHubCodeSecurityConfiguration> getConfigurationsForEnterprise(final String enterprise)
             throws IOException {
-        return listConfigurationsForEnterprise(enterprise, GitHubPageRequest.byCursor());
+        return getConfigurationsForEnterprise(enterprise, GitHubPageRequest.byCursor());
     }
 
     /**
-     * List code security configurations for an enterprise ({@code GET
-     * /enterprises/{enterprise}/code-security/configurations}).
+     * Get configurations for enterprise ({@code GET /enterprises/{enterprise}/code-security/configurations}).
      *
-     * @param enterprise enterprise slug
-     * @param request cursor pagination token
-     * @return page of configurations
-     * @throws IllegalArgumentException if {@code enterprise} is blank or {@code request} is not a cursor
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubCodeSecurityConfiguration> listConfigurationsForEnterprise(
+    public GitHubPage<GitHubCodeSecurityConfiguration> getConfigurationsForEnterprise(
             final String enterprise, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(ENTERPRISE_CONFIGURATIONS, Map.of(), request, CONFIGURATIONS_SPEC, enterprise);
+        return pageList(
+                GET_CONFIGURATIONS_FOR_ENTERPRISE,
+                Map.of(),
+                request,
+                CODE_SECURITY_CONFIGURATION_CURSOR_SPEC,
+                enterprise);
     }
 
     /**
-     * Create a code security configuration for an enterprise ({@code POST
-     * /enterprises/{enterprise}/code-security/configurations}).
+     * Create configuration for enterprise ({@code POST /enterprises/{enterprise}/code-security/configurations}).
      *
-     * @param enterprise enterprise slug
-     * @param payload configuration to create
-     * @return created configuration
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -116,53 +120,58 @@ public final class GitHubCodeSecurityApi extends GitHubResourceApi {
      */
     public GitHubCodeSecurityConfiguration createConfigurationForEnterprise(
             final String enterprise, final GitHubCreateConfigurationForEnterprisePayload payload) throws IOException {
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(ENTERPRISE_CONFIGURATIONS, enterprise), payload),
+                caller.json(post(GET_CONFIGURATIONS_FOR_ENTERPRISE, enterprise), payload),
                 GitHubCodeSecurityConfiguration.class);
     }
 
     /**
-     * Get default code security configurations for an enterprise ({@code GET
+     * Get default configurations for enterprise ({@code GET
      * /enterprises/{enterprise}/code-security/configurations/defaults}).
      *
-     * @param enterprise enterprise slug
-     * @return default configurations
+     * @param enterprise the enterprise
+     * @return the items
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public List<GitHubCodeSecurityDefaultConfiguration> getDefaultConfigurationsForEnterprise(final String enterprise)
             throws IOException {
-        return caller.fetch(get(ENTERPRISE_DEFAULT_CONFIGURATIONS, enterprise), DEFAULT_CONFIGURATIONS_TYPE);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(
+                get(GET_DEFAULT_CONFIGURATIONS_FOR_ENTERPRIS, enterprise),
+                CODE_SECURITY_DEFAULT_CONFIGURATION_LIST_TYPE);
     }
 
     /**
-     * Get a code security configuration of an enterprise ({@code GET
+     * Get single configuration for enterprise ({@code GET
      * /enterprises/{enterprise}/code-security/configurations/{configuration_id}}).
      *
-     * @param enterprise enterprise slug
-     * @param configurationId configuration id
-     * @return configuration, or empty on HTTP 304 or 404
+     * @param enterprise the enterprise
+     * @param configurationId the configuration_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubCodeSecurityConfiguration> getSingleConfigurationForEnterprise(
             final String enterprise, final long configurationId) throws IOException {
-        return caller.fetchOrEmpty(
-                get(ENTERPRISE_CONFIGURATION, enterprise, configurationId), GitHubCodeSecurityConfiguration.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.find(
+                get(GET_SINGLE_CONFIGURATION_FOR_ENTERPRISE, enterprise, configurationId),
+                GitHubCodeSecurityConfiguration.class);
     }
 
     /**
-     * Update a code security configuration of an enterprise ({@code PATCH
+     * Update enterprise configuration ({@code PATCH
      * /enterprises/{enterprise}/code-security/configurations/{configuration_id}}).
      *
-     * @param enterprise enterprise slug
-     * @param configurationId configuration id
-     * @param payload fields to update
-     * @return updated configuration
+     * @param enterprise the enterprise
+     * @param configurationId the configuration_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -173,36 +182,36 @@ public final class GitHubCodeSecurityApi extends GitHubResourceApi {
             final long configurationId,
             final GitHubUpdateEnterpriseConfigurationPayload payload)
             throws IOException {
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(ENTERPRISE_CONFIGURATION, enterprise, configurationId), payload),
+                caller.json(patch(GET_SINGLE_CONFIGURATION_FOR_ENTERPRISE, enterprise, configurationId), payload),
                 GitHubCodeSecurityConfiguration.class);
     }
 
     /**
-     * Delete a code security configuration of an enterprise ({@code DELETE
+     * Delete configuration for enterprise ({@code DELETE
      * /enterprises/{enterprise}/code-security/configurations/{configuration_id}}).
      *
-     * @param enterprise enterprise slug
-     * @param configurationId configuration id
+     * @param enterprise the enterprise
+     * @param configurationId the configuration_id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteConfigurationForEnterprise(final String enterprise, final long configurationId)
             throws IOException {
-        caller.send(delete(ENTERPRISE_CONFIGURATION, enterprise, configurationId));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        caller.send(delete(GET_SINGLE_CONFIGURATION_FOR_ENTERPRISE, enterprise, configurationId));
     }
 
     /**
-     * Attach an enterprise configuration to repositories ({@code POST
-     * /enterprises/{enterprise}/code-security/configurations/{configuration_id}/attach}). The API answers HTTP 202
-     * without a typed body.
+     * Attach enterprise configuration ({@code POST
+     * /enterprises/{enterprise}/code-security/configurations/{configuration_id}/attach}).
      *
-     * @param enterprise enterprise slug
-     * @param configurationId configuration id
-     * @param payload attachment scope
+     * @param enterprise the enterprise
+     * @param configurationId the configuration_id
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -213,54 +222,51 @@ public final class GitHubCodeSecurityApi extends GitHubResourceApi {
             final long configurationId,
             final GitHubAttachEnterpriseConfigurationPayload payload)
             throws IOException {
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(post(ENTERPRISE_CONFIGURATION_ATTACH, enterprise, configurationId), payload));
+        caller.send(caller.json(post(ATTACH_ENTERPRISE_CONFIGURATION, enterprise, configurationId), payload));
     }
 
     /**
-     * Set a code security configuration as a default for an enterprise ({@code PUT
+     * Set configuration as default for enterprise ({@code PUT
      * /enterprises/{enterprise}/code-security/configurations/{configuration_id}/defaults}).
      *
-     * @param enterprise enterprise slug
-     * @param configurationId configuration id
-     * @param payload default setting
-     * @return result of the default change
+     * @param enterprise the enterprise
+     * @param configurationId the configuration_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubSetConfigurationAsDefaultForEnterpriseResponse makeConfigurationDefaultForEnterprise(
+    @SuppressWarnings("PMD.LinguisticNaming")
+    public GitHubSetConfigurationAsDefaultForEnterpriseResponse setConfigurationAsDefaultForEnterprise(
             final String enterprise,
             final long configurationId,
             final GitHubSetConfigurationAsDefaultForEnterprisePayload payload)
             throws IOException {
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(put(ENTERPRISE_CONFIGURATION_DEFAULTS, enterprise, configurationId), payload),
+                caller.json(put(SET_CONFIGURATION_AS_DEFAULT_FOR_ENTERPR, enterprise, configurationId), payload),
                 GitHubSetConfigurationAsDefaultForEnterpriseResponse.class);
     }
 
     /**
-     * List repositories associated with an enterprise code security configuration ({@code GET
+     * Get repositories for enterprise configuration ({@code GET
      * /enterprises/{enterprise}/code-security/configurations/{configuration_id}/repositories}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()} and an empty filter. See
-     * {@link #listRepositoriesForEnterpriseConfiguration(String, long,
-     * GitHubGetRepositoriesForEnterpriseConfigurationFilter, GitHubPageRequest)}.
-     *
-     * @param enterprise enterprise slug
-     * @param configurationId configuration id
-     * @return first page of repositories
+     * @param enterprise the enterprise
+     * @param configurationId the configuration_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> listRepositoriesForEnterpriseConfiguration(
+    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> getRepositoriesForEnterpriseConfiguration(
             final String enterprise, final long configurationId) throws IOException {
-        return listRepositoriesForEnterpriseConfiguration(
+        return getRepositoriesForEnterpriseConfiguration(
                 enterprise,
                 configurationId,
                 GitHubGetRepositoriesForEnterpriseConfigurationFilter.empty(),
@@ -268,80 +274,155 @@ public final class GitHubCodeSecurityApi extends GitHubResourceApi {
     }
 
     /**
-     * List repositories associated with an enterprise code security configuration ({@code GET
+     * Get repositories for enterprise configuration ({@code GET
      * /enterprises/{enterprise}/code-security/configurations/{configuration_id}/repositories}).
      *
-     * @param enterprise enterprise slug
-     * @param configurationId configuration id
-     * @param filter query filters (attachment status)
-     * @param request cursor pagination token
-     * @return page of repositories
-     * @throws IllegalArgumentException if {@code enterprise} is blank or {@code request} is not a cursor
+     * @param enterprise the enterprise
+     * @param configurationId the configuration_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> getRepositoriesForEnterpriseConfiguration(
+            final String enterprise, final long configurationId, final GitHubPageRequest request) throws IOException {
+        return getRepositoriesForEnterpriseConfiguration(
+                enterprise, configurationId, GitHubGetRepositoriesForEnterpriseConfigurationFilter.empty(), request);
+    }
+
+    /**
+     * Get repositories for enterprise configuration ({@code GET
+     * /enterprises/{enterprise}/code-security/configurations/{configuration_id}/repositories}).
+     *
+     * @param enterprise the enterprise
+     * @param configurationId the configuration_id
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> getRepositoriesForEnterpriseConfiguration(
+            final String enterprise,
+            final long configurationId,
+            final GitHubGetRepositoriesForEnterpriseConfigurationFilter filter)
+            throws IOException {
+        return getRepositoriesForEnterpriseConfiguration(
+                enterprise, configurationId, filter, GitHubPageRequest.byCursor());
+    }
+
+    /**
+     * Get repositories for enterprise configuration ({@code GET
+     * /enterprises/{enterprise}/code-security/configurations/{configuration_id}/repositories}).
+     *
+     * @param enterprise the enterprise
+     * @param configurationId the configuration_id
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> listRepositoriesForEnterpriseConfiguration(
+    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> getRepositoriesForEnterpriseConfiguration(
             final String enterprise,
             final long configurationId,
             final GitHubGetRepositoriesForEnterpriseConfigurationFilter filter,
             final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ENTERPRISE_CONFIGURATION_REPOSITORIES,
+        return pageList(
+                GET_REPOSITORIES_FOR_ENTERPRISE_CONFIGUR,
                 filter.toQueryParameters(),
                 request,
-                REPOSITORIES_SPEC,
+                CODE_SECURITY_CONFIGURATION_REPOSITORIES_CURSOR_SPEC,
                 enterprise,
                 configurationId);
     }
 
     /**
-     * List code security configurations for an organization ({@code GET /orgs/{org}/code-security/configurations}).
+     * Get configurations for org ({@code GET /orgs/{org}/code-security/configurations}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()} and an empty filter. See {@link #listConfigurationsForOrg(String,
-     * GitHubGetConfigurationsForOrgFilter, GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @return first page of configurations
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubCodeSecurityConfiguration> listConfigurationsForOrg(final String org) throws IOException {
-        return listConfigurationsForOrg(org, GitHubGetConfigurationsForOrgFilter.empty(), GitHubPageRequest.byCursor());
+    public GitHubPage<GitHubCodeSecurityConfiguration> getConfigurationsForOrg(final String org) throws IOException {
+        return getConfigurationsForOrg(org, GitHubGetConfigurationsForOrgFilter.empty(), GitHubPageRequest.byCursor());
     }
 
     /**
-     * List code security configurations for an organization ({@code GET /orgs/{org}/code-security/configurations}).
+     * Get configurations for org ({@code GET /orgs/{org}/code-security/configurations}).
      *
-     * @param org organization name
-     * @param filter query filters (target type)
-     * @param request cursor pagination token
-     * @return page of configurations
-     * @throws IllegalArgumentException if {@code org} is blank or {@code request} is not a cursor
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCodeSecurityConfiguration> getConfigurationsForOrg(
+            final String org, final GitHubPageRequest request) throws IOException {
+        return getConfigurationsForOrg(org, GitHubGetConfigurationsForOrgFilter.empty(), request);
+    }
+
+    /**
+     * Get configurations for org ({@code GET /orgs/{org}/code-security/configurations}).
+     *
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCodeSecurityConfiguration> getConfigurationsForOrg(
+            final String org, final GitHubGetConfigurationsForOrgFilter filter) throws IOException {
+        return getConfigurationsForOrg(org, filter, GitHubPageRequest.byCursor());
+    }
+
+    /**
+     * Get configurations for org ({@code GET /orgs/{org}/code-security/configurations}).
+     *
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubCodeSecurityConfiguration> listConfigurationsForOrg(
+    public GitHubPage<GitHubCodeSecurityConfiguration> getConfigurationsForOrg(
             final String org, final GitHubGetConfigurationsForOrgFilter filter, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(ORG_CONFIGURATIONS, filter.toQueryParameters(), request, CONFIGURATIONS_SPEC, org);
+        return pageList(
+                GET_CONFIGURATIONS_FOR_ORG,
+                filter.toQueryParameters(),
+                request,
+                CODE_SECURITY_CONFIGURATION_CURSOR_SPEC,
+                org);
     }
 
     /**
-     * Create a code security configuration for an organization ({@code POST /orgs/{org}/code-security/configurations}).
+     * Create configuration ({@code POST /orgs/{org}/code-security/configurations}).
      *
-     * @param org organization name
-     * @param payload configuration to create
-     * @return created configuration
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -349,30 +430,31 @@ public final class GitHubCodeSecurityApi extends GitHubResourceApi {
      */
     public GitHubCodeSecurityConfiguration createConfiguration(
             final String org, final GitHubCreateConfigurationPayload payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(ORG_CONFIGURATIONS, org), payload), GitHubCodeSecurityConfiguration.class);
+        return caller.fetch(
+                caller.json(post(GET_CONFIGURATIONS_FOR_ORG, org), payload), GitHubCodeSecurityConfiguration.class);
     }
 
     /**
-     * Get default code security configurations for an organization ({@code GET
-     * /orgs/{org}/code-security/configurations/defaults}).
+     * Get default configurations ({@code GET /orgs/{org}/code-security/configurations/defaults}).
      *
-     * @param org organization name
-     * @return default configurations
+     * @param org the org
+     * @return the items
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public List<GitHubCodeSecurityDefaultConfiguration> getDefaultConfigurations(final String org) throws IOException {
-        return caller.fetch(get(ORG_DEFAULT_CONFIGURATIONS, org), DEFAULT_CONFIGURATIONS_TYPE);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(get(GET_DEFAULT_CONFIGURATIONS, org), CODE_SECURITY_DEFAULT_CONFIGURATION_LIST_TYPE);
     }
 
     /**
-     * Detach configurations from repositories ({@code DELETE /orgs/{org}/code-security/configurations/detach}).
+     * Detach configuration ({@code DELETE /orgs/{org}/code-security/configurations/detach}).
      *
-     * @param org organization name
-     * @param payload repositories to detach
+     * @param org the org
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -380,33 +462,34 @@ public final class GitHubCodeSecurityApi extends GitHubResourceApi {
      */
     public void detachConfiguration(final String org, final GitHubDetachConfigurationPayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(delete(ORG_CONFIGURATIONS_DETACH, org), payload));
+        caller.send(caller.json(delete(DETACH_CONFIGURATION, org), payload));
     }
 
     /**
-     * Get a code security configuration ({@code GET /orgs/{org}/code-security/configurations/{configuration_id}}).
+     * Get configuration ({@code GET /orgs/{org}/code-security/configurations/{configuration_id}}).
      *
-     * @param org organization name
-     * @param configurationId configuration id
-     * @return configuration, or empty on HTTP 304 or 404
+     * @param org the org
+     * @param configurationId the configuration_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubCodeSecurityConfiguration> getConfiguration(final String org, final long configurationId)
             throws IOException {
-        return caller.fetchOrEmpty(get(ORG_CONFIGURATION, org, configurationId), GitHubCodeSecurityConfiguration.class);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.find(get(GET_CONFIGURATION, org, configurationId), GitHubCodeSecurityConfiguration.class);
     }
 
     /**
-     * Update a code security configuration ({@code PATCH /orgs/{org}/code-security/configurations/{configuration_id}}).
+     * Update configuration ({@code PATCH /orgs/{org}/code-security/configurations/{configuration_id}}).
      *
-     * @param org organization name
-     * @param configurationId configuration id
-     * @param payload fields to update
-     * @return updated configuration, or empty on HTTP 204 when no new updates are made
+     * @param org the org
+     * @param configurationId the configuration_id
+     * @param payload the request body
+     * @return the resource, or empty when GitHub answers with no body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -415,35 +498,33 @@ public final class GitHubCodeSecurityApi extends GitHubResourceApi {
     public Optional<GitHubCodeSecurityConfiguration> updateConfiguration(
             final String org, final long configurationId, final GitHubUpdateConfigurationPayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetchOptional(
-                caller.json(patch(ORG_CONFIGURATION, org, configurationId), payload),
+                caller.json(patch(GET_CONFIGURATION, org, configurationId), payload),
                 GitHubCodeSecurityConfiguration.class);
     }
 
     /**
-     * Delete a code security configuration ({@code DELETE
-     * /orgs/{org}/code-security/configurations/{configuration_id}}).
+     * Delete configuration ({@code DELETE /orgs/{org}/code-security/configurations/{configuration_id}}).
      *
-     * @param org organization name
-     * @param configurationId configuration id
+     * @param org the org
+     * @param configurationId the configuration_id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteConfiguration(final String org, final long configurationId) throws IOException {
-        caller.send(delete(ORG_CONFIGURATION, org, configurationId));
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(GET_CONFIGURATION, org, configurationId));
     }
 
     /**
-     * Attach a configuration to repositories ({@code POST
-     * /orgs/{org}/code-security/configurations/{configuration_id}/attach}). The API answers HTTP 202 without a typed
-     * body.
+     * Attach configuration ({@code POST /orgs/{org}/code-security/configurations/{configuration_id}/attach}).
      *
-     * @param org organization name
-     * @param configurationId configuration id
-     * @param payload attachment scope
+     * @param org the org
+     * @param configurationId the configuration_id
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -452,52 +533,48 @@ public final class GitHubCodeSecurityApi extends GitHubResourceApi {
     public void attachConfiguration(
             final String org, final long configurationId, final GitHubAttachConfigurationPayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(post(ORG_CONFIGURATION_ATTACH, org, configurationId), payload));
+        caller.send(caller.json(post(ATTACH_CONFIGURATION, org, configurationId), payload));
     }
 
     /**
-     * Set a code security configuration as a default for an organization ({@code PUT
-     * /orgs/{org}/code-security/configurations/{configuration_id}/defaults}).
+     * Set configuration as default ({@code PUT /orgs/{org}/code-security/configurations/{configuration_id}/defaults}).
      *
-     * @param org organization name
-     * @param configurationId configuration id
-     * @param payload default setting
-     * @return result of the default change
+     * @param org the org
+     * @param configurationId the configuration_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubSetConfigurationAsDefaultResponse makeConfigurationDefault(
+    @SuppressWarnings("PMD.LinguisticNaming")
+    public GitHubSetConfigurationAsDefaultResponse setConfigurationAsDefault(
             final String org, final long configurationId, final GitHubSetConfigurationAsDefaultPayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(put(ORG_CONFIGURATION_DEFAULTS, org, configurationId), payload),
+                caller.json(put(SET_CONFIGURATION_AS_DEFAULT, org, configurationId), payload),
                 GitHubSetConfigurationAsDefaultResponse.class);
     }
 
     /**
-     * List repositories associated with a code security configuration ({@code GET
+     * Get repositories for configuration ({@code GET
      * /orgs/{org}/code-security/configurations/{configuration_id}/repositories}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()} and an empty filter. See
-     * {@link #listRepositoriesForConfiguration(String, long, GitHubGetRepositoriesForConfigurationFilter,
-     * GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @param configurationId configuration id
-     * @return first page of repositories
+     * @param org the org
+     * @param configurationId the configuration_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> listRepositoriesForConfiguration(
+    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> getRepositoriesForConfiguration(
             final String org, final long configurationId) throws IOException {
-        return listRepositoriesForConfiguration(
+        return getRepositoriesForConfiguration(
                 org,
                 configurationId,
                 GitHubGetRepositoriesForConfigurationFilter.empty(),
@@ -505,51 +582,90 @@ public final class GitHubCodeSecurityApi extends GitHubResourceApi {
     }
 
     /**
-     * List repositories associated with a code security configuration ({@code GET
+     * Get repositories for configuration ({@code GET
      * /orgs/{org}/code-security/configurations/{configuration_id}/repositories}).
      *
-     * @param org organization name
-     * @param configurationId configuration id
-     * @param filter query filters (attachment status)
-     * @param request cursor pagination token
-     * @return page of repositories
-     * @throws IllegalArgumentException if {@code org} is blank or {@code request} is not a cursor
+     * @param org the org
+     * @param configurationId the configuration_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> getRepositoriesForConfiguration(
+            final String org, final long configurationId, final GitHubPageRequest request) throws IOException {
+        return getRepositoriesForConfiguration(
+                org, configurationId, GitHubGetRepositoriesForConfigurationFilter.empty(), request);
+    }
+
+    /**
+     * Get repositories for configuration ({@code GET
+     * /orgs/{org}/code-security/configurations/{configuration_id}/repositories}).
+     *
+     * @param org the org
+     * @param configurationId the configuration_id
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> getRepositoriesForConfiguration(
+            final String org, final long configurationId, final GitHubGetRepositoriesForConfigurationFilter filter)
+            throws IOException {
+        return getRepositoriesForConfiguration(org, configurationId, filter, GitHubPageRequest.byCursor());
+    }
+
+    /**
+     * Get repositories for configuration ({@code GET
+     * /orgs/{org}/code-security/configurations/{configuration_id}/repositories}).
+     *
+     * @param org the org
+     * @param configurationId the configuration_id
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> listRepositoriesForConfiguration(
+    public GitHubPage<GitHubCodeSecurityConfigurationRepositories> getRepositoriesForConfiguration(
             final String org,
             final long configurationId,
             final GitHubGetRepositoriesForConfigurationFilter filter,
             final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ORG_CONFIGURATION_REPOSITORIES,
+        return pageList(
+                GET_REPOSITORIES_FOR_CONFIGURATION,
                 filter.toQueryParameters(),
                 request,
-                REPOSITORIES_SPEC,
+                CODE_SECURITY_CONFIGURATION_REPOSITORIES_CURSOR_SPEC,
                 org,
                 configurationId);
     }
 
     /**
-     * Get the code security configuration associated with a repository ({@code GET
-     * /repos/{owner}/{repo}/code-security-configuration}).
+     * Get configuration for repository ({@code GET /repos/{owner}/{repo}/code-security-configuration}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return configuration attachment, or empty on HTTP 204 or 304
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource, or empty when GitHub answers with no body
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubCodeSecurityConfigurationForRepository> getConfigurationForRepository(
             final String owner, final String repo) throws IOException {
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
         return caller.fetchOptional(
-                get(REPO_CODE_SECURITY_CONFIGURATION, owner, repo), GitHubCodeSecurityConfigurationForRepository.class);
+                get(GET_CONFIGURATION_FOR_REPOSITORY, owner, repo), GitHubCodeSecurityConfigurationForRepository.class);
     }
 }

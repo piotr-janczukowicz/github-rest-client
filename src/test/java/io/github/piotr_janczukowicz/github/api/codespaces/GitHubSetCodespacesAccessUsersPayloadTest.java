@@ -6,13 +6,14 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubSetCodespacesAccessUsersPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenSelectedUsernamesNull() {
+    void constructor_shouldRefuseNull_whenSelectedUsernamesIsNull() {
         final GitHubSetCodespacesAccessUsersPayloadBuilder builder =
                 GitHubSetCodespacesAccessUsersPayloadBuilder.builder(
                                 CodespacesCatalogFixtures.setCodespacesAccessUsersPayload())
@@ -24,31 +25,29 @@ class GitHubSetCodespacesAccessUsersPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenSelectedUsernamesExceedMaxItems() {
-        final List<String> usernames = new ArrayList<>();
-        for (int index = 0; index < 101; index++) {
-            usernames.add("user" + index);
-        }
+    void constructor_shouldRefuse_whenSelectedUsernamesHasTooManyItems() {
         final GitHubSetCodespacesAccessUsersPayloadBuilder builder =
                 GitHubSetCodespacesAccessUsersPayloadBuilder.builder(
                                 CodespacesCatalogFixtures.setCodespacesAccessUsersPayload())
-                        .selectedUsernames(usernames);
+                        .selectedUsernames(IntStream.rangeClosed(0, 100)
+                                .mapToObj(i -> "item-" + i)
+                                .toList());
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("selectedUsernames");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldCopySelectedUsernames_whenMutableList() {
-        final List<String> mutable = new ArrayList<>(List.of("johnDoe"));
-        final GitHubSetCodespacesAccessUsersPayload sut = GitHubSetCodespacesAccessUsersPayloadBuilder.builder(
+    void constructor_shouldCopySelectedUsernames_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubSetCodespacesAccessUsersPayload value = GitHubSetCodespacesAccessUsersPayloadBuilder.builder(
                         CodespacesCatalogFixtures.setCodespacesAccessUsersPayload())
-                .selectedUsernames(mutable)
+                .selectedUsernames(source)
                 .build();
 
-        mutable.clear();
+        source.clear();
 
-        assertThat(sut.selectedUsernames()).containsExactly("johnDoe");
+        assertThat(value.selectedUsernames()).isEqualTo(List.of("item-0"));
     }
 }

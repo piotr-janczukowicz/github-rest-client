@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubLicenseContentLinksTest {
 
     @Test
-    void constructor_shouldThrow_whenSelfNull() {
-        final GitHubLicenseContentLinks valid = LicensesCatalogFixtures.licenseContentLinks();
+    void constructor_shouldRefuseNull_whenSelfIsNull() {
+        final GitHubLicenseContentLinksBuilder builder = GitHubLicenseContentLinksBuilder.builder(
+                        LicensesCatalogFixtures.licenseContentLinks())
+                .self(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubLicenseContentLinks(valid.git(), valid.html(), null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("self");
     }

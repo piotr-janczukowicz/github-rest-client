@@ -3,56 +3,34 @@ package io.github.piotr_janczukowicz.github.api.copilot;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 /**
- * Result of {@code DELETE /enterprises/{enterprise}/copilot/billing/selected_enterprise_teams}: HTTP 200 with the seats
- * cancelled, or HTTP 202 when the cancellation is accepted for asynchronous processing.
+ * The answers of {@code DELETE /enterprises/{enterprise}/copilot/billing/selected_enterprise_teams}: one record per
+ * success status.
  */
 public sealed interface GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult
-        permits GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.Cancelled,
+        permits GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.Ok,
                 GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.Accepted {
 
     /**
-     * Seats cancelled (HTTP 200).
+     * The HTTP 200 answer.
      *
-     * @param response cancellation result
-     * @return result
+     * @param body the body of the answer
      */
-    static GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult ofCancelled(
-            final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResponse response) {
-        return new Cancelled(response);
-    }
-
-    /**
-     * Accepted cancellation (HTTP 202).
-     *
-     * @param response accepted-request body
-     * @return result
-     */
-    static GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult ofAccepted(
-            final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse response) {
-        return new Accepted(response);
-    }
-
-    /**
-     * Seats cancelled.
-     *
-     * @param response cancellation result
-     */
-    record Cancelled(GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResponse response)
+    record Ok(GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResponse body)
             implements GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult {
-        public Cancelled {
-            requireNonNull(response, "response");
+        public Ok {
+            requireNonNull(body, "body");
         }
     }
 
     /**
-     * Accepted cancellation.
+     * The HTTP 202 answer.
      *
-     * @param response accepted-request body
+     * @param body the body of the answer
      */
-    record Accepted(GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse response)
+    record Accepted(GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse body)
             implements GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult {
         public Accepted {
-            requireNonNull(response, "response");
+            requireNonNull(body, "body");
         }
     }
 }

@@ -1,0 +1,19 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1settings~1billing~1budgets/post/requestBody/content/application~1json/examples/create-budget/value",
+      "json": {
+        "budget_amount": 200,
+        "prevent_further_usage": true,
+        "budget_scope": "enterprise",
+        "budget_entity_name": "",
+        "budget_type": "ProductPricing",
+        "budget_product_sku": "actions",
+        "budget_alerting": {
+          "will_alert": false,
+          "alert_recipients": []
+        }
+      }
+    }
+  ]
+}

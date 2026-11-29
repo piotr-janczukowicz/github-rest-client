@@ -1,7 +1,13 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubHookDelivery;
+import io.github.piotr_janczukowicz.github.api.common.GitHubHookDeliveryItem;
+import io.github.piotr_janczukowicz.github.api.common.GitHubListWebhookDeliveriesFilter;
+import io.github.piotr_janczukowicz.github.api.common.GitHubUpdateWebhookConfigForRepoPayload;
+import io.github.piotr_janczukowicz.github.api.common.GitHubWebhookConfig;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
@@ -16,33 +22,31 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
-/** GitHub repository webhooks REST resource for API version {@code 2026-03-10}. */
 public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
-
-    private static final PathTemplate HOOK_DELIVERY_ATTEMPTS =
-            PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}/attempts");
-    private static final PathTemplate HOOK_TESTS = PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}/tests");
-    private static final PathTemplate HOOK_PINGS = PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}/pings");
-    private static final PathTemplate HOOK_DELIVERY =
-            PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}");
-    private static final PathTemplate HOOK_DELIVERIES =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate LIST_WEBHOOKS = PathTemplate.of("/repos/{owner}/{repo}/hooks");
+    private static final PathTemplate GET_WEBHOOK = PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}");
+    private static final PathTemplate GET_WEBHOOK_CONFIG_FOR_REPO =
+            PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}/config");
+    private static final PathTemplate LIST_WEBHOOK_DELIVERIES =
             PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}/deliveries");
-    private static final PathTemplate HOOK_CONFIG = PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}/config");
-    private static final PathTemplate HOOK = PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}");
-    private static final PathTemplate HOOKS = PathTemplate.of("/repos/{owner}/{repo}/hooks");
-
-    private static final JsonType<List<GitHubHook>> HOOKS_TYPE = JsonTypes.listOf(GitHubHook.class);
-    private static final JsonType<List<GitHubHookDeliveryItem>> HOOK_DELIVERIES_TYPE =
+    private static final PathTemplate GET_WEBHOOK_DELIVERY =
+            PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}");
+    private static final PathTemplate REDELIVER_WEBHOOK_DELIVERY =
+            PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}/attempts");
+    private static final PathTemplate PING_WEBHOOK = PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}/pings");
+    private static final PathTemplate TEST_PUSH_WEBHOOK =
+            PathTemplate.of("/repos/{owner}/{repo}/hooks/{hook_id}/tests");
+    private static final JsonType<List<GitHubHook>> HOOK_LIST_TYPE = JsonTypes.listOf(GitHubHook.class);
+    private static final JsonType<List<GitHubHookDeliveryItem>> HOOK_DELIVERY_ITEM_LIST_TYPE =
             JsonTypes.listOf(GitHubHookDeliveryItem.class);
+    private static final GitHubListSpec<GitHubHook> HOOK_SPEC = GitHubListSpec.pages(HOOK_LIST_TYPE);
+    private static final GitHubListSpec<GitHubHookDeliveryItem> HOOK_DELIVERY_ITEM_DELIVERY_CURSOR_SPEC =
+            GitHubListSpec.array(GitHubPageRequestKindValidators.DELIVERY_CURSOR, HOOK_DELIVERY_ITEM_LIST_TYPE);
 
-    /**
-     * Webhooks resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubRepositoriesWebhooksApi(final GitHubCaller caller) {
         super(caller);
     }
@@ -50,9 +54,9 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
     /**
      * List webhooks ({@code GET /repos/{owner}/{repo}/hooks}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of webhooks
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -64,118 +68,143 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
     /**
      * List webhooks ({@code GET /repos/{owner}/{repo}/hooks}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of webhooks
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubHook> listWebhooks(final String owner, final String repo, final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(HOOKS, Map.of(), request, HOOKS_TYPE, owner, repo);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, "request");
+        return pageList(LIST_WEBHOOKS, Map.of(), request, HOOK_SPEC, owner, repo);
     }
 
     /**
-     * Get a webhook ({@code GET /repos/{owner}/{repo}/hooks/{hook_id}}).
+     * Create webhook ({@code POST /repos/{owner}/{repo}/hooks}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param hookId identifier of the repository webhook
-     * @return webhook, or empty on HTTP 404
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<GitHubHook> getWebhook(final String owner, final String repo, final long hookId)
+    public GitHubHook createWebhook(final String owner, final String repo, final GitHubCreateWebhookPayload payload)
             throws IOException {
-
-        return caller.fetchOrEmpty(get(HOOK, owner, repo, hookId), GitHubHook.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(caller.json(post(LIST_WEBHOOKS, owner, repo), payload), GitHubHook.class);
     }
 
     /**
-     * Create a webhook ({@code POST /repos/{owner}/{repo}/hooks}).
+     * Create webhook ({@code POST /repos/{owner}/{repo}/hooks}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload optional webhook to create
-     * @return created webhook
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubHook createWebhook(
-            final String owner, final String repo, final @Nullable GitHubCreateWebhookPayload payload)
-            throws IOException {
-
-        return caller.fetch(caller.jsonIfPresent(post(HOOKS, owner, repo), payload), GitHubHook.class);
+    public GitHubHook createWebhook(final String owner, final String repo) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(post(LIST_WEBHOOKS, owner, repo), GitHubHook.class);
     }
 
     /**
-     * Update a webhook ({@code PATCH /repos/{owner}/{repo}/hooks/{hook_id}}).
+     * Get webhook ({@code GET /repos/{owner}/{repo}/hooks/{hook_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param hookId identifier of the repository webhook
-     * @param payload webhook update
-     * @return updated webhook
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Optional<GitHubHook> getWebhook(final String owner, final String repo, final long hookId)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_WEBHOOK, owner, repo, hookId), GitHubHook.class);
+    }
+
+    /**
+     * Update webhook ({@code PATCH /repos/{owner}/{repo}/hooks/{hook_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubHook updateWebhook(
             final String owner, final String repo, final long hookId, final GitHubUpdateWebhookPayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(patch(HOOK, owner, repo, hookId), payload), GitHubHook.class);
+        return caller.fetch(caller.json(patch(GET_WEBHOOK, owner, repo, hookId), payload), GitHubHook.class);
     }
 
     /**
-     * Delete a webhook ({@code DELETE /repos/{owner}/{repo}/hooks/{hook_id}}).
+     * Delete webhook ({@code DELETE /repos/{owner}/{repo}/hooks/{hook_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param hookId identifier of the repository webhook
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteWebhook(final String owner, final String repo, final long hookId) throws IOException {
-        caller.send(delete(HOOK, owner, repo, hookId));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(delete(GET_WEBHOOK, owner, repo, hookId));
     }
 
     /**
-     * Get webhook configuration ({@code GET /repos/{owner}/{repo}/hooks/{hook_id}/config}).
+     * Get webhook config for repo ({@code GET /repos/{owner}/{repo}/hooks/{hook_id}/config}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param hookId identifier of the repository webhook
-     * @return webhook configuration, or empty if not found (HTTP 404)
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubWebhookConfig> getWebhookConfigForRepo(
             final String owner, final String repo, final long hookId) throws IOException {
-
-        return caller.fetchOrEmpty(get(HOOK_CONFIG, owner, repo, hookId), GitHubWebhookConfig.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_WEBHOOK_CONFIG_FOR_REPO, owner, repo, hookId), GitHubWebhookConfig.class);
     }
 
     /**
-     * Update webhook configuration ({@code PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config}).
+     * Update webhook config for repo ({@code PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param hookId identifier of the repository webhook
-     * @param payload optional configuration update
-     * @return updated webhook configuration
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -183,20 +212,41 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
             final String owner,
             final String repo,
             final long hookId,
-            final @Nullable GitHubUpdateWebhookConfigForRepoPayload payload)
+            final GitHubUpdateWebhookConfigForRepoPayload payload)
             throws IOException {
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
-                caller.jsonIfPresent(patch(HOOK_CONFIG, owner, repo, hookId), payload), GitHubWebhookConfig.class);
+                caller.json(patch(GET_WEBHOOK_CONFIG_FOR_REPO, owner, repo, hookId), payload),
+                GitHubWebhookConfig.class);
+    }
+
+    /**
+     * Update webhook config for repo ({@code PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubWebhookConfig updateWebhookConfigForRepo(final String owner, final String repo, final long hookId)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(patch(GET_WEBHOOK_CONFIG_FOR_REPO, owner, repo, hookId), GitHubWebhookConfig.class);
     }
 
     /**
      * List webhook deliveries ({@code GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param hookId identifier of the repository webhook
-     * @return first HTTP page of webhook deliveries
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -210,13 +260,51 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
     /**
      * List webhook deliveries ({@code GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param hookId identifier of the repository webhook
-     * @param filter query filters
-     * @param request delivery cursor pagination token
-     * @return first HTTP page of webhook deliveries
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubHookDeliveryItem> listWebhookDeliveries(
+            final String owner, final String repo, final long hookId, final GitHubPageRequest request)
+            throws IOException {
+        return listWebhookDeliveries(owner, repo, hookId, GitHubListWebhookDeliveriesFilter.empty(), request);
+    }
+
+    /**
+     * List webhook deliveries ({@code GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubHookDeliveryItem> listWebhookDeliveries(
+            final String owner, final String repo, final long hookId, final GitHubListWebhookDeliveriesFilter filter)
+            throws IOException {
+        return listWebhookDeliveries(owner, repo, hookId, filter, GitHubPageRequest.byDeliveryCursor());
+    }
+
+    /**
+     * List webhook deliveries ({@code GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -228,80 +316,87 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
             final GitHubListWebhookDeliveriesFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                HOOK_DELIVERIES,
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(filter, "filter");
+        requireNonNull(request, "request");
+        return pageList(
+                LIST_WEBHOOK_DELIVERIES,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.DELIVERY_CURSOR, HOOK_DELIVERIES_TYPE),
+                HOOK_DELIVERY_ITEM_DELIVERY_CURSOR_SPEC,
                 owner,
                 repo,
                 hookId);
     }
 
     /**
-     * Get a webhook delivery ({@code GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}}).
+     * Get webhook delivery ({@code GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param hookId identifier of the repository webhook
-     * @param deliveryId identifier of the webhook delivery
-     * @return webhook delivery, or empty if not found (HTTP 404)
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @param deliveryId the delivery_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubHookDelivery> getWebhookDelivery(
             final String owner, final String repo, final long hookId, final long deliveryId) throws IOException {
-
-        return caller.fetchOrEmpty(get(HOOK_DELIVERY, owner, repo, hookId, deliveryId), GitHubHookDelivery.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_WEBHOOK_DELIVERY, owner, repo, hookId, deliveryId), GitHubHookDelivery.class);
     }
 
     /**
-     * Ping a webhook ({@code POST /repos/{owner}/{repo}/hooks/{hook_id}/pings}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param hookId identifier of the repository webhook
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void pingWebhook(final String owner, final String repo, final long hookId) throws IOException {
-        caller.send(post(HOOK_PINGS, owner, repo, hookId));
-    }
-
-    /**
-     * Test push webhook ({@code POST /repos/{owner}/{repo}/hooks/{hook_id}/tests}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param hookId identifier of the repository webhook
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void testPushWebhook(final String owner, final String repo, final long hookId) throws IOException {
-        caller.send(post(HOOK_TESTS, owner, repo, hookId));
-    }
-
-    /**
-     * Redeliver a webhook delivery ({@code POST
+     * Redeliver webhook delivery ({@code POST
      * /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}/attempts}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param hookId identifier of the repository webhook
-     * @param deliveryId identifier of the webhook delivery
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @param deliveryId the delivery_id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void redeliverWebhookDelivery(
             final String owner, final String repo, final long hookId, final long deliveryId) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(post(REDELIVER_WEBHOOK_DELIVERY, owner, repo, hookId, deliveryId));
+    }
 
-        caller.send(post(HOOK_DELIVERY_ATTEMPTS, owner, repo, hookId, deliveryId));
+    /**
+     * Ping webhook ({@code POST /repos/{owner}/{repo}/hooks/{hook_id}/pings}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void pingWebhook(final String owner, final String repo, final long hookId) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(post(PING_WEBHOOK, owner, repo, hookId));
+    }
+
+    /**
+     * Test push webhook ({@code POST /repos/{owner}/{repo}/hooks/{hook_id}/tests}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param hookId the hook_id
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void testPushWebhook(final String owner, final String repo, final long hookId) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(post(TEST_PUSH_WEBHOOK, owner, repo, hookId));
     }
 }

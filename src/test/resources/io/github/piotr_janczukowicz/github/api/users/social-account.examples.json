@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/social-account-items/value[0]",
+      "json": {
+        "provider": "twitter",
+        "url": "https://twitter.com/github"
+      }
+    }
+  ]
+}

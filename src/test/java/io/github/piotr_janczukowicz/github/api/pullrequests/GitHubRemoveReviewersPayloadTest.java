@@ -2,9 +2,9 @@ package io.github.piotr_janczukowicz.github.api.pullrequests;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -12,30 +12,39 @@ import org.junit.jupiter.api.Test;
 class GitHubRemoveReviewersPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenReviewersNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubRemoveReviewersPayload(null, null));
+    void constructor_shouldRefuseNull_whenReviewersIsNull() {
+        final GitHubRemoveReviewersPayloadBuilder builder = GitHubRemoveReviewersPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.removeReviewersPayload())
+                .reviewers(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("reviewers");
     }
 
     @Test
-    void constructor_shouldAcceptEmptyReviewers_whenTeamReviewersPresent() {
-        final GitHubRemoveReviewersPayload payload =
-                new GitHubRemoveReviewersPayload(List.of(), List.of("justice-league"));
+    void constructor_shouldCopyReviewers_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubRemoveReviewersPayload value = GitHubRemoveReviewersPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.removeReviewersPayload())
+                .reviewers(source)
+                .build();
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.reviewers()).isEmpty();
-            softly.assertThat(payload.teamReviewers()).containsExactly("justice-league");
-        });
+        source.clear();
+
+        assertThat(value.reviewers()).isEqualTo(List.of("item-0"));
     }
 
     @Test
-    void constructor_shouldLeaveTeamReviewersNull_whenTeamReviewersNull() {
-        final GitHubRemoveReviewersPayload payload = new GitHubRemoveReviewersPayload(List.of("octocat"), null);
+    void constructor_shouldCopyTeamReviewers_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubRemoveReviewersPayload value = GitHubRemoveReviewersPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.removeReviewersPayload())
+                .teamReviewers(source)
+                .build();
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.reviewers()).containsExactly("octocat");
-            softly.assertThat(payload.teamReviewers()).isNull();
-        });
+        source.clear();
+
+        assertThat(value.teamReviewers()).isEqualTo(List.of("item-0"));
     }
 }

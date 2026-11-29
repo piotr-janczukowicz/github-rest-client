@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubLdapMappingUserPlanTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubLdapMappingUserPlanBuilder builder = GitHubLdapMappingUserPlanBuilder.builder(
                         EnterpriseAdminCatalogFixtures.ldapMappingUserPlan())
                 .name(null);

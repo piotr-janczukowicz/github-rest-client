@@ -1,6 +1,6 @@
 {
-  "reviewer": "octocat",
-  "requester": "monalisa",
-  "time_period": "month",
-  "request_status": "all"
+  "reviewer": "reviewer",
+  "requester": "requester",
+  "time_period": "hour",
+  "request_status": "completed"
 }

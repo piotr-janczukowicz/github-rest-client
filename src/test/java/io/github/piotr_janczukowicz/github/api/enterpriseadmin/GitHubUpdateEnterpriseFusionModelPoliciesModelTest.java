@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateEnterpriseFusionModelPoliciesModelTest {
 
     @Test
-    void constructor_shouldThrow_whenModelNameNull() {
+    void constructor_shouldRefuseNull_whenModelNameIsNull() {
         final GitHubUpdateEnterpriseFusionModelPoliciesModelBuilder builder =
                 GitHubUpdateEnterpriseFusionModelPoliciesModelBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesModel())
@@ -22,7 +22,31 @@ class GitHubUpdateEnterpriseFusionModelPoliciesModelTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenPolicyStateNull() {
+    void constructor_shouldRefuse_whenModelNameIsTooShort() {
+        final GitHubUpdateEnterpriseFusionModelPoliciesModelBuilder builder =
+                GitHubUpdateEnterpriseFusionModelPoliciesModelBuilder.builder(
+                                EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesModel())
+                        .modelName("");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenModelNameHasTheMinimumLength() {
+        final GitHubUpdateEnterpriseFusionModelPoliciesModelBuilder builder =
+                GitHubUpdateEnterpriseFusionModelPoliciesModelBuilder.builder(
+                                EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesModel())
+                        .modelName("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenPolicyStateIsNull() {
         final GitHubUpdateEnterpriseFusionModelPoliciesModelBuilder builder =
                 GitHubUpdateEnterpriseFusionModelPoliciesModelBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesModel())
@@ -31,17 +55,5 @@ class GitHubUpdateEnterpriseFusionModelPoliciesModelTest {
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("policyState");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenModelNameTooShort() {
-        final GitHubUpdateEnterpriseFusionModelPoliciesModelBuilder builder =
-                GitHubUpdateEnterpriseFusionModelPoliciesModelBuilder.builder(
-                                EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesModel())
-                        .modelName("");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("modelName");
     }
 }

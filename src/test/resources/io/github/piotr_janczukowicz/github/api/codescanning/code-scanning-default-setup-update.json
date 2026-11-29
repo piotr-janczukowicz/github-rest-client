@@ -1,7 +1,7 @@
 {
   "state": "configured",
   "runner_type": "standard",
-  "runner_label": "ubuntu-latest",
+  "runner_label": "code-scanning",
   "query_suite": "default",
   "threat_model": "remote",
   "languages": [

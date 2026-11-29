@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubRunnerVersionDeprecationTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenRunnerVersionNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubRunnerVersionDeprecationBuilder.builder(ActionsCatalogFixtures.runnerVersionDeprecation())
-                        .runnerVersion(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenRunnerVersionIsNull() {
+        final GitHubRunnerVersionDeprecationBuilder builder = GitHubRunnerVersionDeprecationBuilder.builder(
+                        ActionsCatalogFixtures.runnerVersionDeprecation())
+                .runnerVersion(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("runnerVersion");
     }

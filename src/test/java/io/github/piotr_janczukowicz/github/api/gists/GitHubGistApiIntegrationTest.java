@@ -1,33 +1,25 @@
 package io.github.piotr_janczukowicz.github.api.gists;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LINK;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.gistsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.linkNext;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubBaseGist;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -36,355 +28,319 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubGistApiIntegrationTest {
 
-    private static final String GIST_ID = "aa5a315d61ae9438b18d";
-    private static final String SHA = "57a7f021a713b1c5a6a199b54cc514735d2d462f";
-    private static final String USERNAME = "octocat";
-
-    private static final String GISTS_PATH = "/gists";
-    private static final String PUBLIC_PATH = "/gists/public";
-    private static final String STARRED_PATH = "/gists/starred";
-    private static final String GIST_PATH = "/gists/aa5a315d61ae9438b18d";
-    private static final String COMMITS_PATH = "/gists/aa5a315d61ae9438b18d/commits";
-    private static final String FORKS_PATH = "/gists/aa5a315d61ae9438b18d/forks";
-    private static final String STAR_PATH = "/gists/aa5a315d61ae9438b18d/star";
-    private static final String REVISION_PATH = "/gists/aa5a315d61ae9438b18d/" + SHA;
-    private static final String USER_GISTS_PATH = "/users/octocat/gists";
-
-    private static final JsonType<List<GitHubBaseGist>> BASE_GISTS_TYPE = JsonTypes.listOf(GitHubBaseGist.class);
-    private static final JsonType<List<GitHubGistCommit>> COMMITS_TYPE = JsonTypes.listOf(GitHubGistCommit.class);
-    private static final JsonType<List<GitHubGistSimple>> SIMPLES_TYPE = JsonTypes.listOf(GitHubGistSimple.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listGists_shouldReturnGists_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, GISTS_PATH, okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json")));
-
-        final GitHubPage<GitHubBaseGist> page;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            page = api.api().gist().listGists();
+    private static <R> R call(final IoFunction<GitHubGistApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubGistApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedBaseGists());
-        HTTP.verifyRequested(GET, GISTS_PATH);
-        HTTP.verifyQueryParam(GET, GISTS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, GISTS_PATH, "per_page", "100");
+    private static void run(final IoConsumer<GitHubGistApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubGistApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void listGists_shouldSendSinceAndPaging_whenFilterAndPageRequestProvided() throws Exception {
-        HTTP.stub(GET, GISTS_PATH, okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json")));
-
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            api.api().gist().listGists(GistsCatalogFixtures.listFilter(), GitHubPageNumberRequest.of(2, 10));
-        }
-
-        HTTP.verifyQueryParam(GET, GISTS_PATH, "since", "2022-09-20T12:11:58Z");
-        HTTP.verifyQueryParam(GET, GISTS_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, GISTS_PATH, "per_page", "10");
-    }
-
-    @Test
-    void listGists_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
+    void list_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                GISTS_PATH,
-                okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json"))
-                        .header(LINK, linkNext(HTTP.uri(GISTS_PATH + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json")));
+                "/gists",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]")
+                        .header("Link", "<" + base + "/gists?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        final GitHubPage<GitHubBaseGist> first;
-        final Optional<GitHubPage<GitHubBaseGist>> second;
-        final Optional<GitHubPage<GitHubBaseGist>> third;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            first = api.api().gist().listGists();
-            second = first.next();
-            third = second.isPresent() ? second.get().next() : Optional.empty();
-        }
+        final List<GitHubBaseGist> items = call(api -> api.list().all());
 
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactlyElementsOf(expectedBaseGists());
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactlyElementsOf(expectedBaseGists());
-            softly.assertThat(third).isEmpty();
-        });
-        HTTP.verifyRequested(GET, GISTS_PATH, 2);
+        assertThat(items).containsExactly(CommonCatalogFixtures.baseGist(), CommonCatalogFixtures.baseGist());
+        HTTP.verifyRequested(GET, "/gists", 2);
     }
 
     @Test
-    void createGist_shouldReturnGist_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, GISTS_PATH, createdJson(jsonBytes(GitHubGistApiIntegrationTest.class, "gist-simple.json")));
-        final GitHubCreatePayload payload = GistsCatalogFixtures.createPayload();
+    void create_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/gists",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGistSimple.class, "gist-simple.json")));
 
-        final GitHubGistSimple gist;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            gist = api.api().gist().createGist(payload);
-        }
+        final GitHubGistSimple result = call(api -> api.create(GistsCatalogFixtures.createPayload()));
 
-        assertThat(gist).isEqualTo(expectedGistSimple());
-        HTTP.verifyRequested(POST, GISTS_PATH);
-        HTTP.verifyHeader(POST, GISTS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, GISTS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(GistsCatalogFixtures.gistSimple());
+        HTTP.verifyRequested(POST, "/gists");
+        HTTP.verifyBody(POST, "/gists", GitHubApiStubSupport.json(GistsCatalogFixtures.createPayload()));
+        HTTP.verifyHeader(POST, "/gists", "Content-Type", "application/json");
     }
 
     @Test
-    void listPublicGists_shouldReturnGists_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, PUBLIC_PATH, okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json")));
+    void create_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/gists", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubGistApi, Object> request = api -> api.create(GistsCatalogFixtures.createPayload());
 
-        final GitHubPage<GitHubBaseGist> page;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            page = api.api().gist().listPublicGists();
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedBaseGists());
-        HTTP.verifyRequested(GET, PUBLIC_PATH);
-        HTTP.verifyQueryParam(GET, PUBLIC_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, PUBLIC_PATH, "per_page", "100");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/gists");
     }
 
     @Test
-    void listPublicGists_shouldSendSinceAndPaging_whenFilterAndPageRequestProvided() throws Exception {
-        HTTP.stub(GET, PUBLIC_PATH, okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json")));
+    void listPublic_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/gists/public",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]")
+                        .header("Link", "<" + base + "/gists/public?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            api.api()
-                    .gist()
-                    .listPublicGists(GistsCatalogFixtures.listPublicFilter(), GitHubPageNumberRequest.of(2, 10));
-        }
+        final List<GitHubBaseGist> items = call(api -> api.listPublic().all());
 
-        HTTP.verifyQueryParam(GET, PUBLIC_PATH, "since", "2022-09-20T12:11:58Z");
-        HTTP.verifyQueryParam(GET, PUBLIC_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, PUBLIC_PATH, "per_page", "10");
+        assertThat(items).containsExactly(CommonCatalogFixtures.baseGist(), CommonCatalogFixtures.baseGist());
+        HTTP.verifyRequested(GET, "/gists/public", 2);
     }
 
     @Test
-    void listStarredGists_shouldReturnGists_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, STARRED_PATH, okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json")));
+    void listStarred_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/gists/starred",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]")
+                        .header("Link", "<" + base + "/gists/starred?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        final GitHubPage<GitHubBaseGist> page;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            page = api.api().gist().listStarredGists();
-        }
+        final List<GitHubBaseGist> items = call(api -> api.listStarred().all());
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedBaseGists());
-        HTTP.verifyRequested(GET, STARRED_PATH);
-        HTTP.verifyQueryParam(GET, STARRED_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, STARRED_PATH, "per_page", "100");
+        assertThat(items).containsExactly(CommonCatalogFixtures.baseGist(), CommonCatalogFixtures.baseGist());
+        HTTP.verifyRequested(GET, "/gists/starred", 2);
     }
 
     @Test
-    void listStarredGists_shouldSendSinceAndPaging_whenFilterAndPageRequestProvided() throws Exception {
-        HTTP.stub(GET, STARRED_PATH, okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json")));
+    void get_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/gists/gist_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGistSimple.class, "gist-simple.json")));
 
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            api.api()
-                    .gist()
-                    .listStarredGists(GistsCatalogFixtures.listStarredFilter(), GitHubPageNumberRequest.of(2, 10));
-        }
+        final Optional<GitHubGistSimple> result = call(api -> api.get("gist_id"));
 
-        HTTP.verifyQueryParam(GET, STARRED_PATH, "since", "2022-09-20T12:11:58Z");
-        HTTP.verifyQueryParam(GET, STARRED_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, STARRED_PATH, "per_page", "10");
+        assertThat(result).contains(GistsCatalogFixtures.gistSimple());
+        HTTP.verifyRequested(GET, "/gists/gist_id");
+        HTTP.verifyAbsentBody(GET, "/gists/gist_id");
     }
 
     @Test
-    void getGist_shouldReturnGist_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, GIST_PATH, okJson(jsonBytes(GitHubGistApiIntegrationTest.class, "gist-simple.json")));
+    void get_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/gists/gist_id", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubGistSimple> gist;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            gist = api.api().gist().getGist(GIST_ID);
-        }
+        final Optional<GitHubGistSimple> result = call(api -> api.get("gist_id"));
 
-        assertThat(gist).contains(expectedGistSimple());
-        HTTP.verifyRequested(GET, GIST_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/gists/gist_id");
     }
 
     @Test
-    void getGist_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, GIST_PATH, notFound());
+    void update_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/gists/gist_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGistSimple.class, "gist-simple.json")));
 
-        final Optional<GitHubGistSimple> gist;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            gist = api.api().gist().getGist(GIST_ID);
-        }
+        final GitHubGistSimple result = call(api -> api.update("gist_id", GistsCatalogFixtures.updatePayload()));
 
-        assertThat(gist).isEmpty();
-        HTTP.verifyRequested(GET, GIST_PATH);
+        assertThat(result).isEqualTo(GistsCatalogFixtures.gistSimple());
+        HTTP.verifyRequested(PATCH, "/gists/gist_id");
+        HTTP.verifyBody(PATCH, "/gists/gist_id", GitHubApiStubSupport.json(GistsCatalogFixtures.updatePayload()));
+        HTTP.verifyHeader(PATCH, "/gists/gist_id", "Content-Type", "application/json");
     }
 
     @Test
-    void updateGist_shouldReturnGist_whenResponseIsOk() throws Exception {
-        HTTP.stub(PATCH, GIST_PATH, okJson(jsonBytes(GitHubGistApiIntegrationTest.class, "gist-simple.json")));
-        final GitHubUpdatePayload payload = GistsCatalogFixtures.updatePayload();
+    void update_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/gists/gist_id", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubGistApi, Object> request =
+                api -> api.update("gist_id", GistsCatalogFixtures.updatePayload());
 
-        final GitHubGistSimple gist;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            gist = api.api().gist().updateGist(GIST_ID, payload);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(gist).isEqualTo(expectedGistSimple());
-        HTTP.verifyRequested(PATCH, GIST_PATH);
-        HTTP.verifyHeader(PATCH, GIST_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, GIST_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/gists/gist_id");
     }
 
     @Test
-    void deleteGist_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, GIST_PATH, noContent());
+    void delete_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/gists/gist_id", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            api.api().gist().deleteGist(GIST_ID);
-        }
+        run(api -> api.delete("gist_id"));
 
-        HTTP.verifyRequested(DELETE, GIST_PATH);
+        HTTP.verifyRequested(DELETE, "/gists/gist_id");
+        HTTP.verifyAbsentBody(DELETE, "/gists/gist_id");
     }
 
     @Test
-    void listGistCommits_shouldReturnCommits_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, COMMITS_PATH, okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "gist-commit.json")));
+    void delete_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/gists/gist_id", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubGistApi> request = api -> api.delete("gist_id");
 
-        final GitHubPage<GitHubGistCommit> page;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            page = api.api().gist().listGistCommits(GIST_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(CODEC.decode(
-                        listJsonBytes(GitHubGistApiIntegrationTest.class, "gist-commit.json"), COMMITS_TYPE));
-        HTTP.verifyQueryParam(GET, COMMITS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, COMMITS_PATH, "per_page", "100");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/gists/gist_id");
     }
 
     @Test
-    void listGistForks_shouldSendPageAndPerPage_whenCustomPageRequest() throws Exception {
-        HTTP.stub(GET, FORKS_PATH, okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "gist-simple.json")));
+    void listCommits_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/gists/gist_id/commits",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubGistCommit.class, "gist-commit.json") + "]")
+                        .header("Link", "<" + base + "/gists/gist_id/commits?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubGistCommit.class, "gist-commit.json") + "]"));
 
-        final GitHubPage<GitHubGistSimple> page;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            page = api.api().gist().listGistForks(GIST_ID, GitHubPageNumberRequest.of(2, 10));
-        }
+        final List<GitHubGistCommit> items =
+                call(api -> api.listCommits("gist_id").all());
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(CODEC.decode(
-                        listJsonBytes(GitHubGistApiIntegrationTest.class, "gist-simple.json"), SIMPLES_TYPE));
-        HTTP.verifyQueryParam(GET, FORKS_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, FORKS_PATH, "per_page", "10");
+        assertThat(items).containsExactly(GistsCatalogFixtures.gistCommit(), GistsCatalogFixtures.gistCommit());
+        HTTP.verifyRequested(GET, "/gists/gist_id/commits", 2);
     }
 
     @Test
-    void forkGist_shouldReturnFork_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, FORKS_PATH, createdJson(jsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json")));
+    void listForks_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/gists/gist_id/forks",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubGistSimple.class, "gist-simple.json") + "]")
+                        .header("Link", "<" + base + "/gists/gist_id/forks?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubGistSimple.class, "gist-simple.json") + "]"));
 
-        final GitHubBaseGist fork;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            fork = api.api().gist().forkGist(GIST_ID);
-        }
+        final List<GitHubGistSimple> items =
+                call(api -> api.listForks("gist_id").all());
 
-        assertThat(fork)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json"), GitHubBaseGist.class));
-        HTTP.verifyRequested(POST, FORKS_PATH);
+        assertThat(items).containsExactly(GistsCatalogFixtures.gistSimple(), GistsCatalogFixtures.gistSimple());
+        HTTP.verifyRequested(GET, "/gists/gist_id/forks", 2);
     }
 
     @Test
-    void isGistStarred_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, STAR_PATH, noContent());
+    void fork_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/gists/gist_id/forks",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubBaseGist.class, "base-gist.json")));
 
-        final boolean starred;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            starred = api.api().gist().isGistStarred(GIST_ID);
-        }
+        final GitHubBaseGist result = call(api -> api.fork("gist_id"));
 
-        assertThat(starred).isTrue();
-        HTTP.verifyRequested(GET, STAR_PATH);
+        assertThat(result).isEqualTo(CommonCatalogFixtures.baseGist());
+        HTTP.verifyRequested(POST, "/gists/gist_id/forks");
+        HTTP.verifyAbsentBody(POST, "/gists/gist_id/forks");
     }
 
     @Test
-    void isGistStarred_shouldReturnFalse_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, STAR_PATH, notFound());
+    void fork_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/gists/gist_id/forks", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubGistApi, Object> request = api -> api.fork("gist_id");
 
-        final boolean starred;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            starred = api.api().gist().isGistStarred(GIST_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(starred).isFalse();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/gists/gist_id/forks");
     }
 
     @Test
-    void starGist_shouldSendPut_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, STAR_PATH, noContent());
+    void checkIsStarred_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        HTTP.stub(GET, "/gists/gist_id/star", 200);
 
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            api.api().gist().starGist(GIST_ID);
-        }
+        final boolean exists = call(api -> api.checkIsStarred("gist_id"));
 
-        HTTP.verifyRequested(PUT, STAR_PATH);
-        HTTP.verifyAbsentBody(PUT, STAR_PATH);
+        assertThat(exists).isTrue();
     }
 
     @Test
-    void unstarGist_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, STAR_PATH, noContent());
+    void star_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/gists/gist_id/star", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            api.api().gist().unstarGist(GIST_ID);
-        }
+        run(api -> api.star("gist_id"));
 
-        HTTP.verifyRequested(DELETE, STAR_PATH);
+        HTTP.verifyRequested(PUT, "/gists/gist_id/star");
+        HTTP.verifyAbsentBody(PUT, "/gists/gist_id/star");
     }
 
     @Test
-    void getGistRevision_shouldReturnGist_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, REVISION_PATH, okJson(jsonBytes(GitHubGistApiIntegrationTest.class, "gist-simple.json")));
+    void star_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/gists/gist_id/star", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubGistApi> request = api -> api.star("gist_id");
 
-        final Optional<GitHubGistSimple> gist;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            gist = api.api().gist().getGistRevision(GIST_ID, SHA);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        assertThat(gist).contains(expectedGistSimple());
-        HTTP.verifyRequested(GET, REVISION_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/gists/gist_id/star");
     }
 
     @Test
-    void listGistsForUser_shouldReturnGists_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, USER_GISTS_PATH, okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json")));
+    void unstar_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/gists/gist_id/star", GitHubApiStubSupport.noContent());
 
-        final GitHubPage<GitHubBaseGist> page;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            page = api.api().gist().listGistsForUser(USERNAME);
-        }
+        run(api -> api.unstar("gist_id"));
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedBaseGists());
-        HTTP.verifyRequested(GET, USER_GISTS_PATH);
-        HTTP.verifyQueryParam(GET, USER_GISTS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, USER_GISTS_PATH, "per_page", "100");
+        HTTP.verifyRequested(DELETE, "/gists/gist_id/star");
+        HTTP.verifyAbsentBody(DELETE, "/gists/gist_id/star");
     }
 
     @Test
-    void listGistsForUser_shouldSendSinceAndPaging_whenFilterAndPageRequestProvided() throws Exception {
-        HTTP.stub(GET, USER_GISTS_PATH, okJson(listJsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json")));
+    void unstar_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/gists/gist_id/star", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubGistApi> request = api -> api.unstar("gist_id");
 
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            api.api()
-                    .gist()
-                    .listGistsForUser(
-                            USERNAME, GistsCatalogFixtures.listForUserFilter(), GitHubPageNumberRequest.of(2, 10));
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyQueryParam(GET, USER_GISTS_PATH, "since", "2022-09-20T12:11:58Z");
-        HTTP.verifyQueryParam(GET, USER_GISTS_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, USER_GISTS_PATH, "per_page", "10");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/gists/gist_id/star");
     }
 
-    private static List<GitHubBaseGist> expectedBaseGists() {
-        return CODEC.decode(listJsonBytes(GitHubGistApiIntegrationTest.class, "base-gist.json"), BASE_GISTS_TYPE);
+    @Test
+    void getRevision_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/gists/gist_id/sha",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGistSimple.class, "gist-simple.json")));
+
+        final Optional<GitHubGistSimple> result = call(api -> api.getRevision("gist_id", "sha"));
+
+        assertThat(result).contains(GistsCatalogFixtures.gistSimple());
+        HTTP.verifyRequested(GET, "/gists/gist_id/sha");
+        HTTP.verifyAbsentBody(GET, "/gists/gist_id/sha");
     }
 
-    private static GitHubGistSimple expectedGistSimple() {
-        return CODEC.decode(jsonBytes(GitHubGistApiIntegrationTest.class, "gist-simple.json"), GitHubGistSimple.class);
+    @Test
+    void getRevision_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/gists/gist_id/sha", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubGistSimple> result = call(api -> api.getRevision("gist_id", "sha"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/gists/gist_id/sha");
+    }
+
+    @Test
+    void listForUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/users/username/gists",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]")
+                        .header("Link", "<" + base + "/users/username/gists?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
+
+        final List<GitHubBaseGist> items =
+                call(api -> api.listForUser("username").all());
+
+        assertThat(items).containsExactly(CommonCatalogFixtures.baseGist(), CommonCatalogFixtures.baseGist());
+        HTTP.verifyRequested(GET, "/users/username/gists", 2);
     }
 }

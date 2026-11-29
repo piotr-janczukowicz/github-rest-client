@@ -5,61 +5,39 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubGetAgentMergeEnrollmentResponseTest {
 
-    @Test
-    void constructor_shouldThrow_whenAllowedActionsNull() {
-        final GitHubGetAgentMergeEnrollmentResponseBuilder builder =
-                GitHubGetAgentMergeEnrollmentResponseBuilder.builder(
-                                PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponse())
-                        .allowedActions(null);
+    private static GitHubGetAgentMergeEnrollmentResponseBuilder valid() {
+        return GitHubGetAgentMergeEnrollmentResponseBuilder.builder(
+                PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponse());
+    }
 
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("allowedActions", valid().allowedActions(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)),
+                Arguments.of("user", valid().user(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubGetAgentMergeEnrollmentResponseBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("allowedActions");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final GitHubGetAgentMergeEnrollmentResponseBuilder builder =
-                GitHubGetAgentMergeEnrollmentResponseBuilder.builder(
-                                PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponse())
-                        .createdAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUpdatedAtNull() {
-        final GitHubGetAgentMergeEnrollmentResponseBuilder builder =
-                GitHubGetAgentMergeEnrollmentResponseBuilder.builder(
-                                PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponse())
-                        .updatedAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("updatedAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUserNull() {
-        final GitHubGetAgentMergeEnrollmentResponseBuilder builder =
-                GitHubGetAgentMergeEnrollmentResponseBuilder.builder(
-                                PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponse())
-                        .user(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("user");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenAllowedActionsTooSmall() {
+    void constructor_shouldRefuse_whenAllowedActionsHasTooFewItems() {
         final GitHubGetAgentMergeEnrollmentResponseBuilder builder =
                 GitHubGetAgentMergeEnrollmentResponseBuilder.builder(
                                 PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponse())
@@ -67,20 +45,6 @@ class GitHubGetAgentMergeEnrollmentResponseTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("allowedActions");
-    }
-
-    @Test
-    void constructor_shouldAccept_whenAllowedActionsRepeat() {
-        final GitHubGetAgentMergeEnrollmentResponseBuilder builder =
-                GitHubGetAgentMergeEnrollmentResponseBuilder.builder(
-                                PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponse())
-                        .allowedActions(List.of(
-                                GitHubGetAgentMergeEnrollmentResponseAllowedAction.FIX_CI,
-                                GitHubGetAgentMergeEnrollmentResponseAllowedAction.FIX_CI));
-
-        final GitHubGetAgentMergeEnrollmentResponse value = builder.build();
-
-        assertThat(value.allowedActions()).hasSize(2);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 }

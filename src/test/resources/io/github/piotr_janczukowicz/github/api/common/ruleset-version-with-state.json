@@ -1,0 +1,50 @@
+{
+  "version_id": 3000000000,
+  "actor": {
+    "id": 3000000000,
+    "type": "type"
+  },
+  "updated_at": "2026-01-01T00:00:00Z",
+  "state": {
+    "id": 3000000000,
+    "name": "name",
+    "target": "branch",
+    "source_type": "Repository",
+    "source": "source",
+    "enforcement": "disabled",
+    "bypass_actors": [
+      {
+        "actor_id": 3000000000,
+        "actor_type": "Integration",
+        "bypass_mode": "always"
+      }
+    ],
+    "current_user_can_bypass": "always",
+    "node_id": "node_id",
+    "_links": {
+      "self": {
+        "href": "href"
+      },
+      "html": {
+        "href": "href"
+      }
+    },
+    "conditions": {
+      "ref_name": {
+        "include": [
+          "include"
+        ],
+        "exclude": [
+          "exclude"
+        ]
+      }
+    },
+    "rules": [
+      {
+        "type": "creation"
+      }
+    ],
+    "created_at": "2026-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z"
+  }
+}

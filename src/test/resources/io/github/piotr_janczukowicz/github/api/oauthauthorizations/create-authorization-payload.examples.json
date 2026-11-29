@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1authorizations/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "scopes": [
+          "public_repo"
+        ],
+        "note": "optional note",
+        "note_url": "https://example.com/optional/note/url",
+        "client_id": "abcde12345fghij67890",
+        "client_secret": "3ef4ad510c59ad37bac6bb4f80047fb3aee3cc7f"
+      }
+    }
+  ]
+}

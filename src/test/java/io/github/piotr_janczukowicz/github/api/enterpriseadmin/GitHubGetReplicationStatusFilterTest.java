@@ -10,18 +10,33 @@ import org.junit.jupiter.api.Test;
 class GitHubGetReplicationStatusFilterTest {
 
     @Test
-    void toQueryParameters_shouldBeEmpty_whenNothingSet() {
-        final Map<String, String> query =
-                GitHubGetReplicationStatusFilter.empty().toQueryParameters();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetReplicationStatusFilter filter = GitHubGetReplicationStatusFilterBuilder.builder()
+                .uuid("uuid")
+                .clusterRoles("cluster_roles")
+                .build();
 
-        assertThat(query).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("uuid", "uuid"), Map.entry("cluster_roles", "cluster_roles"));
     }
 
     @Test
-    void toQueryParameters_shouldListEverything_whenAllSet() {
-        final Map<String, String> query =
-                EnterpriseAdminCatalogFixtures.getReplicationStatusFilter().toQueryParameters();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubGetReplicationStatusFilter filter =
+                GitHubGetReplicationStatusFilterBuilder.builder().uuid("uuid").build();
 
-        assertThat(query).containsExactly(Map.entry("uuid", "uuid"), Map.entry("cluster_roles", "cluster_roles"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("uuid", "uuid"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetReplicationStatusFilter filter = GitHubGetReplicationStatusFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

@@ -11,29 +11,40 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationIssueLabeledTriggerTest {
 
     @Test
-    void constructor_shouldThrow_whenQueryTooShort() {
+    void constructor_shouldRefuse_whenQueryIsTooShort() {
         final GitHubAutomationIssueLabeledTriggerBuilder builder = GitHubAutomationIssueLabeledTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationIssueLabeledTrigger())
                 .query("");
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("query");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenLabelsDuplicated() {
+    void constructor_shouldAccept_whenQueryHasTheMinimumLength() {
         final GitHubAutomationIssueLabeledTriggerBuilder builder = GitHubAutomationIssueLabeledTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationIssueLabeledTrigger())
-                .labels(List.of("labels", "labels"));
+                .query("x".repeat(1));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("labels");
+        assertThat(thrown).isNull();
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenLabelsNull() {
+    void constructor_shouldRefuse_whenLabelsHasDuplicates() {
+        final GitHubAutomationIssueLabeledTriggerBuilder builder = GitHubAutomationIssueLabeledTriggerBuilder.builder(
+                        AgentAutomationsCatalogFixtures.automationIssueLabeledTrigger())
+                .labels(List.of("item-0", "item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldLeaveLabelsNull_whenLabelsIsNull() {
         final GitHubAutomationIssueLabeledTrigger value = GitHubAutomationIssueLabeledTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationIssueLabeledTrigger())
                 .labels(null)

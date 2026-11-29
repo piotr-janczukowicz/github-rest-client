@@ -1,11 +1,15 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
+
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -15,31 +19,25 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-/** GitHub organization blocking REST resource for API version {@code 2026-03-10}. */
 public final class GitHubOrganizationsBlockingApi extends GitHubResourceApi {
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_USERNAME = "username";
+    private static final PathTemplate LIST_BLOCKED_USERS = PathTemplate.of("/orgs/{org}/blocks");
+    private static final PathTemplate CHECK_BLOCKED_USER = PathTemplate.of("/orgs/{org}/blocks/{username}");
+    private static final JsonType<List<GitHubSimpleUser>> SIMPLE_USER_LIST_TYPE =
+            JsonTypes.listOf(GitHubSimpleUser.class);
+    private static final GitHubListSpec<GitHubSimpleUser> SIMPLE_USER_SPEC =
+            GitHubListSpec.pages(SIMPLE_USER_LIST_TYPE);
 
-    private static final PathTemplate BLOCK = PathTemplate.of("/orgs/{org}/blocks/{username}");
-    private static final PathTemplate BLOCKS = PathTemplate.of("/orgs/{org}/blocks");
-
-    private static final JsonType<List<GitHubSimpleUser>> USERS_TYPE = JsonTypes.listOf(GitHubSimpleUser.class);
-
-    /**
-     * Blocking resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubOrganizationsBlockingApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List users blocked by an organization ({@code GET /orgs/{org}/blocks}).
+     * List blocked users ({@code GET /orgs/{org}/blocks}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listBlocked(String, GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @return first HTTP page of blocked users
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -47,59 +45,38 @@ public final class GitHubOrganizationsBlockingApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubSimpleUser> listBlocked(final String org) throws IOException {
-        return listBlocked(org, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubSimpleUser> listBlockedUsers(final String org) throws IOException {
+        return listBlockedUsers(org, GitHubPageRequest.byPage());
     }
 
     /**
-     * List users blocked by an organization ({@code GET /orgs/{org}/blocks}).
+     * List blocked users ({@code GET /orgs/{org}/blocks}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of blocked users
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubSimpleUser> listBlocked(final String org, final GitHubPageRequest request)
+    public GitHubPage<GitHubSimpleUser> listBlockedUsers(final String org, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
-        return pageList(BLOCKS, Map.of(), request, USERS_TYPE, org);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, "request");
+        return pageList(LIST_BLOCKED_USERS, Map.of(), request, SIMPLE_USER_SPEC, org);
     }
 
     /**
-     * Check if a user is blocked by an organization ({@code GET /orgs/{org}/blocks/{username}}).
+     * Check blocked user ({@code GET /orgs/{org}/blocks/{username}}).
      *
-     * <p>Returns {@code true} on HTTP 2xx and {@code false} on HTTP 404.
-     *
-     * @param org organization name
-     * @param username GitHub username
-     * @return whether the user is blocked
-     * @throws IllegalArgumentException if {@code org} or {@code username} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields false)
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public boolean isBlocked(final String org, final String username) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.isExisting(get(BLOCK, org, username));
-    }
-
-    /**
-     * Block a user ({@code PUT /orgs/{org}/blocks/{username}}).
-     *
-     * @param org organization name
-     * @param username GitHub username
+     * @param org the org
+     * @param username the username
+     * @return whether the resource exists
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -107,16 +84,18 @@ public final class GitHubOrganizationsBlockingApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void block(final String org, final String username) throws IOException {
+    public boolean checkBlockedUser(final String org, final String username) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(put(BLOCK, org, username));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.exists(get(CHECK_BLOCKED_USER, org, username));
     }
 
     /**
-     * Unblock a user ({@code DELETE /orgs/{org}/blocks/{username}}).
+     * Block user ({@code PUT /orgs/{org}/blocks/{username}}).
      *
-     * @param org organization name
-     * @param username GitHub username
+     * @param org the org
+     * @param username the username
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -124,8 +103,29 @@ public final class GitHubOrganizationsBlockingApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void unblock(final String org, final String username) throws IOException {
+    public void blockUser(final String org, final String username) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(BLOCK, org, username));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(put(CHECK_BLOCKED_USER, org, username));
+    }
+
+    /**
+     * Unblock user ({@code DELETE /orgs/{org}/blocks/{username}}).
+     *
+     * @param org the org
+     * @param username the username
+     * @throws IllegalArgumentException if {@code org} or {@code username} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public void unblockUser(final String org, final String username) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(delete(CHECK_BLOCKED_USER, org, username));
     }
 }

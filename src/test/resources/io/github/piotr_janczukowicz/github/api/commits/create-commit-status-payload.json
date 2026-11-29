@@ -1,6 +1,6 @@
 {
-  "state": "success",
-  "target_url": "https://example.com/build/status",
-  "description": "The build succeeded!",
-  "context": "continuous-integration/jenkins"
+  "state": "error",
+  "target_url": "target_url",
+  "description": "description",
+  "context": "context"
 }

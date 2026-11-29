@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubPullRequestReviewEventReviewLinksHtmlTest {
 
     @Test
-    void constructor_shouldThrow_whenHrefNull() {
+    void constructor_shouldRefuseNull_whenHrefIsNull() {
         final GitHubPullRequestReviewEventReviewLinksHtmlBuilder builder =
                 GitHubPullRequestReviewEventReviewLinksHtmlBuilder.builder(
                                 ActivityCatalogFixtures.pullRequestReviewEventReviewLinksHtml())

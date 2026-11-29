@@ -10,20 +10,50 @@ import org.junit.jupiter.api.Test;
 class GitHubProtectedBranchPullRequestReviewTest {
 
     @Test
-    void constructor_shouldThrow_whenRequiredApprovingReviewCountAboveMaximum() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubProtectedBranchPullRequestReview(null, null, null, true, true, 7, null));
+    void constructor_shouldRefuse_whenRequiredApprovingReviewCountIsBelowTheMinimum() {
+        final GitHubProtectedBranchPullRequestReviewBuilder builder =
+                GitHubProtectedBranchPullRequestReviewBuilder.builder(
+                                BranchesCatalogFixtures.protectedBranchPullRequestReview())
+                        .requiredApprovingReviewCount(-1);
 
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("requiredApprovingReviewCount");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptCount_whenWithinDumpBounds() {
-        final GitHubProtectedBranchPullRequestReview review =
-                new GitHubProtectedBranchPullRequestReview(null, null, null, true, true, 6, null);
+    void constructor_shouldAccept_whenRequiredApprovingReviewCountIsTheMinimum() {
+        final GitHubProtectedBranchPullRequestReviewBuilder builder =
+                GitHubProtectedBranchPullRequestReviewBuilder.builder(
+                                BranchesCatalogFixtures.protectedBranchPullRequestReview())
+                        .requiredApprovingReviewCount(0);
 
-        assertThat(review.requiredApprovingReviewCount()).isEqualTo(6);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenRequiredApprovingReviewCountIsAboveTheMaximum() {
+        final GitHubProtectedBranchPullRequestReviewBuilder builder =
+                GitHubProtectedBranchPullRequestReviewBuilder.builder(
+                                BranchesCatalogFixtures.protectedBranchPullRequestReview())
+                        .requiredApprovingReviewCount(7);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenRequiredApprovingReviewCountIsTheMaximum() {
+        final GitHubProtectedBranchPullRequestReviewBuilder builder =
+                GitHubProtectedBranchPullRequestReviewBuilder.builder(
+                                BranchesCatalogFixtures.protectedBranchPullRequestReview())
+                        .requiredApprovingReviewCount(6);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

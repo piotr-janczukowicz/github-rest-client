@@ -1,0 +1,8 @@
+{
+  "name": "name",
+  "description": "description",
+  "sync_to_organizations": "all",
+  "organization_selection_type": "disabled",
+  "group_id": null,
+  "notification_setting": "notifications_enabled"
+}

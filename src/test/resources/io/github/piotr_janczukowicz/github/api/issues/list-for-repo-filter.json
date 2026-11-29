@@ -1,13 +1,13 @@
 {
-  "milestone": "1",
+  "milestone": "milestone",
   "state": "open",
-  "assignee": "octocat",
-  "type": "Bug",
-  "creator": "octocat",
-  "mentioned": "hubot",
-  "issue_field_values": "priority:high",
-  "labels": "bug",
-  "sort": "updated",
+  "assignee": "assignee",
+  "type": "type",
+  "creator": "creator",
+  "mentioned": "mentioned",
+  "issue_field_values": "issue_field_values",
+  "labels": "labels",
+  "sort": "created",
   "direction": "asc",
-  "since": "2011-04-22T13:33:48Z"
+  "since": "2026-01-01T00:00:00Z"
 }

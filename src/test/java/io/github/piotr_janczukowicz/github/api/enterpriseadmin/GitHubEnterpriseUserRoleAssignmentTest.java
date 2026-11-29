@@ -1,28 +1,47 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubEnterpriseUserRoleAssignmentTest {
 
-    @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubEnterpriseUserRoleAssignment value = EnterpriseAdminCatalogFixtures.enterpriseUserRoleAssignment();
-
-        assertThat(GitHubEnterpriseUserRoleAssignmentBuilder.builder(value).build())
-                .isEqualTo(value);
+    private static GitHubEnterpriseUserRoleAssignmentBuilder valid() {
+        return GitHubEnterpriseUserRoleAssignmentBuilder.builder(
+                EnterpriseAdminCatalogFixtures.enterpriseUserRoleAssignment());
     }
 
-    @Test
-    void constructor_shouldLeaveInheritedFromNull_whenNull() {
-        final GitHubEnterpriseUserRoleAssignment value = GitHubEnterpriseUserRoleAssignmentBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.enterpriseUserRoleAssignment())
-                .inheritedFrom(null)
-                .build();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("login", valid().login(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("avatarUrl", valid().avatarUrl(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("followersUrl", valid().followersUrl(null)),
+                Arguments.of("followingUrl", valid().followingUrl(null)),
+                Arguments.of("gistsUrl", valid().gistsUrl(null)),
+                Arguments.of("starredUrl", valid().starredUrl(null)),
+                Arguments.of("subscriptionsUrl", valid().subscriptionsUrl(null)),
+                Arguments.of("organizationsUrl", valid().organizationsUrl(null)),
+                Arguments.of("reposUrl", valid().reposUrl(null)),
+                Arguments.of("eventsUrl", valid().eventsUrl(null)),
+                Arguments.of("receivedEventsUrl", valid().receivedEventsUrl(null)),
+                Arguments.of("type", valid().type(null)));
+    }
 
-        assertThat(value.inheritedFrom()).isNull();
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubEnterpriseUserRoleAssignmentBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.checks;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -13,112 +14,111 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Optional;
 
-/** GitHub check suites REST resource for API version {@code 2026-03-10}. */
 public final class GitHubChecksSuitesApi extends GitHubResourceApi {
-
-    private static final PathTemplate CHECK_SUITES = PathTemplate.of("/repos/{owner}/{repo}/check-suites");
-    private static final PathTemplate CHECK_SUITES_PREFERENCES =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate CREATE_SUITE = PathTemplate.of("/repos/{owner}/{repo}/check-suites");
+    private static final PathTemplate SET_SUITES_PREFERENCES =
             PathTemplate.of("/repos/{owner}/{repo}/check-suites/preferences");
-    private static final PathTemplate CHECK_SUITE =
+    private static final PathTemplate GET_SUITE =
             PathTemplate.of("/repos/{owner}/{repo}/check-suites/{check_suite_id}");
-    private static final PathTemplate CHECK_SUITE_REREQUEST =
+    private static final PathTemplate REREQUEST_SUITE =
             PathTemplate.of("/repos/{owner}/{repo}/check-suites/{check_suite_id}/rerequest");
-    private static final PathTemplate REF_CHECK_SUITES =
+    private static final PathTemplate LIST_SUITES_FOR_REF =
             PathTemplate.of("/repos/{owner}/{repo}/commits/{+ref}/check-suites");
-
-    private static final GitHubListSpec<GitHubCheckSuite> CHECK_SUITES_SPEC = GitHubListSpec.wrapper(
+    private static final GitHubListSpec<GitHubCheckSuite> CHECK_SUITES_PAGE_SPEC = GitHubListSpec.wrapped(
             GitHubPageRequestKindValidators.PAGE,
             GitHubCheckSuitesPage.class,
             GitHubCheckSuitesPage::checkSuites,
             GitHubCheckSuitesPage::totalCount);
 
-    /**
-     * Check suites resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubChecksSuitesApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Create a check suite ({@code POST /repos/{owner}/{repo}/check-suites}).
+     * Create suite ({@code POST /repos/{owner}/{repo}/check-suites}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload check suite to create
-     * @return created check suite
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubCheckSuite createSuite(final String owner, final String repo, final GitHubCreateSuitePayload payload)
             throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(CHECK_SUITES, owner, repo), payload), GitHubCheckSuite.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(post(CREATE_SUITE, owner, repo), payload), GitHubCheckSuite.class);
     }
 
     /**
-     * Update repository preferences for check suites ({@code PATCH /repos/{owner}/{repo}/check-suites/preferences}).
+     * Set suites preferences ({@code PATCH /repos/{owner}/{repo}/check-suites/preferences}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload preferences to set
-     * @return updated preferences
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubCheckSuitePreference updateSuitesPreferences(
+    @SuppressWarnings("PMD.LinguisticNaming")
+    public GitHubCheckSuitePreference setSuitesPreferences(
             final String owner, final String repo, final GitHubSetSuitesPreferencesPayload payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(patch(CHECK_SUITES_PREFERENCES, owner, repo), payload), GitHubCheckSuitePreference.class);
+                caller.json(patch(SET_SUITES_PREFERENCES, owner, repo), payload), GitHubCheckSuitePreference.class);
     }
 
     /**
-     * Get a check suite ({@code GET /repos/{owner}/{repo}/check-suites/{check_suite_id}}).
+     * Get suite ({@code GET /repos/{owner}/{repo}/check-suites/{check_suite_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param checkSuiteId check suite id
-     * @return check suite, or empty on HTTP 404
+     * @param owner the owner
+     * @param repo the repo
+     * @param checkSuiteId the check_suite_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubCheckSuite> getSuite(final String owner, final String repo, final long checkSuiteId)
             throws IOException {
-        return caller.fetchOrEmpty(get(CHECK_SUITE, owner, repo, checkSuiteId), GitHubCheckSuite.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_SUITE, owner, repo, checkSuiteId), GitHubCheckSuite.class);
     }
 
     /**
-     * Rerequest a check suite ({@code POST /repos/{owner}/{repo}/check-suites/{check_suite_id}/rerequest}). The
-     * response body is empty.
+     * Rerequest suite ({@code POST /repos/{owner}/{repo}/check-suites/{check_suite_id}/rerequest}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param checkSuiteId check suite id
+     * @param owner the owner
+     * @param repo the repo
+     * @param checkSuiteId the check_suite_id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void rerequestSuite(final String owner, final String repo, final long checkSuiteId) throws IOException {
-        caller.send(post(CHECK_SUITE_REREQUEST, owner, repo, checkSuiteId));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(post(REREQUEST_SUITE, owner, repo, checkSuiteId));
     }
 
     /**
-     * List check suites for a Git reference ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-suites}).
+     * List suites for ref ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-suites}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param ref commit SHA, branch or tag name
-     * @return first HTTP page of check suites
+     * @param owner the owner
+     * @param repo the repo
+     * @param ref the ref
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -129,16 +129,53 @@ public final class GitHubChecksSuitesApi extends GitHubResourceApi {
     }
 
     /**
-     * List check suites for a Git reference ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-suites}).
+     * List suites for ref ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-suites}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param ref commit SHA, branch or tag name
-     * @param filter query filters
-     * @param request pagination token
-     * @return HTTP page of check suites
-     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank, or {@code request} is
-     *     invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param ref the ref
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCheckSuite> listSuitesForRef(
+            final String owner, final String repo, final String ref, final GitHubPageRequest request)
+            throws IOException {
+        return listSuitesForRef(owner, repo, ref, GitHubListSuitesForRefFilter.empty(), request);
+    }
+
+    /**
+     * List suites for ref ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-suites}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param ref the ref
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCheckSuite> listSuitesForRef(
+            final String owner, final String repo, final String ref, final GitHubListSuitesForRefFilter filter)
+            throws IOException {
+        return listSuitesForRef(owner, repo, ref, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List suites for ref ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-suites}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param ref the ref
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -150,9 +187,12 @@ public final class GitHubChecksSuitesApi extends GitHubResourceApi {
             final GitHubListSuitesForRefFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(REF_CHECK_SUITES, filter.toQueryParameters(), request, CHECK_SUITES_SPEC, owner, repo, ref);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(ref, "ref");
+        requireNonNull(filter, "filter");
+        requireNonNull(request, "request");
+        return pageList(
+                LIST_SUITES_FOR_REF, filter.toQueryParameters(), request, CHECK_SUITES_PAGE_SPEC, owner, repo, ref);
     }
 }

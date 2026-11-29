@@ -4,42 +4,49 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubReviewPendingDeploymentsForRunPayloadTest {
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenEnvironmentIdsNull() {
-        final GitHubReviewCustomGatesState state = GitHubReviewCustomGatesState.APPROVED;
-        final String comment = "comment-sample";
+    private static GitHubReviewPendingDeploymentsForRunPayloadBuilder valid() {
+        return GitHubReviewPendingDeploymentsForRunPayloadBuilder.builder(
+                ActionsCatalogFixtures.reviewPendingDeploymentsForRunPayload());
+    }
 
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubReviewPendingDeploymentsForRunPayload(null, state, comment));
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("environmentIds", valid().environmentIds(null)),
+                Arguments.of("state", valid().state(null)),
+                Arguments.of("comment", valid().comment(null)));
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("environmentIds");
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubReviewPendingDeploymentsForRunPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenStateNull() {
-        final List<Long> environmentIds = List.of(1L);
-        final String comment = "comment-sample";
+    void constructor_shouldCopyEnvironmentIds_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubReviewPendingDeploymentsForRunPayload value =
+                GitHubReviewPendingDeploymentsForRunPayloadBuilder.builder(
+                                ActionsCatalogFixtures.reviewPendingDeploymentsForRunPayload())
+                        .environmentIds(source)
+                        .build();
 
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubReviewPendingDeploymentsForRunPayload(environmentIds, null, comment));
+        source.clear();
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenCommentNull() {
-        final List<Long> environmentIds = List.of(1L);
-        final GitHubReviewCustomGatesState state = GitHubReviewCustomGatesState.APPROVED;
-
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubReviewPendingDeploymentsForRunPayload(environmentIds, state, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("comment");
+        assertThat(value.environmentIds()).isEqualTo(List.of(1L));
     }
 }

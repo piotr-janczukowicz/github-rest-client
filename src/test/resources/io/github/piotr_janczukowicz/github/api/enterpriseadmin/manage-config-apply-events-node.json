@@ -3,7 +3,7 @@
   "last_request_id": "last_request_id",
   "events": [
     {
-      "timestamp": "timestamp",
+      "timestamp": "2026-01-01T00:00:00Z",
       "severity_text": "severity_text",
       "body": "body",
       "event_name": "event_name",

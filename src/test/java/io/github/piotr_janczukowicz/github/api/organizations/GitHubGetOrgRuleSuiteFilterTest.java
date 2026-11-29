@@ -3,33 +3,29 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubGetOrgRuleSuiteFilterTest {
 
     @Test
-    void empty_shouldReturnEmptyMap_whenCalled() {
-        final GitHubGetOrgRuleSuiteFilter filter = GitHubGetOrgRuleSuiteFilter.empty();
-
-        assertThat(filter.toQueryParameters()).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeIncludeMetadata_whenIncludeMetadataTrue() {
-        final GitHubGetOrgRuleSuiteFilter filter = OrganizationsCatalogFixtures.getOrgRuleSuiteFilter();
-
-        assertThat(filter.toQueryParameters())
-                .containsEntry("include_metadata", "true")
-                .hasSize(1);
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeIncludeMetadataFalse_whenIncludeMetadataFalse() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubGetOrgRuleSuiteFilter filter = GitHubGetOrgRuleSuiteFilterBuilder.builder()
-                .includeMetadata(false)
+                .includeMetadata(true)
                 .build();
 
-        assertThat(filter.toQueryParameters()).containsEntry("include_metadata", "false");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("include_metadata", "true"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetOrgRuleSuiteFilter filter = GitHubGetOrgRuleSuiteFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

@@ -1,55 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Repository activity type. */
-@CatalogSchema("components/schemas/activity/properties/activity_type")
 public enum GitHubRepositoryActivityType {
     PUSH("push"),
     FORCE_PUSH("force_push"),
-    BRANCH_CREATION("branch_creation"),
     BRANCH_DELETION("branch_deletion"),
+    BRANCH_CREATION("branch_creation"),
     PR_MERGE("pr_merge"),
-    MERGE_QUEUE_MERGE("merge_queue_merge");
+    MERGE_QUEUE_MERGE("merge_queue_merge"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubRepositoryActivityType> WIRE_INDEX =
-            EnumUtils.index(GitHubRepositoryActivityType.class, GitHubRepositoryActivityType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubRepositoryActivityType> VALUE_INDEX =
+            EnumUtils.index(GitHubRepositoryActivityType.class, GitHubRepositoryActivityType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubRepositoryActivityType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubRepositoryActivityType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Repository activity type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
      */
     @JsonCreator
-    public static GitHubRepositoryActivityType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub repository activity type: " + value));
+    public static GitHubRepositoryActivityType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

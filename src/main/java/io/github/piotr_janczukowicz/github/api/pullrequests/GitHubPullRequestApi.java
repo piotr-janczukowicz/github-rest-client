@@ -1,15 +1,17 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubCommit;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubDiffEntry;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubPullRequestSimple;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCommit;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDiffEntry;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestSimple;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -19,64 +21,60 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
-/** GitHub pull requests REST resource for API version {@code 2026-03-10}. */
 public final class GitHubPullRequestApi extends GitHubResourceApi {
-
-    private static final PathTemplate PULL_UPDATE_BRANCH =
-            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/update-branch");
-    private static final PathTemplate PULL_MERGE_ASYNC_UUID =
-            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/merge-async/{uuid}");
-    private static final PathTemplate PULL_MERGE_ASYNC =
-            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/merge-async");
-    private static final PathTemplate PULL_MERGE = PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/merge");
-    private static final PathTemplate PULL_FILES = PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/files");
-    private static final PathTemplate PULL_COMMITS =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST = PathTemplate.of("/repos/{owner}/{repo}/pulls");
+    private static final PathTemplate GET = PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}");
+    private static final PathTemplate LIST_COMMITS =
             PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/commits");
-    private static final PathTemplate PULL = PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}");
-    private static final PathTemplate PULLS = PathTemplate.of("/repos/{owner}/{repo}/pulls");
-
-    private static final String DIFF_MEDIA_TYPE = "application/vnd.github.diff";
-    private static final String PATCH_MEDIA_TYPE = "application/vnd.github.patch";
-
-    private static final JsonType<List<GitHubPullRequestSimple>> PULL_REQUESTS_TYPE =
+    private static final PathTemplate LIST_FILES = PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/files");
+    private static final PathTemplate CHECK_IF_MERGED =
+            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/merge");
+    private static final PathTemplate MERGE_ASYNC =
+            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/merge-async");
+    private static final PathTemplate GET_MERGE_ASYNC_RESULT =
+            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/merge-async/{uuid}");
+    private static final PathTemplate UPDATE_BRANCH =
+            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/update-branch");
+    private static final JsonType<List<GitHubPullRequestSimple>> PULL_REQUEST_SIMPLE_LIST_TYPE =
             JsonTypes.listOf(GitHubPullRequestSimple.class);
-    private static final JsonType<List<GitHubCommit>> COMMITS_TYPE = JsonTypes.listOf(GitHubCommit.class);
-    private static final JsonType<List<GitHubDiffEntry>> DIFF_ENTRIES_TYPE = JsonTypes.listOf(GitHubDiffEntry.class);
+    private static final JsonType<List<GitHubCommit>> COMMIT_LIST_TYPE = JsonTypes.listOf(GitHubCommit.class);
+    private static final JsonType<List<GitHubDiffEntry>> DIFF_ENTRY_LIST_TYPE = JsonTypes.listOf(GitHubDiffEntry.class);
+    private static final GitHubListSpec<GitHubPullRequestSimple> PULL_REQUEST_SIMPLE_SPEC =
+            GitHubListSpec.pages(PULL_REQUEST_SIMPLE_LIST_TYPE);
+    private static final GitHubListSpec<GitHubCommit> COMMIT_SPEC = GitHubListSpec.pages(COMMIT_LIST_TYPE);
+    private static final GitHubListSpec<GitHubDiffEntry> DIFF_ENTRY_SPEC = GitHubListSpec.pages(DIFF_ENTRY_LIST_TYPE);
 
-    /**
-     * Pull requests resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubPullRequestApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List pull requests ({@code GET /repos/{owner}/{repo}/pulls}).
+     * List ({@code GET /repos/{owner}/{repo}/pulls}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of pull requests
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubPullRequestSimple> list(final String owner, final String repo) throws IOException {
-        return list(owner, repo, GitHubPageRequest.byPage());
+        return list(owner, repo, GitHubListPullRequestsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
-     * List pull requests ({@code GET /repos/{owner}/{repo}/pulls}).
+     * List ({@code GET /repos/{owner}/{repo}/pulls}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of pull requests
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -87,14 +85,31 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
     }
 
     /**
-     * List pull requests ({@code GET /repos/{owner}/{repo}/pulls}).
+     * List ({@code GET /repos/{owner}/{repo}/pulls}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of pull requests
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPullRequestSimple> list(
+            final String owner, final String repo, final GitHubListPullRequestsFilter filter) throws IOException {
+        return list(owner, repo, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List ({@code GET /repos/{owner}/{repo}/pulls}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -105,245 +120,269 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
             final GitHubListPullRequestsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(PULLS, filter.toQueryParameters(), request, PULL_REQUESTS_TYPE, owner, repo);
+        return pageList(LIST, filter.toQueryParameters(), request, PULL_REQUEST_SIMPLE_SPEC, owner, repo);
     }
 
     /**
-     * Create a pull request ({@code POST /repos/{owner}/{repo}/pulls}).
+     * Create ({@code POST /repos/{owner}/{repo}/pulls}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload pull request to create
-     * @return created pull request
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPullRequest create(final String owner, final String repo, final GitHubCreatePullRequestPayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(PULLS, owner, repo), payload), GitHubPullRequest.class);
+        return caller.fetch(caller.json(post(LIST, owner, repo), payload), GitHubPullRequest.class);
     }
 
     /**
-     * Get a pull request ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}}).
+     * Get ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @return pull request, or empty on HTTP 404
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<GitHubPullRequest> get(final String owner, final String repo, final int pullNumber)
+    public Optional<GitHubPullRequest> get(final String owner, final String repo, final long pullNumber)
             throws IOException {
-
-        return caller.fetchOrEmpty(get(PULL, owner, repo, pullNumber), GitHubPullRequest.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET, owner, repo, pullNumber), GitHubPullRequest.class);
     }
 
     /**
-     * Get a pull request as a unified diff ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}} with {@code Accept:
-     * application/vnd.github.diff}).
+     * Get diff ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}}).
      *
-     * <p><strong>Convenience overload, not part of the OpenAPI schema.</strong> The schema maps this path to
-     * {@link #get(String, String, int)}; the diff representation is selected by the {@code Accept} media type. The body
-     * is held in memory, up to the response size limit of the transport.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @return diff text, {@code ""} for an empty diff, or an empty optional on HTTP 404
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the text of the body, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<String> getDiff(final String owner, final String repo, final int pullNumber) throws IOException {
-        return fetchTextOrEmpty(get(PULL, owner, repo, pullNumber), DIFF_MEDIA_TYPE);
+    public Optional<String> getDiff(final String owner, final String repo, final long pullNumber) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return findText(get(GET, owner, repo, pullNumber).withHeader("Accept", "application/vnd.github.diff"));
     }
 
     /**
-     * Get a pull request as a patch ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}} with {@code Accept:
-     * application/vnd.github.patch}).
+     * Get patch ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}}).
      *
-     * <p><strong>Convenience overload, not part of the OpenAPI schema.</strong> The schema maps this path to
-     * {@link #get(String, String, int)}; the patch representation is selected by the {@code Accept} media type. The
-     * body is held in memory, up to the response size limit of the transport.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @return patch text, {@code ""} for an empty patch, or an empty optional on HTTP 404
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the text of the body, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<String> getPatch(final String owner, final String repo, final int pullNumber) throws IOException {
-        return fetchTextOrEmpty(get(PULL, owner, repo, pullNumber), PATCH_MEDIA_TYPE);
+    public Optional<String> getPatch(final String owner, final String repo, final long pullNumber) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return findText(get(GET, owner, repo, pullNumber).withHeader("Accept", "application/vnd.github.patch"));
     }
 
     /**
-     * Update a pull request ({@code PATCH /repos/{owner}/{repo}/pulls/{pull_number}}).
+     * Update ({@code PATCH /repos/{owner}/{repo}/pulls/{pull_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param payload optional pull request updates
-     * @return updated pull request
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPullRequest update(
-            final String owner,
-            final String repo,
-            final int pullNumber,
-            final @Nullable GitHubUpdatePullRequestPayload payload)
+            final String owner, final String repo, final long pullNumber, final GitHubUpdatePullRequestPayload payload)
             throws IOException {
-
-        return caller.fetch(
-                caller.jsonIfPresent(patch(PULL, owner, repo, pullNumber), payload), GitHubPullRequest.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(caller.json(patch(GET, owner, repo, pullNumber), payload), GitHubPullRequest.class);
     }
 
     /**
-     * List commits on a pull request ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/commits}).
+     * Update ({@code PATCH /repos/{owner}/{repo}/pulls/{pull_number}}).
      *
-     * <p>GitHub lists at most 250 commits per pull request, with at most 100 per page; for a complete list use the
-     * repository commits listing.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @return first HTTP page of commits
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubCommit> listCommits(final String owner, final String repo, final int pullNumber)
+    public GitHubPullRequest update(final String owner, final String repo, final long pullNumber) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(patch(GET, owner, repo, pullNumber), GitHubPullRequest.class);
+    }
+
+    /**
+     * List commits ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/commits}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCommit> listCommits(final String owner, final String repo, final long pullNumber)
             throws IOException {
         return listCommits(owner, repo, pullNumber, GitHubPageRequest.byPage());
     }
 
     /**
-     * List commits on a pull request ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/commits}).
+     * List commits ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/commits}).
      *
-     * <p>GitHub lists at most 250 commits per pull request, with at most 100 per page; for a complete list use the
-     * repository commits listing.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param request pagination token
-     * @return first HTTP page of commits
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubCommit> listCommits(
-            final String owner, final String repo, final int pullNumber, final GitHubPageRequest request)
+            final String owner, final String repo, final long pullNumber, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(PULL_COMMITS, Map.of(), request, COMMITS_TYPE, owner, repo, pullNumber);
+        return pageList(LIST_COMMITS, Map.of(), request, COMMIT_SPEC, owner, repo, pullNumber);
     }
 
     /**
-     * List pull request files ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/files}).
+     * List files ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/files}).
      *
-     * <p>GitHub includes at most 3000 files per pull request, with at most 100 per page.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @return first HTTP page of diff entries
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubDiffEntry> listFiles(final String owner, final String repo, final int pullNumber)
+    public GitHubPage<GitHubDiffEntry> listFiles(final String owner, final String repo, final long pullNumber)
             throws IOException {
         return listFiles(owner, repo, pullNumber, GitHubPageRequest.byPage());
     }
 
     /**
-     * List pull request files ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/files}).
+     * List files ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/files}).
      *
-     * <p>GitHub includes at most 3000 files per pull request, with at most 100 per page.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param request pagination token
-     * @return first HTTP page of diff entries
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubDiffEntry> listFiles(
-            final String owner, final String repo, final int pullNumber, final GitHubPageRequest request)
+            final String owner, final String repo, final long pullNumber, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(PULL_FILES, Map.of(), request, DIFF_ENTRIES_TYPE, owner, repo, pullNumber);
+        return pageList(LIST_FILES, Map.of(), request, DIFF_ENTRY_SPEC, owner, repo, pullNumber);
     }
 
     /**
-     * Check if a pull request has been merged ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/merge}).
+     * Check if merged ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/merge}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @return {@code true} if merged (HTTP 204), {@code false} on HTTP 404
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields {@code false})
-     */
-    public boolean isMerged(final String owner, final String repo, final int pullNumber) throws IOException {
-        return caller.isExisting(get(PULL_MERGE, owner, repo, pullNumber));
-    }
-
-    /**
-     * Merge a pull request ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param payload optional merge options
-     * @return merge result
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return whether the resource exists
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPullRequestMergeResult merge(
-            final String owner,
-            final String repo,
-            final int pullNumber,
-            final @Nullable GitHubMergePullRequestPayload payload)
-            throws IOException {
+    public boolean checkIfMerged(final String owner, final String repo, final long pullNumber) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.exists(get(CHECK_IF_MERGED, owner, repo, pullNumber));
+    }
 
+    /**
+     * Merge ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPullRequestMergeResult merge(
+            final String owner, final String repo, final long pullNumber, final GitHubMergePullRequestPayload payload)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
-                caller.jsonIfPresent(put(PULL_MERGE, owner, repo, pullNumber), payload),
+                caller.json(put(CHECK_IF_MERGED, owner, repo, pullNumber), payload),
                 GitHubPullRequestMergeResult.class);
     }
 
     /**
-     * Merge a pull request asynchronously ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge-async}).
+     * Merge ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge}).
      *
-     * <p>Merges the pull request into the base branch in the background or adds it to a merge queue.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param payload optional merge options
-     * @return asynchronous merge result
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPullRequestMergeResult merge(final String owner, final String repo, final long pullNumber)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(put(CHECK_IF_MERGED, owner, repo, pullNumber), GitHubPullRequestMergeResult.class);
+    }
+
+    /**
+     * Merge async ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge-async}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -353,61 +392,107 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
     public GitHubPullRequestMergeAsyncResult mergeAsync(
             final String owner,
             final String repo,
-            final int pullNumber,
-            final @Nullable GitHubMergePullRequestAsyncPayload payload)
+            final long pullNumber,
+            final GitHubMergePullRequestAsyncPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
-                caller.jsonIfPresent(put(PULL_MERGE_ASYNC, owner, repo, pullNumber), payload),
+                caller.json(put(MERGE_ASYNC, owner, repo, pullNumber), payload),
                 GitHubPullRequestMergeAsyncResult.class);
     }
 
     /**
-     * Get the result of an asynchronous merge ({@code GET
-     * /repos/{owner}/{repo}/pulls/{pull_number}/merge-async/{uuid}}).
+     * Merge async ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge-async}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param uuid asynchronous merge request UUID
-     * @return merge result, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code owner}, {@code repo}, or {@code uuid} is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubPullRequestMergeAsyncResult mergeAsync(final String owner, final String repo, final long pullNumber)
+            throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(put(MERGE_ASYNC, owner, repo, pullNumber), GitHubPullRequestMergeAsyncResult.class);
+    }
+
+    /**
+     * Get merge async result ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/merge-async/{uuid}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param uuid the uuid
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code uuid} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubPullRequestMergeAsyncResult> getMergeAsyncResult(
-            final String owner, final String repo, final int pullNumber, final String uuid) throws IOException {
+            final String owner, final String repo, final long pullNumber, final String uuid) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
-        return caller.fetchOrEmpty(
-                get(PULL_MERGE_ASYNC_UUID, owner, repo, pullNumber, uuid), GitHubPullRequestMergeAsyncResult.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(uuid, "uuid");
+        return caller.find(
+                get(GET_MERGE_ASYNC_RESULT, owner, repo, pullNumber, uuid), GitHubPullRequestMergeAsyncResult.class);
     }
 
     /**
-     * Update a pull request branch ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/update-branch}).
+     * Update branch ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/update-branch}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param payload optional update options
-     * @return branch update result
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPullRequestBranchUpdateResult updateBranch(
             final String owner,
             final String repo,
-            final int pullNumber,
-            final @Nullable GitHubUpdatePullRequestBranchPayload payload)
+            final long pullNumber,
+            final GitHubUpdatePullRequestBranchPayload payload)
             throws IOException {
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
-                caller.jsonIfPresent(put(PULL_UPDATE_BRANCH, owner, repo, pullNumber), payload),
+                caller.json(put(UPDATE_BRANCH, owner, repo, pullNumber), payload),
                 GitHubPullRequestBranchUpdateResult.class);
+    }
+
+    /**
+     * Update branch ({@code PUT /repos/{owner}/{repo}/pulls/{pull_number}/update-branch}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPullRequestBranchUpdateResult updateBranch(
+            final String owner, final String repo, final long pullNumber) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(put(UPDATE_BRANCH, owner, repo, pullNumber), GitHubPullRequestBranchUpdateResult.class);
     }
 }

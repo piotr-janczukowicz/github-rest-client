@@ -1,11 +1,13 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
-import io.github.piotr_janczukowicz.github.api.search.GitHubMilestone;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMilestone;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -14,23 +16,16 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
-/** GitHub milestones REST resource for API version {@code 2026-03-10}. */
 public final class GitHubIssuesMilestonesApi extends GitHubResourceApi {
-
-    private static final PathTemplate MILESTONE =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate LIST_MILESTONES = PathTemplate.of("/repos/{owner}/{repo}/milestones");
+    private static final PathTemplate GET_MILESTONE =
             PathTemplate.of("/repos/{owner}/{repo}/milestones/{milestone_number}");
-    private static final PathTemplate MILESTONES = PathTemplate.of("/repos/{owner}/{repo}/milestones");
+    private static final JsonType<List<GitHubMilestone>> MILESTONE_LIST_TYPE = JsonTypes.listOf(GitHubMilestone.class);
+    private static final GitHubListSpec<GitHubMilestone> MILESTONE_SPEC = GitHubListSpec.pages(MILESTONE_LIST_TYPE);
 
-    private static final JsonType<List<GitHubMilestone>> MILESTONES_TYPE = JsonTypes.listOf(GitHubMilestone.class);
-
-    /**
-     * Milestones resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubIssuesMilestonesApi(final GitHubCaller caller) {
         super(caller);
     }
@@ -38,9 +33,9 @@ public final class GitHubIssuesMilestonesApi extends GitHubResourceApi {
     /**
      * List milestones ({@code GET /repos/{owner}/{repo}/milestones}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of milestones
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -52,11 +47,11 @@ public final class GitHubIssuesMilestonesApi extends GitHubResourceApi {
     /**
      * List milestones ({@code GET /repos/{owner}/{repo}/milestones}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of milestones
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -69,12 +64,29 @@ public final class GitHubIssuesMilestonesApi extends GitHubResourceApi {
     /**
      * List milestones ({@code GET /repos/{owner}/{repo}/milestones}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of milestones
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubMilestone> listMilestones(
+            final String owner, final String repo, final GitHubListMilestonesFilter filter) throws IOException {
+        return listMilestones(owner, repo, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List milestones ({@code GET /repos/{owner}/{repo}/milestones}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -85,98 +97,108 @@ public final class GitHubIssuesMilestonesApi extends GitHubResourceApi {
             final GitHubListMilestonesFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(MILESTONES, filter.toQueryParameters(), request, MILESTONES_TYPE, owner, repo);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(filter, "filter");
+        requireNonNull(request, "request");
+        return pageList(LIST_MILESTONES, filter.toQueryParameters(), request, MILESTONE_SPEC, owner, repo);
     }
 
     /**
-     * Create a milestone ({@code POST /repos/{owner}/{repo}/milestones}).
+     * Create milestone ({@code POST /repos/{owner}/{repo}/milestones}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload milestone to create
-     * @return created milestone
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubMilestone createMilestone(
             final String owner, final String repo, final GitHubCreateMilestonePayload payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(MILESTONES, owner, repo), payload), GitHubMilestone.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(post(LIST_MILESTONES, owner, repo), payload), GitHubMilestone.class);
     }
 
     /**
-     * Get a milestone ({@code GET /repos/{owner}/{repo}/milestones/{milestone_number}}).
+     * Get milestone ({@code GET /repos/{owner}/{repo}/milestones/{milestone_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param milestoneNumber milestone number
-     * @return milestone, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubMilestone> getMilestone(final String owner, final String repo, final int milestoneNumber)
-            throws IOException {
-
-        return caller.fetchOrEmpty(get(MILESTONE, owner, repo, milestoneNumber), GitHubMilestone.class);
-    }
-
-    /**
-     * Update a milestone ({@code PATCH /repos/{owner}/{repo}/milestones/{milestone_number}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param milestoneNumber milestone number
-     * @return updated milestone
+     * @param owner the owner
+     * @param repo the repo
+     * @param milestoneNumber the milestone_number
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubMilestone updateMilestone(final String owner, final String repo, final int milestoneNumber)
+    public Optional<GitHubMilestone> getMilestone(final String owner, final String repo, final long milestoneNumber)
             throws IOException {
-        return updateMilestone(owner, repo, milestoneNumber, null);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_MILESTONE, owner, repo, milestoneNumber), GitHubMilestone.class);
     }
 
     /**
-     * Update a milestone ({@code PATCH /repos/{owner}/{repo}/milestones/{milestone_number}}).
+     * Update milestone ({@code PATCH /repos/{owner}/{repo}/milestones/{milestone_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param milestoneNumber milestone number
-     * @param payload optional milestone updates
-     * @return updated milestone
+     * @param owner the owner
+     * @param repo the repo
+     * @param milestoneNumber the milestone_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubMilestone updateMilestone(
             final String owner,
             final String repo,
-            final int milestoneNumber,
-            final @Nullable GitHubUpdateMilestonePayload payload)
+            final long milestoneNumber,
+            final GitHubUpdateMilestonePayload payload)
             throws IOException {
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.jsonIfPresent(patch(MILESTONE, owner, repo, milestoneNumber), payload), GitHubMilestone.class);
+                caller.json(patch(GET_MILESTONE, owner, repo, milestoneNumber), payload), GitHubMilestone.class);
     }
 
     /**
-     * Delete a milestone ({@code DELETE /repos/{owner}/{repo}/milestones/{milestone_number}}).
+     * Update milestone ({@code PATCH /repos/{owner}/{repo}/milestones/{milestone_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param milestoneNumber milestone number
+     * @param owner the owner
+     * @param repo the repo
+     * @param milestoneNumber the milestone_number
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public void deleteMilestone(final String owner, final String repo, final int milestoneNumber) throws IOException {
-        caller.send(delete(MILESTONE, owner, repo, milestoneNumber));
+    public GitHubMilestone updateMilestone(final String owner, final String repo, final long milestoneNumber)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(patch(GET_MILESTONE, owner, repo, milestoneNumber), GitHubMilestone.class);
+    }
+
+    /**
+     * Delete milestone ({@code DELETE /repos/{owner}/{repo}/milestones/{milestone_number}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param milestoneNumber the milestone_number
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void deleteMilestone(final String owner, final String repo, final long milestoneNumber) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(delete(GET_MILESTONE, owner, repo, milestoneNumber));
     }
 }

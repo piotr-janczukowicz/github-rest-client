@@ -1,30 +1,30 @@
 {
+  "workflow_path": {
+    "include": [
+      "include"
+    ],
+    "exclude": [
+      "exclude"
+    ]
+  },
   "repository_property": {
     "include": [
       {
-        "name": "team",
+        "name": "name",
         "property_values": [
-          "core"
+          "property_value"
         ],
         "source": "custom"
       }
     ],
     "exclude": [
       {
-        "name": "lifecycle",
+        "name": "name",
         "property_values": [
-          "deprecated"
+          "property_value"
         ],
         "source": "custom"
       }
-    ]
-  },
-  "workflow_path": {
-    "include": [
-      ".github/workflows/ci.yml"
-    ],
-    "exclude": [
-      ".github/workflows/legacy.yml"
     ]
   }
 }

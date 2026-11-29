@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1environments~1{environment_name}~1deployment-branch-policies~1{branch_policy_id}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "release/*"
+      }
+    }
+  ]
+}

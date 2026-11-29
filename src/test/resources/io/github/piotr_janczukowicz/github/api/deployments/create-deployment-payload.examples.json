@@ -1,0 +1,25 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1deployments/post/requestBody/content/application~1json/examples/simple-example/value",
+      "json": {
+        "ref": "topic-branch",
+        "payload": "{ \"deploy\": \"migrate\" }",
+        "description": "Deploy request from hubot"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1deployments/post/requestBody/content/application~1json/examples/advanced-example/value",
+      "json": {
+        "ref": "topic-branch",
+        "auto_merge": false,
+        "payload": "{ \"deploy\": \"migrate\" }",
+        "description": "Deploy request from hubot",
+        "required_contexts": [
+          "ci/janky",
+          "security/brakeman"
+        ]
+      }
+    }
+  ]
+}

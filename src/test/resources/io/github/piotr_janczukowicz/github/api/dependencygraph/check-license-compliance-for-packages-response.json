@@ -1,8 +1,8 @@
 {
   "purls": {
-    "pkg:npm/left-pad@1.3.0": {
+    "key": {
       "status": "allowed",
-      "license": "MIT",
+      "license": "license",
       "reason": "allowed_license"
     }
   }

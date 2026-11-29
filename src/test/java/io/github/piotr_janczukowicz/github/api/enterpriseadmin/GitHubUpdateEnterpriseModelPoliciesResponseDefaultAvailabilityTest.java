@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,11 +10,15 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailability value =
-                EnterpriseAdminCatalogFixtures.updateEnterpriseModelPoliciesResponseDefaultAvailability();
+    void constructor_shouldRefuseNull_whenPolicyStateIsNull() {
+        final GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityBuilder builder =
+                GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityBuilder.builder(
+                                EnterpriseAdminCatalogFixtures
+                                        .updateEnterpriseModelPoliciesResponseDefaultAvailability())
+                        .policyState(null);
 
-        assertThat(value.policyState())
-                .isEqualTo(GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityPolicyState.ENABLED);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("policyState");
     }
 }

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateGlobalWebhookPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubCreateGlobalWebhookPayloadBuilder builder = GitHubCreateGlobalWebhookPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.createGlobalWebhookPayload())
                 .name(null);
@@ -23,7 +23,7 @@ class GitHubCreateGlobalWebhookPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenConfigNull() {
+    void constructor_shouldRefuseNull_whenConfigIsNull() {
         final GitHubCreateGlobalWebhookPayloadBuilder builder = GitHubCreateGlobalWebhookPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.createGlobalWebhookPayload())
                 .config(null);
@@ -34,25 +34,15 @@ class GitHubCreateGlobalWebhookPayloadTest {
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenEventsNull() {
-        final GitHubCreateGlobalWebhookPayload value = GitHubCreateGlobalWebhookPayloadBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.createGlobalWebhookPayload())
-                .events(null)
-                .build();
-
-        assertThat(value.events()).isNull();
-    }
-
-    @Test
-    void constructor_shouldCopy_whenEventsGiven() {
-        final List<String> source = new ArrayList<>(List.of("first"));
+    void constructor_shouldCopyEvents_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubCreateGlobalWebhookPayload value = GitHubCreateGlobalWebhookPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.createGlobalWebhookPayload())
                 .events(source)
                 .build();
 
-        source.add("second");
+        source.clear();
 
-        assertThat(value.events()).containsExactly("first");
+        assertThat(value.events()).isEqualTo(List.of("item-0"));
     }
 }

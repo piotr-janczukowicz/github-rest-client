@@ -12,23 +12,23 @@ import org.junit.jupiter.params.provider.MethodSource;
 @UnitTest
 class GitHubSpdxSbomRelationshipTest {
 
-    @ParameterizedTest
-    @MethodSource("nullRequiredFields")
-    void constructor_shouldThrow_whenRequiredFieldNull(
-            final GitHubSpdxSbomRelationshipBuilder builder, final String field) {
+    private static GitHubSpdxSbomRelationshipBuilder valid() {
+        return GitHubSpdxSbomRelationshipBuilder.builder(DependencyGraphCatalogFixtures.spdxSbomRelationship());
+    }
+
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("relationshipType", valid().relationshipType(null)),
+                Arguments.of("spdxElementId", valid().spdxElementId(null)),
+                Arguments.of("relatedSpdxElement", valid().relatedSpdxElement(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubSpdxSbomRelationshipBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(field);
-    }
-
-    private static Stream<Arguments> nullRequiredFields() {
-        return Stream.of(
-                Arguments.of(builder().relationshipType(null), "relationshipType"),
-                Arguments.of(builder().spdxElementId(null), "spdxElementId"),
-                Arguments.of(builder().relatedSpdxElement(null), "relatedSpdxElement"));
-    }
-
-    private static GitHubSpdxSbomRelationshipBuilder builder() {
-        return GitHubSpdxSbomRelationshipBuilder.builder(DependencyGraphCatalogFixtures.spdxSbomRelationship());
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

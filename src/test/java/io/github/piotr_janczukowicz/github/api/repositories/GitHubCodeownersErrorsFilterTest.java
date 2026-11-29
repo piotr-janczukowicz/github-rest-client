@@ -10,26 +10,21 @@ import org.junit.jupiter.api.Test;
 class GitHubCodeownersErrorsFilterTest {
 
     @Test
-    void empty_shouldReturnNullRef_whenCalled() {
-        final GitHubCodeownersErrorsFilter filter = GitHubCodeownersErrorsFilter.empty();
-
-        assertThat(filter.ref()).isNull();
-    }
-
-    @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenRefNull() {
-        final Map<String, String> query = GitHubCodeownersErrorsFilter.empty().toQueryParameters();
-
-        assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldEmitRef_whenRefProvided() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubCodeownersErrorsFilter filter =
-                GitHubCodeownersErrorsFilterBuilder.builder().ref("main").build();
+                GitHubCodeownersErrorsFilterBuilder.builder().ref("ref").build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsEntry("ref", "main");
+        assertThat(query).containsExactly(Map.entry("ref", "ref"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubCodeownersErrorsFilter filter = GitHubCodeownersErrorsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

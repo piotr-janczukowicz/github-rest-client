@@ -4,74 +4,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubEditRepoAutomationResponseTest {
 
-    @Test
-    void constructor_shouldThrow_whenIdNull() {
-        final GitHubEditRepoAutomationResponseBuilder builder = GitHubEditRepoAutomationResponseBuilder.builder(
-                        AgentAutomationsCatalogFixtures.editRepoAutomationResponse())
-                .id(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("id");
+    private static GitHubEditRepoAutomationResponseBuilder valid() {
+        return GitHubEditRepoAutomationResponseBuilder.builder(
+                AgentAutomationsCatalogFixtures.editRepoAutomationResponse());
     }
 
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final GitHubEditRepoAutomationResponseBuilder builder = GitHubEditRepoAutomationResponseBuilder.builder(
-                        AgentAutomationsCatalogFixtures.editRepoAutomationResponse())
-                .name(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("prompt", valid().prompt(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)),
+                Arguments.of("createdBy", valid().createdBy(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenPromptNull() {
-        final GitHubEditRepoAutomationResponseBuilder builder = GitHubEditRepoAutomationResponseBuilder.builder(
-                        AgentAutomationsCatalogFixtures.editRepoAutomationResponse())
-                .prompt(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubEditRepoAutomationResponseBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("prompt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final GitHubEditRepoAutomationResponseBuilder builder = GitHubEditRepoAutomationResponseBuilder.builder(
-                        AgentAutomationsCatalogFixtures.editRepoAutomationResponse())
-                .createdAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUpdatedAtNull() {
-        final GitHubEditRepoAutomationResponseBuilder builder = GitHubEditRepoAutomationResponseBuilder.builder(
-                        AgentAutomationsCatalogFixtures.editRepoAutomationResponse())
-                .updatedAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("updatedAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedByNull() {
-        final GitHubEditRepoAutomationResponseBuilder builder = GitHubEditRepoAutomationResponseBuilder.builder(
-                        AgentAutomationsCatalogFixtures.editRepoAutomationResponse())
-                .createdBy(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdBy");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

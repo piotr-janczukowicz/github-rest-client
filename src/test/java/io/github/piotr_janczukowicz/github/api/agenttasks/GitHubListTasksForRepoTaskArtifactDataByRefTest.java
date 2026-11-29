@@ -10,21 +10,25 @@ import org.junit.jupiter.api.Test;
 class GitHubListTasksForRepoTaskArtifactDataByRefTest {
 
     @Test
-    void constructor_shouldThrow_whenHeadRefNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubListTasksForRepoTaskArtifactDataByRefBuilder.builder(
-                        AgentTasksCatalogFixtures.listTasksForRepoTaskArtifactDataByRef())
-                .headRef(null)
-                .build());
+    void constructor_shouldRefuseNull_whenHeadRefIsNull() {
+        final GitHubListTasksForRepoTaskArtifactDataByRefBuilder builder =
+                GitHubListTasksForRepoTaskArtifactDataByRefBuilder.builder(
+                                AgentTasksCatalogFixtures.listTasksForRepoTaskArtifactDataByRef())
+                        .headRef(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("headRef");
     }
 
     @Test
-    void constructor_shouldThrow_whenBaseRefNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubListTasksForRepoTaskArtifactDataByRefBuilder.builder(
-                        AgentTasksCatalogFixtures.listTasksForRepoTaskArtifactDataByRef())
-                .baseRef(null)
-                .build());
+    void constructor_shouldRefuseNull_whenBaseRefIsNull() {
+        final GitHubListTasksForRepoTaskArtifactDataByRefBuilder builder =
+                GitHubListTasksForRepoTaskArtifactDataByRefBuilder.builder(
+                                AgentTasksCatalogFixtures.listTasksForRepoTaskArtifactDataByRef())
+                        .baseRef(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("baseRef");
     }

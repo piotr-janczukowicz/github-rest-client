@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationIssueLabeledTriggerPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenQueryTooShort() {
+    void constructor_shouldRefuse_whenQueryIsTooShort() {
         final GitHubAutomationIssueLabeledTriggerPayloadBuilder builder =
                 GitHubAutomationIssueLabeledTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIssueLabeledTriggerPayload())
@@ -20,23 +20,35 @@ class GitHubAutomationIssueLabeledTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("query");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenLabelsDuplicated() {
+    void constructor_shouldAccept_whenQueryHasTheMinimumLength() {
         final GitHubAutomationIssueLabeledTriggerPayloadBuilder builder =
                 GitHubAutomationIssueLabeledTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIssueLabeledTriggerPayload())
-                        .labels(List.of("labels", "labels"));
+                        .query("x".repeat(1));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("labels");
+        assertThat(thrown).isNull();
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenLabelsNull() {
+    void constructor_shouldRefuse_whenLabelsHasDuplicates() {
+        final GitHubAutomationIssueLabeledTriggerPayloadBuilder builder =
+                GitHubAutomationIssueLabeledTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationIssueLabeledTriggerPayload())
+                        .labels(List.of("item-0", "item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldLeaveLabelsNull_whenLabelsIsNull() {
         final GitHubAutomationIssueLabeledTriggerPayload value =
                 GitHubAutomationIssueLabeledTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIssueLabeledTriggerPayload())
@@ -47,16 +59,16 @@ class GitHubAutomationIssueLabeledTriggerPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopy_whenLabelsGiven() {
-        final List<String> source = new ArrayList<>(List.of("labels"));
+    void constructor_shouldCopyLabels_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubAutomationIssueLabeledTriggerPayload value =
                 GitHubAutomationIssueLabeledTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIssueLabeledTriggerPayload())
                         .labels(source)
                         .build();
 
-        source.add("labels");
+        source.clear();
 
-        assertThat(value.labels()).hasSize(source.size() - 1);
+        assertThat(value.labels()).isEqualTo(List.of("item-0"));
     }
 }

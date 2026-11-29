@@ -1,59 +1,42 @@
 package io.github.piotr_janczukowicz.github.api.activity;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Wire values of GitHubDiscussionStateReason. */
-@CatalogSchema("components/schemas/discussion/properties/state_reason")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubDiscussionStateReason {
-    /** resolved. */
     RESOLVED("resolved"),
-    /** outdated. */
     OUTDATED("outdated"),
-    /** duplicate. */
     DUPLICATE("duplicate"),
-    /** reopened. */
     REOPENED("reopened"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubDiscussionStateReason> WIRE_INDEX =
-            EnumUtils.index(GitHubDiscussionStateReason.class, GitHubDiscussionStateReason::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDiscussionStateReason> VALUE_INDEX =
+            EnumUtils.index(GitHubDiscussionStateReason.class, GitHubDiscussionStateReason::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDiscussionStateReason(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDiscussionStateReason(final String value) {
+        this.value = value;
     }
 
-    /**
-     * JSON {@code wireValue} of this constant.
-     *
-     * @return wire value
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Parses the wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value wire value
-     * @return constant
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubDiscussionStateReason fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubDiscussionStateReason of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

@@ -7,21 +7,24 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
-@SuppressWarnings("deprecation")
 class GitHubListGrantsFilterTest {
 
     @Test
-    void toQueryParameters_shouldBeEmpty_whenNothingSet() {
-        final Map<String, String> query = GitHubListGrantsFilter.empty().toQueryParameters();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListGrantsFilter filter =
+                GitHubListGrantsFilterBuilder.builder().clientId("client_id").build();
 
-        assertThat(query).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("client_id", "client_id"));
     }
 
     @Test
-    void toQueryParameters_shouldListClientId_whenSet() {
-        final Map<String, String> query =
-                OauthAuthorizationsCatalogFixtures.listGrantsFilter().toQueryParameters();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListGrantsFilter filter = GitHubListGrantsFilter.empty();
 
-        assertThat(query).containsExactly(Map.entry("client_id", "client_id"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

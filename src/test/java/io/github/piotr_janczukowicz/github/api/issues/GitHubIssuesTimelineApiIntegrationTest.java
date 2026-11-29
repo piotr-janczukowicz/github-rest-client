@@ -1,41 +1,50 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.issuesApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubIssuesTimelineApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int ISSUE_NUMBER = 1309;
-    private static final String TIMELINE_PATH = "/repos/octocat/Hello-World/issues/1309/timeline";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubIssuesTimelineApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubIssuesTimelineApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listEventsForTimeline_shouldReturnEvents_whenResponseIsOk() throws Exception {
+    void listEventsForTimeline_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                TIMELINE_PATH,
-                okJson(listJsonBytes(GitHubIssuesTimelineApiIntegrationTest.class, "timeline-event.json")));
+                "/repos/owner/repo/issues/3000000000/timeline",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubTimelineEvent.class, "timeline-event.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base + "/repos/owner/repo/issues/3000000000/timeline?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubTimelineEvent.class, "timeline-event.json") + "]"));
 
-        try (final GitHubApiWireMockSupport.IssuesApiClient issues = issuesApi(HTTP)) {
-            assertThat(issues.api()
-                            .timeline()
-                            .listEventsForTimeline(OWNER, REPO, ISSUE_NUMBER)
-                            .items())
-                    .hasSize(1);
-        }
+        final List<GitHubTimelineEvent> items = call(api ->
+                api.listEventsForTimeline("owner", "repo", 3_000_000_000L).all());
+
+        assertThat(items).containsExactly(IssuesCatalogFixtures.timelineEvent(), IssuesCatalogFixtures.timelineEvent());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/issues/3000000000/timeline", 2);
     }
 }

@@ -1,10 +1,10 @@
 {
-  "id" : 42,
-  "status" : "pending",
-  "requester" : {
-    "id" : 1,
-    "login" : "octocat"
+  "id": 3000000000,
+  "status": "pending",
+  "requester": {
+    "id": 3000000000,
+    "login": "login"
   },
-  "created_at" : "2022-08-20T10:00:00Z",
-  "url" : "https://api.github.com/repos/octocat/hello-world/dependabot/alerts/2/dismissal-requests/42"
+  "created_at": "2026-01-01T00:00:00Z",
+  "url": "url"
 }

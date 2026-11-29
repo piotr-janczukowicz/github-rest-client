@@ -1,55 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Pull request merge method. */
-@CatalogSchema({
-    "operations/pulls/merge/requestBody/properties/merge_method",
-    "operations/pulls/merge-async/requestBody/properties/merge_method"
-})
 public enum GitHubPullRequestMergeMethod {
     MERGE("merge"),
     SQUASH("squash"),
     REBASE("rebase");
 
-    private static final EnumUtils.WireIndex<GitHubPullRequestMergeMethod> WIRE_INDEX =
-            EnumUtils.index(GitHubPullRequestMergeMethod.class, GitHubPullRequestMergeMethod::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubPullRequestMergeMethod> VALUE_INDEX =
+            EnumUtils.index(GitHubPullRequestMergeMethod.class, GitHubPullRequestMergeMethod::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubPullRequestMergeMethod(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubPullRequestMergeMethod(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Merge method from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching method
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known method
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubPullRequestMergeMethod fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub pull request merge method: " + value));
+    public static GitHubPullRequestMergeMethod of(final String value) {
+        return VALUE_INDEX.require(value, "pull request merge method");
     }
 }

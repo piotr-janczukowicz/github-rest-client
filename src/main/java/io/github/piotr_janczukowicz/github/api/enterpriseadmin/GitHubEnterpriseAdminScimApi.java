@@ -1,10 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.ACCEPT;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.scim.GitHubScimSettings;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -12,436 +11,512 @@ import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.client.HttpCall;
+import io.github.piotr_janczukowicz.http.HttpHeaders;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Optional;
 
-/**
- * GitHub Enterprise Cloud enterprise SCIM provisioning REST resource for API version {@code 2026-03-10}.
- *
- * <p>The list methods page by {@code startIndex} and {@code count}, so a walk is an offset walk: members added or
- * removed between two pages can make a record repeat or be skipped. The walk follows {@code totalResults} and has no
- * page cap unless {@code maxPages} is set on the client's pagination configuration.
- */
-@SuppressWarnings("PMD.LinguisticNaming")
 public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
-
-    private static final PathTemplate GROUPS = PathTemplate.of("/scim/v2/enterprises/{enterprise}/Groups");
-    private static final PathTemplate GROUP =
+    private static final String PARAM_ACCEPT = "Accept";
+    private static final String MEDIA_APPLICATION_SCIM_JSON = "application/scim+json";
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_SCIMGROUPID = "scimGroupId";
+    private static final String PARAM_SCIMUSERID = "scimUserId";
+    private static final PathTemplate LIST_PROVISIONED_GROUPS_ENTERPRISE =
+            PathTemplate.of("/scim/v2/enterprises/{enterprise}/Groups");
+    private static final PathTemplate GET_PROVISIONING_INFORMATION_FOR_ENTERPR =
             PathTemplate.of("/scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}");
-    private static final PathTemplate USERS = PathTemplate.of("/scim/v2/enterprises/{enterprise}/Users");
-    private static final PathTemplate USER = PathTemplate.of("/scim/v2/enterprises/{enterprise}/Users/{scim_user_id}");
-
-    private static final GitHubListSpec<GitHubScimEnterpriseGroupResponse> GROUPS_SPEC =
-            GitHubListSpec.startIndexWrapper(
+    private static final PathTemplate LIST_PROVISIONED_IDENTITIES_ENTERPRISE =
+            PathTemplate.of("/scim/v2/enterprises/{enterprise}/Users");
+    private static final PathTemplate GET_PROVISIONING_INFORMATION_FOR_ENTER_2 =
+            PathTemplate.of("/scim/v2/enterprises/{enterprise}/Users/{scim_user_id}");
+    private static final GitHubListSpec<GitHubScimEnterpriseGroupResponse> SCIM_ENTERPRISE_GROUP_LIST_START_INDEX_SPEC =
+            GitHubListSpec.wrappedStartIndex(
                     GitHubScimEnterpriseGroupList.class,
                     GitHubScimEnterpriseGroupList::resources,
                     GitHubScimEnterpriseGroupList::totalResults);
-    private static final GitHubListSpec<GitHubScimEnterpriseUserResponse> USERS_SPEC = GitHubListSpec.startIndexWrapper(
-            GitHubScimEnterpriseUserList.class,
-            GitHubScimEnterpriseUserList::resources,
-            GitHubScimEnterpriseUserList::totalResults);
+    private static final GitHubListSpec<GitHubScimEnterpriseUserResponse> SCIM_ENTERPRISE_USER_LIST_START_INDEX_SPEC =
+            GitHubListSpec.wrappedStartIndex(
+                    GitHubScimEnterpriseUserList.class,
+                    GitHubScimEnterpriseUserList::resources,
+                    GitHubScimEnterpriseUserList::totalResults);
 
-    /**
-     * Enterprise SCIM provisioning resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubEnterpriseAdminScimApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List provisioned SCIM groups of an enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Groups}) with no
-     * filter.
+     * List provisioned groups enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Groups}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return first index page of provisioned groups
-     * @throws IllegalArgumentException if {@code enterprise} is empty
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubScimEnterpriseGroupResponse> listProvisionedGroups(final String enterprise)
+    public GitHubPage<GitHubScimEnterpriseGroupResponse> listProvisionedGroupsEnterprise(final String enterprise)
             throws IOException {
-        return listProvisionedGroups(enterprise, GitHubListProvisionedGroupsEnterpriseFilter.empty());
+        return listProvisionedGroupsEnterprise(
+                enterprise, GitHubListProvisionedGroupsEnterpriseFilter.empty(), GitHubPageRequest.byStartIndex());
     }
 
     /**
-     * List provisioned SCIM groups of an enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Groups}) from the
-     * first index page.
+     * List provisioned groups enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Groups}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param filter query filters
-     * @return first index page of provisioned groups
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubScimEnterpriseGroupResponse> listProvisionedGroupsEnterprise(
+            final String enterprise, final GitHubPageRequest request) throws IOException {
+        return listProvisionedGroupsEnterprise(
+                enterprise, GitHubListProvisionedGroupsEnterpriseFilter.empty(), request);
+    }
+
+    /**
+     * List provisioned groups enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Groups}).
+     *
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubScimEnterpriseGroupResponse> listProvisionedGroups(
+    public GitHubPage<GitHubScimEnterpriseGroupResponse> listProvisionedGroupsEnterprise(
             final String enterprise, final GitHubListProvisionedGroupsEnterpriseFilter filter) throws IOException {
-        return listProvisionedGroups(enterprise, filter, GitHubPageRequest.byStartIndex());
+        return listProvisionedGroupsEnterprise(enterprise, filter, GitHubPageRequest.byStartIndex());
     }
 
     /**
-     * List provisioned SCIM groups of an enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Groups}). The request
-     * is a start index token: the next page is derived from the body's {@code totalResults}.
+     * List provisioned groups enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Groups}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param filter query filters
-     * @param request start index pagination token
-     * @return index page of provisioned groups
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} is empty or {@code request} is a page number, since or
-     *     cursor token ({@code none()} is sent as the first index page)
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubScimEnterpriseGroupResponse> listProvisionedGroups(
+    public GitHubPage<GitHubScimEnterpriseGroupResponse> listProvisionedGroupsEnterprise(
             final String enterprise,
             final GitHubListProvisionedGroupsEnterpriseFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(GROUPS, filter.toQueryParameters(), request, GROUPS_SPEC, GitHubScimSettings.HEADERS, enterprise);
+        requireNonNull(request, "request");
+        return list(
+                LIST_PROVISIONED_GROUPS_ENTERPRISE,
+                filter.toQueryParameters(),
+                request,
+                SCIM_ENTERPRISE_GROUP_LIST_START_INDEX_SPEC,
+                HttpHeaders.of(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON),
+                enterprise);
     }
 
     /**
-     * Provision a SCIM group in an enterprise ({@code POST /scim/v2/enterprises/{enterprise}/Groups}).
+     * Provision enterprise group ({@code POST /scim/v2/enterprises/{enterprise}/Groups}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload group to provision
-     * @return provisioned group
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubScimEnterpriseGroupResponse provisionGroup(
+    public GitHubScimEnterpriseGroupResponse provisionEnterpriseGroup(
             final String enterprise, final GitHubScimEnterpriseGroup payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(scim(post(GROUPS, enterprise)), payload), GitHubScimEnterpriseGroupResponse.class);
+                caller.json(
+                        post(LIST_PROVISIONED_GROUPS_ENTERPRISE, enterprise)
+                                .withHeader(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON),
+                        payload),
+                GitHubScimEnterpriseGroupResponse.class);
     }
 
     /**
-     * Get the provisioning information of a SCIM group ({@code GET
-     * /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}) with no filter.
+     * Get provisioning information for enterprise group ({@code GET
+     * /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param scimGroupId the unique identifier of the SCIM group
-     * @return provisioned group, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is empty
+     * @param enterprise the enterprise
+     * @param scimGroupId the scim_group_id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public Optional<GitHubScimEnterpriseGroupResponse> getProvisioningInformationForGroup(
+    public Optional<GitHubScimEnterpriseGroupResponse> getProvisioningInformationForEnterpriseGroup(
             final String enterprise, final String scimGroupId) throws IOException {
-        return getProvisioningInformationForGroup(
+        return getProvisioningInformationForEnterpriseGroup(
                 enterprise, scimGroupId, GitHubGetProvisioningInformationForEnterpriseGroupFilter.empty());
     }
 
     /**
-     * Get the provisioning information of a SCIM group ({@code GET
+     * Get provisioning information for enterprise group ({@code GET
      * /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param scimGroupId the unique identifier of the SCIM group
-     * @param filter query filters
-     * @return provisioned group, or empty on HTTP 404
+     * @param enterprise the enterprise
+     * @param scimGroupId the scim_group_id
+     * @param filter the optional query parameters
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is empty
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public Optional<GitHubScimEnterpriseGroupResponse> getProvisioningInformationForGroup(
+    public Optional<GitHubScimEnterpriseGroupResponse> getProvisioningInformationForEnterpriseGroup(
             final String enterprise,
             final String scimGroupId,
             final GitHubGetProvisioningInformationForEnterpriseGroupFilter filter)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(scimGroupId, PARAM_SCIMGROUPID);
         requireNonNull(filter, PARAM_FILTER);
-
-        return caller.fetchOrEmpty(
-                scim(get(GROUP, enterprise, scimGroupId)).withQuery(filter.toQueryParameters()),
+        return caller.find(
+                get(GET_PROVISIONING_INFORMATION_FOR_ENTERPR, enterprise, scimGroupId)
+                        .withQuery(filter.toQueryParameters())
+                        .withHeader(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON),
                 GitHubScimEnterpriseGroupResponse.class);
     }
 
     /**
-     * Set the information of a SCIM provisioned group ({@code PUT
+     * Set information for provisioned enterprise group ({@code PUT
      * /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param scimGroupId the unique identifier of the SCIM group
-     * @param payload group attributes to set
-     * @return provisioned group as stored
+     * @param enterprise the enterprise
+     * @param scimGroupId the scim_group_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubScimEnterpriseGroupResponse setInformationForProvisionedGroup(
+    @SuppressWarnings("PMD.LinguisticNaming")
+    public GitHubScimEnterpriseGroupResponse setInformationForProvisionedEnterpriseGroup(
             final String enterprise, final String scimGroupId, final GitHubScimEnterpriseGroup payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(scimGroupId, PARAM_SCIMGROUPID);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(scim(put(GROUP, enterprise, scimGroupId)), payload),
+                caller.json(
+                        put(GET_PROVISIONING_INFORMATION_FOR_ENTERPR, enterprise, scimGroupId)
+                                .withHeader(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON),
+                        payload),
                 GitHubScimEnterpriseGroupResponse.class);
     }
 
     /**
-     * Update one or more attributes of a SCIM provisioned group ({@code PATCH
-     * /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
+     * Update attribute for enterprise group ({@code PATCH /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param scimGroupId the unique identifier of the SCIM group
-     * @param payload operations to perform
-     * @return provisioned group as stored
+     * @param enterprise the enterprise
+     * @param scimGroupId the scim_group_id
+     * @param payload the request body
+     * @return the resource, or empty when GitHub answers with no body
+     * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubScimEnterpriseGroupResponse updateAttributeForGroup(
+    public Optional<GitHubScimEnterpriseGroupResponse> updateAttributeForEnterpriseGroup(
             final String enterprise, final String scimGroupId, final GitHubPatchSchema payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(scimGroupId, PARAM_SCIMGROUPID);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(
-                caller.json(scim(patch(GROUP, enterprise, scimGroupId)), payload),
+        return caller.fetchOptional(
+                caller.json(
+                        patch(GET_PROVISIONING_INFORMATION_FOR_ENTERPR, enterprise, scimGroupId)
+                                .withHeader(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON),
+                        payload),
                 GitHubScimEnterpriseGroupResponse.class);
     }
 
     /**
-     * Delete a SCIM group from an enterprise ({@code DELETE /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
+     * Delete scim group from enterprise ({@code DELETE /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param scimGroupId the unique identifier of the SCIM group
-     * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is empty
+     * @param enterprise the enterprise
+     * @param scimGroupId the scim_group_id
+     * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void deleteScimGroup(final String enterprise, final String scimGroupId) throws IOException {
+    public void deleteScimGroupFromEnterprise(final String enterprise, final String scimGroupId) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(scim(delete(GROUP, enterprise, scimGroupId)));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(scimGroupId, PARAM_SCIMGROUPID);
+        caller.send(delete(GET_PROVISIONING_INFORMATION_FOR_ENTERPR, enterprise, scimGroupId)
+                .withHeader(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON));
     }
 
     /**
-     * List provisioned SCIM identities of an enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Users}) with no
-     * filter.
+     * List provisioned identities enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Users}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return first index page of provisioned users
-     * @throws IllegalArgumentException if {@code enterprise} is empty
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubScimEnterpriseUserResponse> listProvisionedIdentities(final String enterprise)
+    public GitHubPage<GitHubScimEnterpriseUserResponse> listProvisionedIdentitiesEnterprise(final String enterprise)
             throws IOException {
-        return listProvisionedIdentities(enterprise, GitHubListProvisionedIdentitiesEnterpriseFilter.empty());
+        return listProvisionedIdentitiesEnterprise(
+                enterprise, GitHubListProvisionedIdentitiesEnterpriseFilter.empty(), GitHubPageRequest.byStartIndex());
     }
 
     /**
-     * List provisioned SCIM identities of an enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Users}) from the
-     * first index page.
+     * List provisioned identities enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Users}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param filter query filters
-     * @return first index page of provisioned users
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubScimEnterpriseUserResponse> listProvisionedIdentitiesEnterprise(
+            final String enterprise, final GitHubPageRequest request) throws IOException {
+        return listProvisionedIdentitiesEnterprise(
+                enterprise, GitHubListProvisionedIdentitiesEnterpriseFilter.empty(), request);
+    }
+
+    /**
+     * List provisioned identities enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Users}).
+     *
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubScimEnterpriseUserResponse> listProvisionedIdentities(
+    public GitHubPage<GitHubScimEnterpriseUserResponse> listProvisionedIdentitiesEnterprise(
             final String enterprise, final GitHubListProvisionedIdentitiesEnterpriseFilter filter) throws IOException {
-        return listProvisionedIdentities(enterprise, filter, GitHubPageRequest.byStartIndex());
+        return listProvisionedIdentitiesEnterprise(enterprise, filter, GitHubPageRequest.byStartIndex());
     }
 
     /**
-     * List provisioned SCIM identities of an enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Users}). The
-     * request is a start index token: the next page is derived from the body's {@code totalResults}.
+     * List provisioned identities enterprise ({@code GET /scim/v2/enterprises/{enterprise}/Users}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param filter query filters
-     * @param request start index pagination token
-     * @return index page of provisioned users
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} is empty or {@code request} is a page number, since or
-     *     cursor token ({@code none()} is sent as the first index page)
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubScimEnterpriseUserResponse> listProvisionedIdentities(
+    public GitHubPage<GitHubScimEnterpriseUserResponse> listProvisionedIdentitiesEnterprise(
             final String enterprise,
             final GitHubListProvisionedIdentitiesEnterpriseFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(USERS, filter.toQueryParameters(), request, USERS_SPEC, GitHubScimSettings.HEADERS, enterprise);
+        requireNonNull(request, "request");
+        return list(
+                LIST_PROVISIONED_IDENTITIES_ENTERPRISE,
+                filter.toQueryParameters(),
+                request,
+                SCIM_ENTERPRISE_USER_LIST_START_INDEX_SPEC,
+                HttpHeaders.of(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON),
+                enterprise);
     }
 
     /**
-     * Provision a SCIM user in an enterprise ({@code POST /scim/v2/enterprises/{enterprise}/Users}).
+     * Provision enterprise user ({@code POST /scim/v2/enterprises/{enterprise}/Users}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload user to provision
-     * @return provisioned user
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubScimEnterpriseUserResponse provisionUser(
+    public GitHubScimEnterpriseUserResponse provisionEnterpriseUser(
             final String enterprise, final GitHubScimEnterpriseUser payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(scim(post(USERS, enterprise)), payload), GitHubScimEnterpriseUserResponse.class);
-    }
-
-    /**
-     * Get the provisioning information of a SCIM user ({@code GET
-     * /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param scimUserId the unique identifier of the SCIM user
-     * @return provisioned user, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is empty
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
-     *     {@code GHES}
-     */
-    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public Optional<GitHubScimEnterpriseUserResponse> getProvisioningInformationForUser(
-            final String enterprise, final String scimUserId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        return caller.fetchOrEmpty(scim(get(USER, enterprise, scimUserId)), GitHubScimEnterpriseUserResponse.class);
-    }
-
-    /**
-     * Set the information of a SCIM provisioned user ({@code PUT
-     * /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param scimUserId the unique identifier of the SCIM user
-     * @param payload user attributes to set
-     * @return provisioned user as stored
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is empty
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
-     *     {@code GHES}
-     */
-    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubScimEnterpriseUserResponse setInformationForProvisionedUser(
-            final String enterprise, final String scimUserId, final GitHubScimEnterpriseUser payload)
-            throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(
-                caller.json(scim(put(USER, enterprise, scimUserId)), payload), GitHubScimEnterpriseUserResponse.class);
-    }
-
-    /**
-     * Update one or more attributes of a SCIM provisioned user ({@code PATCH
-     * /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param scimUserId the unique identifier of the SCIM user
-     * @param payload operations to perform
-     * @return provisioned user as stored
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is empty
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
-     *     {@code GHES}
-     */
-    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubScimEnterpriseUserResponse updateAttributeForUser(
-            final String enterprise, final String scimUserId, final GitHubPatchSchema payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(
-                caller.json(scim(patch(USER, enterprise, scimUserId)), payload),
+                caller.json(
+                        post(LIST_PROVISIONED_IDENTITIES_ENTERPRISE, enterprise)
+                                .withHeader(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON),
+                        payload),
                 GitHubScimEnterpriseUserResponse.class);
     }
 
     /**
-     * Delete a SCIM user from an enterprise ({@code DELETE /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
+     * Get provisioning information for enterprise user ({@code GET
+     * /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param scimUserId the unique identifier of the SCIM user
-     * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is empty
+     * @param enterprise the enterprise
+     * @param scimUserId the scim_user_id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void deleteUser(final String enterprise, final String scimUserId) throws IOException {
+    public Optional<GitHubScimEnterpriseUserResponse> getProvisioningInformationForEnterpriseUser(
+            final String enterprise, final String scimUserId) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(scim(delete(USER, enterprise, scimUserId)));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(scimUserId, PARAM_SCIMUSERID);
+        return caller.find(
+                get(GET_PROVISIONING_INFORMATION_FOR_ENTER_2, enterprise, scimUserId)
+                        .withHeader(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON),
+                GitHubScimEnterpriseUserResponse.class);
     }
 
-    private static HttpCall scim(final HttpCall call) {
-        return call.withHeader(ACCEPT, GitHubScimSettings.MEDIA_TYPE);
+    /**
+     * Set information for provisioned enterprise user ({@code PUT
+     * /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
+     *
+     * @param enterprise the enterprise
+     * @param scimUserId the scim_user_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @SuppressWarnings("PMD.LinguisticNaming")
+    public GitHubScimEnterpriseUserResponse setInformationForProvisionedEnterpriseUser(
+            final String enterprise, final String scimUserId, final GitHubScimEnterpriseUser payload)
+            throws IOException {
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(scimUserId, PARAM_SCIMUSERID);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(
+                        put(GET_PROVISIONING_INFORMATION_FOR_ENTER_2, enterprise, scimUserId)
+                                .withHeader(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON),
+                        payload),
+                GitHubScimEnterpriseUserResponse.class);
+    }
+
+    /**
+     * Update attribute for enterprise user ({@code PATCH /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
+     *
+     * @param enterprise the enterprise
+     * @param scimUserId the scim_user_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubScimEnterpriseUserResponse updateAttributeForEnterpriseUser(
+            final String enterprise, final String scimUserId, final GitHubPatchSchema payload) throws IOException {
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(scimUserId, PARAM_SCIMUSERID);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(
+                        patch(GET_PROVISIONING_INFORMATION_FOR_ENTER_2, enterprise, scimUserId)
+                                .withHeader(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON),
+                        payload),
+                GitHubScimEnterpriseUserResponse.class);
+    }
+
+    /**
+     * Delete user from enterprise ({@code DELETE /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
+     *
+     * @param enterprise the enterprise
+     * @param scimUserId the scim_user_id
+     * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public void deleteUserFromEnterprise(final String enterprise, final String scimUserId) throws IOException {
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(scimUserId, PARAM_SCIMUSERID);
+        caller.send(delete(GET_PROVISIONING_INFORMATION_FOR_ENTER_2, enterprise, scimUserId)
+                .withHeader(PARAM_ACCEPT, MEDIA_APPLICATION_SCIM_JSON));
     }
 }

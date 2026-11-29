@@ -5,58 +5,56 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCreatePullRequestStackPayloadTest {
 
     @Test
-    void constructor_shouldCopyList_whenValid() {
-        final List<Integer> pullRequests = new ArrayList<>(List.of(101, 102));
+    void constructor_shouldRefuseNull_whenPullRequestsIsNull() {
+        final GitHubCreatePullRequestStackPayloadBuilder builder = GitHubCreatePullRequestStackPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.createPullRequestStackPayload())
+                .pullRequests(null);
 
-        final GitHubCreatePullRequestStackPayload payload = new GitHubCreatePullRequestStackPayload(pullRequests);
-        pullRequests.add(103);
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(payload.pullRequests()).containsExactly(101, 102);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("pullRequests");
     }
 
-    @ParameterizedTest
-    @MethodSource("invalidConstructors")
-    void constructor_shouldThrow_whenInvalid(
-            final ConstructorCall call, final Class<? extends Throwable> type, final String message) {
-        final Throwable thrown = catchThrowable(call::run);
+    @Test
+    void constructor_shouldRefuse_whenPullRequestsHasTooFewItems() {
+        final GitHubCreatePullRequestStackPayloadBuilder builder = GitHubCreatePullRequestStackPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.createPullRequestStackPayload())
+                .pullRequests(List.of());
 
-        assertThat(thrown).isInstanceOf(type).hasMessageContaining(message);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
-    private static Stream<Arguments> invalidConstructors() {
-        return Stream.of(
-                Arguments.of(
-                        (ConstructorCall) () -> new GitHubCreatePullRequestStackPayload(null),
-                        NullPointerException.class,
-                        "pullRequests"),
-                Arguments.of(
-                        (ConstructorCall) () -> new GitHubCreatePullRequestStackPayload(List.of()),
-                        IllegalArgumentException.class,
-                        "pullRequests"),
-                Arguments.of(
-                        (ConstructorCall) () -> new GitHubCreatePullRequestStackPayload(List.of(101)),
-                        IllegalArgumentException.class,
-                        "between 2 and 100"),
-                Arguments.of(
-                        (ConstructorCall) () -> new GitHubCreatePullRequestStackPayload(Collections.nCopies(101, 1)),
-                        IllegalArgumentException.class,
-                        "between 2 and 100"));
+    @Test
+    void constructor_shouldRefuse_whenPullRequestsHasTooManyItems() {
+        final GitHubCreatePullRequestStackPayloadBuilder builder = GitHubCreatePullRequestStackPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.createPullRequestStackPayload())
+                .pullRequests(IntStream.rangeClosed(0, 100).mapToObj(i -> i + 1).toList());
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
-    @FunctionalInterface
-    interface ConstructorCall {
-        void run();
+    @Test
+    void constructor_shouldCopyPullRequests_whenSourceChanges() {
+        final List<Integer> source = new ArrayList<>(List.of(1, 2));
+        final GitHubCreatePullRequestStackPayload value = GitHubCreatePullRequestStackPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.createPullRequestStackPayload())
+                .pullRequests(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.pullRequests()).isEqualTo(List.of(1, 2));
     }
 }

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDependabotAlertSecurityAdvisoryIdentifierTest {
 
     @Test
-    void constructor_shouldThrow_whenTypeNull() {
+    void constructor_shouldRefuseNull_whenTypeIsNull() {
         final GitHubDependabotAlertSecurityAdvisoryIdentifierBuilder builder =
                 GitHubDependabotAlertSecurityAdvisoryIdentifierBuilder.builder(
                                 DependabotCatalogFixtures.dependabotAlertSecurityAdvisoryIdentifier())
@@ -22,7 +22,7 @@ class GitHubDependabotAlertSecurityAdvisoryIdentifierTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenValueNull() {
+    void constructor_shouldRefuseNull_whenValueIsNull() {
         final GitHubDependabotAlertSecurityAdvisoryIdentifierBuilder builder =
                 GitHubDependabotAlertSecurityAdvisoryIdentifierBuilder.builder(
                                 DependabotCatalogFixtures.dependabotAlertSecurityAdvisoryIdentifier())

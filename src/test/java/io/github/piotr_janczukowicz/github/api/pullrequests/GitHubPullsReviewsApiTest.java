@@ -5,209 +5,534 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubPullsReviewsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int PULL_NUMBER = 1347;
-    private static final long REVIEW_ID = 80L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubPullsReviewsApi api() {
+        return new GitHubPullsReviewsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubPullsReviewsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void list_shouldReturnReviews_whenResponseIsOk() throws Exception {
+    void listReviews_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("pull-request-review-items.json")));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json") + "]"));
 
-        final GitHubPage<GitHubPullRequestReview> page = api().list(OWNER, REPO, PULL_NUMBER);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubPullRequestReview> page = api().listReviews("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactly(PullrequestsCatalogFixtures.pullRequestReviewFromListStub());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().toString())
-                    .startsWith("https://api.github.com/repos/octocat/Hello-World/pulls/1347/reviews");
+            softly.assertThat(page.items()).containsExactly(PullrequestsCatalogFixtures.pullRequestReview());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/pulls/3000000000/reviews");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void create_shouldReturnReview_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("pull-request-review.json")));
-        final GitHubCreateReviewPayload payload = PullrequestsCatalogFixtures.createReviewPayload();
+    void listReviews_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json") + "]"));
 
-        final GitHubPullRequestReview review = api().create(OWNER, REPO, PULL_NUMBER, payload);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubPullRequestReview> page =
+                api().listReviews("owner", "repo", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(review).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
+            softly.assertThat(page.items()).containsExactly(PullrequestsCatalogFixtures.pullRequestReview());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/pulls/3000000000/reviews");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void create_shouldSendPost_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("pull-request-review.json")));
+    void listReviews_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubPullsReviewsApi api = api();
 
-        api().create(OWNER, REPO, PULL_NUMBER, null);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listReviews("owner", "repo", 3_000_000_000L, null));
 
-        assertThat(request.method()).isEqualTo(HttpMethod.POST);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void get_shouldReturnReview_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("pull-request-review.json")));
+    void listReviews_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubPullsReviewsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-        final Optional<GitHubPullRequestReview> review = api().get(OWNER, REPO, PULL_NUMBER, REVIEW_ID);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listReviews("owner", "repo", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listReviews_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsReviewsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listReviews(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
+
+        final GitHubPullRequestReview result =
+                api().createReview("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.createReviewPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(review).contains(PullrequestsCatalogFixtures.pullRequestReview());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
+            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/pulls/3000000000/reviews");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"commit_id\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void createReview_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubPullRequestReview> review = api().get(OWNER, REPO, PULL_NUMBER, REVIEW_ID);
+        final Throwable thrown = catchThrowable(() ->
+                api().createReview("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.createReviewPayload()));
 
-        assertThat(review).isEmpty();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void update_shouldReturnReview_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("pull-request-review.json")));
-        final GitHubUpdateReviewPayload payload = PullrequestsCatalogFixtures.updateReviewPayload();
+    void createReview_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubPullsReviewsApi api = api();
 
-        final GitHubPullRequestReview review = api().update(OWNER, REPO, PULL_NUMBER, REVIEW_ID, payload);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(review).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-        });
-    }
-
-    @Test
-    void update_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(() -> api().update(OWNER, REPO, PULL_NUMBER, REVIEW_ID, null));
+        final Throwable thrown = catchThrowable(() -> api.createReview("owner", "repo", 3_000_000_000L, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createReview_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsReviewsApi api = api();
+        final GitHubCreateReviewPayload payload = PullrequestsCatalogFixtures.createReviewPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createReview(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deletePending_shouldReturnReview_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("pull-request-review.json")));
+    void createReviewWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
 
-        final GitHubPullRequestReview review = api().deletePending(OWNER, REPO, PULL_NUMBER, REVIEW_ID);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPullRequestReview result = api().createReview("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(review).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
+            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/pulls/3000000000/reviews");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void listComments_shouldReturnReviewComments_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("review-comment-items.json")));
+    void createReviewWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubPage<GitHubReviewComment> page = api().listComments(OWNER, REPO, PULL_NUMBER, REVIEW_ID);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().createReview("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createReviewWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsReviewsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createReview(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
+
+        final Optional<GitHubPullRequestReview> result =
+                api().getReview("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(PullrequestsCatalogFixtures.pullRequestReview());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/pulls/3000000000/reviews/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getReview_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubPullRequestReview> result =
+                api().getReview("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getReview_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsReviewsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getReview(value, "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
+
+        final GitHubPullRequestReview result = api().updateReview(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        3_000_000_000L,
+                        PullrequestsCatalogFixtures.updateReviewPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/pulls/3000000000/reviews/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"body\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateReview_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateReview(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        3_000_000_000L,
+                        PullrequestsCatalogFixtures.updateReviewPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateReview_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubPullsReviewsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.updateReview("owner", "repo", 3_000_000_000L, 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateReview_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsReviewsApi api = api();
+        final GitHubUpdateReviewPayload payload = PullrequestsCatalogFixtures.updateReviewPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.updateReview(value, "repo", 3_000_000_000L, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deletePendingReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
+
+        final GitHubPullRequestReview result =
+                api().deletePendingReview("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/pulls/3000000000/reviews/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deletePendingReview_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().deletePendingReview("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deletePendingReview_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsReviewsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.deletePendingReview(value, "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listCommentsForReview_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubReviewComment.class, "review-comment.json") + "]"));
+
+        final GitHubPage<GitHubReviewComment> page =
+                api().listCommentsForReview("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(PullrequestsCatalogFixtures.reviewComment());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().toString())
-                    .startsWith("https://api.github.com/repos/octocat/Hello-World/pulls/1347/reviews/80/comments");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/pulls/3000000000/reviews/3000000000/comments");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void dismiss_shouldReturnReview_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("pull-request-review.json")));
-        final GitHubDismissReviewPayload payload = PullrequestsCatalogFixtures.dismissReviewPayload();
+    void listCommentsForReview_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubReviewComment.class, "review-comment.json") + "]"));
 
-        final GitHubPullRequestReview review = api().dismiss(OWNER, REPO, PULL_NUMBER, REVIEW_ID, payload);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubReviewComment> page = api().listCommentsForReview(
+                        "owner", "repo", 3_000_000_000L, 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(review).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/pulls/1347/reviews/80/dismissals");
+            softly.assertThat(page.items()).containsExactly(PullrequestsCatalogFixtures.reviewComment());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/pulls/3000000000/reviews/3000000000/comments");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void submit_shouldReturnReview_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("pull-request-review.json")));
-        final GitHubSubmitReviewPayload payload = PullrequestsCatalogFixtures.submitReviewPayload();
+    void listCommentsForReview_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubPullsReviewsApi api = api();
 
-        final GitHubPullRequestReview review = api().submit(OWNER, REPO, PULL_NUMBER, REVIEW_ID, payload);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> api.listCommentsForReview("owner", "repo", 3_000_000_000L, 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listCommentsForReview_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubPullsReviewsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listCommentsForReview("owner", "repo", 3_000_000_000L, 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listCommentsForReview_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsReviewsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listCommentsForReview(value, "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void dismissReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
+
+        final GitHubPullRequestReview result = api().dismissReview(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        3_000_000_000L,
+                        PullrequestsCatalogFixtures.dismissReviewPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(review).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/pulls/1347/reviews/80/events");
+            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/pulls/3000000000/reviews/3000000000/dismissals");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"message\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void submit_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(() -> api().submit(OWNER, REPO, PULL_NUMBER, REVIEW_ID, null));
+    void dismissReview_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().dismissReview(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        3_000_000_000L,
+                        PullrequestsCatalogFixtures.dismissReviewPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void dismissReview_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubPullsReviewsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.dismissReview("owner", "repo", 3_000_000_000L, 3_000_000_000L, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private GitHubPullsReviewsApi api() {
-        return new GitHubPullsReviewsApi(TestClients.caller(transport));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void dismissReview_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsReviewsApi api = api();
+        final GitHubDismissReviewPayload payload = PullrequestsCatalogFixtures.dismissReviewPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.dismissReview(value, "repo", 3_000_000_000L, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubPullsReviewsApiTest.class, fileName);
+    @Test
+    void submitReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
+
+        final GitHubPullRequestReview result = api().submitReview(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        3_000_000_000L,
+                        PullrequestsCatalogFixtures.submitReviewPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/pulls/3000000000/reviews/3000000000/events");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"body\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void submitReview_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().submitReview(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        3_000_000_000L,
+                        PullrequestsCatalogFixtures.submitReviewPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void submitReview_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubPullsReviewsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.submitReview("owner", "repo", 3_000_000_000L, 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void submitReview_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsReviewsApi api = api();
+        final GitHubSubmitReviewPayload payload = PullrequestsCatalogFixtures.submitReviewPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.submitReview(value, "repo", 3_000_000_000L, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

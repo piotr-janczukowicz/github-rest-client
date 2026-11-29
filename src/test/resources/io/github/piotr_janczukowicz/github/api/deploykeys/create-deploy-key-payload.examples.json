@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1keys/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "title": "octocat@octomac",
+        "key": "ssh-rsa AAA...",
+        "read_only": true
+      }
+    }
+  ]
+}

@@ -4,73 +4,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubPorterAuthorTest {
 
-    @Test
-    void constructor_shouldThrow_whenRemoteIdNull() {
-        final Throwable thrown =
-                catchThrowable(() -> author(null, "nobody", "hubot@github.com", "Hubot", url(), importUrl()));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("remoteId");
+    private static GitHubPorterAuthorBuilder valid() {
+        return GitHubPorterAuthorBuilder.builder(MigrationsCatalogFixtures.porterAuthor());
     }
 
-    @Test
-    void constructor_shouldThrow_whenRemoteNameNull() {
-        final Throwable thrown =
-                catchThrowable(() -> author("remote", null, "hubot@github.com", "Hubot", url(), importUrl()));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("remoteName");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("remoteId", valid().remoteId(null)),
+                Arguments.of("remoteName", valid().remoteName(null)),
+                Arguments.of("email", valid().email(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("importUrl", valid().importUrl(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenEmailNull() {
-        final Throwable thrown = catchThrowable(() -> author("remote", "nobody", null, "Hubot", url(), importUrl()));
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubPorterAuthorBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("email");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown =
-                catchThrowable(() -> author("remote", "nobody", "hubot@github.com", null, url(), importUrl()));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown =
-                catchThrowable(() -> author("remote", "nobody", "hubot@github.com", "Hubot", null, importUrl()));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenImportUrlNull() {
-        final Throwable thrown =
-                catchThrowable(() -> author("remote", "nobody", "hubot@github.com", "Hubot", url(), null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("importUrl");
-    }
-
-    private static GitHubPorterAuthor author(
-            final String remoteId,
-            final String remoteName,
-            final String email,
-            final String name,
-            final String url,
-            final String importUrl) {
-        return new GitHubPorterAuthor(1, remoteId, remoteName, email, name, url, importUrl);
-    }
-
-    private static String url() {
-        return "https://api.github.com/repos/octocat/socm/import/authors/1";
-    }
-
-    private static String importUrl() {
-        return "https://api.github.com/repos/octocat/socm/import";
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

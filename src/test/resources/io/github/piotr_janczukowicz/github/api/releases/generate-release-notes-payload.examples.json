@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1releases~1generate-notes/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "tag_name": "v1.0.0",
+        "target_commitish": "main",
+        "previous_tag_name": "v0.9.2",
+        "configuration_file_path": ".github/custom_release_config.yml"
+      }
+    }
+  ]
+}

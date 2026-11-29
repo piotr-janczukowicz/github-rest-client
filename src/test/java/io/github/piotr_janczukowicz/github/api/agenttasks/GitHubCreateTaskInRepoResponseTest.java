@@ -4,60 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCreateTaskInRepoResponseTest {
 
-    @Test
-    void constructor_shouldThrow_whenIdNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCreateTaskInRepoResponseBuilder.builder(
-                        AgentTasksCatalogFixtures.createTaskInRepoResponse())
-                .id(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("id");
+    private static GitHubCreateTaskInRepoResponseBuilder valid() {
+        return GitHubCreateTaskInRepoResponseBuilder.builder(AgentTasksCatalogFixtures.createTaskInRepoResponse());
     }
 
-    @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCreateTaskInRepoResponseBuilder.builder(
-                        AgentTasksCatalogFixtures.createTaskInRepoResponse())
-                .state(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("state", valid().state(null)),
+                Arguments.of("createdAt", valid().createdAt(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCreateTaskInRepoResponseBuilder.builder(
-                        AgentTasksCatalogFixtures.createTaskInRepoResponse())
-                .createdAt(null)
-                .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCreateTaskInRepoResponseBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldLeaveUserCollaboratorsNull_whenNull() {
-        final GitHubCreateTaskInRepoResponseBuilder builder = GitHubCreateTaskInRepoResponseBuilder.builder(
-                        AgentTasksCatalogFixtures.createTaskInRepoResponse())
-                .userCollaborators(null);
-
-        final GitHubCreateTaskInRepoResponse sut = builder.build();
-
-        assertThat(sut.userCollaborators()).isNull();
-    }
-
-    @Test
-    void constructor_shouldLeaveArtifactsNull_whenNull() {
-        final GitHubCreateTaskInRepoResponseBuilder builder = GitHubCreateTaskInRepoResponseBuilder.builder(
-                        AgentTasksCatalogFixtures.createTaskInRepoResponse())
-                .artifacts(null);
-
-        final GitHubCreateTaskInRepoResponse sut = builder.build();
-
-        assertThat(sut.artifacts()).isNull();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

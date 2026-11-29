@@ -10,27 +10,36 @@ import org.junit.jupiter.api.Test;
 class GitHubGetAuditLogFilterTest {
 
     @Test
-    void empty_shouldHaveNoQueryParameters() {
-        assertThat(GitHubGetAuditLogFilter.empty().toQueryParameters()).isEmpty();
-    }
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetAuditLogFilter filter = GitHubGetAuditLogFilterBuilder.builder()
+                .phrase("phrase")
+                .include(GitHubAuditLogInclude.WEB)
+                .order(GitHubAuditLogOrder.DESC)
+                .build();
 
-    @Test
-    void toQueryParameters_shouldIncludeEverySet_whenAllSet() {
-        final Map<String, String> query =
-                OrganizationsCatalogFixtures.getAuditLogFilter().toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query)
-                .hasSize(3)
-                .containsEntry("phrase", "action:team.add")
-                .containsEntry("include", "all")
-                .containsEntry("order", "desc");
+                .containsExactly(
+                        Map.entry("phrase", "phrase"), Map.entry("include", "web"), Map.entry("order", "desc"));
     }
 
     @Test
-    void toQueryParameters_shouldSkipNulls_whenOnlyOrderSet() {
-        final Map<String, String> query =
-                new GitHubGetAuditLogFilter(null, null, GitHubAuditLogOrder.ASC).toQueryParameters();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubGetAuditLogFilter filter =
+                GitHubGetAuditLogFilterBuilder.builder().phrase("phrase").build();
 
-        assertThat(query).containsExactlyEntriesOf(Map.of("order", "asc"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("phrase", "phrase"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetAuditLogFilter filter = GitHubGetAuditLogFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

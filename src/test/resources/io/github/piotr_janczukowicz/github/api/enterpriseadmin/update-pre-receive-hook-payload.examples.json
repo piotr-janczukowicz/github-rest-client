@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1pre-receive-hooks~1{pre_receive_hook_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Check Commits",
+        "environment": {
+          "id": 1
+        },
+        "allow_downstream_configuration": true
+      }
+    }
+  ]
+}

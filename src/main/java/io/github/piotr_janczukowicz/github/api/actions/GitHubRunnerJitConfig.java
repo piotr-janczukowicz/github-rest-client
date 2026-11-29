@@ -4,29 +4,17 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 
-/**
- * Just-in-time configuration of a self-hosted runner.
- *
- * @param runner The runner
- * @param encodedJitConfig The base64 encoded runner configuration
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @RecordBuilder
-@CatalogSchema({
-    "operations/actions/generate-runner-jitconfig-for-org/201",
-    "operations/actions/generate-runner-jitconfig-for-repo/201"
-})
 public record GitHubRunnerJitConfig(GitHubRunner runner, String encodedJitConfig) {
-
     public GitHubRunnerJitConfig {
         requireNonNull(runner, "runner");
         requireNonNull(encodedJitConfig, "encodedJitConfig");
     }
 
     /**
-     * Describes this record without its secrets.
+     * Describes this record without its secret.
      *
      * @return text with {@code encodedJitConfig} redacted
      */

@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1codespaces~1access/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "visibility": "selected_members",
+        "selected_usernames": [
+          "johnDoe",
+          "atomIO"
+        ]
+      }
+    }
+  ]
+}

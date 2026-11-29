@@ -5,283 +5,335 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubPrivateRegistriesApiTest {
 
-    private static final String ORG = "github";
-    private static final String SECRET_NAME = "MAVEN_REPOSITORY_SECRET";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubPrivateRegistriesApi api() {
+        return new GitHubPrivateRegistriesApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubPrivateRegistriesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listOrgPrivateRegistries_shouldReturnConfigurations_whenResponseIsOk() throws Exception {
+    void listOrgPrivateRegistries_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-private-registry-configurations-page.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrgPrivateRegistryConfigurationsPage.class,
+                                "org-private-registry-configurations-page.json")));
 
-        final GitHubPage<GitHubOrgPrivateRegistryConfiguration> page = api().listOrgPrivateRegistries(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubOrgPrivateRegistryConfiguration> page = api().listOrgPrivateRegistries("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.totalCount())
-                    .isEqualTo(PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfigurationsPage()
-                            .totalCount());
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfigurationsPage()
                             .configurations());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/github/private-registries?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/private-registries");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listOrgPrivateRegistries_shouldUsePageRequest_whenRequestProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-private-registry-configurations-page.json")));
-
-        api().listOrgPrivateRegistries(ORG, GitHubPageNumberRequest.of(2, 10));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri.getQuery()).contains("page=2").contains("per_page=10");
-    }
-
-    @Test
-    void listOrgPrivateRegistries_shouldThrow_whenRequestNull() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubPrivateRegistriesApi api = new GitHubPrivateRegistriesApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.listOrgPrivateRegistries(ORG, null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-        }
-    }
-
-    @Test
-    void listOrgPrivateRegistries_shouldThrow_whenOrgBlank() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubPrivateRegistriesApi api = new GitHubPrivateRegistriesApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.listOrgPrivateRegistries(" "));
-
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
-    }
-
-    @Test
-    void createOrgPrivateRegistry_shouldReturnConfiguration_whenResponseIsCreated() throws Exception {
+    void listOrgPrivateRegistries_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.CREATED.code(),
-                        json("org-private-registry-configuration-with-selected-repositories.json")));
-        final GitHubCreateOrgPrivateRegistryPayload payload =
-                PrivateRegistriesCatalogFixtures.createOrgPrivateRegistryPayload();
+                        200,
+                        FileUtils.readString(
+                                GitHubOrgPrivateRegistryConfigurationsPage.class,
+                                "org-private-registry-configurations-page.json")));
 
-        final GitHubOrgPrivateRegistryConfigurationWithSelectedRepositories configuration =
-                api().createOrgPrivateRegistry(ORG, payload);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubOrgPrivateRegistryConfiguration> page =
+                api().listOrgPrivateRegistries("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(configuration)
-                    .isEqualTo(
-                            PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfigurationWithSelectedRepositories());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/private-registries");
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfigurationsPage()
+                            .configurations());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/private-registries");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void createOrgPrivateRegistry_shouldThrow_whenPayloadNull() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubPrivateRegistriesApi api = new GitHubPrivateRegistriesApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.createOrgPrivateRegistry(ORG, null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
-    }
-
-    @Test
-    void getOrgPublicKey_shouldReturnPublicKey_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("private-registries-public-key.json")));
-
-        final GitHubPrivateRegistriesPublicKey publicKey = api().getOrgPublicKey(ORG);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(publicKey).isEqualTo(PrivateRegistriesCatalogFixtures.privateRegistriesPublicKey());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/github/private-registries/public-key");
-        });
-    }
-
-    @Test
-    void getOrgPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
+    void listOrgPrivateRegistries_shouldRefuseNull_whenRequestIsNull() throws Exception {
         final GitHubPrivateRegistriesApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.getOrgPublicKey(ORG));
+        final Throwable thrown = catchThrowable(() -> api.listOrgPrivateRegistries("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listOrgPrivateRegistries_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubPrivateRegistriesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgPrivateRegistries("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listOrgPrivateRegistries_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPrivateRegistriesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgPrivateRegistries(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createOrgPrivateRegistry_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrgPrivateRegistryConfigurationWithSelectedRepositories.class,
+                                "org-private-registry-configuration-with-selected-repositories.json")));
+
+        final GitHubOrgPrivateRegistryConfigurationWithSelectedRepositories result = api().createOrgPrivateRegistry(
+                        "org", PrivateRegistriesCatalogFixtures.createOrgPrivateRegistryPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(
+                            PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfigurationWithSelectedRepositories());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/private-registries");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"registry_type\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createOrgPrivateRegistry_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createOrgPrivateRegistry(
+                        "org", PrivateRegistriesCatalogFixtures.createOrgPrivateRegistryPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void getOrgPrivateRegistry_shouldReturnConfiguration_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-private-registry-configuration.json")));
+    void createOrgPrivateRegistry_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubPrivateRegistriesApi api = api();
 
-        final Optional<GitHubOrgPrivateRegistryConfiguration> configuration =
-                api().getOrgPrivateRegistry(ORG, SECRET_NAME);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.createOrgPrivateRegistry("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createOrgPrivateRegistry_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPrivateRegistriesApi api = api();
+        final GitHubCreateOrgPrivateRegistryPayload payload =
+                PrivateRegistriesCatalogFixtures.createOrgPrivateRegistryPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createOrgPrivateRegistry(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubPrivateRegistriesPublicKey.class, "private-registries-public-key.json")));
+
+        final GitHubPrivateRegistriesPublicKey result = api().getOrgPublicKey("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(configuration)
-                    .contains(PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfiguration());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/github/private-registries/MAVEN_REPOSITORY_SECRET");
+            softly.assertThat(result).isEqualTo(PrivateRegistriesCatalogFixtures.privateRegistriesPublicKey());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/private-registries/public-key");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getOrgPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getOrgPublicKey("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgPublicKey_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPrivateRegistriesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgPublicKey(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgPrivateRegistry_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrgPrivateRegistryConfiguration.class,
+                                "org-private-registry-configuration.json")));
+
+        final Optional<GitHubOrgPrivateRegistryConfiguration> result =
+                api().getOrgPrivateRegistry("org", "secret_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/private-registries/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getOrgPrivateRegistry_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubOrgPrivateRegistryConfiguration> configuration =
-                api().getOrgPrivateRegistry(ORG, SECRET_NAME);
+        final Optional<GitHubOrgPrivateRegistryConfiguration> result =
+                api().getOrgPrivateRegistry("org", "secret_name");
 
-        assertThat(configuration).isEmpty();
-    }
-
-    @Test
-    void updateOrgPrivateRegistry_shouldSendPatch_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-        final GitHubUpdateOrgPrivateRegistryPayload payload =
-                PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload();
-
-        api().updateOrgPrivateRegistry(ORG, SECRET_NAME, payload);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/private-registries/MAVEN_REPOSITORY_SECRET");
-        });
-    }
-
-    @Test
-    void updateOrgPrivateRegistry_shouldThrow_whenPayloadNull() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubPrivateRegistriesApi api = new GitHubPrivateRegistriesApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.updateOrgPrivateRegistry(ORG, SECRET_NAME, null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
-    }
-
-    @Test
-    void deleteOrgPrivateRegistry_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().deleteOrgPrivateRegistry(ORG, SECRET_NAME);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/private-registries/MAVEN_REPOSITORY_SECRET");
-        });
-    }
-
-    @Test
-    void deleteOrgPrivateRegistry_shouldThrow_whenSecretNameBlank() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubPrivateRegistriesApi api = new GitHubPrivateRegistriesApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.deleteOrgPrivateRegistry(ORG, " "));
-
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("{secret_name}");
-        }
+        assertThat(result).isEmpty();
     }
 
     @ParameterizedTest
-    @MethodSource("unsupportedPaginationRequests")
-    void listOrgPrivateRegistries_shouldThrow_whenUnsupportedPaginationRequest(
-            final PrivateRegistriesCall call, final String message) {
+    @ValueSource(strings = {"", " "})
+    void getOrgPrivateRegistry_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubPrivateRegistriesApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api.getOrgPrivateRegistry(value, "secret_name"));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(message);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static Stream<Arguments> unsupportedPaginationRequests() {
-        final GitHubPageRequest unsupportedForPageLists = GitHubPageRequest.bySince();
-        final GitHubPageRequest unsupportedCursorForPageLists = GitHubPageRequest.byCursor();
-        return Stream.of(
-                Arguments.of(
-                        (PrivateRegistriesCall) api -> api.listOrgPrivateRegistries(ORG, unsupportedCursorForPageLists),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (PrivateRegistriesCall) api -> api.listOrgPrivateRegistries(ORG, unsupportedForPageLists),
-                        "unsupported pagination request: since"));
+    @Test
+    void updateOrgPrivateRegistry_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().updateOrgPrivateRegistry(
+                        "org", "secret_name", PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /orgs/org/private-registries/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"registry_type\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    @FunctionalInterface
-    interface PrivateRegistriesCall {
-        void execute(GitHubPrivateRegistriesApi api) throws Exception;
+    @Test
+    void updateOrgPrivateRegistry_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateOrgPrivateRegistry(
+                        "org", "secret_name", PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private GitHubPrivateRegistriesApi api() {
-        return new GitHubPrivateRegistriesApi(TestClients.caller(transport));
+    @Test
+    void updateOrgPrivateRegistry_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubPrivateRegistriesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateOrgPrivateRegistry("org", "secret_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubPrivateRegistriesApiTest.class, fileName);
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateOrgPrivateRegistry_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPrivateRegistriesApi api = api();
+        final GitHubUpdateOrgPrivateRegistryPayload payload =
+                PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateOrgPrivateRegistry(value, "secret_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void deleteOrgPrivateRegistry_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteOrgPrivateRegistry("org", "secret_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/private-registries/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteOrgPrivateRegistry_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteOrgPrivateRegistry("org", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteOrgPrivateRegistry_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPrivateRegistriesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteOrgPrivateRegistry(value, "secret_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

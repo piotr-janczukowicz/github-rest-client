@@ -1,11 +1,10 @@
 {
   "sort": "updated_at",
   "direction": "asc",
-  "state": "completed",
-  "is_archived": false,
+  "state": "state",
+  "is_archived": true,
   "since": "2026-01-01T00:00:00Z",
   "creator_id": [
-    1,
-    2
+    3000000000
   ]
 }

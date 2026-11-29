@@ -1,10 +1,10 @@
 {
-  "year": 2026,
-  "month": 8,
+  "year": 1,
+  "month": 1,
   "day": 1,
-  "organization": "octo-org",
-  "user": "octocat",
-  "model": "gpt-5",
-  "product": "copilot",
-  "cost_center_id": "cc-1a2b3c"
+  "organization": "organization",
+  "user": "user",
+  "model": "model",
+  "product": "product",
+  "cost_center_id": "cost_center_id"
 }

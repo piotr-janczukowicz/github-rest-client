@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot~1content_exclusion/put/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "message": "Content exclusion rules updated successfully."
+      }
+    }
+  ]
+}

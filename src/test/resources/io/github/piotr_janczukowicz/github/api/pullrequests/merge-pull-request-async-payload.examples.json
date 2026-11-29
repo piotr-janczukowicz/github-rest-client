@@ -1,0 +1,21 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async/put/requestBody/content/application~1json/examples/direct-merge/value",
+      "json": {
+        "commit_title": "Fix race condition",
+        "commit_message": "Avoids a race by trying to read the file and handling the exception if it does not exist.",
+        "sha": "6358cd125586d9def8c3e5943f23506202da81cc",
+        "merge_method": "squash",
+        "merge_action": "direct_merge"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1merge-async/put/requestBody/content/application~1json/examples/merge-queue/value",
+      "json": {
+        "sha": "6358cd125586d9def8c3e5943f23506202da81cc",
+        "merge_action": "merge_queue"
+      }
+    }
+  ]
+}

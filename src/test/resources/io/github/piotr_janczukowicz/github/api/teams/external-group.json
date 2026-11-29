@@ -1,16 +1,16 @@
 {
-  "group_id": 1,
+  "group_id": 3000000000,
   "group_name": "group-azuread-test",
   "updated_at": "2026-01-01T00:00:00Z",
   "teams": [
     {
-      "team_id": 1,
+      "team_id": 3000000000,
       "team_name": "team-test"
     }
   ],
   "members": [
     {
-      "member_id": 1,
+      "member_id": 3000000000,
       "member_login": "mona-lisa_eocsaxrs",
       "member_name": "Mona Lisa",
       "member_email": "mona_lisa@github.com"

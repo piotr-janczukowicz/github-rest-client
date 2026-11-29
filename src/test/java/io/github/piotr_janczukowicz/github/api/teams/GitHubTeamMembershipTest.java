@@ -4,42 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubTeamMembershipTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubTeamMembership base = sample();
-
-        final Throwable thrown = catchThrowable(() -> new GitHubTeamMembership(null, base.role(), base.state()));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static GitHubTeamMembershipBuilder valid() {
+        return GitHubTeamMembershipBuilder.builder(TeamsCatalogFixtures.teamMembership());
     }
 
-    @Test
-    void constructor_shouldThrow_whenRoleNull() {
-        final GitHubTeamMembership base = sample();
-
-        final Throwable thrown = catchThrowable(() -> new GitHubTeamMembership(base.url(), null, base.state()));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("role");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("role", valid().role(null)),
+                Arguments.of("state", valid().state(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final GitHubTeamMembership base = sample();
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubTeamMembershipBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubTeamMembership(base.url(), base.role(), null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
-    }
-
-    private static GitHubTeamMembership sample() {
-        return new GitHubTeamMembership(
-                "https://api.github.com/teams/1/memberships/octocat",
-                GitHubTeamRole.MEMBER,
-                GitHubTeamMembershipState.ACTIVE);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

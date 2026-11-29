@@ -1,0 +1,20 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/commit-activity-items/value[0]",
+      "json": {
+        "days": [
+          0,
+          3,
+          26,
+          20,
+          39,
+          1,
+          0
+        ],
+        "total": 89,
+        "week": 1336280400
+      }
+    }
+  ]
+}

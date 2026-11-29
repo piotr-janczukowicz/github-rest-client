@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDependabotAlertFirstPatchedVersionTest {
 
     @Test
-    void constructor_shouldThrow_whenIdentifierNull() {
+    void constructor_shouldRefuseNull_whenIdentifierIsNull() {
         final GitHubDependabotAlertFirstPatchedVersionBuilder builder =
                 GitHubDependabotAlertFirstPatchedVersionBuilder.builder(
                                 DependabotCatalogFixtures.dependabotAlertFirstPatchedVersion())

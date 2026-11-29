@@ -1,0 +1,11 @@
+{
+  "name": "name",
+  "data_type": "single_select",
+  "single_select_options": [
+    {
+      "name": "name",
+      "color": "BLUE",
+      "description": "description"
+    }
+  ]
+}

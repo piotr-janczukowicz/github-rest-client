@@ -5,103 +5,118 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubGitCommitsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String COMMIT_SHA = "7638417db6d59f3c431d3e1f261cc637155684cd";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubGitCommitsApi api() {
+        return new GitHubGitCommitsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubGitCommitsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void createCommit_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("git-commit.json")));
-        final GitHubCreateCommitPayload payload = GitDatabaseCatalogFixtures.createCommitPayload();
+    void createCommit_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubGitCommit.class, "git-commit.json")));
 
-        final GitHubGitCommit commit = api().createCommit(OWNER, REPO, payload);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubGitCommit result =
+                api().createCommit("owner", "repo", GitDatabaseCatalogFixtures.createCommitPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(commit).isEqualTo(GitDatabaseCatalogFixtures.gitCommit());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/git/commits");
+            softly.assertThat(result).isEqualTo(GitDatabaseCatalogFixtures.gitCommit());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /repos/owner/repo/git/commits");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"message\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void createCommit_shouldThrow_whenPayloadNull() {
-        final GitHubGitCommitsApi api = api();
+    void createCommit_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> api.createCommit(OWNER, REPO, null));
+        final Throwable thrown = catchThrowable(
+                () -> api().createCommit("owner", "repo", GitDatabaseCatalogFixtures.createCommitPayload()));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void getCommit_shouldReturnCommit_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("git-commit.json")));
+    void createCommit_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubGitCommitsApi api = api();
 
-        final Optional<GitHubGitCommit> commit = api().getCommit(OWNER, REPO, COMMIT_SHA);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.createCommit("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createCommit_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubGitCommitsApi api = api();
+        final GitHubCreateCommitPayload payload = GitDatabaseCatalogFixtures.createCommitPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createCommit(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getCommit_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubGitCommit.class, "git-commit.json")));
+
+        final Optional<GitHubGitCommit> result = api().getCommit("owner", "repo", "commit_sha");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(commit).contains(GitDatabaseCatalogFixtures.gitCommit());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/git/commits/" + COMMIT_SHA);
+            softly.assertThat(result).contains(GitDatabaseCatalogFixtures.gitCommit());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/git/commits/commit_sha");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getCommit_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubGitCommit> commit = api().getCommit(OWNER, REPO, COMMIT_SHA);
+        final Optional<GitHubGitCommit> result = api().getCommit("owner", "repo", "commit_sha");
 
-        assertThat(commit).isEmpty();
+        assertThat(result).isEmpty();
     }
 
-    private GitHubGitCommitsApi api() {
-        return new GitHubGitCommitsApi(TestClients.caller(transport));
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getCommit_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubGitCommitsApi api = api();
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubGitCommitsApiTest.class, fileName);
-    }
+        final Throwable thrown = catchThrowable(() -> api.getCommit(value, "repo", "commit_sha"));
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

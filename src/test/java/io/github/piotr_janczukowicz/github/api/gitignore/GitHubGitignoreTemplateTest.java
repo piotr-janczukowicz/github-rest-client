@@ -10,19 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubGitignoreTemplateTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final GitHubGitignoreTemplate valid = GitignoreCatalogFixtures.gitignoreTemplate();
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubGitignoreTemplateBuilder builder = GitHubGitignoreTemplateBuilder.builder(
+                        GitignoreCatalogFixtures.gitignoreTemplate())
+                .name(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubGitignoreTemplate(null, valid.source()));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrow_whenSourceNull() {
-        final GitHubGitignoreTemplate valid = GitignoreCatalogFixtures.gitignoreTemplate();
+    void constructor_shouldRefuseNull_whenSourceIsNull() {
+        final GitHubGitignoreTemplateBuilder builder = GitHubGitignoreTemplateBuilder.builder(
+                        GitignoreCatalogFixtures.gitignoreTemplate())
+                .source(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubGitignoreTemplate(valid.name(), null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("source");
     }

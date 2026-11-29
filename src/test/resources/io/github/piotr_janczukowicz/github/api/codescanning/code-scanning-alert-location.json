@@ -1,7 +1,7 @@
 {
-  "path": "src/main/java/Example.java",
+  "path": "path",
   "start_line": 1,
-  "end_line": 10,
-  "start_column": 5,
-  "end_column": 20
+  "end_line": 1,
+  "start_column": 1,
+  "end_column": 1
 }

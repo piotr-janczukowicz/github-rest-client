@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1manage~1v1~1config~1apply~1events/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "nodes": [
+          {
+            "node": "ghes-01.lan",
+            "last_request_id": "387cd628c06d606700e79be368e5e574:0cde553750689c76:0000000000000000",
+            "events": [
+              {
+                "timestamp": "2023-01-01T13:00:00+00:00",
+                "severity_text": "INFO",
+                "body": "Validating services",
+                "event_name": "Enterprise::ConfigApply::PhaseValidation#config_phase_validation",
+                "topology": "multinode",
+                "hostname": "ghes-01.lan",
+                "config_run_id": "d34db33f",
+                "trace_id": "387cd628c06d606700e79be368e5e574",
+                "span_id": "0cde553750689c76",
+                "span_parent_id": 0,
+                "span_depth": 0
+              }
+            ]
+          }
+        ]
+      },
+      "mismatch": "the example writes a number where the schema says string"
+    }
+  ]
+}

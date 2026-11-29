@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateLdapMappingForTeamPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenLdapDnNull() {
+    void constructor_shouldRefuseNull_whenLdapDnIsNull() {
         final GitHubUpdateLdapMappingForTeamPayloadBuilder builder =
                 GitHubUpdateLdapMappingForTeamPayloadBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.updateLdapMappingForTeamPayload())

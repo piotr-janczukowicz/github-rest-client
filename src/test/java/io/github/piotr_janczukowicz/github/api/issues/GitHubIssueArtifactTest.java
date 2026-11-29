@@ -4,52 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubIssueArtifactTest {
 
-    @Test
-    void constructor_shouldThrow_whenTypeNull() {
-        final GitHubIssueArtifactBuilder builder = GitHubIssueArtifactBuilder.builder(
-                        IssuesCatalogFixtures.issueArtifact())
-                .type(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
+    private static GitHubIssueArtifactBuilder valid() {
+        return GitHubIssueArtifactBuilder.builder(IssuesCatalogFixtures.issueArtifact());
     }
 
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final GitHubIssueArtifactBuilder builder = GitHubIssueArtifactBuilder.builder(
-                        IssuesCatalogFixtures.issueArtifact())
-                .name(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("type", valid().type(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("body", valid().body(null)),
+                Arguments.of("description", valid().description(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenBodyNull() {
-        final GitHubIssueArtifactBuilder builder = GitHubIssueArtifactBuilder.builder(
-                        IssuesCatalogFixtures.issueArtifact())
-                .body(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubIssueArtifactBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("body");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenDescriptionNull() {
-        final GitHubIssueArtifactBuilder builder = GitHubIssueArtifactBuilder.builder(
-                        IssuesCatalogFixtures.issueArtifact())
-                .description(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("description");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

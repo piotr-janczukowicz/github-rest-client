@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/codespaces-permissions-check-for-devcontainer/value",
+      "json": {
+        "accepted": true
+      }
+    }
+  ]
+}

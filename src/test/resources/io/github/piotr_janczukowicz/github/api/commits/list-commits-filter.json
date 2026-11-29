@@ -1,8 +1,8 @@
 {
-  "sha": "main",
-  "path": "README.md",
-  "author": "octocat",
-  "committer": "octocat",
-  "since": "2011-01-26T19:01:12Z",
-  "until": "2011-01-26T19:14:43Z"
+  "sha": "sha",
+  "path": "path",
+  "author": "author",
+  "committer": "committer",
+  "since": "2026-01-01T00:00:00Z",
+  "until": "2026-01-01T00:00:00Z"
 }

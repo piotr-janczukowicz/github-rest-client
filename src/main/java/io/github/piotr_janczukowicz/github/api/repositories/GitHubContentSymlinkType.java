@@ -1,50 +1,36 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** symlink type. */
-@CatalogSchema("components/schemas/content-symlink/properties/type")
 public enum GitHubContentSymlinkType {
-    SYMLINK("symlink");
+    SYMLINK("symlink"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubContentSymlinkType> WIRE_INDEX =
-            EnumUtils.index(GitHubContentSymlinkType.class, GitHubContentSymlinkType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubContentSymlinkType> VALUE_INDEX =
+            EnumUtils.index(GitHubContentSymlinkType.class, GitHubContentSymlinkType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubContentSymlinkType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubContentSymlinkType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * symlink type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
      */
     @JsonCreator
-    public static GitHubContentSymlinkType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub content symlink type: " + value));
+    public static GitHubContentSymlinkType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

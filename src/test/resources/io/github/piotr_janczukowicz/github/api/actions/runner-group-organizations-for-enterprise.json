@@ -3,7 +3,7 @@
   "organizations": [
     {
       "login": "github",
-      "id": 1,
+      "id": 3000000000,
       "node_id": "MDEyOk9yZ2FuaXphdGlvbjE=",
       "url": "https://api.github.com/orgs/github",
       "repos_url": "https://api.github.com/orgs/github/repos",

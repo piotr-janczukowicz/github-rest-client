@@ -1,12 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Organization repository list type filter. */
 public enum GitHubOrgReposListType {
     ALL("all"),
     PUBLIC("public"),
@@ -16,39 +13,30 @@ public enum GitHubOrgReposListType {
     MEMBER("member"),
     INTERNAL("internal");
 
-    private static final EnumUtils.WireIndex<GitHubOrgReposListType> WIRE_INDEX =
-            EnumUtils.index(GitHubOrgReposListType.class, GitHubOrgReposListType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubOrgReposListType> VALUE_INDEX =
+            EnumUtils.index(GitHubOrgReposListType.class, GitHubOrgReposListType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrgReposListType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrgReposListType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Organization repository list type filter from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrgReposListType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub org repos list type: " + value));
+    public static GitHubOrgReposListType of(final String value) {
+        return VALUE_INDEX.require(value, "org repos list type");
     }
 }

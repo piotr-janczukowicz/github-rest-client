@@ -2,6 +2,7 @@ package io.github.piotr_janczukowicz.github.api.actions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -10,32 +11,40 @@ import org.junit.jupiter.api.Test;
 class GitHubRunnerJitConfigForEnterpriseTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenRunnerNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubRunnerJitConfigForEnterprise(null, "encoded"));
+    void constructor_shouldRefuseNull_whenRunnerIsNull() {
+        final GitHubRunnerJitConfigForEnterpriseBuilder builder = GitHubRunnerJitConfigForEnterpriseBuilder.builder(
+                        ActionsCatalogFixtures.runnerJitConfigForEnterprise())
+                .runner(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("runner");
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenEncodedJitConfigNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubRunnerJitConfigForEnterprise(ActionsCatalogFixtures.runner(), null));
+    void constructor_shouldRefuseNull_whenEncodedJitConfigIsNull() {
+        final GitHubRunnerJitConfigForEnterpriseBuilder builder = GitHubRunnerJitConfigForEnterpriseBuilder.builder(
+                        ActionsCatalogFixtures.runnerJitConfigForEnterprise())
+                .encodedJitConfig(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("encodedJitConfig");
     }
 
     @Test
-    void accessors_shouldReturnComponents_whenBuilt() {
-        final GitHubRunnerJitConfigForEnterprise value = ActionsCatalogFixtures.runnerJitConfigForEnterprise();
+    void toString_shouldMaskTheValue_whenEncodedJitConfigIsACredential() {
+        final GitHubRunnerJitConfigForEnterprise value = GitHubRunnerJitConfigForEnterpriseBuilder.builder(
+                        ActionsCatalogFixtures.runnerJitConfigForEnterprise())
+                .encodedJitConfig("s3cr3t-pr0be")
+                .build();
 
-        assertThat(value.runner()).isEqualTo(ActionsCatalogFixtures.runner());
-        assertThat(value.encodedJitConfig()).isEqualTo("encodedJitConfig-sample");
-    }
+        final String text = value.toString();
 
-    @Test
-    void toString_shouldRedactEncodedJitConfig_whenDescribed() {
-        final GitHubRunnerJitConfigForEnterprise value = ActionsCatalogFixtures.runnerJitConfigForEnterprise();
-
-        assertThat(value.toString()).contains("<redacted>").doesNotContain("encodedJitConfig-sample");
+        assertSoftly(softly -> {
+            softly.assertThat(text).contains("encodedJitConfig=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.encodedJitConfig()).isEqualTo("s3cr3t-pr0be");
+        });
     }
 }

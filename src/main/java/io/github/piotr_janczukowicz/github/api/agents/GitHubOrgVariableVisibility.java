@@ -1,59 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.agents;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Which type of organization repositories have access to the organization variable. */
-@CatalogSchema({
-    "operations/agents/create-org-variable/requestBody/properties/visibility",
-    "operations/agents/update-org-variable/requestBody/properties/visibility"
-})
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubOrgVariableVisibility {
     ALL("all"),
     PRIVATE("private"),
     SELECTED("selected");
 
-    private static final EnumUtils.WireIndex<GitHubOrgVariableVisibility> WIRE_INDEX =
-            EnumUtils.index(GitHubOrgVariableVisibility.class, GitHubOrgVariableVisibility::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubOrgVariableVisibility> VALUE_INDEX =
+            EnumUtils.index(GitHubOrgVariableVisibility.class, GitHubOrgVariableVisibility::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrgVariableVisibility(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrgVariableVisibility(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves organization variable visibility from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubOrgVariableVisibility
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known organization variable visibility
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrgVariableVisibility fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Unknown GitHub organization variable visibility: " + value));
+    public static GitHubOrgVariableVisibility of(final String value) {
+        return VALUE_INDEX.require(value, "org variable visibility");
     }
 }

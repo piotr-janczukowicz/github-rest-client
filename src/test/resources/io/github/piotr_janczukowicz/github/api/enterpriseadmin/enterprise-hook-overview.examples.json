@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1enterprise~1stats~1hooks/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "total_hooks": 50,
+        "active_hooks": 47,
+        "inactive_hooks": 3
+      }
+    }
+  ]
+}

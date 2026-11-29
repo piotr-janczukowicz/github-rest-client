@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1users~1{username}~1suspended/put/requestBody/content/application~1json/examples/reason/value",
+      "json": {
+        "reason": "Suspended during leave of absence."
+      }
+    }
+  ]
+}

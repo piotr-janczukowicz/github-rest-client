@@ -1,4 +1,4 @@
 {
-  "protected_branches": false,
+  "protected_branches": true,
   "custom_branch_policies": true
 }

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDependabotPublicKeyTest {
 
     @Test
-    void constructor_shouldThrow_whenKeyIdNull() {
+    void constructor_shouldRefuseNull_whenKeyIdIsNull() {
         final GitHubDependabotPublicKeyBuilder builder = GitHubDependabotPublicKeyBuilder.builder(
                         DependabotCatalogFixtures.dependabotPublicKey())
                 .keyId(null);
@@ -21,7 +21,7 @@ class GitHubDependabotPublicKeyTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenKeyNull() {
+    void constructor_shouldRefuseNull_whenKeyIsNull() {
         final GitHubDependabotPublicKeyBuilder builder = GitHubDependabotPublicKeyBuilder.builder(
                         DependabotCatalogFixtures.dependabotPublicKey())
                 .key(null);

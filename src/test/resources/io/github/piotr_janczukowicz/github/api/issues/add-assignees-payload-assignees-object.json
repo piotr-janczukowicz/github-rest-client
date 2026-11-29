@@ -1,0 +1,10 @@
+{
+  "assignees": [
+    {
+      "login": "login",
+      "rationale": "rationale",
+      "suggest": true,
+      "confidence": "low"
+    }
+  ]
+}

@@ -6,50 +6,84 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubUpdateAlertPayloadTest {
 
     @Test
-    void constructor_shouldCopyAssignees_whenMutableList() {
-        final GitHubUpdateAlertPayload source = DependabotCatalogFixtures.updateAlertPayload();
-        final int size = source.assignees().size();
-        final List<String> mutable = new ArrayList<>(source.assignees());
-        final GitHubUpdateAlertPayload sut = GitHubUpdateAlertPayloadBuilder.builder(source)
-                .assignees(mutable)
-                .build();
-        mutable.clear();
-
-        assertThat(sut.assignees()).hasSize(size);
-    }
-
-    @Test
-    void constructor_shouldLeaveAssigneesNull_whenNull() {
-        final GitHubUpdateAlertPayloadBuilder builder = GitHubUpdateAlertPayloadBuilder.builder(
-                        DependabotCatalogFixtures.updateAlertPayload())
-                .assignees(null);
-
-        final GitHubUpdateAlertPayload sut = builder.build();
-
-        assertThat(sut.assignees()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNeitherStateNorAssigneesGiven() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUpdateAlertPayload(null, null, null, null, null));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("state or assignees");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenDismissedCommentTooLong() {
+    void constructor_shouldRefuse_whenDismissedCommentIsTooLong() {
         final GitHubUpdateAlertPayloadBuilder builder = GitHubUpdateAlertPayloadBuilder.builder(
                         DependabotCatalogFixtures.updateAlertPayload())
                 .dismissedComment("x".repeat(281));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("dismissedComment");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenDismissedCommentHasTheMaximumLength() {
+        final GitHubUpdateAlertPayloadBuilder builder = GitHubUpdateAlertPayloadBuilder.builder(
+                        DependabotCatalogFixtures.updateAlertPayload())
+                .dismissedComment("x".repeat(280));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldCopyAssignees_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubUpdateAlertPayload value = GitHubUpdateAlertPayloadBuilder.builder(
+                        DependabotCatalogFixtures.updateAlertPayload())
+                .state(null)
+                .assignees(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.assignees()).isEqualTo(List.of("item-0"));
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenNoRequiredSetIsGiven() {
+        final GitHubUpdateAlertPayloadBuilder builder = GitHubUpdateAlertPayloadBuilder.builder(
+                        DependabotCatalogFixtures.updateAlertPayload())
+                .state(null)
+                .assignees(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("at least one of state or assignees is required");
+    }
+
+    private static GitHubUpdateAlertPayloadBuilder valid() {
+        return GitHubUpdateAlertPayloadBuilder.builder(DependabotCatalogFixtures.updateAlertPayload());
+    }
+
+    private static Stream<Arguments> metRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "only state is given",
+                        valid().state(GitHubDependabotAlertUpdateState.DISMISSED)
+                                .assignees(null)),
+                Arguments.of("only assignees is given", valid().state(null).assignees(List.of("item-0"))));
+    }
+
+    @MethodSource("metRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldAccept_whenRequirementsAreMet(
+            final String name, final GitHubUpdateAlertPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

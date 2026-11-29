@@ -5,169 +5,336 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubChecksSuitesApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int CHECK_SUITE_ID = 5;
-    private static final String SUITES_PATH = "https://api.github.com/repos/octocat/Hello-World/check-suites";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubChecksSuitesApi api() {
+        return new GitHubChecksSuitesApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubChecksSuitesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void createSuite_shouldReturnCheckSuite_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("check-suite.json")));
+    void createSuite_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCheckSuite.class, "check-suite.json")));
 
-        final GitHubCheckSuite suite = api().createSuite(OWNER, REPO, ChecksCatalogFixtures.createSuitePayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubCheckSuite result = api().createSuite("owner", "repo", ChecksCatalogFixtures.createSuitePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(suite).isEqualTo(ChecksCatalogFixtures.checkSuite());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString(SUITES_PATH);
+            softly.assertThat(result).isEqualTo(ChecksCatalogFixtures.checkSuite());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /repos/owner/repo/check-suites");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"head_sha\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void updateSuitesPreferences_shouldReturnPreferences_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("check-suite-preference.json")));
+    void createSuite_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCheckSuitePreference preference =
-                api().updateSuitesPreferences(OWNER, REPO, ChecksCatalogFixtures.setSuitesPreferencesPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> api().createSuite("owner", "repo", ChecksCatalogFixtures.createSuitePayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createSuite_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubChecksSuitesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createSuite("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createSuite_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubChecksSuitesApi api = api();
+        final GitHubCreateSuitePayload payload = ChecksCatalogFixtures.createSuitePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createSuite(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setSuitesPreferences_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubCheckSuitePreference.class, "check-suite-preference.json")));
+
+        final GitHubCheckSuitePreference result =
+                api().setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setSuitesPreferencesPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(preference).isEqualTo(ChecksCatalogFixtures.checkSuitePreference());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString(SUITES_PATH + "/preferences");
+            softly.assertThat(result).isEqualTo(ChecksCatalogFixtures.checkSuitePreference());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/check-suites/preferences");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"auto_trigger_checks\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void getSuite_shouldReturnCheckSuite_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("check-suite.json")));
+    void setSuitesPreferences_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCheckSuite suite =
-                api().getSuite(OWNER, REPO, CHECK_SUITE_ID).orElseThrow();
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(
+                () -> api().setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setSuitesPreferencesPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setSuitesPreferences_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubChecksSuitesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setSuitesPreferences("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setSuitesPreferences_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubChecksSuitesApi api = api();
+        final GitHubSetSuitesPreferencesPayload payload = ChecksCatalogFixtures.setSuitesPreferencesPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.setSuitesPreferences(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getSuite_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCheckSuite.class, "check-suite.json")));
+
+        final Optional<GitHubCheckSuite> result = api().getSuite("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(suite).isEqualTo(ChecksCatalogFixtures.checkSuite());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(SUITES_PATH + "/5");
+            softly.assertThat(result).contains(ChecksCatalogFixtures.checkSuite());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/check-suites/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getSuite_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCheckSuite> result = api().getSuite(OWNER, REPO, CHECK_SUITE_ID);
+        final Optional<GitHubCheckSuite> result = api().getSuite("owner", "repo", 3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getSuite_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubChecksSuitesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getSuite(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
     @Test
-    void rerequestSuite_shouldSendPost_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), ""));
+    void rerequestSuite_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().rerequestSuite(OWNER, REPO, CHECK_SUITE_ID);
-        final HttpRequest request = captureSingleRequest();
+        api().rerequestSuite("owner", "repo", 3_000_000_000L);
 
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString(SUITES_PATH + "/5/rerequest");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/check-suites/3000000000/rerequest");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void listSuitesForRef_shouldReturnCheckSuites_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("check-suites-page.json")));
+    void rerequestSuite_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubPage<GitHubCheckSuite> page = api().listSuitesForRef(OWNER, REPO, "feature/x");
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().rerequestSuite("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void rerequestSuite_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubChecksSuitesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.rerequestSuite(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSuitesForRef_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCheckSuitesPage.class, "check-suites-page.json")));
+
+        final GitHubPage<GitHubCheckSuite> page = api().listSuitesForRef("owner", "repo", "ref");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ChecksCatalogFixtures.checkSuite());
-            softly.assertThat(page.totalCount()).isEqualTo(1);
-            softly.assertThat(requestUri)
-                    .hasToString(
-                            "https://api.github.com/repos/octocat/Hello-World/commits/feature/x/check-suites?page=1&"
-                                    + TestClients.perPageQuery());
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ChecksCatalogFixtures.checkSuitesPage().checkSuites());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/commits/ref/check-suites");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listSuitesForRef_shouldSendFilterQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("check-suites-page.json")));
+    void listSuitesForRef_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCheckSuitesPage.class, "check-suites-page.json")));
 
-        api().listSuitesForRef(
-                        OWNER,
-                        REPO,
-                        "main",
+        final GitHubPage<GitHubCheckSuite> page =
+                api().listSuitesForRef("owner", "repo", "ref", ChecksCatalogFixtures.listSuitesForRefFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ChecksCatalogFixtures.checkSuitesPage().checkSuites());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/commits/ref/check-suites");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("app_id", "3000000000");
+        });
+    }
+
+    @Test
+    void listSuitesForRef_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCheckSuitesPage.class, "check-suites-page.json")));
+
+        final GitHubPage<GitHubCheckSuite> page =
+                api().listSuitesForRef("owner", "repo", "ref", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ChecksCatalogFixtures.checkSuitesPage().checkSuites());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/commits/ref/check-suites");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listSuitesForRef_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCheckSuitesPage.class, "check-suites-page.json")));
+
+        final GitHubPage<GitHubCheckSuite> page = api().listSuitesForRef(
+                        "owner",
+                        "repo",
+                        "ref",
                         ChecksCatalogFixtures.listSuitesForRefFilter(),
-                        GitHubPageRequest.byPage());
-        final URI requestUri = captureSingleRequest().uri();
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(requestUri).hasParameter("app_id", "1");
-            softly.assertThat(requestUri).hasParameter("check_name", "mighty_readme");
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ChecksCatalogFixtures.checkSuitesPage().checkSuites());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/commits/ref/check-suites");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("app_id", "3000000000");
         });
     }
 
     @Test
-    void getSuite_shouldPutLongIdInPath_whenIdExceedsIntRange() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("check-suite.json")));
+    void listSuitesForRef_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubChecksSuitesApi api = api();
 
-        api().getSuite(OWNER, REPO, 3_000_000_000L);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown =
+                catchThrowable(() -> api.listSuitesForRef("owner", "repo", "ref", (GitHubListSuitesForRefFilter) null));
 
-        assertThat(requestUri).hasToString(SUITES_PATH + "/3000000000");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private GitHubChecksSuitesApi api() {
-        return new GitHubChecksSuitesApi(TestClients.caller(transport));
+    @Test
+    void listSuitesForRef_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubChecksSuitesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listSuitesForRef("owner", "repo", "ref", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubChecksSuitesApiTest.class, fileName);
+    @Test
+    void listSuitesForRef_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubChecksSuitesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listSuitesForRef("owner", "repo", "ref", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listSuitesForRef_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubChecksSuitesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listSuitesForRef(value, "repo", "ref"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

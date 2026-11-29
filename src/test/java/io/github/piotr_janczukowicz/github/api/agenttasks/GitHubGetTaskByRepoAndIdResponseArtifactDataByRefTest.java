@@ -10,21 +10,25 @@ import org.junit.jupiter.api.Test;
 class GitHubGetTaskByRepoAndIdResponseArtifactDataByRefTest {
 
     @Test
-    void constructor_shouldThrow_whenHeadRefNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGetTaskByRepoAndIdResponseArtifactDataByRefBuilder.builder(
-                        AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseArtifactDataByRef())
-                .headRef(null)
-                .build());
+    void constructor_shouldRefuseNull_whenHeadRefIsNull() {
+        final GitHubGetTaskByRepoAndIdResponseArtifactDataByRefBuilder builder =
+                GitHubGetTaskByRepoAndIdResponseArtifactDataByRefBuilder.builder(
+                                AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseArtifactDataByRef())
+                        .headRef(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("headRef");
     }
 
     @Test
-    void constructor_shouldThrow_whenBaseRefNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGetTaskByRepoAndIdResponseArtifactDataByRefBuilder.builder(
-                        AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseArtifactDataByRef())
-                .baseRef(null)
-                .build());
+    void constructor_shouldRefuseNull_whenBaseRefIsNull() {
+        final GitHubGetTaskByRepoAndIdResponseArtifactDataByRefBuilder builder =
+                GitHubGetTaskByRepoAndIdResponseArtifactDataByRefBuilder.builder(
+                                AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseArtifactDataByRef())
+                        .baseRef(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("baseRef");
     }

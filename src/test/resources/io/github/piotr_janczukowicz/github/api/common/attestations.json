@@ -1,0 +1,9 @@
+{
+  "attestations": [
+    {
+      "repository_id": 3000000000,
+      "bundle_url": "bundle_url",
+      "initiator": "initiator"
+    }
+  ]
+}

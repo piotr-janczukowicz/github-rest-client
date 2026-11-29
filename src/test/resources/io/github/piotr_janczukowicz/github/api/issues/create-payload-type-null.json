@@ -1,0 +1,20 @@
+{
+  "title": "text",
+  "body": "body",
+  "status": "In progress",
+  "milestone": "text",
+  "labels": [
+    "text"
+  ],
+  "assignees": [
+    "assignee"
+  ],
+  "issue_field_values": [
+    {
+      "field_id": 3000000000,
+      "value": "text"
+    }
+  ],
+  "type": null,
+  "parent_issue_id": 3000000000
+}

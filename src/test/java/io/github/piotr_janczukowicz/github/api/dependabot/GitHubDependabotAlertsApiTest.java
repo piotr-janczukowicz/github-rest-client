@@ -1,317 +1,523 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubDependabotAlertsApiTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final String ORG = "octo-org";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final int ALERT_NUMBER = 42;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubDependabotAlertsApi api() {
+        return new GitHubDependabotAlertsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubDependabotAlertsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listAlertsForEnterprise_shouldReturnAlerts_whenResponseIsOk() throws Exception {
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("dependabot-alert-with-repository.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubDependabotAlertWithRepository.class,
+                                        "dependabot-alert-with-repository.json")
+                                + "]"));
 
-        final GitHubPage<GitHubDependabotAlertWithRepository> page = api().listAlertsForEnterprise(ENTERPRISE);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubDependabotAlertWithRepository> page = api().listAlertsForEnterprise("enterprise");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlertWithRepository());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/enterprises/octo-enterprise/dependabot/alerts?"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listAlertsForEnterprise_shouldSendFilterQuery_whenFilterProvided() throws Exception {
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("dependabot-alert-with-repository.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubDependabotAlertWithRepository.class,
+                                        "dependabot-alert-with-repository.json")
+                                + "]"));
 
-        api().listAlertsForEnterprise(ENTERPRISE, DependabotCatalogFixtures.listAlertsForEnterpriseFilter());
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(requestUri).hasParameter("state", "open,fixed");
-            softly.assertThat(requestUri).hasParameter("package", "django,lodash");
-            softly.assertThat(requestUri).hasParameter("has", "patch");
-            softly.assertThat(requestUri).hasParameter("sort", "epss_percentage");
-            softly.assertThat(requestUri).hasParameter("direction", "asc");
-        });
-    }
-
-    @Test
-    void listAlertsForEnterprise_shouldSendCursor_whenCursorRequestProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("dependabot-alert-with-repository.json") + "]"));
-
-        api().listAlertsForEnterprise(
-                        ENTERPRISE,
-                        GitHubListAlertsForEnterpriseFilter.empty(),
-                        GitHubCursorRequest.after("cursor-token"));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("after", "cursor-token");
-    }
-
-    @Test
-    void listAlertsForOrg_shouldReturnAlerts_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("dependabot-alert-with-repository.json") + "]"));
-
-        final GitHubPage<GitHubDependabotAlertWithRepository> page = api().listAlertsForOrg(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubDependabotAlertWithRepository> page =
+                api().listAlertsForEnterprise("enterprise", DependabotCatalogFixtures.listAlertsForEnterpriseFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlertWithRepository());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString(
-                            "https://api.github.com/orgs/octo-org/dependabot/alerts?" + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("classification", "classification");
         });
     }
 
     @Test
-    void listAlertsForOrg_shouldSendFilterQuery_whenFilterProvided() throws Exception {
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("dependabot-alert-with-repository.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubDependabotAlertWithRepository.class,
+                                        "dependabot-alert-with-repository.json")
+                                + "]"));
 
-        api().listAlertsForOrg(ORG, DependabotCatalogFixtures.listAlertsForOrgFilter());
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubDependabotAlertWithRepository> page =
+                api().listAlertsForEnterprise("enterprise", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(requestUri).hasParameter("artifact_registry", "jfrog-artifactory");
-            softly.assertThat(requestUri).hasParameter("runtime_risk", "internet-exposed,sensitive-data");
-            softly.assertThat(requestUri).hasParameter("has", "patch,deployment");
-            softly.assertThat(requestUri).hasParameter("scope", "development");
+            softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlertWithRepository());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
         });
     }
 
     @Test
-    void listAlertsForOrg_shouldSendCursor_whenCursorRequestProvided() throws Exception {
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("dependabot-alert-with-repository.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubDependabotAlertWithRepository.class,
+                                        "dependabot-alert-with-repository.json")
+                                + "]"));
 
-        api().listAlertsForOrg(ORG, GitHubListAlertsForOrgFilter.empty(), GitHubCursorRequest.before("cursor-token"));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubDependabotAlertWithRepository> page = api().listAlertsForEnterprise(
+                        "enterprise",
+                        DependabotCatalogFixtures.listAlertsForEnterpriseFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri).hasParameter("before", "cursor-token");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlertWithRepository());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("classification", "classification");
+        });
     }
 
     @Test
-    void listAlertsForRepo_shouldReturnAlerts_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("dependabot-alert.json") + "]"));
+    void listAlertsForEnterprise_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubDependabotAlertsApi api = api();
 
-        final GitHubPage<GitHubDependabotAlert> page = api().listAlertsForRepo(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(
+                () -> api.listAlertsForEnterprise("enterprise", (GitHubListAlertsForEnterpriseFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAlertsForEnterprise("enterprise", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForEnterprise("enterprise", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAlertsForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForEnterprise(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubDependabotAlertWithRepository.class,
+                                        "dependabot-alert-with-repository.json")
+                                + "]"));
+
+        final GitHubPage<GitHubDependabotAlertWithRepository> page = api().listAlertsForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlertWithRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubDependabotAlertWithRepository.class,
+                                        "dependabot-alert-with-repository.json")
+                                + "]"));
+
+        final GitHubPage<GitHubDependabotAlertWithRepository> page =
+                api().listAlertsForOrg("org", DependabotCatalogFixtures.listAlertsForOrgFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlertWithRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("classification", "classification");
+        });
+    }
+
+    @Test
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubDependabotAlertWithRepository.class,
+                                        "dependabot-alert-with-repository.json")
+                                + "]"));
+
+        final GitHubPage<GitHubDependabotAlertWithRepository> page =
+                api().listAlertsForOrg("org", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlertWithRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubDependabotAlertWithRepository.class,
+                                        "dependabot-alert-with-repository.json")
+                                + "]"));
+
+        final GitHubPage<GitHubDependabotAlertWithRepository> page = api().listAlertsForOrg(
+                        "org", DependabotCatalogFixtures.listAlertsForOrgFilter(), GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlertWithRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("classification", "classification");
+        });
+    }
+
+    @Test
+    void listAlertsForOrg_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForOrg("org", (GitHubListAlertsForOrgFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForOrg("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForOrg("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAlertsForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubDependabotAlert.class, "dependabot-alert.json") + "]"));
+
+        final GitHubPage<GitHubDependabotAlert> page = api().listAlertsForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlert());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/dependabot/alerts?"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listAlertsForRepo_shouldSendFilterQuery_whenFilterProvided() throws Exception {
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("dependabot-alert.json") + "]"));
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubDependabotAlert.class, "dependabot-alert.json") + "]"));
 
-        api().listAlertsForRepo(OWNER, REPO, DependabotCatalogFixtures.listAlertsForRepoFilter());
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubDependabotAlert> page =
+                api().listAlertsForRepo("owner", "repo", DependabotCatalogFixtures.listAlertsForRepoFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(requestUri).hasParameter("manifest", "path/to/requirements.txt");
-            softly.assertThat(requestUri).hasParameter("relationship", "direct");
-            softly.assertThat(requestUri).hasParameter("sort", "created");
+            softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlert());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("classification", "classification");
         });
     }
 
     @Test
-    void listAlertsForRepo_shouldSendCursor_whenCursorRequestProvided() throws Exception {
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("dependabot-alert.json") + "]"));
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubDependabotAlert.class, "dependabot-alert.json") + "]"));
 
-        api().listAlertsForRepo(
-                        OWNER, REPO, GitHubListAlertsForRepoFilter.empty(), GitHubCursorRequest.after("cursor-token"));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubDependabotAlert> page =
+                api().listAlertsForRepo("owner", "repo", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri).hasParameter("after", "cursor-token");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlert());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
     }
 
     @Test
-    void getAlert_shouldReturnAlert_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("dependabot-alert.json")));
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubDependabotAlert.class, "dependabot-alert.json") + "]"));
 
-        final Optional<GitHubDependabotAlert> alert = api().getAlert(OWNER, REPO, ALERT_NUMBER);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubDependabotAlert> page = api().listAlertsForRepo(
+                        "owner",
+                        "repo",
+                        DependabotCatalogFixtures.listAlertsForRepoFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(alert).contains(DependabotCatalogFixtures.dependabotAlert());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/dependabot/alerts/42");
+            softly.assertThat(page.items()).containsExactly(DependabotCatalogFixtures.dependabotAlert());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/dependabot/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("classification", "classification");
+        });
+    }
+
+    @Test
+    void listAlertsForRepo_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAlertsForRepo("owner", "repo", (GitHubListAlertsForRepoFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForRepo_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForRepo("owner", "repo", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForRepo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForRepo("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAlertsForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getAlert_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubDependabotAlert.class, "dependabot-alert.json")));
+
+        final Optional<GitHubDependabotAlert> result = api().getAlert("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(DependabotCatalogFixtures.dependabotAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/dependabot/alerts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getAlert_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubDependabotAlert> alert = api().getAlert(OWNER, REPO, ALERT_NUMBER);
+        final Optional<GitHubDependabotAlert> result = api().getAlert("owner", "repo", 3_000_000_000L);
 
-        assertThat(alert).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAlert_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAlert(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void updateAlert_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("dependabot-alert.json")));
+    void updateAlert_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubDependabotAlert.class, "dependabot-alert.json")));
 
-        final GitHubDependabotAlert alert =
-                api().updateAlert(OWNER, REPO, ALERT_NUMBER, DependabotCatalogFixtures.updateAlertPayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubDependabotAlert result =
+                api().updateAlert("owner", "repo", 3_000_000_000L, DependabotCatalogFixtures.updateAlertPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(alert).isEqualTo(DependabotCatalogFixtures.dependabotAlert());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/dependabot/alerts/42");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(result).isEqualTo(DependabotCatalogFixtures.dependabotAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/dependabot/alerts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"state\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
-    @ParameterizedTest
-    @MethodSource("nullFilterCalls")
-    void validation_shouldThrow_whenFilterNull(final AlertsCall call) {
-        final GitHubDependabotAlertsApi api = api();
+    @Test
+    void updateAlert_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() ->
+                api().updateAlert("owner", "repo", 3_000_000_000L, DependabotCatalogFixtures.updateAlertPayload()));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void updateAlert_shouldThrow_whenPayloadNull() {
+    void updateAlert_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubDependabotAlertsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.updateAlert(OWNER, REPO, ALERT_NUMBER, null));
+        final Throwable thrown = catchThrowable(() -> api.updateAlert("owner", "repo", 3_000_000_000L, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("invalidCalls")
-    void call_shouldThrowIllegalArgument_whenInvalid(final AlertsCall call, final String messageFragment) {
+    @ValueSource(strings = {"", " "})
+    void updateAlert_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubDependabotAlertsApi api = api();
+        final GitHubUpdateAlertPayload payload = DependabotCatalogFixtures.updateAlertPayload();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api.updateAlert(value, "repo", 3_000_000_000L, payload));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
-    }
-
-    private GitHubDependabotAlertsApi api() {
-        return new GitHubDependabotAlertsApi(TestClients.caller(transport));
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubDependabotAlertsApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
-    }
-
-    private static Stream<AlertsCall> nullFilterCalls() {
-        return Stream.of(
-                api -> api.listAlertsForEnterprise(ENTERPRISE, null),
-                api -> api.listAlertsForEnterprise(ENTERPRISE, null, GitHubPageRequest.byCursor()),
-                api -> api.listAlertsForOrg(ORG, null),
-                api -> api.listAlertsForOrg(ORG, null, GitHubPageRequest.byCursor()),
-                api -> api.listAlertsForRepo(OWNER, REPO, null),
-                api -> api.listAlertsForRepo(OWNER, REPO, null, GitHubPageRequest.byCursor()));
-    }
-
-    private static Stream<Arguments> invalidCalls() {
-        final GitHubPageRequest unsupportedSince = GitHubPageRequest.bySince();
-        final GitHubPageRequest unsupportedPage = GitHubPageRequest.byPage();
-        return Stream.of(
-                Arguments.of((AlertsCall) api -> api.listAlertsForEnterprise(" "), "enterprise"),
-                Arguments.of((AlertsCall) api -> api.listAlertsForOrg(" "), "org"),
-                Arguments.of((AlertsCall) api -> api.listAlertsForRepo(" ", REPO), "owner"),
-                Arguments.of((AlertsCall) api -> api.listAlertsForRepo(OWNER, " "), "repo"),
-                Arguments.of((AlertsCall) api -> api.getAlert(" ", REPO, ALERT_NUMBER), "owner"),
-                Arguments.of((AlertsCall) api -> api.getAlert(OWNER, " ", ALERT_NUMBER), "repo"),
-                Arguments.of(
-                        (AlertsCall) api -> api.updateAlert(
-                                " ", REPO, ALERT_NUMBER, DependabotCatalogFixtures.updateAlertPayload()),
-                        "owner"),
-                Arguments.of(
-                        (AlertsCall) api -> api.listAlertsForEnterprise(
-                                ENTERPRISE, GitHubListAlertsForEnterpriseFilter.empty(), unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (AlertsCall)
-                                api -> api.listAlertsForOrg(ORG, GitHubListAlertsForOrgFilter.empty(), unsupportedPage),
-                        "unsupported pagination request: page"),
-                Arguments.of(
-                        (AlertsCall) api -> api.listAlertsForRepo(
-                                OWNER, REPO, GitHubListAlertsForRepoFilter.empty(), unsupportedPage),
-                        "unsupported pagination request: page"));
-    }
-
-    @FunctionalInterface
-    interface AlertsCall {
-        void execute(GitHubDependabotAlertsApi api) throws Exception;
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

@@ -1,0 +1,9 @@
+{
+  "mediaType": "mediaType",
+  "verificationMaterial": {
+    "key": "value"
+  },
+  "dsseEnvelope": {
+    "key": "value"
+  }
+}

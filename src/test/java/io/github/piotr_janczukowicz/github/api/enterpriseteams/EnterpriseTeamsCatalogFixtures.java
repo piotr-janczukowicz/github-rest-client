@@ -1,79 +1,76 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseteams;
 
+import io.github.piotr_janczukowicz.json.OptionalNull;
 import java.time.Instant;
 import java.util.List;
 
-final class EnterpriseTeamsCatalogFixtures {
-
-    private static final String ENTERPRISE_TEAM_URL =
-            "https://api.github.com/enterprises/octo-enterprise/teams/justice-league";
-    private static final String GROUP_ID = "62ab9291-fae2-468e-974b-7e45096d5021";
+public final class EnterpriseTeamsCatalogFixtures {
 
     private EnterpriseTeamsCatalogFixtures() {}
 
-    static GitHubEnterpriseTeamWithMemberCount enterpriseTeamWithMemberCount() {
-        return GitHubEnterpriseTeamWithMemberCountBuilder.builder()
-                .id(1L)
-                .url(ENTERPRISE_TEAM_URL)
-                .membersUrl(ENTERPRISE_TEAM_URL + "/members{/member}")
-                .membersCount(3)
-                .name("Justice League")
-                .description("A great team.")
-                .slug("justice-league")
-                .syncToOrganizations("disabled")
-                .organizationSelectionType("disabled")
-                .groupId(GROUP_ID)
-                .groupName("Octo group")
-                .htmlUrl("https://github.com/enterprises/octo-enterprise/teams/justice-league")
-                .createdAt(Instant.parse("2023-01-01T00:00:00Z"))
-                .updatedAt(Instant.parse("2023-01-01T12:00:00Z"))
-                .notificationSetting(GitHubEnterpriseTeamWithMemberCountNotificationSetting.NOTIFICATIONS_ENABLED)
+    public static GitHubBulkAddEnterpriseTeamMembershipsPayload bulkAddEnterpriseTeamMembershipsPayload() {
+        return GitHubBulkAddEnterpriseTeamMembershipsPayloadBuilder.builder()
+                .usernames(List.of("username"))
                 .build();
     }
 
-    static GitHubCreateEnterpriseTeamPayload createEnterpriseTeamPayload() {
+    public static GitHubBulkAddEnterpriseTeamOrganizationsPayload bulkAddEnterpriseTeamOrganizationsPayload() {
+        return GitHubBulkAddEnterpriseTeamOrganizationsPayloadBuilder.builder()
+                .organizationSlugs(List.of("organization_slug"))
+                .build();
+    }
+
+    public static GitHubBulkRemoveEnterpriseTeamMembershipsPayload bulkRemoveEnterpriseTeamMembershipsPayload() {
+        return GitHubBulkRemoveEnterpriseTeamMembershipsPayloadBuilder.builder()
+                .usernames(List.of("username"))
+                .build();
+    }
+
+    public static GitHubBulkRemoveEnterpriseTeamOrganizationsPayload bulkRemoveEnterpriseTeamOrganizationsPayload() {
+        return GitHubBulkRemoveEnterpriseTeamOrganizationsPayloadBuilder.builder()
+                .organizationSlugs(List.of("organization_slug"))
+                .build();
+    }
+
+    public static GitHubCreateEnterpriseTeamPayload createEnterpriseTeamPayload() {
         return GitHubCreateEnterpriseTeamPayloadBuilder.builder()
-                .name("Justice League")
-                .description("A great team.")
-                .syncToOrganizations(GitHubCreateEnterpriseTeamSyncToOrganizations.DISABLED)
-                .organizationSelectionType(GitHubCreateEnterpriseTeamOrganizationSelectionType.SELECTED)
-                .groupId(GROUP_ID)
+                .name("name")
+                .description(OptionalNull.of("description"))
+                .syncToOrganizations(GitHubCreateEnterpriseTeamSyncToOrganizations.ALL)
+                .organizationSelectionType(GitHubCreateEnterpriseTeamOrganizationSelectionType.DISABLED)
+                .groupId(OptionalNull.of("group_id"))
                 .notificationSetting(GitHubCreateEnterpriseTeamNotificationSetting.NOTIFICATIONS_ENABLED)
                 .build();
     }
 
-    static GitHubUpdateEnterpriseTeamPayload updateEnterpriseTeamPayload() {
+    public static GitHubEnterpriseTeamWithMemberCount enterpriseTeamWithMemberCount() {
+        return GitHubEnterpriseTeamWithMemberCountBuilder.builder()
+                .id(3_000_000_000L)
+                .name("name")
+                .description("description")
+                .slug("slug")
+                .url("url")
+                .syncToOrganizations("disabled")
+                .organizationSelectionType("selected")
+                .groupId("62ab9291-fae2-468e-974b-7e45096d5021")
+                .groupName("Justice League")
+                .htmlUrl("https://github.com/enterprises/dc/teams/justice-league")
+                .membersUrl("members_url")
+                .membersCount(1)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .notificationSetting(GitHubEnterpriseTeamWithMemberCountNotificationSetting.NOTIFICATIONS_ENABLED)
+                .build();
+    }
+
+    public static GitHubUpdateEnterpriseTeamPayload updateEnterpriseTeamPayload() {
         return GitHubUpdateEnterpriseTeamPayloadBuilder.builder()
-                .name("Justice League")
-                .description("A new description for the team.")
-                .syncToOrganizations(GitHubUpdateEnterpriseTeamSyncToOrganizations.DISABLED)
-                .organizationSelectionType(GitHubUpdateEnterpriseTeamOrganizationSelectionType.ALL)
-                .groupId(GROUP_ID)
-                .notificationSetting(GitHubUpdateEnterpriseTeamNotificationSetting.NOTIFICATIONS_DISABLED)
-                .build();
-    }
-
-    static GitHubBulkAddEnterpriseTeamMembershipsPayload bulkAddEnterpriseTeamMembershipsPayload() {
-        return GitHubBulkAddEnterpriseTeamMembershipsPayloadBuilder.builder()
-                .usernames(List.of("monalisa", "octocat"))
-                .build();
-    }
-
-    static GitHubBulkRemoveEnterpriseTeamMembershipsPayload bulkRemoveEnterpriseTeamMembershipsPayload() {
-        return GitHubBulkRemoveEnterpriseTeamMembershipsPayloadBuilder.builder()
-                .usernames(List.of("monalisa", "octocat"))
-                .build();
-    }
-
-    static GitHubBulkAddEnterpriseTeamOrganizationsPayload bulkAddEnterpriseTeamOrganizationsPayload() {
-        return GitHubBulkAddEnterpriseTeamOrganizationsPayloadBuilder.builder()
-                .organizationSlugs(List.of("github"))
-                .build();
-    }
-
-    static GitHubBulkRemoveEnterpriseTeamOrganizationsPayload bulkRemoveEnterpriseTeamOrganizationsPayload() {
-        return GitHubBulkRemoveEnterpriseTeamOrganizationsPayloadBuilder.builder()
-                .organizationSlugs(List.of("github"))
+                .name(OptionalNull.of("name"))
+                .description(OptionalNull.of("description"))
+                .syncToOrganizations(GitHubUpdateEnterpriseTeamSyncToOrganizations.ALL)
+                .organizationSelectionType(GitHubUpdateEnterpriseTeamOrganizationSelectionType.DISABLED)
+                .groupId(OptionalNull.of("group_id"))
+                .notificationSetting(GitHubUpdateEnterpriseTeamNotificationSetting.NOTIFICATIONS_ENABLED)
                 .build();
     }
 }

@@ -5,95 +5,222 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorization;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubAppsOauthApplicationsApiTest {
 
-    private HttpTransport transport;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubAppsOauthApplicationsApi api() {
+        return new GitHubAppsOauthApplicationsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubAppsOauthApplicationsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void checkToken_shouldPostPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("authorization.json")));
+    void deleteAuthorization_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final GitHubAuthorization authorization =
-                api().checkToken("Iv1.25b5d1e65ffc4022", AppsCatalogFixtures.checkTokenPayload());
-        final HttpRequest request = captureSingleRequest();
+        api().deleteAuthorization("client_id", AppsCatalogFixtures.deleteAuthorizationPayload());
 
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(authorization).isEqualTo(AppsCatalogFixtures.authorization());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/applications/Iv1.25b5d1e65ffc4022/token");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /applications/client_id/grant");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"access_token\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void deleteToken_shouldSendDelete_whenNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteAuthorization_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().deleteToken("Iv1.25b5d1e65ffc4022", AppsCatalogFixtures.deleteTokenPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(
+                () -> api().deleteAuthorization("client_id", AppsCatalogFixtures.deleteAuthorizationPayload()));
 
-        assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void deleteAuthorization_shouldSendRequest_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteAuthorization_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubAppsOauthApplicationsApi api = api();
 
-        api().deleteAuthorization("Iv1.25b5d1e65ffc4022", AppsCatalogFixtures.deleteAuthorizationPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.deleteAuthorization("client_id", null));
 
-        assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteAuthorization_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAppsOauthApplicationsApi api = api();
+        final GitHubDeleteAuthorizationPayload payload = AppsCatalogFixtures.deleteAuthorizationPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteAuthorization(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("clientId");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void resetToken_shouldSendRequest_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("authorization.json")));
+    void checkToken_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAuthorization.class, "authorization.json")));
 
-        api().resetToken("Iv1.25b5d1e65ffc4022", AppsCatalogFixtures.resetTokenPayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubAuthorization result = api().checkToken("client_id", AppsCatalogFixtures.checkTokenPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /applications/client_id/token");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"access_token\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    private GitHubAppsOauthApplicationsApi api() {
-        return new GitHubAppsOauthApplicationsApi(TestClients.caller(transport));
+    @Test
+    void checkToken_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().checkToken("client_id", AppsCatalogFixtures.checkTokenPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubAppsOauthApplicationsApi.class, fileName);
+    @Test
+    void checkToken_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubAppsOauthApplicationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.checkToken("client_id", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void checkToken_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAppsOauthApplicationsApi api = api();
+        final GitHubCheckTokenPayload payload = AppsCatalogFixtures.checkTokenPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.checkToken(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("clientId");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void resetToken_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAuthorization.class, "authorization.json")));
+
+        final GitHubAuthorization result = api().resetToken("client_id", AppsCatalogFixtures.resetTokenPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /applications/client_id/token");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"access_token\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void resetToken_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().resetToken("client_id", AppsCatalogFixtures.resetTokenPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void resetToken_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubAppsOauthApplicationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.resetToken("client_id", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void resetToken_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAppsOauthApplicationsApi api = api();
+        final GitHubResetTokenPayload payload = AppsCatalogFixtures.resetTokenPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.resetToken(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("clientId");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteToken_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteToken("client_id", AppsCatalogFixtures.deleteTokenPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /applications/client_id/token");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"access_token\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void deleteToken_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().deleteToken("client_id", AppsCatalogFixtures.deleteTokenPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void deleteToken_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubAppsOauthApplicationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteToken("client_id", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteToken_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAppsOauthApplicationsApi api = api();
+        final GitHubDeleteTokenPayload payload = AppsCatalogFixtures.deleteTokenPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteToken(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("clientId");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

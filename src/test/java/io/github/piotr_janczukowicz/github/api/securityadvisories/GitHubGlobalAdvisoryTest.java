@@ -4,44 +4,81 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubGlobalAdvisoryTest {
 
-    @Test
-    void builder_shouldLeaveReferencesNull_whenAbsent() {
-        final GitHubGlobalAdvisory advisory = minimalAdvisoryBuilder().build();
+    private static GitHubGlobalAdvisoryBuilder valid() {
+        return GitHubGlobalAdvisoryBuilder.builder(SecurityAdvisoriesCatalogFixtures.globalAdvisory());
+    }
 
-        assertThat(advisory.references()).isNull();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("ghsaId", valid().ghsaId(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("summary", valid().summary(null)),
+                Arguments.of("type", valid().type(null)),
+                Arguments.of("severity", valid().severity(null)),
+                Arguments.of("publishedAt", valid().publishedAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubGlobalAdvisoryBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrow_whenSummaryExceedsMaxLength() {
-        final Throwable thrown = catchThrowable(
-                () -> minimalAdvisoryBuilder().summary("s".repeat(1025)).build());
+    void constructor_shouldRefuse_whenSummaryIsTooLong() {
+        final GitHubGlobalAdvisoryBuilder builder = GitHubGlobalAdvisoryBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.globalAdvisory())
+                .summary("x".repeat(1025));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("summary");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenDescriptionExceedsMaxLength() {
-        final Throwable thrown = catchThrowable(
-                () -> minimalAdvisoryBuilder().description("d".repeat(65_536)).build());
+    void constructor_shouldAccept_whenSummaryHasTheMaximumLength() {
+        final GitHubGlobalAdvisoryBuilder builder = GitHubGlobalAdvisoryBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.globalAdvisory())
+                .summary("x".repeat(1024));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("description");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 
-    private static GitHubGlobalAdvisoryBuilder minimalAdvisoryBuilder() {
-        return GitHubGlobalAdvisoryBuilder.builder()
-                .ghsaId("GHSA-test")
-                .url("https://api.github.com/advisories/GHSA-test")
-                .htmlUrl("https://github.com/advisories/GHSA-test")
-                .summary("summary")
-                .type(GitHubGlobalAdvisoryType.REVIEWED)
-                .severity(GitHubSecurityAdvisorySeverity.HIGH)
-                .publishedAt(Instant.EPOCH)
-                .updatedAt(Instant.EPOCH);
+    @Test
+    void constructor_shouldRefuse_whenDescriptionIsTooLong() {
+        final GitHubGlobalAdvisoryBuilder builder = GitHubGlobalAdvisoryBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.globalAdvisory())
+                .description("x".repeat(65_536));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenDescriptionHasTheMaximumLength() {
+        final GitHubGlobalAdvisoryBuilder builder = GitHubGlobalAdvisoryBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.globalAdvisory())
+                .description("x".repeat(65_535));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

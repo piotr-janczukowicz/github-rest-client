@@ -1,54 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The security severity of the alert. */
-@CatalogSchema("components/schemas/code-scanning-alert-rule-summary/properties/security_severity_level")
 public enum GitHubCodeScanningAlertRuleSummarySecuritySeverityLevel {
     LOW("low"),
     MEDIUM("medium"),
     HIGH("high"),
     CRITICAL("critical"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubCodeScanningAlertRuleSummarySecuritySeverityLevel> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubCodeScanningAlertRuleSummarySecuritySeverityLevel> VALUE_INDEX =
             EnumUtils.index(
                     GitHubCodeScanningAlertRuleSummarySecuritySeverityLevel.class,
-                    GitHubCodeScanningAlertRuleSummarySecuritySeverityLevel::wireValue);
+                    GitHubCodeScanningAlertRuleSummarySecuritySeverityLevel::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeScanningAlertRuleSummarySecuritySeverityLevel(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeScanningAlertRuleSummarySecuritySeverityLevel(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves code scanning alert rule summary security severity level from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodeScanningAlertRuleSummarySecuritySeverityLevel
-     * @throws NullPointerException if {@code value} is {@code null} severity level
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
+     * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubCodeScanningAlertRuleSummarySecuritySeverityLevel fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubCodeScanningAlertRuleSummarySecuritySeverityLevel of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

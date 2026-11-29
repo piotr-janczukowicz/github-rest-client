@@ -1,0 +1,7 @@
+{
+  "owner": "owner",
+  "name": "name",
+  "description": "description",
+  "include_all_branches": true,
+  "private": true
+}

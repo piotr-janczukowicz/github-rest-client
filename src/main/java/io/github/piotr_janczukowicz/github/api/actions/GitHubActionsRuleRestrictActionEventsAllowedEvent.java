@@ -1,17 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** A GitHub event that can trigger Actions workflows. */
-@CatalogSchema(
-        "components/schemas/actions-rule-restrict-action-events/properties/parameters/properties/allowed_events/items")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubActionsRuleRestrictActionEventsAllowedEvent {
     BRANCH_PROTECTION_RULE("branch_protection_rule"),
@@ -49,44 +43,34 @@ public enum GitHubActionsRuleRestrictActionEventsAllowedEvent {
     WATCH("watch"),
     WORKFLOW_CALL("workflow_call"),
     WORKFLOW_DISPATCH("workflow_dispatch"),
-    WORKFLOW_RUN("workflow_run");
+    WORKFLOW_RUN("workflow_run"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubActionsRuleRestrictActionEventsAllowedEvent> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubActionsRuleRestrictActionEventsAllowedEvent> VALUE_INDEX =
             EnumUtils.index(
                     GitHubActionsRuleRestrictActionEventsAllowedEvent.class,
-                    GitHubActionsRuleRestrictActionEventsAllowedEvent::wireValue);
+                    GitHubActionsRuleRestrictActionEventsAllowedEvent::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubActionsRuleRestrictActionEventsAllowedEvent(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubActionsRuleRestrictActionEventsAllowedEvent(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Allowed event from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
      */
     @JsonCreator
-    public static GitHubActionsRuleRestrictActionEventsAllowedEvent fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHubActionsRuleRestrictActionEventsAllowedEvent value: " + value));
+    public static GitHubActionsRuleRestrictActionEventsAllowedEvent of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

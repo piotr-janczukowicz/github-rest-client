@@ -1,7 +1,7 @@
 {
   "language": "actions",
-  "query_pack": "H4sIAAAAAAAAA",
+  "query_pack": "query_pack",
   "repository_owners": [
-    "octo-org"
+    "repository_owner"
   ]
 }

@@ -3,6 +3,7 @@ package io.github.piotr_janczukowicz.github.api.repositories;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -10,21 +11,15 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateWebhookPayloadTest {
 
     @Test
-    void constructor_shouldCopyEvents_whenPresent() {
-        final GitHubCreateWebhookPayload payload = GitHubCreateWebhookPayloadBuilder.builder()
-                .events(List.of("push"))
-                .build();
-
-        assertThat(payload.events()).containsExactly("push");
-    }
-
-    @Test
-    void constructor_shouldLeaveEventsNull_whenNull() {
-        final GitHubCreateWebhookPayload payload = GitHubCreateWebhookPayloadBuilder.builder(
+    void constructor_shouldCopyEvents_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubCreateWebhookPayload value = GitHubCreateWebhookPayloadBuilder.builder(
                         RepositoriesCatalogFixtures.createWebhookPayload())
-                .events(null)
+                .events(source)
                 .build();
 
-        assertThat(payload.events()).isNull();
+        source.clear();
+
+        assertThat(value.events()).isEqualTo(List.of("item-0"));
     }
 }

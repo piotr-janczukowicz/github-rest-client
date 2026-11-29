@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubLiveMigrationDetailsTargetStateRepositorySummaryBackfillTest {
 
     @Test
-    void constructor_shouldThrow_whenBreakdownNull() {
+    void constructor_shouldRefuseNull_whenBreakdownIsNull() {
         final GitHubLiveMigrationDetailsTargetStateRepositorySummaryBackfillBuilder builder =
                 GitHubLiveMigrationDetailsTargetStateRepositorySummaryBackfillBuilder.builder(
                                 EnterpriseAdminCatalogFixtures

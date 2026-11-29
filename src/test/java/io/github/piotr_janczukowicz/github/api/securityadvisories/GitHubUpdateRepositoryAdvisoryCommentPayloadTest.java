@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateRepositoryAdvisoryCommentPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenBodyNull() {
+    void constructor_shouldRefuseNull_whenBodyIsNull() {
         final GitHubUpdateRepositoryAdvisoryCommentPayloadBuilder builder =
                 GitHubUpdateRepositoryAdvisoryCommentPayloadBuilder.builder(
                                 SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryCommentPayload())

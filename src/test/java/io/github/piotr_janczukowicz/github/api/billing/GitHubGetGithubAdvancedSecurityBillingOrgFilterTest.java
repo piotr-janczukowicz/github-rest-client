@@ -10,16 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubGetGithubAdvancedSecurityBillingOrgFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters() {
-        assertThat(GitHubGetGithubAdvancedSecurityBillingOrgFilter.empty().toQueryParameters())
-                .isEmpty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetGithubAdvancedSecurityBillingOrgFilter filter =
+                GitHubGetGithubAdvancedSecurityBillingOrgFilterBuilder.builder()
+                        .advancedSecurityProduct(GitHubGetAdvancedSecurityBillingOrgProduct.CODE_SECURITY)
+                        .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("advanced_security_product", "code_security"));
     }
 
     @Test
-    void toQueryParameters_shouldEncodeEveryField() {
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
         final GitHubGetGithubAdvancedSecurityBillingOrgFilter filter =
-                BillingCatalogFixtures.getGithubAdvancedSecurityBillingOrgFilter();
+                GitHubGetGithubAdvancedSecurityBillingOrgFilter.empty();
 
-        assertThat(filter.toQueryParameters()).isEqualTo(Map.of("advanced_security_product", "code_security"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

@@ -12,44 +12,39 @@ import org.junit.jupiter.api.Test;
 class GitHubStartForOrgPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoriesNull() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubStartForOrgPayload(null, null, null, null, null, null, null, null, null));
+    void constructor_shouldRefuseNull_whenRepositoriesIsNull() {
+        final GitHubStartForOrgPayloadBuilder builder = GitHubStartForOrgPayloadBuilder.builder(
+                        MigrationsCatalogFixtures.startForOrgPayload())
+                .repositories(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repositories");
     }
 
     @Test
-    void constructor_shouldAllowEmptyRepositories_whenListEmpty() {
-        final GitHubStartForOrgPayload payload = GitHubStartForOrgPayloadBuilder.builder()
-                .repositories(List.of())
+    void constructor_shouldCopyRepositories_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubStartForOrgPayload value = GitHubStartForOrgPayloadBuilder.builder(
+                        MigrationsCatalogFixtures.startForOrgPayload())
+                .repositories(source)
                 .build();
 
-        assertThat(payload.repositories()).isEmpty();
+        source.clear();
+
+        assertThat(value.repositories()).isEqualTo(List.of("item-0"));
     }
 
     @Test
-    void constructor_shouldCopyRepositories_whenSourceMutatedAfterConstruction() {
-        final List<String> repositories = new ArrayList<>(List.of("Hello-World"));
-
-        final GitHubStartForOrgPayload payload = GitHubStartForOrgPayloadBuilder.builder()
-                .repositories(repositories)
+    void constructor_shouldCopyExclude_whenSourceChanges() {
+        final List<GitHubMigrationExclude> source = new ArrayList<>(List.of(GitHubMigrationExclude.REPOSITORIES));
+        final GitHubStartForOrgPayload value = GitHubStartForOrgPayloadBuilder.builder(
+                        MigrationsCatalogFixtures.startForOrgPayload())
+                .exclude(source)
                 .build();
-        repositories.add("other-repo");
 
-        assertThat(payload.repositories()).containsExactly("Hello-World");
-    }
+        source.clear();
 
-    @Test
-    void constructor_shouldCopyExclude_whenSourceMutatedAfterConstruction() {
-        final List<GitHubMigrationExclude> exclude = new ArrayList<>(List.of(GitHubMigrationExclude.REPOSITORIES));
-
-        final GitHubStartForOrgPayload payload = GitHubStartForOrgPayloadBuilder.builder()
-                .repositories(List.of("Hello-World"))
-                .exclude(exclude)
-                .build();
-        exclude.clear();
-
-        assertThat(payload.exclude()).containsExactly(GitHubMigrationExclude.REPOSITORIES);
+        assertThat(value.exclude()).isEqualTo(List.of(GitHubMigrationExclude.REPOSITORIES));
     }
 }

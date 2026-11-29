@@ -1,12 +1,14 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -16,32 +18,29 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
-/** GitHub Enterprise Server repository pre-receive hook REST resource for API version {@code 2026-03-10}. */
 public final class GitHubEnterpriseAdminRepoPreReceiveHooksApi extends GitHubResourceApi {
-
-    private static final PathTemplate HOOKS = PathTemplate.of("/repos/{owner}/{repo}/pre-receive-hooks");
-    private static final PathTemplate HOOK =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PRERECEIVEHOOKID = "preReceiveHookId";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate LIST_PRE_RECEIVE_HOOKS_FOR_REPO =
+            PathTemplate.of("/repos/{owner}/{repo}/pre-receive-hooks");
+    private static final PathTemplate GET_PRE_RECEIVE_HOOK_FOR_REPO =
             PathTemplate.of("/repos/{owner}/{repo}/pre-receive-hooks/{pre_receive_hook_id}");
-
-    private static final JsonType<List<GitHubRepositoryPreReceiveHook>> HOOKS_TYPE =
+    private static final JsonType<List<GitHubRepositoryPreReceiveHook>> REPOSITORY_PRE_RECEIVE_HOOK_LIST_TYPE =
             JsonTypes.listOf(GitHubRepositoryPreReceiveHook.class);
+    private static final GitHubListSpec<GitHubRepositoryPreReceiveHook> REPOSITORY_PRE_RECEIVE_HOOK_SPEC =
+            GitHubListSpec.pages(REPOSITORY_PRE_RECEIVE_HOOK_LIST_TYPE);
 
-    /**
-     * Resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubEnterpriseAdminRepoPreReceiveHooksApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List the pre-receive hooks of a repository ({@code GET /repos/{owner}/{repo}/pre-receive-hooks}).
+     * List pre receive hooks for repo ({@code GET /repos/{owner}/{repo}/pre-receive-hooks}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -50,18 +49,38 @@ public final class GitHubEnterpriseAdminRepoPreReceiveHooksApi extends GitHubRes
     @Flavors(GitHubFlavor.GHES)
     public GitHubPage<GitHubRepositoryPreReceiveHook> listPreReceiveHooksForRepo(final String owner, final String repo)
             throws IOException {
-        return listPreReceiveHooksForRepo(owner, repo, GitHubListPreReceiveHooksForRepoFilter.empty());
+        return listPreReceiveHooksForRepo(
+                owner, repo, GitHubListPreReceiveHooksForRepoFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
-     * List the pre-receive hooks of a repository ({@code GET /repos/{owner}/{repo}/pre-receive-hooks}).
+     * List pre receive hooks for repo ({@code GET /repos/{owner}/{repo}/pre-receive-hooks}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter sort and direction
-     * @return first HTTP page
-     * @throws NullPointerException if {@code filter} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
+     */
+    @Flavors(GitHubFlavor.GHES)
+    public GitHubPage<GitHubRepositoryPreReceiveHook> listPreReceiveHooksForRepo(
+            final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        return listPreReceiveHooksForRepo(owner, repo, GitHubListPreReceiveHooksForRepoFilter.empty(), request);
+    }
+
+    /**
+     * List pre receive hooks for repo ({@code GET /repos/{owner}/{repo}/pre-receive-hooks}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
@@ -74,15 +93,15 @@ public final class GitHubEnterpriseAdminRepoPreReceiveHooksApi extends GitHubRes
     }
 
     /**
-     * List the pre-receive hooks of a repository ({@code GET /repos/{owner}/{repo}/pre-receive-hooks}).
+     * List pre receive hooks for repo ({@code GET /repos/{owner}/{repo}/pre-receive-hooks}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter sort and direction
-     * @param request pagination token
-     * @return first HTTP page
-     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
@@ -95,42 +114,53 @@ public final class GitHubEnterpriseAdminRepoPreReceiveHooksApi extends GitHubRes
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(HOOKS, filter.toQueryParameters(), request, HOOKS_TYPE, owner, repo);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(filter, "filter");
+        requireNonNull(request, "request");
+        return pageList(
+                LIST_PRE_RECEIVE_HOOKS_FOR_REPO,
+                filter.toQueryParameters(),
+                request,
+                REPOSITORY_PRE_RECEIVE_HOOK_SPEC,
+                owner,
+                repo);
     }
 
     /**
-     * Get a pre-receive hook of a repository ({@code GET
-     * /repos/{owner}/{repo}/pre-receive-hooks/{pre_receive_hook_id}}).
+     * Get pre receive hook for repo ({@code GET /repos/{owner}/{repo}/pre-receive-hooks/{pre_receive_hook_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param preReceiveHookId pre-receive hook id
-     * @return the resource, or empty if it does not exist
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param preReceiveHookId the pre_receive_hook_id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code preReceiveHookId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
      */
     @Flavors(GitHubFlavor.GHES)
     public Optional<GitHubRepositoryPreReceiveHook> getPreReceiveHookForRepo(
-            final String owner, final String repo, final long preReceiveHookId) throws IOException {
+            final String owner, final String repo, final String preReceiveHookId) throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        return caller.fetchOrEmpty(get(HOOK, owner, repo, preReceiveHookId), GitHubRepositoryPreReceiveHook.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(preReceiveHookId, PARAM_PRERECEIVEHOOKID);
+        return caller.find(
+                get(GET_PRE_RECEIVE_HOOK_FOR_REPO, owner, repo, preReceiveHookId),
+                GitHubRepositoryPreReceiveHook.class);
     }
 
     /**
-     * Update the enforcement of a pre-receive hook for a repository ({@code PATCH
+     * Update pre receive hook enforcement for repo ({@code PATCH
      * /repos/{owner}/{repo}/pre-receive-hooks/{pre_receive_hook_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param preReceiveHookId pre-receive hook id
-     * @param payload request body
+     * @param owner the owner
+     * @param repo the repo
+     * @param preReceiveHookId the pre_receive_hook_id
+     * @param payload the request body
      * @return the resource
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code preReceiveHookId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -140,33 +170,66 @@ public final class GitHubEnterpriseAdminRepoPreReceiveHooksApi extends GitHubRes
     public GitHubRepositoryPreReceiveHook updatePreReceiveHookEnforcementForRepo(
             final String owner,
             final String repo,
-            final long preReceiveHookId,
+            final String preReceiveHookId,
             final GitHubUpdatePreReceiveHookEnforcementForRepoPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(preReceiveHookId, PARAM_PRERECEIVEHOOKID);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(patch(HOOK, owner, repo, preReceiveHookId), payload), GitHubRepositoryPreReceiveHook.class);
+                caller.json(patch(GET_PRE_RECEIVE_HOOK_FOR_REPO, owner, repo, preReceiveHookId), payload),
+                GitHubRepositoryPreReceiveHook.class);
     }
 
     /**
-     * Remove the enforcement of a pre-receive hook for a repository ({@code DELETE
+     * Update pre receive hook enforcement for repo ({@code PATCH
      * /repos/{owner}/{repo}/pre-receive-hooks/{pre_receive_hook_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param preReceiveHookId pre-receive hook id
-     * @return the hook
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param preReceiveHookId the pre_receive_hook_id
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code preReceiveHookId} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
+     */
+    @Flavors(GitHubFlavor.GHES)
+    public GitHubRepositoryPreReceiveHook updatePreReceiveHookEnforcementForRepo(
+            final String owner, final String repo, final String preReceiveHookId) throws IOException {
+        requireFlavor(GitHubFlavor.GHES);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(preReceiveHookId, PARAM_PRERECEIVEHOOKID);
+        return caller.fetch(
+                patch(GET_PRE_RECEIVE_HOOK_FOR_REPO, owner, repo, preReceiveHookId),
+                GitHubRepositoryPreReceiveHook.class);
+    }
+
+    /**
+     * Remove pre receive hook enforcement for repo ({@code DELETE
+     * /repos/{owner}/{repo}/pre-receive-hooks/{pre_receive_hook_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param preReceiveHookId the pre_receive_hook_id
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code preReceiveHookId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubRepositoryPreReceiveHook removePreReceiveHookEnforcementForRepo(
-            final String owner, final String repo, final long preReceiveHookId) throws IOException {
+            final String owner, final String repo, final String preReceiveHookId) throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        return caller.fetch(delete(HOOK, owner, repo, preReceiveHookId), GitHubRepositoryPreReceiveHook.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(preReceiveHookId, PARAM_PRERECEIVEHOOKID);
+        return caller.fetch(
+                delete(GET_PRE_RECEIVE_HOOK_FOR_REPO, owner, repo, preReceiveHookId),
+                GitHubRepositoryPreReceiveHook.class);
     }
 }

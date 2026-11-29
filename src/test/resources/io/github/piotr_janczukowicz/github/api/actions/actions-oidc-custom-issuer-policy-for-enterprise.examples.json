@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/examples/actions-oidc-custom-issuer-policy-for-enterprise/value",
+      "json": {
+        "include_enterprise_slug": true
+      }
+    }
+  ]
+}

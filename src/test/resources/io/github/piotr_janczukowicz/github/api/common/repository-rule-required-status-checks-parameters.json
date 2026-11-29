@@ -1,0 +1,10 @@
+{
+  "do_not_enforce_on_create": true,
+  "required_status_checks": [
+    {
+      "context": "context",
+      "integration_id": 3000000000
+    }
+  ],
+  "strict_required_status_checks_policy": true
+}

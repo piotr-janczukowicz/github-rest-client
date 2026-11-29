@@ -10,17 +10,33 @@ import org.junit.jupiter.api.Test;
 class GitHubGetVersionFilterTest {
 
     @Test
-    void toQueryParameters_shouldBeEmpty_whenNothingSet() {
-        final Map<String, String> query = GitHubGetVersionFilter.empty().toQueryParameters();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetVersionFilter filter = GitHubGetVersionFilterBuilder.builder()
+                .uuid("uuid")
+                .clusterRoles("cluster_roles")
+                .build();
 
-        assertThat(query).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("uuid", "uuid"), Map.entry("cluster_roles", "cluster_roles"));
     }
 
     @Test
-    void toQueryParameters_shouldListEverything_whenAllSet() {
-        final Map<String, String> query =
-                EnterpriseAdminCatalogFixtures.getVersionFilter().toQueryParameters();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubGetVersionFilter filter =
+                GitHubGetVersionFilterBuilder.builder().uuid("uuid").build();
 
-        assertThat(query).containsExactly(Map.entry("uuid", "uuid"), Map.entry("cluster_roles", "cluster_roles"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("uuid", "uuid"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetVersionFilter filter = GitHubGetVersionFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

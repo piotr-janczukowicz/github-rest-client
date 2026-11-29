@@ -1,5 +1,5 @@
 {
-  "vcs": "subversion",
-  "tfvc_project": "proj",
-  "human_name": "My Project"
+  "vcs": "vcs",
+  "tfvc_project": "tfvc_project",
+  "human_name": "human_name"
 }

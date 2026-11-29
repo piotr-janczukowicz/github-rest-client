@@ -1,13 +1,13 @@
 {
-  "location": "WestUs2",
-  "geo": "UsWest",
-  "client_ip": "1.2.3.4",
-  "machine": "standardLinux32gb",
-  "devcontainer_path": ".devcontainer/devcontainer.json",
-  "multi_repo_permissions_opt_out": false,
-  "working_directory": "/workspaces/hello-world",
-  "idle_timeout_minutes": 30,
-  "display_name": "bookish space pancake",
-  "retention_period_minutes": 43200,
-  "ref": "main"
+  "ref": "ref",
+  "location": "location",
+  "geo": "EuropeWest",
+  "client_ip": "client_ip",
+  "machine": "machine",
+  "devcontainer_path": "devcontainer_path",
+  "multi_repo_permissions_opt_out": true,
+  "working_directory": "working_directory",
+  "idle_timeout_minutes": 1,
+  "display_name": "display_name",
+  "retention_period_minutes": 1
 }

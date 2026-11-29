@@ -1,5 +1,5 @@
 {
-  "name": "main",
+  "name": "name",
   "commit": {
     "url": "https://api.github.com/repos/octocat/Hello-World/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e",
     "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
@@ -8,44 +8,539 @@
     "comments_url": "https://api.github.com/repos/octocat/Hello-World/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e/comments",
     "commit": {
       "url": "https://api.github.com/repos/octocat/Hello-World/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e",
-      "author": null,
-      "committer": null,
+      "author": {
+        "name": "\"Chris Wanstrath\"",
+        "email": "\"chris@ozmm.org\"",
+        "date": "2026-01-01T00:00:00Z"
+      },
+      "committer": {
+        "name": "\"Chris Wanstrath\"",
+        "email": "\"chris@ozmm.org\"",
+        "date": "2026-01-01T00:00:00Z"
+      },
       "message": "Fix all the bugs",
-      "comment_count": 0,
+      "comment_count": 1,
       "tree": {
         "sha": "827efc6d56897b048c772eb4087f854f46256132",
         "url": "https://api.github.com/repos/octocat/Hello-World/tree/827efc6d56897b048c772eb4087f854f46256132"
+      },
+      "verification": {
+        "verified": true,
+        "reason": "reason",
+        "payload": "payload",
+        "signature": "signature",
+        "verified_at": "2026-01-01T00:00:00Z"
       }
     },
-    "author": null,
-    "committer": null,
+    "author": {
+      "name": "name",
+      "email": "email",
+      "login": "octocat",
+      "id": 3000000000,
+      "node_id": "MDQ6VXNlcjE=",
+      "avatar_url": "https://github.com/images/error/octocat_happy.gif",
+      "gravatar_id": "41d064eb2195891e12d0413f63227ea7",
+      "url": "https://api.github.com/users/octocat",
+      "html_url": "https://github.com/octocat",
+      "followers_url": "https://api.github.com/users/octocat/followers",
+      "following_url": "https://api.github.com/users/octocat/following{/other_user}",
+      "gists_url": "https://api.github.com/users/octocat/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/octocat/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/octocat/subscriptions",
+      "organizations_url": "https://api.github.com/users/octocat/orgs",
+      "repos_url": "https://api.github.com/users/octocat/repos",
+      "events_url": "https://api.github.com/users/octocat/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/octocat/received_events",
+      "type": "User",
+      "site_admin": true,
+      "starred_at": "2026-01-01T00:00:00Z",
+      "user_view_type": "public"
+    },
+    "committer": {
+      "name": "name",
+      "email": "email",
+      "login": "octocat",
+      "id": 3000000000,
+      "node_id": "MDQ6VXNlcjE=",
+      "avatar_url": "https://github.com/images/error/octocat_happy.gif",
+      "gravatar_id": "41d064eb2195891e12d0413f63227ea7",
+      "url": "https://api.github.com/users/octocat",
+      "html_url": "https://github.com/octocat",
+      "followers_url": "https://api.github.com/users/octocat/followers",
+      "following_url": "https://api.github.com/users/octocat/following{/other_user}",
+      "gists_url": "https://api.github.com/users/octocat/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/octocat/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/octocat/subscriptions",
+      "organizations_url": "https://api.github.com/users/octocat/orgs",
+      "repos_url": "https://api.github.com/users/octocat/repos",
+      "events_url": "https://api.github.com/users/octocat/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/octocat/received_events",
+      "type": "User",
+      "site_admin": true,
+      "starred_at": "2026-01-01T00:00:00Z",
+      "user_view_type": "public"
+    },
     "parents": [
       {
         "sha": "7638417db6d59f3c431d3e1f261cc637155684cd",
-        "url": "https://api.github.com/repos/octocat/Hello-World/commits/7638417db6d59f3c431d3e1f261cc637155684cd"
+        "url": "https://api.github.com/repos/octocat/Hello-World/commits/7638417db6d59f3c431d3e1f261cc637155684cd",
+        "html_url": "https://github.com/octocat/Hello-World/commit/7638417db6d59f3c431d3e1f261cc637155684cd"
+      }
+    ],
+    "stats": {
+      "additions": 1,
+      "deletions": 1,
+      "total": 1
+    },
+    "files": [
+      {
+        "sha": "bbcd538c8e72b8c175046e27cc8f907076331401",
+        "filename": "file1.txt",
+        "status": "added",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 1,
+        "blob_url": "https://github.com/octocat/Hello-World/blob/6dcb09b5b57875f334f61aebed695e2e4193db5e/file1.txt",
+        "raw_url": "https://github.com/octocat/Hello-World/raw/6dcb09b5b57875f334f61aebed695e2e4193db5e/file1.txt",
+        "contents_url": "https://api.github.com/repos/octocat/Hello-World/contents/file1.txt?ref=6dcb09b5b57875f334f61aebed695e2e4193db5e",
+        "patch": "@@ -132,7 +132,7 @@ module Test @@ -1000,7 +1000,7 @@ module Test",
+        "previous_filename": "file.txt"
       }
     ]
   },
   "_links": {
-    "html": "https://github.com/octocat/Hello-World/tree/main",
-    "self": "https://api.github.com/repos/octocat/Hello-World/branches/main"
+    "html": "html",
+    "self": "self"
   },
   "protected": true,
   "protection": {
+    "url": "url",
     "enabled": true,
     "required_status_checks": {
-      "contexts": ["continuous-integration/travis-ci"],
+      "url": "url",
+      "enforcement_level": "enforcement_level",
+      "contexts": [
+        "context"
+      ],
       "checks": [
         {
           "context": "continuous-integration/travis-ci",
-          "app_id": null
+          "app_id": 3000000000
+        }
+      ],
+      "contexts_url": "contexts_url",
+      "strict": true
+    },
+    "enforce_admins": {
+      "url": "https://api.github.com/repos/octocat/Hello-World/branches/master/protection/enforce_admins",
+      "enabled": true
+    },
+    "required_pull_request_reviews": {
+      "url": "https://api.github.com/repos/octocat/Hello-World/branches/master/protection/dismissal_restrictions",
+      "dismissal_restrictions": {
+        "users": [
+          {
+            "name": "name",
+            "email": "email",
+            "login": "octocat",
+            "id": 3000000000,
+            "node_id": "MDQ6VXNlcjE=",
+            "avatar_url": "https://github.com/images/error/octocat_happy.gif",
+            "gravatar_id": "41d064eb2195891e12d0413f63227ea7",
+            "url": "https://api.github.com/users/octocat",
+            "html_url": "https://github.com/octocat",
+            "followers_url": "https://api.github.com/users/octocat/followers",
+            "following_url": "https://api.github.com/users/octocat/following{/other_user}",
+            "gists_url": "https://api.github.com/users/octocat/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/octocat/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/octocat/subscriptions",
+            "organizations_url": "https://api.github.com/users/octocat/orgs",
+            "repos_url": "https://api.github.com/users/octocat/repos",
+            "events_url": "https://api.github.com/users/octocat/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/octocat/received_events",
+            "type": "User",
+            "site_admin": true,
+            "starred_at": "2026-01-01T00:00:00Z",
+            "user_view_type": "public"
+          }
+        ],
+        "teams": [
+          {
+            "id": 3000000000,
+            "node_id": "node_id",
+            "name": "name",
+            "slug": "slug",
+            "description": "description",
+            "privacy": "privacy",
+            "notification_setting": "notification_setting",
+            "permission": "permission",
+            "permissions": {
+              "pull": true,
+              "triage": true,
+              "push": true,
+              "maintain": true,
+              "admin": true
+            },
+            "url": "url",
+            "html_url": "https://github.com/orgs/rails/teams/core",
+            "members_url": "members_url",
+            "repositories_url": "repositories_url",
+            "type": "enterprise",
+            "access_source": "direct",
+            "organization_id": 3000000000,
+            "enterprise_id": 3000000000,
+            "parent": {
+              "id": 3000000000,
+              "node_id": "MDQ6VGVhbTE=",
+              "url": "https://api.github.com/organizations/1/team/1",
+              "members_url": "https://api.github.com/organizations/1/team/1/members{/member}",
+              "name": "Justice League",
+              "description": "A great team.",
+              "permission": "admin",
+              "privacy": "closed",
+              "notification_setting": "notifications_enabled",
+              "html_url": "https://github.com/orgs/rails/teams/core",
+              "repositories_url": "https://api.github.com/organizations/1/team/1/repos",
+              "slug": "justice-league",
+              "ldap_dn": "uid=example,ou=users,dc=github,dc=com",
+              "type": "enterprise",
+              "organization_id": 3000000000,
+              "enterprise_id": 3000000000
+            }
+          }
+        ],
+        "apps": [
+          {
+            "id": 3000000000,
+            "slug": "probot-owners",
+            "node_id": "MDExOkludGVncmF0aW9uMQ==",
+            "client_id": "\"Iv1.25b5d1e65ffc4022\"",
+            "owner": {
+              "name": "name",
+              "email": "email",
+              "login": "octocat",
+              "id": 3000000000,
+              "node_id": "MDQ6VXNlcjE=",
+              "avatar_url": "https://github.com/images/error/octocat_happy.gif",
+              "gravatar_id": "41d064eb2195891e12d0413f63227ea7",
+              "url": "https://api.github.com/users/octocat",
+              "html_url": "https://github.com/octocat",
+              "followers_url": "https://api.github.com/users/octocat/followers",
+              "following_url": "https://api.github.com/users/octocat/following{/other_user}",
+              "gists_url": "https://api.github.com/users/octocat/gists{/gist_id}",
+              "starred_url": "https://api.github.com/users/octocat/starred{/owner}{/repo}",
+              "subscriptions_url": "https://api.github.com/users/octocat/subscriptions",
+              "organizations_url": "https://api.github.com/users/octocat/orgs",
+              "repos_url": "https://api.github.com/users/octocat/repos",
+              "events_url": "https://api.github.com/users/octocat/events{/privacy}",
+              "received_events_url": "https://api.github.com/users/octocat/received_events",
+              "type": "User",
+              "site_admin": true,
+              "starred_at": "2026-01-01T00:00:00Z",
+              "user_view_type": "public"
+            },
+            "name": "Probot Owners",
+            "description": "The description of the app.",
+            "external_url": "https://example.com",
+            "html_url": "https://github.com/apps/super-ci",
+            "created_at": "2026-01-01T00:00:00Z",
+            "updated_at": "2026-01-01T00:00:00Z",
+            "permissions": {
+              "issues": "issues",
+              "checks": "checks",
+              "metadata": "metadata",
+              "contents": "contents",
+              "deployments": "deployments"
+            },
+            "events": [
+              "event"
+            ],
+            "installations_count": 1
+          }
+        ],
+        "url": "\"https://api.github.com/repos/the-org/an-org-repo/branches/master/protection/dismissal_restrictions\"",
+        "users_url": "\"https://api.github.com/repos/the-org/an-org-repo/branches/master/protection/dismissal_restrictions/users\"",
+        "teams_url": "\"https://api.github.com/repos/the-org/an-org-repo/branches/master/protection/dismissal_restrictions/teams\""
+      },
+      "bypass_pull_request_allowances": {
+        "users": [
+          {
+            "name": "name",
+            "email": "email",
+            "login": "octocat",
+            "id": 3000000000,
+            "node_id": "MDQ6VXNlcjE=",
+            "avatar_url": "https://github.com/images/error/octocat_happy.gif",
+            "gravatar_id": "41d064eb2195891e12d0413f63227ea7",
+            "url": "https://api.github.com/users/octocat",
+            "html_url": "https://github.com/octocat",
+            "followers_url": "https://api.github.com/users/octocat/followers",
+            "following_url": "https://api.github.com/users/octocat/following{/other_user}",
+            "gists_url": "https://api.github.com/users/octocat/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/octocat/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/octocat/subscriptions",
+            "organizations_url": "https://api.github.com/users/octocat/orgs",
+            "repos_url": "https://api.github.com/users/octocat/repos",
+            "events_url": "https://api.github.com/users/octocat/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/octocat/received_events",
+            "type": "User",
+            "site_admin": true,
+            "starred_at": "2026-01-01T00:00:00Z",
+            "user_view_type": "public"
+          }
+        ],
+        "teams": [
+          {
+            "id": 3000000000,
+            "node_id": "node_id",
+            "name": "name",
+            "slug": "slug",
+            "description": "description",
+            "privacy": "privacy",
+            "notification_setting": "notification_setting",
+            "permission": "permission",
+            "permissions": {
+              "pull": true,
+              "triage": true,
+              "push": true,
+              "maintain": true,
+              "admin": true
+            },
+            "url": "url",
+            "html_url": "https://github.com/orgs/rails/teams/core",
+            "members_url": "members_url",
+            "repositories_url": "repositories_url",
+            "type": "enterprise",
+            "access_source": "direct",
+            "organization_id": 3000000000,
+            "enterprise_id": 3000000000,
+            "parent": {
+              "id": 3000000000,
+              "node_id": "MDQ6VGVhbTE=",
+              "url": "https://api.github.com/organizations/1/team/1",
+              "members_url": "https://api.github.com/organizations/1/team/1/members{/member}",
+              "name": "Justice League",
+              "description": "A great team.",
+              "permission": "admin",
+              "privacy": "closed",
+              "notification_setting": "notifications_enabled",
+              "html_url": "https://github.com/orgs/rails/teams/core",
+              "repositories_url": "https://api.github.com/organizations/1/team/1/repos",
+              "slug": "justice-league",
+              "ldap_dn": "uid=example,ou=users,dc=github,dc=com",
+              "type": "enterprise",
+              "organization_id": 3000000000,
+              "enterprise_id": 3000000000
+            }
+          }
+        ],
+        "apps": [
+          {
+            "id": 3000000000,
+            "slug": "probot-owners",
+            "node_id": "MDExOkludGVncmF0aW9uMQ==",
+            "client_id": "\"Iv1.25b5d1e65ffc4022\"",
+            "owner": {
+              "name": "name",
+              "email": "email",
+              "login": "octocat",
+              "id": 3000000000,
+              "node_id": "MDQ6VXNlcjE=",
+              "avatar_url": "https://github.com/images/error/octocat_happy.gif",
+              "gravatar_id": "41d064eb2195891e12d0413f63227ea7",
+              "url": "https://api.github.com/users/octocat",
+              "html_url": "https://github.com/octocat",
+              "followers_url": "https://api.github.com/users/octocat/followers",
+              "following_url": "https://api.github.com/users/octocat/following{/other_user}",
+              "gists_url": "https://api.github.com/users/octocat/gists{/gist_id}",
+              "starred_url": "https://api.github.com/users/octocat/starred{/owner}{/repo}",
+              "subscriptions_url": "https://api.github.com/users/octocat/subscriptions",
+              "organizations_url": "https://api.github.com/users/octocat/orgs",
+              "repos_url": "https://api.github.com/users/octocat/repos",
+              "events_url": "https://api.github.com/users/octocat/events{/privacy}",
+              "received_events_url": "https://api.github.com/users/octocat/received_events",
+              "type": "User",
+              "site_admin": true,
+              "starred_at": "2026-01-01T00:00:00Z",
+              "user_view_type": "public"
+            },
+            "name": "Probot Owners",
+            "description": "The description of the app.",
+            "external_url": "https://example.com",
+            "html_url": "https://github.com/apps/super-ci",
+            "created_at": "2026-01-01T00:00:00Z",
+            "updated_at": "2026-01-01T00:00:00Z",
+            "permissions": {
+              "issues": "issues",
+              "checks": "checks",
+              "metadata": "metadata",
+              "contents": "contents",
+              "deployments": "deployments"
+            },
+            "events": [
+              "event"
+            ],
+            "installations_count": 1
+          }
+        ]
+      },
+      "dismiss_stale_reviews": true,
+      "require_code_owner_reviews": true,
+      "required_approving_review_count": 1,
+      "require_last_push_approval": true
+    },
+    "restrictions": {
+      "url": "url",
+      "users_url": "users_url",
+      "teams_url": "teams_url",
+      "apps_url": "apps_url",
+      "users": [
+        {
+          "login": "login",
+          "id": 3000000000,
+          "node_id": "node_id",
+          "avatar_url": "avatar_url",
+          "gravatar_id": "gravatar_id",
+          "url": "url",
+          "html_url": "html_url",
+          "followers_url": "followers_url",
+          "following_url": "following_url",
+          "gists_url": "gists_url",
+          "starred_url": "starred_url",
+          "subscriptions_url": "subscriptions_url",
+          "organizations_url": "organizations_url",
+          "repos_url": "repos_url",
+          "events_url": "events_url",
+          "received_events_url": "received_events_url",
+          "type": "type",
+          "site_admin": true,
+          "user_view_type": "user_view_type"
+        }
+      ],
+      "teams": [
+        {
+          "id": 3000000000,
+          "node_id": "node_id",
+          "name": "name",
+          "slug": "slug",
+          "description": "description",
+          "privacy": "privacy",
+          "notification_setting": "notification_setting",
+          "permission": "permission",
+          "permissions": {
+            "pull": true,
+            "triage": true,
+            "push": true,
+            "maintain": true,
+            "admin": true
+          },
+          "url": "url",
+          "html_url": "https://github.com/orgs/rails/teams/core",
+          "members_url": "members_url",
+          "repositories_url": "repositories_url",
+          "type": "enterprise",
+          "access_source": "direct",
+          "organization_id": 3000000000,
+          "enterprise_id": 3000000000,
+          "parent": {
+            "id": 3000000000,
+            "node_id": "MDQ6VGVhbTE=",
+            "url": "https://api.github.com/organizations/1/team/1",
+            "members_url": "https://api.github.com/organizations/1/team/1/members{/member}",
+            "name": "Justice League",
+            "description": "A great team.",
+            "permission": "admin",
+            "privacy": "closed",
+            "notification_setting": "notifications_enabled",
+            "html_url": "https://github.com/orgs/rails/teams/core",
+            "repositories_url": "https://api.github.com/organizations/1/team/1/repos",
+            "slug": "justice-league",
+            "ldap_dn": "uid=example,ou=users,dc=github,dc=com",
+            "type": "enterprise",
+            "organization_id": 3000000000,
+            "enterprise_id": 3000000000
+          }
+        }
+      ],
+      "apps": [
+        {
+          "id": 3000000000,
+          "slug": "slug",
+          "node_id": "node_id",
+          "owner": {
+            "login": "login",
+            "id": 3000000000,
+            "node_id": "node_id",
+            "url": "url",
+            "repos_url": "repos_url",
+            "events_url": "events_url",
+            "hooks_url": "hooks_url",
+            "issues_url": "issues_url",
+            "members_url": "members_url",
+            "public_members_url": "public_members_url",
+            "avatar_url": "avatar_url",
+            "description": "description",
+            "gravatar_id": "\"\"",
+            "html_url": "\"https://github.com/testorg-ea8ec76d71c3af4b\"",
+            "followers_url": "\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/followers\"",
+            "following_url": "\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/following{/other_user}\"",
+            "gists_url": "\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/gists{/gist_id}\"",
+            "starred_url": "\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/starred{/owner}{/repo}\"",
+            "subscriptions_url": "\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/subscriptions\"",
+            "organizations_url": "\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/orgs\"",
+            "received_events_url": "\"https://api.github.com/users/testorg-ea8ec76d71c3af4b/received_events\"",
+            "type": "\"Organization\"",
+            "site_admin": true,
+            "user_view_type": "public"
+          },
+          "name": "name",
+          "client_id": "client_id",
+          "description": "description",
+          "external_url": "external_url",
+          "html_url": "html_url",
+          "created_at": "2026-01-01T00:00:00Z",
+          "updated_at": "2026-01-01T00:00:00Z",
+          "permissions": {
+            "metadata": "metadata",
+            "contents": "contents",
+            "issues": "issues",
+            "single_file": "single_file"
+          },
+          "events": [
+            "event"
+          ]
         }
       ]
     },
-    "enforce_admins": {
-      "url": "https://api.github.com/repos/octocat/Hello-World/branches/main/protection/enforce_admins",
+    "required_linear_history": {
+      "enabled": true
+    },
+    "allow_force_pushes": {
+      "enabled": true
+    },
+    "allow_deletions": {
+      "enabled": true
+    },
+    "block_creations": {
+      "enabled": true
+    },
+    "required_conversation_resolution": {
+      "enabled": true
+    },
+    "name": "\"branch/with/protection\"",
+    "protection_url": "\"https://api.github.com/repos/owner-79e94e2d36b3fd06a32bb213/AAA_Public_Repo/branches/branch/with/protection/protection\"",
+    "required_signatures": {
+      "url": "https://api.github.com/repos/octocat/Hello-World/branches/master/protection/required_signatures",
+      "enabled": true
+    },
+    "lock_branch": {
+      "enabled": true
+    },
+    "allow_fork_syncing": {
       "enabled": true
     }
   },
-  "protection_url": "https://api.github.com/repos/octocat/Hello-World/branches/main/protection"
+  "protection_url": "protection_url",
+  "pattern": "\"mas*\"",
+  "required_approving_review_count": 1
 }

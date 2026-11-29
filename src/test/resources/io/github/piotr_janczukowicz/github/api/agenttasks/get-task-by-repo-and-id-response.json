@@ -1,22 +1,22 @@
 {
-  "id": "task-1",
-  "url": "https://api.github.com/agents/tasks/1",
-  "html_url": "https://github.com/octocat/Hello-World/tasks/1",
-  "name": "Fix flaky test",
+  "id": "id",
+  "url": "url",
+  "html_url": "html_url",
+  "name": "name",
   "creator": {
-    "id": 1
+    "id": 3000000000
   },
   "creator_type": "user",
   "user_collaborators": [
     {
-      "id": 1
+      "id": 3000000000
     }
   ],
   "owner": {
-    "id": 1
+    "id": 3000000000
   },
   "repository": {
-    "id": 1
+    "id": 3000000000
   },
   "state": "queued",
   "session_count": 1,
@@ -25,45 +25,45 @@
       "provider": "github",
       "type": "pull",
       "data": {
-        "id": 1,
-        "global_id": "MDExOlB1bGxSZXF1ZXN0MQ=="
+        "id": 3000000000,
+        "global_id": "global_id"
       }
     }
   ],
-  "archived_at": "2026-01-10T12:00:00Z",
-  "updated_at": "2026-01-10T12:00:00Z",
-  "created_at": "2026-01-10T12:00:00Z",
+  "archived_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "created_at": "2026-01-01T00:00:00Z",
   "custom_agent": {
-    "id": "task-1"
+    "id": "id"
   },
   "sessions": [
     {
-      "id": "task-1",
-      "name": "Fix flaky test",
+      "id": "id",
+      "name": "name",
       "user": {
-        "id": 1
+        "id": 3000000000
       },
       "owner": {
-        "id": 1
+        "id": 3000000000
       },
       "repository": {
-        "id": 1
+        "id": 3000000000
       },
-      "task_id": "task-1",
+      "task_id": "task_id",
       "state": "queued",
-      "created_at": "2026-01-10T12:00:00Z",
-      "updated_at": "2026-01-10T12:00:00Z",
-      "completed_at": "2026-01-10T12:00:00Z",
-      "prompt": "Fix the flaky test",
-      "head_ref": "feature/fix",
-      "base_ref": "main",
-      "model": "gpt-5",
+      "created_at": "2026-01-01T00:00:00Z",
+      "updated_at": "2026-01-01T00:00:00Z",
+      "completed_at": "2026-01-01T00:00:00Z",
+      "prompt": "prompt",
+      "head_ref": "head_ref",
+      "base_ref": "base_ref",
+      "model": "model",
       "usage": {
         "type": "ai_credits",
         "amount": 1.5
       },
       "error": {
-        "message": "Session failed"
+        "message": "message"
       }
     }
   ]

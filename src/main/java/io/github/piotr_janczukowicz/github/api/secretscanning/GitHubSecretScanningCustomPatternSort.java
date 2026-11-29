@@ -1,53 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Secret scanning custom pattern sort. */
-@CatalogSchema("components/parameters/secret-scanning-custom-pattern-sort/schema")
 public enum GitHubSecretScanningCustomPatternSort {
     CREATED("created"),
     UPDATED("updated"),
     NAME("name");
 
-    private static final EnumUtils.WireIndex<GitHubSecretScanningCustomPatternSort> WIRE_INDEX = EnumUtils.index(
-            GitHubSecretScanningCustomPatternSort.class, GitHubSecretScanningCustomPatternSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubSecretScanningCustomPatternSort> VALUE_INDEX =
+            EnumUtils.index(GitHubSecretScanningCustomPatternSort.class, GitHubSecretScanningCustomPatternSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubSecretScanningCustomPatternSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubSecretScanningCustomPatternSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves secret scanning custom pattern sort from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubSecretScanningCustomPatternSort
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known secret scanning custom pattern sort
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubSecretScanningCustomPatternSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Unknown GitHub secret scanning custom pattern sort: " + value));
+    public static GitHubSecretScanningCustomPatternSort of(final String value) {
+        return VALUE_INDEX.require(value, "secret scanning custom pattern sort");
     }
 }

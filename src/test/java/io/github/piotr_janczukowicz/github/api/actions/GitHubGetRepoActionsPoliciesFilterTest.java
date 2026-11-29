@@ -10,20 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubGetRepoActionsPoliciesFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubGetRepoActionsPoliciesFilter sut = GitHubGetRepoActionsPoliciesFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetRepoActionsPoliciesFilter filter = GitHubGetRepoActionsPoliciesFilterBuilder.builder()
+                .hasParents(true)
+                .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).isEmpty();
+        assertThat(query).containsExactly(Map.entry("has_parents", "true"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeHasParents_whenSet() {
-        final GitHubGetRepoActionsPoliciesFilter sut = ActionsCatalogFixtures.getRepoActionsPoliciesFilter();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetRepoActionsPoliciesFilter filter = GitHubGetRepoActionsPoliciesFilter.empty();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactlyEntriesOf(Map.of("has_parents", "true"));
+        assertThat(query).isEmpty();
     }
 }

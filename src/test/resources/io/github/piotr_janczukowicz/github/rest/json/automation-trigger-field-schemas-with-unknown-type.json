@@ -1,0 +1,11 @@
+[
+  {
+    "type": "string"
+  },
+  {
+    "type": "object"
+  },
+  {
+    "type": "integer"
+  }
+]

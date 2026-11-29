@@ -1,5 +1,5 @@
 {
-  "group_name": "groupName-sample",
-  "group_url": "https://api.github.com/example",
-  "last_acquired_at": "2024-01-02T03:04:05Z"
+  "group_name": "group_name",
+  "group_url": "group_url",
+  "last_acquired_at": "2026-01-01T00:00:00Z"
 }

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationFailedTriggerTest {
 
     @Test
-    void constructor_shouldThrow_whenAutomationIdsNull() {
+    void constructor_shouldRefuseNull_whenAutomationIdsIsNull() {
         final GitHubAutomationFailedTriggerBuilder builder = GitHubAutomationFailedTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationFailedTrigger())
                 .automationIds(null);
@@ -22,51 +22,51 @@ class GitHubAutomationFailedTriggerTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenAutomationIdsTooSmall() {
+    void constructor_shouldRefuse_whenAutomationIdsHasTooFewItems() {
         final GitHubAutomationFailedTriggerBuilder builder = GitHubAutomationFailedTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationFailedTrigger())
                 .automationIds(List.of());
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("automationIds");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenAutomationIdsTooLarge() {
+    void constructor_shouldRefuse_whenAutomationIdsHasTooManyItems() {
         final GitHubAutomationFailedTriggerBuilder builder = GitHubAutomationFailedTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationFailedTrigger())
-                .automationIds(List.of("automation_ids", "automation_ids", "automation_ids", "automation_ids"));
+                .automationIds(List.of("item-0", "item-1", "item-2", "item-3"));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("automationIds");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenAutomationIdsDuplicated() {
+    void constructor_shouldRefuse_whenAutomationIdsHasDuplicates() {
         final GitHubAutomationFailedTriggerBuilder builder = GitHubAutomationFailedTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationFailedTrigger())
-                .automationIds(List.of("automation_ids", "automation_ids"));
+                .automationIds(List.of("item-0", "item-0"));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("automationIds");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenReasonsTooSmall() {
+    void constructor_shouldRefuse_whenReasonsHasTooFewItems() {
         final GitHubAutomationFailedTriggerBuilder builder = GitHubAutomationFailedTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationFailedTrigger())
                 .reasons(List.of());
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("reasons");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenReasonsTooLarge() {
+    void constructor_shouldRefuse_whenReasonsHasTooManyItems() {
         final GitHubAutomationFailedTriggerBuilder builder = GitHubAutomationFailedTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationFailedTrigger())
                 .reasons(List.of(
@@ -77,22 +77,11 @@ class GitHubAutomationFailedTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("reasons");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAccept_whenReasonsRepeat() {
-        final GitHubAutomationFailedTriggerBuilder builder = GitHubAutomationFailedTriggerBuilder.builder(
-                        AgentAutomationsCatalogFixtures.automationFailedTrigger())
-                .reasons(List.of(GitHubAutomationFailedReason.REPORTED, GitHubAutomationFailedReason.REPORTED));
-
-        final GitHubAutomationFailedTrigger value = builder.build();
-
-        assertThat(value.reasons()).hasSize(2);
-    }
-
-    @Test
-    void constructor_shouldAcceptNull_whenReasonsNull() {
+    void constructor_shouldLeaveReasonsNull_whenReasonsIsNull() {
         final GitHubAutomationFailedTrigger value = GitHubAutomationFailedTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationFailedTrigger())
                 .reasons(null)

@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1actions~1runner-groups~1{runner_group_id}~1organizations/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "selected_organization_ids": [
+          32,
+          91
+        ]
+      }
+    }
+  ]
+}

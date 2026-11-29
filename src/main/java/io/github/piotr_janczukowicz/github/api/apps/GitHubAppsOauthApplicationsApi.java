@@ -1,98 +1,91 @@
 package io.github.piotr_janczukowicz.github.api.apps;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorization;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 
-/**
- * GitHub OAuth applications authorizations REST resource for API version {@code 2026-03-10}.
- *
- * <p>The spec says that authentication works differently with the token check ({@code POST
- * /applications/{client_id}/token}) and does not name the scheme for these calls; they take the access token in the
- * request body, and an invalid token answers HTTP 404. A client that uses an unsuitable credential gets a plain HTTP
- * 401, 403 or 404.
- */
 public final class GitHubAppsOauthApplicationsApi extends GitHubResourceApi {
+    private static final String PARAM_CLIENTID = "clientId";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final PathTemplate DELETE_AUTHORIZATION = PathTemplate.of("/applications/{client_id}/grant");
+    private static final PathTemplate CHECK_TOKEN = PathTemplate.of("/applications/{client_id}/token");
 
-    private static final PathTemplate GRANT = PathTemplate.of("/applications/{client_id}/grant");
-    private static final PathTemplate TOKEN = PathTemplate.of("/applications/{client_id}/token");
-
-    /**
-     * OAuth applications resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubAppsOauthApplicationsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Delete an app authorization ({@code DELETE /applications/{client_id}/grant}).
+     * Delete authorization ({@code DELETE /applications/{client_id}/grant}).
      *
-     * @param clientId OAuth client id
-     * @param payload access token to revoke
+     * @param clientId the client_id
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code clientId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteAuthorization(final String clientId, final GitHubDeleteAuthorizationPayload payload)
             throws IOException {
+        requireNotBlank(clientId, PARAM_CLIENTID);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(delete(GRANT, clientId), payload));
+        caller.send(caller.json(delete(DELETE_AUTHORIZATION, clientId), payload));
     }
 
     /**
-     * Check a token ({@code POST /applications/{client_id}/token}).
+     * Check token ({@code POST /applications/{client_id}/token}).
      *
-     * @param clientId OAuth client id
-     * @param payload access token to check
-     * @return authorization of the token
+     * @param clientId the client_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code clientId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubAuthorization checkToken(final String clientId, final GitHubCheckTokenPayload payload)
             throws IOException {
+        requireNotBlank(clientId, PARAM_CLIENTID);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(TOKEN, clientId), payload), GitHubAuthorization.class);
+        return caller.fetch(caller.json(post(CHECK_TOKEN, clientId), payload), GitHubAuthorization.class);
     }
 
     /**
-     * Reset a token ({@code PATCH /applications/{client_id}/token}).
+     * Reset token ({@code PATCH /applications/{client_id}/token}).
      *
-     * @param clientId OAuth client id
-     * @param payload access token to reset
-     * @return reset authorization
+     * @param clientId the client_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code clientId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubAuthorization resetToken(final String clientId, final GitHubResetTokenPayload payload)
             throws IOException {
+        requireNotBlank(clientId, PARAM_CLIENTID);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(patch(TOKEN, clientId), payload), GitHubAuthorization.class);
+        return caller.fetch(caller.json(patch(CHECK_TOKEN, clientId), payload), GitHubAuthorization.class);
     }
 
     /**
-     * Delete an app token ({@code DELETE /applications/{client_id}/token}).
+     * Delete token ({@code DELETE /applications/{client_id}/token}).
      *
-     * @param clientId OAuth client id
-     * @param payload access token to delete
+     * @param clientId the client_id
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code clientId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteToken(final String clientId, final GitHubDeleteTokenPayload payload) throws IOException {
+        requireNotBlank(clientId, PARAM_CLIENTID);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(delete(TOKEN, clientId), payload));
+        caller.send(caller.json(delete(CHECK_TOKEN, clientId), payload));
     }
 }

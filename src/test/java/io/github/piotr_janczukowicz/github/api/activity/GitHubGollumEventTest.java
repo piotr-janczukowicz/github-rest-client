@@ -10,8 +10,11 @@ import org.junit.jupiter.api.Test;
 class GitHubGollumEventTest {
 
     @Test
-    void constructor_shouldThrow_whenPagesNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubGollumEvent(null));
+    void constructor_shouldRefuseNull_whenPagesIsNull() {
+        final GitHubGollumEventBuilder builder = GitHubGollumEventBuilder.builder(ActivityCatalogFixtures.gollumEvent())
+                .pages(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("pages");
     }

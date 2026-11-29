@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,18 +10,50 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateHostedRunnerForEnterprisePayloadTest {
 
     @Test
-    void accessors_shouldReturnComponents_whenBuilt() {
-        final GitHubUpdateHostedRunnerForEnterprisePayload value =
-                ActionsCatalogFixtures.updateHostedRunnerForEnterprisePayload();
+    void constructor_shouldRefuse_whenNameIsTooShort() {
+        final GitHubUpdateHostedRunnerForEnterprisePayloadBuilder builder =
+                GitHubUpdateHostedRunnerForEnterprisePayloadBuilder.builder(
+                                ActionsCatalogFixtures.updateHostedRunnerForEnterprisePayload())
+                        .name("");
 
-        assertThat(value.name()).isEqualTo("name-sample");
-        assertThat(value.runnerGroupId()).isEqualTo(1L);
-        assertThat(value.maximumRunners()).isEqualTo(1);
-        assertThat(value.enableStaticIp()).isTrue();
-        assertThat(value.size()).isEqualTo("size-sample");
-        assertThat(value.imageSource()).isEqualTo(GitHubUpdateHostedRunnerEnterpriseImageSource.GITHUB);
-        assertThat(value.imageId()).isEqualTo("imageId-sample");
-        assertThat(value.imageVersion()).isEqualTo("imageVersion-sample");
-        assertThat(value.imageGen()).isTrue();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenNameHasTheMinimumLength() {
+        final GitHubUpdateHostedRunnerForEnterprisePayloadBuilder builder =
+                GitHubUpdateHostedRunnerForEnterprisePayloadBuilder.builder(
+                                ActionsCatalogFixtures.updateHostedRunnerForEnterprisePayload())
+                        .name("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenNameIsTooLong() {
+        final GitHubUpdateHostedRunnerForEnterprisePayloadBuilder builder =
+                GitHubUpdateHostedRunnerForEnterprisePayloadBuilder.builder(
+                                ActionsCatalogFixtures.updateHostedRunnerForEnterprisePayload())
+                        .name("x".repeat(65));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenNameHasTheMaximumLength() {
+        final GitHubUpdateHostedRunnerForEnterprisePayloadBuilder builder =
+                GitHubUpdateHostedRunnerForEnterprisePayloadBuilder.builder(
+                                ActionsCatalogFixtures.updateHostedRunnerForEnterprisePayload())
+                        .name("x".repeat(64));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

@@ -1,44 +1,44 @@
 {
   "namespace": "namespace",
   "repository": "repository",
-  "total": 1,
-  "total_backfill": 1,
-  "total_live_update": 1,
-  "total_processed": 1,
-  "total_failed": 1,
-  "total_pending": 1,
-  "total_eligible": 1,
-  "total_acknowledged": 1,
+  "total": 3000000000,
+  "total_backfill": 3000000000,
+  "total_live_update": 3000000000,
+  "total_processed": 3000000000,
+  "total_failed": 3000000000,
+  "total_pending": 3000000000,
+  "total_eligible": 3000000000,
+  "total_acknowledged": 3000000000,
   "initial_git_push_complete": true,
   "backfill": {
-    "total": 1,
-    "total_pending": 1,
-    "total_processed": 1,
-    "total_failed": 1,
-    "total_eligible": 1,
-    "total_acknowledged": 1,
+    "total": 3000000000,
+    "total_pending": 3000000000,
+    "total_processed": 3000000000,
+    "total_failed": 3000000000,
+    "total_eligible": 3000000000,
+    "total_acknowledged": 3000000000,
     "breakdown": [
       {
         "state": "state",
         "kind": "kind",
         "type": "type",
-        "count": 1
+        "count": 3000000000
       }
     ]
   },
   "live_update": {
-    "total": 1,
-    "total_pending": 1,
-    "total_processed": 1,
-    "total_failed": 1,
-    "total_eligible": 1,
-    "total_acknowledged": 1,
+    "total": 3000000000,
+    "total_pending": 3000000000,
+    "total_processed": 3000000000,
+    "total_failed": 3000000000,
+    "total_eligible": 3000000000,
+    "total_acknowledged": 3000000000,
     "breakdown": [
       {
         "state": "state",
         "kind": "kind",
         "type": "type",
-        "count": 1
+        "count": 3000000000
       }
     ]
   }

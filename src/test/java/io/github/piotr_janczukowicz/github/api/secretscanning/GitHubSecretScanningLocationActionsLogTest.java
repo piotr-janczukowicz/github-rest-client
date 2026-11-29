@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubSecretScanningLocationActionsLogTest {
 
     @Test
-    void constructor_shouldThrow_whenPathNull() {
+    void constructor_shouldRefuseNull_whenPathIsNull() {
         final GitHubSecretScanningLocationActionsLogBuilder builder =
                 GitHubSecretScanningLocationActionsLogBuilder.builder(
                                 SecretScanningCatalogFixtures.secretScanningLocationActionsLog())

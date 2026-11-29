@@ -1,59 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.apps;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Sort direction of the accounts list for a marketplace plan. */
-@CatalogSchema({
-    "operations/apps/list-accounts-for-plan/parameters/2",
-    "operations/apps/list-accounts-for-plan-stubbed/parameters/2"
-})
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubListAccountsForPlanDirection {
-    /** Oldest accounts first. */
     ASC("asc"),
-    /** Newest accounts first. */
     DESC("desc");
 
-    private static final EnumUtils.WireIndex<GitHubListAccountsForPlanDirection> WIRE_INDEX =
-            EnumUtils.index(GitHubListAccountsForPlanDirection.class, GitHubListAccountsForPlanDirection::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubListAccountsForPlanDirection> VALUE_INDEX =
+            EnumUtils.index(GitHubListAccountsForPlanDirection.class, GitHubListAccountsForPlanDirection::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubListAccountsForPlanDirection(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubListAccountsForPlanDirection(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Sort direction from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubListAccountsForPlanDirection fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub list accounts direction: " + value));
+    public static GitHubListAccountsForPlanDirection of(final String value) {
+        return VALUE_INDEX.require(value, "list accounts for plan direction");
     }
 }

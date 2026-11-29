@@ -1,10 +1,12 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -15,32 +17,32 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub issue events REST resource for API version {@code 2026-03-10}. */
 public final class GitHubIssuesEventsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ISSUE_EVENTS =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate LIST_EVENTS_FOR_REPO = PathTemplate.of("/repos/{owner}/{repo}/issues/events");
+    private static final PathTemplate GET_EVENT = PathTemplate.of("/repos/{owner}/{repo}/issues/events/{event_id}");
+    private static final PathTemplate LIST_EVENTS =
             PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/events");
-    private static final PathTemplate EVENT = PathTemplate.of("/repos/{owner}/{repo}/issues/events/{event_id}");
-    private static final PathTemplate EVENTS = PathTemplate.of("/repos/{owner}/{repo}/issues/events");
+    private static final JsonType<List<GitHubIssueEvent>> ISSUE_EVENT_LIST_TYPE =
+            JsonTypes.listOf(GitHubIssueEvent.class);
+    private static final JsonType<List<GitHubIssueEventForIssue>> ISSUE_EVENT_FOR_ISSUE_LIST_TYPE =
+            JsonTypes.listOf(GitHubIssueEventForIssue.class);
+    private static final GitHubListSpec<GitHubIssueEvent> ISSUE_EVENT_SPEC =
+            GitHubListSpec.pages(ISSUE_EVENT_LIST_TYPE);
+    private static final GitHubListSpec<GitHubIssueEventForIssue> ISSUE_EVENT_FOR_ISSUE_SPEC =
+            GitHubListSpec.pages(ISSUE_EVENT_FOR_ISSUE_LIST_TYPE);
 
-    private static final JsonType<List<GitHubIssueEvent>> EVENTS_TYPE = JsonTypes.listOf(GitHubIssueEvent.class);
-
-    /**
-     * Events resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubIssuesEventsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List issue events for a repository ({@code GET /repos/{owner}/{repo}/issues/events}).
+     * List events for repo ({@code GET /repos/{owner}/{repo}/issues/events}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of events
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -50,75 +52,78 @@ public final class GitHubIssuesEventsApi extends GitHubResourceApi {
     }
 
     /**
-     * List issue events for a repository ({@code GET /repos/{owner}/{repo}/issues/events}).
+     * List events for repo ({@code GET /repos/{owner}/{repo}/issues/events}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of events
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubIssueEvent> listEventsForRepo(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(EVENTS, Map.of(), request, EVENTS_TYPE, owner, repo);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, "request");
+        return pageList(LIST_EVENTS_FOR_REPO, Map.of(), request, ISSUE_EVENT_SPEC, owner, repo);
     }
 
     /**
-     * Get an issue event ({@code GET /repos/{owner}/{repo}/issues/events/{event_id}}).
+     * Get event ({@code GET /repos/{owner}/{repo}/issues/events/{event_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param eventId event id
-     * @return event, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubIssueEvent> getEvent(final String owner, final String repo, final long eventId)
-            throws IOException {
-
-        return caller.fetchOrEmpty(get(EVENT, owner, repo, eventId), GitHubIssueEvent.class);
-    }
-
-    /**
-     * List issue events ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/events}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @return first HTTP page of events
+     * @param owner the owner
+     * @param repo the repo
+     * @param eventId the event_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubIssueEvent> listEvents(final String owner, final String repo, final int issueNumber)
+    public Optional<GitHubIssueEvent> getEvent(final String owner, final String repo, final long eventId)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_EVENT, owner, repo, eventId), GitHubIssueEvent.class);
+    }
+
+    /**
+     * List events ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/events}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubIssueEventForIssue> listEvents(
+            final String owner, final String repo, final long issueNumber) throws IOException {
         return listEvents(owner, repo, issueNumber, GitHubPageRequest.byPage());
     }
 
     /**
-     * List issue events ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/events}).
+     * List events ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/events}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param request pagination token
-     * @return first HTTP page of events
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubIssueEvent> listEvents(
-            final String owner, final String repo, final int issueNumber, final GitHubPageRequest request)
+    public GitHubPage<GitHubIssueEventForIssue> listEvents(
+            final String owner, final String repo, final long issueNumber, final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(ISSUE_EVENTS, Map.of(), request, EVENTS_TYPE, owner, repo, issueNumber);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, "request");
+        return pageList(LIST_EVENTS, Map.of(), request, ISSUE_EVENT_FOR_ISSUE_SPEC, owner, repo, issueNumber);
     }
 }

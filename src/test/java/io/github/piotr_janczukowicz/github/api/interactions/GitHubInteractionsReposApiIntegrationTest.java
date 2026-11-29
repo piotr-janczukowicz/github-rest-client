@@ -1,28 +1,24 @@
 package io.github.piotr_janczukowicz.github.api.interactions;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.interactionsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -31,186 +27,242 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubInteractionsReposApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String LIMITS_PATH = "/repos/octocat/Hello-World/interaction-limits";
-    private static final String BYPASS_PATH = "/repos/octocat/Hello-World/interaction-limits/pulls/bypass-list";
-    private static final String CREATION_CAP_PATH = "/repos/octocat/Hello-World/interaction-limits/pulls/creation-cap";
-
-    private static final JsonType<List<GitHubSimpleUser>> USERS_TYPE = JsonTypes.listOf(GitHubSimpleUser.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubInteractionsReposApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubInteractionsReposApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubInteractionsReposApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubInteractionsReposApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void getRestrictionsForRepo_shouldReturnRestrictions_whenResponseIsOk() throws Exception {
+    void getRestrictionsForRepo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                LIMITS_PATH,
-                okJson(jsonBytes(GitHubInteractionsReposApiIntegrationTest.class, "interaction-limit-response.json")));
+                "/repos/owner/repo/interaction-limits",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            restrictions = api.api().repos().getRestrictionsForRepo(OWNER, REPO);
-        }
+        final Optional<GitHubInteractionLimitResponse> result =
+                call(api -> api.getRestrictionsForRepo("owner", "repo"));
 
-        final GitHubInteractionLimitResponse expected = CODEC.decode(
-                jsonBytes(GitHubInteractionsReposApiIntegrationTest.class, "interaction-limit-response.json"),
-                GitHubInteractionLimitResponse.class);
-
-        assertThat(restrictions).contains(expected);
-        HTTP.verifyRequested(GET, LIMITS_PATH);
+        assertThat(result).contains(InteractionsCatalogFixtures.interactionLimitResponse());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/interaction-limits");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/interaction-limits");
     }
 
     @Test
-    void getRestrictionsForRepo_shouldReturnEmpty_whenBodyIsEmptyObject() throws Exception {
-        HTTP.stub(GET, LIMITS_PATH, okJson("{}".getBytes(StandardCharsets.UTF_8)));
+    void getRestrictionsForRepo_shouldReturnEmpty_whenResponseIsTheEmptyObject() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/interaction-limits", GitHubApiStubSupport.okJson("{}"));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            restrictions = api.api().repos().getRestrictionsForRepo(OWNER, REPO);
-        }
+        final Optional<GitHubInteractionLimitResponse> result =
+                call(api -> api.getRestrictionsForRepo("owner", "repo"));
 
-        assertThat(restrictions).isEmpty();
-        HTTP.verifyRequested(GET, LIMITS_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/interaction-limits");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/interaction-limits");
     }
 
     @Test
-    void setRestrictionsForRepo_shouldReturnRestrictions_whenResponseIsOk() throws Exception {
+    void getRestrictionsForRepo_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/interaction-limits", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubInteractionsReposApi, Object> request =
+                api -> api.getRestrictionsForRepo("owner", "repo");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/interaction-limits");
+    }
+
+    @Test
+    void setRestrictionsForRepo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                LIMITS_PATH,
-                okJson(jsonBytes(GitHubInteractionsReposApiIntegrationTest.class, "interaction-limit-response.json")));
-        final GitHubInteractionLimit payload = InteractionsCatalogFixtures.interactionLimit();
+                "/repos/owner/repo/interaction-limits",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
 
-        final GitHubInteractionLimitResponse restrictions;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            restrictions = api.api().repos().setRestrictionsForRepo(OWNER, REPO, payload);
-        }
+        final GitHubInteractionLimitResponse result = call(
+                api -> api.setRestrictionsForRepo("owner", "repo", InteractionsCatalogFixtures.interactionLimit()));
 
-        final GitHubInteractionLimitResponse expected = CODEC.decode(
-                jsonBytes(GitHubInteractionsReposApiIntegrationTest.class, "interaction-limit-response.json"),
-                GitHubInteractionLimitResponse.class);
-
-        assertThat(restrictions).isEqualTo(expected);
-        HTTP.verifyRequested(PUT, LIMITS_PATH);
-        HTTP.verifyHeader(PUT, LIMITS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, LIMITS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(InteractionsCatalogFixtures.interactionLimitResponse());
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/interaction-limits");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/interaction-limits",
+                GitHubApiStubSupport.json(InteractionsCatalogFixtures.interactionLimit()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/interaction-limits", "Content-Type", "application/json");
     }
 
     @Test
-    void removeRestrictionsForRepo_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, LIMITS_PATH, noContent());
+    void setRestrictionsForRepo_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/repos/owner/repo/interaction-limits", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubInteractionsReposApi, Object> request =
+                api -> api.setRestrictionsForRepo("owner", "repo", InteractionsCatalogFixtures.interactionLimit());
 
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            api.api().repos().removeRestrictionsForRepo(OWNER, REPO);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, LIMITS_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/interaction-limits");
     }
 
     @Test
-    void getPullRequestBypassListForRepo_shouldReturnUsers_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, BYPASS_PATH, okJson(listJsonBytes(GitHubSimpleUser.class, "simple-user-octocat.json")));
+    void removeRestrictionsForRepo_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/interaction-limits", GitHubApiStubSupport.noContent());
 
-        final List<GitHubSimpleUser> users;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            users = api.api().repos().getPullRequestBypassListForRepo(OWNER, REPO);
-        }
+        run(api -> api.removeRestrictionsForRepo("owner", "repo"));
 
-        final List<GitHubSimpleUser> expected =
-                CODEC.decode(listJsonBytes(GitHubSimpleUser.class, "simple-user-octocat.json"), USERS_TYPE);
-
-        assertThat(users).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, BYPASS_PATH);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/interaction-limits");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/interaction-limits");
     }
 
     @Test
-    void setPullRequestBypassListForRepo_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, BYPASS_PATH, noContent());
-        final GitHubInteractionLimitPullRequestBypassList payload =
-                InteractionsCatalogFixtures.interactionLimitPullRequestBypassList();
+    void removeRestrictionsForRepo_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/interaction-limits", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubInteractionsReposApi> request = api -> api.removeRestrictionsForRepo("owner", "repo");
 
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            api.api().repos().setPullRequestBypassListForRepo(OWNER, REPO, payload);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(PUT, BYPASS_PATH);
-        HTTP.verifyHeader(PUT, BYPASS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, BYPASS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/interaction-limits");
     }
 
     @Test
-    void removePullRequestBypassListForRepo_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, BYPASS_PATH, noContent());
-        final GitHubInteractionLimitPullRequestBypassList payload =
-                InteractionsCatalogFixtures.interactionLimitPullRequestBypassList();
-
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            api.api().repos().removePullRequestBypassListForRepo(OWNER, REPO, payload);
-        }
-
-        HTTP.verifyRequested(DELETE, BYPASS_PATH);
-        HTTP.verifyHeader(DELETE, BYPASS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(DELETE, BYPASS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void getPullRequestCreationCapForRepo_shouldReturnCap_whenResponseIsOk() throws Exception {
+    void getPullRequestBypassListForRepo_shouldReturnTheItems_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                CREATION_CAP_PATH,
-                okJson(jsonBytes(GitHubInteractionsReposApiIntegrationTest.class, "pull-request-creation-cap.json")));
+                "/repos/owner/repo/interaction-limits/pulls/bypass-list",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        final GitHubPullRequestCreationCap cap;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            cap = api.api().repos().getPullRequestCreationCapForRepo(OWNER, REPO);
-        }
+        final List<GitHubSimpleUser> result = call(api -> api.getPullRequestBypassListForRepo("owner", "repo"));
 
-        final GitHubPullRequestCreationCap expected = CODEC.decode(
-                jsonBytes(GitHubInteractionsReposApiIntegrationTest.class, "pull-request-creation-cap.json"),
-                GitHubPullRequestCreationCap.class);
-
-        assertThat(cap).isEqualTo(expected);
-        HTTP.verifyRequested(GET, CREATION_CAP_PATH);
+        assertThat(result).containsExactly(CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/interaction-limits/pulls/bypass-list");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/interaction-limits/pulls/bypass-list");
     }
 
     @Test
-    void getPullRequestCreationCapForRepo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, CREATION_CAP_PATH, notFound());
+    void setPullRequestBypassListForRepo_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/repos/owner/repo/interaction-limits/pulls/bypass-list", GitHubApiStubSupport.noContent());
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            final GitHubInteractionsReposApi repos = api.api().repos();
+        run(api -> api.setPullRequestBypassListForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList()));
 
-            thrown = catchThrowable(() -> repos.getPullRequestCreationCapForRepo(OWNER, REPO));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, CREATION_CAP_PATH);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/interaction-limits/pulls/bypass-list");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/interaction-limits/pulls/bypass-list",
+                GitHubApiStubSupport.json(InteractionsCatalogFixtures.interactionLimitPullRequestBypassList()));
+        HTTP.verifyHeader(
+                PUT, "/repos/owner/repo/interaction-limits/pulls/bypass-list", "Content-Type", "application/json");
     }
 
     @Test
-    void updatePullRequestCreationCapForRepo_shouldReturnCap_whenResponseIsOk() throws Exception {
+    void setPullRequestBypassListForRepo_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/repos/owner/repo/interaction-limits/pulls/bypass-list", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubInteractionsReposApi> request = api -> api.setPullRequestBypassListForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/interaction-limits/pulls/bypass-list");
+    }
+
+    @Test
+    void removePullRequestBypassListForRepo_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/interaction-limits/pulls/bypass-list", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removePullRequestBypassListForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList()));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/interaction-limits/pulls/bypass-list");
+        HTTP.verifyBody(
+                DELETE,
+                "/repos/owner/repo/interaction-limits/pulls/bypass-list",
+                GitHubApiStubSupport.json(InteractionsCatalogFixtures.interactionLimitPullRequestBypassList()));
+        HTTP.verifyHeader(
+                DELETE, "/repos/owner/repo/interaction-limits/pulls/bypass-list", "Content-Type", "application/json");
+    }
+
+    @Test
+    void removePullRequestBypassListForRepo_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/interaction-limits/pulls/bypass-list", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubInteractionsReposApi> request = api -> api.removePullRequestBypassListForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/interaction-limits/pulls/bypass-list");
+    }
+
+    @Test
+    void getPullRequestCreationCapForRepo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/interaction-limits/pulls/creation-cap",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestCreationCap.class, "pull-request-creation-cap.json")));
+
+        final GitHubPullRequestCreationCap result = call(api -> api.getPullRequestCreationCapForRepo("owner", "repo"));
+
+        assertThat(result).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/interaction-limits/pulls/creation-cap");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/interaction-limits/pulls/creation-cap");
+    }
+
+    @Test
+    void getPullRequestCreationCapForRepo_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/interaction-limits/pulls/creation-cap", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubInteractionsReposApi, Object> request =
+                api -> api.getPullRequestCreationCapForRepo("owner", "repo");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/interaction-limits/pulls/creation-cap");
+    }
+
+    @Test
+    void updatePullRequestCreationCapForRepo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                CREATION_CAP_PATH,
-                okJson(jsonBytes(GitHubInteractionsReposApiIntegrationTest.class, "pull-request-creation-cap.json")));
-        final GitHubUpdatePullRequestCreationCapForOrgPayload payload =
-                InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload();
+                "/repos/owner/repo/interaction-limits/pulls/creation-cap",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestCreationCap.class, "pull-request-creation-cap.json")));
 
-        final GitHubPullRequestCreationCap cap;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            cap = api.api().repos().updatePullRequestCreationCapForRepo(OWNER, REPO, payload);
-        }
+        final GitHubPullRequestCreationCap result = call(api -> api.updatePullRequestCreationCapForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload()));
 
-        final GitHubPullRequestCreationCap expected = CODEC.decode(
-                jsonBytes(GitHubInteractionsReposApiIntegrationTest.class, "pull-request-creation-cap.json"),
-                GitHubPullRequestCreationCap.class);
+        assertThat(result).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/interaction-limits/pulls/creation-cap");
+        HTTP.verifyBody(
+                PATCH,
+                "/repos/owner/repo/interaction-limits/pulls/creation-cap",
+                GitHubApiStubSupport.json(InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload()));
+        HTTP.verifyHeader(
+                PATCH, "/repos/owner/repo/interaction-limits/pulls/creation-cap", "Content-Type", "application/json");
+    }
 
-        assertThat(cap).isEqualTo(expected);
-        HTTP.verifyRequested(PATCH, CREATION_CAP_PATH);
-        HTTP.verifyHeader(PATCH, CREATION_CAP_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, CREATION_CAP_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+    @Test
+    void updatePullRequestCreationCapForRepo_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/repos/owner/repo/interaction-limits/pulls/creation-cap", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubInteractionsReposApi, Object> request = api -> api.updatePullRequestCreationCapForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/interaction-limits/pulls/creation-cap");
     }
 }

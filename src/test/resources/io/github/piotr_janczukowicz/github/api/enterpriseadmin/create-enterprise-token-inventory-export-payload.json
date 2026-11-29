@@ -1,9 +1,9 @@
 {
   "token_types": [
-    "sample-token_types"
+    "token_type"
   ],
   "authorization_state": "currently_authorized",
-  "owner": "sample-owner",
-  "organization": "sample-organization",
-  "application": "sample-application"
+  "owner": "owner",
+  "organization": "organization",
+  "application": "application"
 }

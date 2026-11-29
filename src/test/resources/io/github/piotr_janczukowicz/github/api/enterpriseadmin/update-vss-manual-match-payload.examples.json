@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1visual-studio-subscriptions~1{visual_studio_subscription_id}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "user_identifier": "monalisa"
+      }
+    }
+  ]
+}

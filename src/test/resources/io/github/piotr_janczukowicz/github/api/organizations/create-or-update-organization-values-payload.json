@@ -1,11 +1,11 @@
 {
   "repository_names": [
-    "Hello-World"
+    "repository_name"
   ],
   "properties": [
     {
-      "property_name": "environment",
-      "value": "production"
+      "property_name": "property_name",
+      "value": "text"
     }
   ]
 }

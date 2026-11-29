@@ -1,54 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.codespaces;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Whether a prebuild is currently available for a codespace machine and repository. */
-@CatalogSchema("components/schemas/codespace-machine/properties/prebuild_availability")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubCodespaceMachinePrebuildAvailability {
     NONE("none"),
     READY("ready"),
     IN_PROGRESS("in_progress"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubCodespaceMachinePrebuildAvailability> WIRE_INDEX = EnumUtils.index(
-            GitHubCodespaceMachinePrebuildAvailability.class, GitHubCodespaceMachinePrebuildAvailability::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCodespaceMachinePrebuildAvailability> VALUE_INDEX = EnumUtils.index(
+            GitHubCodespaceMachinePrebuildAvailability.class, GitHubCodespaceMachinePrebuildAvailability::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodespaceMachinePrebuildAvailability(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodespaceMachinePrebuildAvailability(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves prebuild availability from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodespaceMachinePrebuildAvailability
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubCodespaceMachinePrebuildAvailability fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubCodespaceMachinePrebuildAvailability of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

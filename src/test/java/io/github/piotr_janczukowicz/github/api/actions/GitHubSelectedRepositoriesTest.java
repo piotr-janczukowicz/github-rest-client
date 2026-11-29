@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubSelectedRepositoriesTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenRepositoriesNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenRepositoriesIsNull() {
+        final GitHubSelectedRepositoriesBuilder builder = GitHubSelectedRepositoriesBuilder.builder(
+                        ActionsCatalogFixtures.selectedRepositories())
+                .repositories(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubSelectedRepositories(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repositories");
     }

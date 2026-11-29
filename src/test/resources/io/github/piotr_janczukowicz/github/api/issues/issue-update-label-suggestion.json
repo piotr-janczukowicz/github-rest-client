@@ -1,8 +1,8 @@
 {
-  "name": "bug",
-  "rationale": "because",
+  "name": "name",
+  "rationale": "rationale",
   "suggest": true,
-  "confidence": "high",
-  "ignored": false,
+  "confidence": "low",
+  "ignored": true,
   "ignored_reason": "already_applied"
 }

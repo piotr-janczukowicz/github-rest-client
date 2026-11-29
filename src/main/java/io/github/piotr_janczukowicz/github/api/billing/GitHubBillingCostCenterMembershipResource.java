@@ -6,18 +6,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 
-/**
- * Resource.
- *
- * @param type The type of resource.
- * @param identifier The identifier for the resource.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("components/schemas/billing-cost-center-membership/properties/resource")
 @Flavors(GitHubFlavor.GHEC)
+@RecordBuilder
 public record GitHubBillingCostCenterMembershipResource(
         GitHubBillingCostCenterMembershipResourceType type,
         GitHubBillingCostCenterMembershipResourceIdentifier identifier) {

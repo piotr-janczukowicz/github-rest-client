@@ -1,6 +1,6 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,11 +9,18 @@ import org.junit.jupiter.api.Test;
 class GitHubManageSettingsCustomerTest {
 
     @Test
-    void toString_shouldHideSecrets() {
-        final GitHubManageSettingsCustomer value = EnterpriseAdminCatalogFixtures.manageSettingsCustomer();
+    void toString_shouldMaskTheValue_whenSecretKeyDataIsACredential() {
+        final GitHubManageSettingsCustomer value = GitHubManageSettingsCustomerBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.manageSettingsCustomer())
+                .secretKeyData("s3cr3t-pr0be")
+                .build();
 
-        assertThat(value.toString())
-                .contains("secretKeyData=<redacted>")
-                .doesNotContain("secretKeyData=secret_key_data");
+        final String text = value.toString();
+
+        assertSoftly(softly -> {
+            softly.assertThat(text).contains("secretKeyData=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.secretKeyData()).isEqualTo("s3cr3t-pr0be");
+        });
     }
 }

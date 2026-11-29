@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1authorizations~1clients~1{client_id}~1{fingerprint}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "client_secret": "3ef4ad510c59ad37bac6bb4f80047fb3aee3cc7f",
+        "scopes": [
+          "public_repo"
+        ],
+        "note": "optional note",
+        "note_url": "https://example.com/optional/note/url"
+      }
+    }
+  ]
+}

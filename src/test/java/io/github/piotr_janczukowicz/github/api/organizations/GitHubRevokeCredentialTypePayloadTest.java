@@ -10,16 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubRevokeCredentialTypePayloadTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubRevokeCredentialTypePayload value = OrganizationsCatalogFixtures.revokeCredentialTypePayload();
-        final GitHubRevokeCredentialTypePayload expected = OrganizationsCatalogFixtures.revokeCredentialTypePayload();
+    void constructor_shouldRefuseNull_whenCredentialTypeIsNull() {
+        final GitHubRevokeCredentialTypePayloadBuilder builder = GitHubRevokeCredentialTypePayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.revokeCredentialTypePayload())
+                .credentialType(null);
 
-        assertThat(value.credentialType()).isEqualTo(expected.credentialType());
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCredentialTypeNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubRevokeCredentialTypePayload(null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("credentialType");
     }

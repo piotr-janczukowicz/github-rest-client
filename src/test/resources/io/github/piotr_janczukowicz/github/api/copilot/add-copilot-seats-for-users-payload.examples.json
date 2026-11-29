@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot~1billing~1selected_users/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "selected_usernames": [
+          "cooluser1",
+          "hacker2",
+          "octocat"
+        ]
+      }
+    }
+  ]
+}

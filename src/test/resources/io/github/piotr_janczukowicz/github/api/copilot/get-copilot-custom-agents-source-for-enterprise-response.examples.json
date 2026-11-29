@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1custom-agents~1source/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "organization": {
+          "id": 1,
+          "login": "octocat-org"
+        },
+        "repository": {
+          "id": 123,
+          "name": ".github-private",
+          "full_name": "octocat-org/.github-private"
+        }
+      }
+    }
+  ]
+}

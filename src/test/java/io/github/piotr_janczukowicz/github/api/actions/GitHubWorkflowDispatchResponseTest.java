@@ -10,31 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubWorkflowDispatchResponseTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenWorkflowRunIdNull() {
-        final String runUrl = "https://api.github.com/example";
-        final String htmlUrl = "https://github.com/example";
+    void constructor_shouldRefuseNull_whenRunUrlIsNull() {
+        final GitHubWorkflowDispatchResponseBuilder builder = GitHubWorkflowDispatchResponseBuilder.builder(
+                        ActionsCatalogFixtures.workflowDispatchResponse())
+                .runUrl(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubWorkflowDispatchResponse(null, runUrl, htmlUrl));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("workflowRunId");
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenRunUrlNull() {
-        final GitHubWorkflowRunId workflowRunId = ActionsCatalogFixtures.workflowRunId();
-        final String htmlUrl = "https://github.com/example";
-
-        final Throwable thrown = catchThrowable(() -> new GitHubWorkflowDispatchResponse(workflowRunId, null, htmlUrl));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("runUrl");
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenHtmlUrlNull() {
-        final GitHubWorkflowRunId workflowRunId = ActionsCatalogFixtures.workflowRunId();
-        final String runUrl = "https://api.github.com/example";
+    void constructor_shouldRefuseNull_whenHtmlUrlIsNull() {
+        final GitHubWorkflowDispatchResponseBuilder builder = GitHubWorkflowDispatchResponseBuilder.builder(
+                        ActionsCatalogFixtures.workflowDispatchResponse())
+                .htmlUrl(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubWorkflowDispatchResponse(workflowRunId, runUrl, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("htmlUrl");
     }

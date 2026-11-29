@@ -1,6 +1,6 @@
 {
   "sort": "updated_at",
   "direction": "asc",
-  "state": "completed",
-  "is_archived": false
+  "state": "state",
+  "is_archived": true
 }

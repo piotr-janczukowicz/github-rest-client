@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/pages-deployment-status/value",
+      "json": {
+        "status": "succeed"
+      }
+    }
+  ]
+}

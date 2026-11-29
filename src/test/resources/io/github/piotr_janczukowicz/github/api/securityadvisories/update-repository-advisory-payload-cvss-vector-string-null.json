@@ -1,0 +1,36 @@
+{
+  "summary": "summary",
+  "description": "description",
+  "cve_id": "cve_id",
+  "vulnerabilities": [
+    {
+      "package": {
+        "ecosystem": "rubygems",
+        "name": "name"
+      },
+      "vulnerable_version_range": "vulnerable_version_range",
+      "patched_versions": "patched_versions",
+      "vulnerable_functions": [
+        "vulnerable_function"
+      ]
+    }
+  ],
+  "cwe_ids": [
+    "cwe_id"
+  ],
+  "credits": [
+    {
+      "login": "login",
+      "type": "analyst"
+    }
+  ],
+  "severity": "critical",
+  "cvss_vector_string": null,
+  "state": "published",
+  "collaborating_users": [
+    "collaborating_user"
+  ],
+  "collaborating_teams": [
+    "collaborating_team"
+  ]
+}

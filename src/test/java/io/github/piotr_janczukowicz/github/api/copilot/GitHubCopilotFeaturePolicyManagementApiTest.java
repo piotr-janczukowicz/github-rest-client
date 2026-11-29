@@ -3,104 +3,172 @@ package io.github.piotr_janczukowicz.github.api.copilot;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
+import io.github.piotr_janczukowicz.http.HttpRequest;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestGitHubClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.BeforeEach;
+import io.github.piotr_janczukowicz.util.FileUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubCopilotFeaturePolicyManagementApiTest {
 
-    private static final String PARAM = "octo-org";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
-    }
-
-    @ParameterizedTest
-    @EnumSource(
-            value = GitHubFlavor.class,
-            names = {"GHEC"},
-            mode = EnumSource.Mode.EXCLUDE)
-    void getOrganizationFeaturePolicies_shouldThrowBeforeAnyRequest_whenClientIsNotGhec(final GitHubFlavor flavor)
-            throws Exception {
-        final GitHubCopilotFeaturePolicyManagementApi api = api(flavor);
-
-        final Throwable thrown = catchThrowable(() -> api.getOrganizationFeaturePolicies(PARAM));
-
-        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("exists in: [GHEC]");
-        verify(transport, never()).execute(any());
-    }
-
-    @ParameterizedTest
-    @EnumSource(
-            value = GitHubFlavor.class,
-            names = {"GHEC"},
-            mode = EnumSource.Mode.EXCLUDE)
-    void updateOrganizationFeaturePolicies_shouldThrowBeforeAnyRequest_whenClientIsNotGhec(final GitHubFlavor flavor)
-            throws Exception {
-        final GitHubCopilotFeaturePolicyManagementApi api = api(flavor);
-        final GitHubUpdateOrganizationFeaturePoliciesPayload payload =
-                CopilotCatalogFixtures.updateOrganizationFeaturePoliciesPayload();
-
-        final Throwable thrown = catchThrowable(() -> api.updateOrganizationFeaturePolicies(PARAM, payload));
-
-        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("exists in: [GHEC]");
-        verify(transport, never()).execute(any());
+    private GitHubCopilotFeaturePolicyManagementApi api() {
+        return new GitHubCopilotFeaturePolicyManagementApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void updateOrganizationFeaturePolicies_shouldThrow_whenPayloadNull() {
-        final GitHubCopilotFeaturePolicyManagementApi api = api(GitHubFlavor.GHEC);
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubCopilotFeaturePolicyManagementApi(null));
 
-        final Throwable thrown = catchThrowable(() -> api.updateOrganizationFeaturePolicies(PARAM, null));
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
+    }
+
+    @Test
+    void getOrganizationFeaturePolicies_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotFeaturePolicyManagementApi otherFlavor =
+                new GitHubCopilotFeaturePolicyManagementApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrganizationFeaturePolicies("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getOrganizationFeaturePolicies_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotFeaturePolicyManagementApi otherFlavor =
+                new GitHubCopilotFeaturePolicyManagementApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrganizationFeaturePolicies("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getOrganizationFeaturePolicies_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubGetOrganizationFeaturePoliciesResponse.class,
+                                "get-organization-feature-policies-response.json")));
+
+        final GitHubGetOrganizationFeaturePoliciesResponse result = api().getOrganizationFeaturePolicies("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.getOrganizationFeaturePoliciesResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/copilot/feature-policies");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getOrganizationFeaturePolicies_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getOrganizationFeaturePolicies("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrganizationFeaturePolicies_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotFeaturePolicyManagementApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrganizationFeaturePolicies(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateOrganizationFeaturePolicies_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotFeaturePolicyManagementApi otherFlavor =
+                new GitHubCopilotFeaturePolicyManagementApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateOrganizationFeaturePolicies(
+                "org", CopilotCatalogFixtures.updateOrganizationFeaturePoliciesPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateOrganizationFeaturePolicies_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotFeaturePolicyManagementApi otherFlavor =
+                new GitHubCopilotFeaturePolicyManagementApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateOrganizationFeaturePolicies(
+                "org", CopilotCatalogFixtures.updateOrganizationFeaturePoliciesPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateOrganizationFeaturePolicies_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubUpdateOrganizationFeaturePoliciesResponse.class,
+                                "update-organization-feature-policies-response.json")));
+
+        final GitHubUpdateOrganizationFeaturePoliciesResponse result = api().updateOrganizationFeaturePolicies(
+                        "org", CopilotCatalogFixtures.updateOrganizationFeaturePoliciesPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.updateOrganizationFeaturePoliciesResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org/copilot/feature-policies");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"default_availability\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateOrganizationFeaturePolicies_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateOrganizationFeaturePolicies(
+                        "org", CopilotCatalogFixtures.updateOrganizationFeaturePoliciesPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateOrganizationFeaturePolicies_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotFeaturePolicyManagementApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateOrganizationFeaturePolicies("org", null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @Test
-    void updateOrganizationFeaturePolicies_shouldThrow_whenOrgBlank() {
-        final GitHubCopilotFeaturePolicyManagementApi api = api(GitHubFlavor.GHEC);
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateOrganizationFeaturePolicies_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotFeaturePolicyManagementApi api = api();
         final GitHubUpdateOrganizationFeaturePoliciesPayload payload =
                 CopilotCatalogFixtures.updateOrganizationFeaturePoliciesPayload();
 
-        final Throwable thrown = catchThrowable(() -> api.updateOrganizationFeaturePolicies(" ", payload));
+        final Throwable thrown = catchThrowable(() -> api.updateOrganizationFeaturePolicies(value, payload));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void updateOrganizationFeaturePolicies_shouldThrowApiException_whenResponseIsUnprocessable() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.UNPROCESSABLE_ENTITY.code(), "{\"message\":\"Validation Failed\"}"));
-        final GitHubCopilotFeaturePolicyManagementApi api = api(GitHubFlavor.GHEC);
-        final GitHubUpdateOrganizationFeaturePoliciesPayload payload =
-                CopilotCatalogFixtures.updateOrganizationFeaturePoliciesPayload();
-
-        final Throwable thrown = catchThrowable(() -> api.updateOrganizationFeaturePolicies(PARAM, payload));
-
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
-        assertThat(((GitHubApiException) thrown).statusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.code());
-    }
-
-    private GitHubCopilotFeaturePolicyManagementApi api(final GitHubFlavor flavor) {
-        return new GitHubCopilotFeaturePolicyManagementApi(
-                GitHubCaller.of(TestGitHubClients.flavored(transport, flavor)));
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

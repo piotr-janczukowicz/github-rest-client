@@ -2,7 +2,7 @@ package io.github.piotr_janczukowicz.github.api.codescanning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -11,30 +11,47 @@ import org.junit.jupiter.api.Test;
 class GitHubListRecentAnalysesFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters() {
-        assertThat(GitHubListRecentAnalysesFilter.empty().toQueryParameters()).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldEncodeEveryField() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListRecentAnalysesFilter filter = GitHubListRecentAnalysesFilterBuilder.builder()
-                .toolName("CodeQL")
-                .toolGuid("0a9b3c7d-e8f1-4b2a-9c3d-5e6f7a8b9c0d")
-                .pr(123)
-                .ref("refs/heads/main")
-                .sarifId("47177e22-5642-11ec-8d3d-0242ac130003")
-                .direction(GitHubDirection.DESC)
+                .toolName("tool_name")
+                .toolGuid("tool_guid")
+                .pr(1)
+                .ref("ref")
+                .sarifId("6c81cd8e-b078-4ac3-a3be-1dad7dbd0b53")
+                .direction(GitHubDirection.ASC)
                 .sort(GitHubListRecentAnalysesSort.CREATED)
                 .build();
 
-        assertThat(filter.toQueryParameters())
-                .isEqualTo(Map.of(
-                        "tool_name", "CodeQL",
-                        "tool_guid", "0a9b3c7d-e8f1-4b2a-9c3d-5e6f7a8b9c0d",
-                        "pr", "123",
-                        "ref", "refs/heads/main",
-                        "sarif_id", "47177e22-5642-11ec-8d3d-0242ac130003",
-                        "direction", "desc",
-                        "sort", "created"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("tool_name", "tool_name"),
+                        Map.entry("tool_guid", "tool_guid"),
+                        Map.entry("pr", "1"),
+                        Map.entry("ref", "ref"),
+                        Map.entry("sarif_id", "6c81cd8e-b078-4ac3-a3be-1dad7dbd0b53"),
+                        Map.entry("direction", "asc"),
+                        Map.entry("sort", "created"));
+    }
+
+    @Test
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListRecentAnalysesFilter filter = GitHubListRecentAnalysesFilterBuilder.builder()
+                .toolName("tool_name")
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("tool_name", "tool_name"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListRecentAnalysesFilter filter = GitHubListRecentAnalysesFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

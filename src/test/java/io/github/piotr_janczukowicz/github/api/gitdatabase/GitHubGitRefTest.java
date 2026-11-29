@@ -4,44 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubGitRefTest {
 
-    @Test
-    void constructor_shouldThrow_whenRefNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGitRefBuilder.builder(GitDatabaseCatalogFixtures.gitRef())
-                .ref(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("ref");
+    private static GitHubGitRefBuilder valid() {
+        return GitHubGitRefBuilder.builder(GitDatabaseCatalogFixtures.gitRef());
     }
 
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGitRefBuilder.builder(GitDatabaseCatalogFixtures.gitRef())
-                .nodeId(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("ref", valid().ref(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("object", valid().object(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGitRefBuilder.builder(GitDatabaseCatalogFixtures.gitRef())
-                .url(null)
-                .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubGitRefBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenObjectNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGitRefBuilder.builder(GitDatabaseCatalogFixtures.gitRef())
-                .object(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("object");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

@@ -2,6 +2,7 @@ package io.github.piotr_janczukowicz.github.api.codescanning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -10,23 +11,45 @@ import org.junit.jupiter.api.Test;
 class GitHubListAlertsForEnterpriseFilterTest {
 
     @Test
-    void empty_shouldOmitQueryParameters() {
-        final GitHubListAlertsForEnterpriseFilter filter = GitHubListAlertsForEnterpriseFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListAlertsForEnterpriseFilter filter = GitHubListAlertsForEnterpriseFilterBuilder.builder()
+                .toolName("tool_name")
+                .toolGuid("tool_guid")
+                .direction(GitHubDirection.ASC)
+                .state(GitHubCodeScanningAlertStateQuery.OPEN)
+                .sort(GitHubListAlertsForEnterpriseSort.CREATED)
+                .assignees("assignees")
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("tool_name", "tool_name"),
+                        Map.entry("tool_guid", "tool_guid"),
+                        Map.entry("direction", "asc"),
+                        Map.entry("state", "open"),
+                        Map.entry("sort", "created"),
+                        Map.entry("assignees", "assignees"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeEveryQuery_whenSet() {
-        final GitHubListAlertsForEnterpriseFilter filter = CodeScanningCatalogFixtures.listAlertsForEnterpriseFilter();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListAlertsForEnterpriseFilter filter = GitHubListAlertsForEnterpriseFilterBuilder.builder()
+                .toolName("tool_name")
+                .build();
 
-        assertThat(filter.toQueryParameters())
-                .containsExactly(
-                        Map.entry("tool_name", "CodeQL"),
-                        Map.entry("tool_guid", "2d1ec4ac-8e38-11ec-8d3d-0242ac130003"),
-                        Map.entry("direction", "desc"),
-                        Map.entry("state", "open"),
-                        Map.entry("sort", "created"),
-                        Map.entry("assignees", "octocat"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("tool_name", "tool_name"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListAlertsForEnterpriseFilter filter = GitHubListAlertsForEnterpriseFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

@@ -1,10 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.users.GitHubAttestation;
-import io.github.piotr_janczukowicz.github.api.users.GitHubAttestations;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAttestation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAttestations;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -16,36 +17,51 @@ import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValid
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 
-/** GitHub repository attestations REST resource for API version {@code 2026-03-10}. */
 public final class GitHubRepositoriesAttestationsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ATTESTATIONS = PathTemplate.of("/repos/{owner}/{repo}/attestations");
-    private static final PathTemplate ATTESTATIONS_SUBJECT_DIGEST =
+    private static final PathTemplate CREATE_ATTESTATION = PathTemplate.of("/repos/{owner}/{repo}/attestations");
+    private static final PathTemplate LIST_ATTESTATIONS =
             PathTemplate.of("/repos/{owner}/{repo}/attestations/{+subject_digest}");
+    private static final GitHubListSpec<GitHubAttestation> ATTESTATIONS_CURSOR_SPEC = GitHubListSpec.wrapped(
+            GitHubPageRequestKindValidators.CURSOR, GitHubAttestations.class, GitHubAttestations::attestations, null);
 
-    /**
-     * Attestations resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubRepositoriesAttestationsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
+     * Create attestation ({@code POST /repos/{owner}/{repo}/attestations}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubCreatedAttestation createAttestation(
+            final String owner, final String repo, final GitHubCreateAttestationPayload payload) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(post(CREATE_ATTESTATION, owner, repo), payload), GitHubCreatedAttestation.class);
+    }
+
+    /**
      * List attestations ({@code GET /repos/{owner}/{repo}/attestations/{subject_digest}}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()}. See {@link #listAttestations(String, String, String,
-     * GitHubListAttestationsFilter, GitHubPageRequest)}.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param subjectDigest digest of the attestation subject, for example {@code sha256:...}
-     * @return first HTTP page of attestations
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param subjectDigest the subject_digest
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code subjectDigest} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
@@ -60,19 +76,62 @@ public final class GitHubRepositoriesAttestationsApi extends GitHubResourceApi {
     /**
      * List attestations ({@code GET /repos/{owner}/{repo}/attestations/{subject_digest}}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param subjectDigest digest of the attestation subject, for example {@code sha256:...}
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of attestations
-     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if any argument is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param subjectDigest the subject_digest
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code subjectDigest} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubPage<GitHubAttestation> listAttestations(
+            final String owner, final String repo, final String subjectDigest, final GitHubPageRequest request)
+            throws IOException {
+        return listAttestations(owner, repo, subjectDigest, GitHubListAttestationsFilter.empty(), request);
+    }
+
+    /**
+     * List attestations ({@code GET /repos/{owner}/{repo}/attestations/{subject_digest}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param subjectDigest the subject_digest
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code subjectDigest} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubPage<GitHubAttestation> listAttestations(
+            final String owner,
+            final String repo,
+            final String subjectDigest,
+            final GitHubListAttestationsFilter filter)
+            throws IOException {
+        return listAttestations(owner, repo, subjectDigest, filter, GitHubPageRequest.byCursor());
+    }
+
+    /**
+     * List attestations ({@code GET /repos/{owner}/{repo}/attestations/{subject_digest}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param subjectDigest the subject_digest
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code subjectDigest} is blank
+     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
+     * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
@@ -86,43 +145,18 @@ public final class GitHubRepositoriesAttestationsApi extends GitHubResourceApi {
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ATTESTATIONS_SUBJECT_DIGEST,
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
+        requireNotBlank(subjectDigest, "subjectDigest");
+        requireNonNull(filter, "filter");
+        requireNonNull(request, "request");
+        return pageList(
+                LIST_ATTESTATIONS,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.CURSOR,
-                        GitHubAttestations.class,
-                        GitHubAttestations::attestations,
-                        null),
+                ATTESTATIONS_CURSOR_SPEC,
                 owner,
                 repo,
                 subjectDigest);
-    }
-
-    /**
-     * Create an attestation ({@code POST /repos/{owner}/{repo}/attestations}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload attestation bundle
-     * @return created attestation ID
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCreatedAttestation createAttestation(
-            final String owner, final String repo, final GitHubCreateAttestationPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(ATTESTATIONS, owner, repo), payload), GitHubCreatedAttestation.class);
     }
 }

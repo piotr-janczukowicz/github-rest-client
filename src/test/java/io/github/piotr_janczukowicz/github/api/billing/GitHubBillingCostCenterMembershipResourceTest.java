@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubBillingCostCenterMembershipResourceTest {
 
     @Test
-    void constructor_shouldThrow_whenTypeNull() {
+    void constructor_shouldRefuseNull_whenTypeIsNull() {
         final GitHubBillingCostCenterMembershipResourceBuilder builder =
                 GitHubBillingCostCenterMembershipResourceBuilder.builder(
                                 BillingCatalogFixtures.billingCostCenterMembershipResource())
@@ -22,7 +22,7 @@ class GitHubBillingCostCenterMembershipResourceTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenIdentifierNull() {
+    void constructor_shouldRefuseNull_whenIdentifierIsNull() {
         final GitHubBillingCostCenterMembershipResourceBuilder builder =
                 GitHubBillingCostCenterMembershipResourceBuilder.builder(
                                 BillingCatalogFixtures.billingCostCenterMembershipResource())

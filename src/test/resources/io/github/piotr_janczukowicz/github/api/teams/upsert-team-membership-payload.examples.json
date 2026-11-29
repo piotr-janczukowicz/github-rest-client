@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1teams~1{team_slug}~1memberships~1{username}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "role": "maintainer"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1teams~1{team_id}~1memberships~1{username}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "role": "member"
+      }
+    }
+  ]
+}

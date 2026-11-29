@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsCacheListTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenActionsCachesNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenActionsCachesIsNull() {
+        final GitHubActionsCacheListBuilder builder = GitHubActionsCacheListBuilder.builder(
+                        ActionsCatalogFixtures.actionsCacheList())
+                .actionsCaches(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsCacheList(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("actionsCaches");
     }

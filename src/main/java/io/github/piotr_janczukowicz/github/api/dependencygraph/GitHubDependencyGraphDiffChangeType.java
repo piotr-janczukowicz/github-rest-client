@@ -1,50 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.dependencygraph;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Whether a dependency was added or removed between two commits. */
-@CatalogSchema("components/schemas/dependency-graph-diff/items/properties/change_type")
 public enum GitHubDependencyGraphDiffChangeType {
     ADDED("added"),
     REMOVED("removed"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubDependencyGraphDiffChangeType> WIRE_INDEX =
-            EnumUtils.index(GitHubDependencyGraphDiffChangeType.class, GitHubDependencyGraphDiffChangeType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDependencyGraphDiffChangeType> VALUE_INDEX =
+            EnumUtils.index(GitHubDependencyGraphDiffChangeType.class, GitHubDependencyGraphDiffChangeType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDependencyGraphDiffChangeType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDependencyGraphDiffChangeType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * dependency change type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching dependency change type
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubDependencyGraphDiffChangeType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubDependencyGraphDiffChangeType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

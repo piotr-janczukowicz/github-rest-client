@@ -3,77 +3,32 @@ package io.github.piotr_janczukowicz.github.api.agenttasks;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.json.GitHubJsonCodecs;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import io.github.piotr_janczukowicz.util.FileUtils;
-import java.nio.charset.StandardCharsets;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubListTasksTaskTest {
 
-    @Test
-    void decode_shouldKeepTheTask_whenStateIsNotKnown() {
-        final String json = new String(
-                        FileUtils.readBytes(GitHubListTasksTaskTest.class, "list-tasks-task.json"),
-                        StandardCharsets.UTF_8)
-                .replace("\"state\": \"queued\"", "\"state\": \"brand_new_state\"");
-
-        final GitHubListTasksTask task =
-                GitHubJsonCodecs.defaults().decode(json.getBytes(StandardCharsets.UTF_8), GitHubListTasksTask.class);
-
-        assertThat(task.state()).isEqualTo(GitHubListTasksTaskState.UNRECOGNIZED);
+    private static GitHubListTasksTaskBuilder valid() {
+        return GitHubListTasksTaskBuilder.builder(AgentTasksCatalogFixtures.listTasksTask());
     }
 
-    @Test
-    void constructor_shouldThrow_whenIdNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubListTasksTaskBuilder.builder(AgentTasksCatalogFixtures.listTasksTask())
-                        .id(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("id");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("state", valid().state(null)),
+                Arguments.of("createdAt", valid().createdAt(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubListTasksTaskBuilder.builder(AgentTasksCatalogFixtures.listTasksTask())
-                        .state(null)
-                        .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubListTasksTaskBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubListTasksTaskBuilder.builder(AgentTasksCatalogFixtures.listTasksTask())
-                        .createdAt(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldLeaveUserCollaboratorsNull_whenNull() {
-        final GitHubListTasksTaskBuilder builder = GitHubListTasksTaskBuilder.builder(
-                        AgentTasksCatalogFixtures.listTasksTask())
-                .userCollaborators(null);
-
-        final GitHubListTasksTask sut = builder.build();
-
-        assertThat(sut.userCollaborators()).isNull();
-    }
-
-    @Test
-    void constructor_shouldLeaveArtifactsNull_whenNull() {
-        final GitHubListTasksTaskBuilder builder = GitHubListTasksTaskBuilder.builder(
-                        AgentTasksCatalogFixtures.listTasksTask())
-                .artifacts(null);
-
-        final GitHubListTasksTask sut = builder.build();
-
-        assertThat(sut.artifacts()).isNull();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

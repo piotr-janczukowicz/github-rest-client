@@ -1,0 +1,32 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1teams~1{team_id}~1copilot~1model-policies/patch/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "models": [
+          {
+            "model_name": "gpt-5.6-sol",
+            "display_name": "OpenAI GPT-5.6 Sol",
+            "policy_state": "enabled",
+            "enterprise_policy_state": "delegate_to_teams_and_apps",
+            "editable": true
+          }
+        ]
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1teams~1{team_id}~1copilot~1model-policies/patch/responses/200/content/application~1json/examples/cleared_team_policy/value",
+      "json": {
+        "models": [
+          {
+            "model_name": "gpt-5.6-sol",
+            "display_name": "OpenAI GPT-5.6 Sol",
+            "policy_state": "optional",
+            "enterprise_policy_state": "delegate_to_teams_and_apps",
+            "editable": true
+          }
+        ]
+      }
+    }
+  ]
+}

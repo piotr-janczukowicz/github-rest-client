@@ -1,0 +1,59 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1items~1{item_id}/patch/requestBody/content/application~1json/examples/text_field/value",
+      "json": {
+        "fields": [
+          {
+            "id": 123,
+            "value": "Updated text value"
+          }
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1items~1{item_id}/patch/requestBody/content/application~1json/examples/number_field/value",
+      "json": {
+        "fields": [
+          {
+            "id": 456,
+            "value": 42.5
+          }
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1items~1{item_id}/patch/requestBody/content/application~1json/examples/date_field/value",
+      "json": {
+        "fields": [
+          {
+            "id": 789,
+            "value": "2023-10-05"
+          }
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1items~1{item_id}/patch/requestBody/content/application~1json/examples/single_select_field/value",
+      "json": {
+        "fields": [
+          {
+            "id": 789,
+            "value": "47fc9ee4"
+          }
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1items~1{item_id}/patch/requestBody/content/application~1json/examples/iteration_field/value",
+      "json": {
+        "fields": [
+          {
+            "id": 1011,
+            "value": "866ee5b8"
+          }
+        ]
+      }
+    }
+  ]
+}

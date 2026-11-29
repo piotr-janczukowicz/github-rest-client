@@ -10,8 +10,11 @@ import org.junit.jupiter.api.Test;
 class GitHubUserContextTest {
 
     @Test
-    void constructor_shouldThrow_whenContextsNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUserContext(null));
+    void constructor_shouldRefuseNull_whenContextsIsNull() {
+        final GitHubUserContextBuilder builder = GitHubUserContextBuilder.builder(UsersCatalogFixtures.userContext())
+                .contexts(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("contexts");
     }

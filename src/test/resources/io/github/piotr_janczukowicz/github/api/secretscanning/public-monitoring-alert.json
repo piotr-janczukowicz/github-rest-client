@@ -1,6 +1,6 @@
 {
   "number": 1,
-  "url": "https://api.github.com/url",
+  "url": "url",
   "secret_type": "secret_type",
   "secret_type_display_name": "secret_type_display_name",
   "validity": "active",
@@ -8,11 +8,13 @@
   "state": "open",
   "resolution": "dismissed",
   "resolved_by": {
+    "name": "name",
+    "email": "email",
     "login": "octocat",
-    "id": 1,
+    "id": 3000000000,
     "node_id": "MDQ6VXNlcjE=",
     "avatar_url": "https://github.com/images/error/octocat_happy.gif",
-    "gravatar_id": "",
+    "gravatar_id": "41d064eb2195891e12d0413f63227ea7",
     "url": "https://api.github.com/users/octocat",
     "html_url": "https://github.com/octocat",
     "followers_url": "https://api.github.com/users/octocat/followers",
@@ -25,10 +27,8 @@
     "events_url": "https://api.github.com/users/octocat/events{/privacy}",
     "received_events_url": "https://api.github.com/users/octocat/received_events",
     "type": "User",
-    "site_admin": false,
-    "name": "monalisa octocat",
-    "email": "octocat@github.com",
-    "starred_at": "2020-11-02T16:12:33Z",
+    "site_admin": true,
+    "starred_at": "2026-01-01T00:00:00Z",
     "user_view_type": "public"
   },
   "resolved_at": "2026-01-01T00:00:00Z",
@@ -38,17 +38,17 @@
     "name": "name",
     "full_name": "full_name",
     "private": true,
-    "html_url": "https://api.github.com/html_url"
+    "html_url": "html_url"
   },
   "gist": {
     "id": "id",
-    "html_url": "https://api.github.com/html_url"
+    "html_url": "html_url"
   },
   "attribution": {
     "secret_author": {
       "login": "login",
-      "avatar_url": "https://api.github.com/avatar_url",
-      "html_url": "https://api.github.com/html_url"
+      "avatar_url": "avatar_url",
+      "html_url": "html_url"
     },
     "committer_email": "committer_email",
     "method": "member_activity",
@@ -60,9 +60,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "wiki_commit": {
       "path": "path",
@@ -72,9 +72,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "issue_title": {
       "path": "path",
@@ -84,9 +84,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "issue_body": {
       "path": "path",
@@ -96,9 +96,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "issue_comment": {
       "path": "path",
@@ -108,9 +108,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "pull_request_title": {
       "path": "path",
@@ -120,9 +120,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "pull_request_body": {
       "path": "path",
@@ -132,9 +132,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "pull_request_comment": {
       "path": "path",
@@ -144,9 +144,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "pull_request_review_comment": {
       "path": "path",
@@ -156,9 +156,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "pull_request_review": {
       "path": "path",
@@ -168,9 +168,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "pull_request_timeline_comment": {
       "path": "path",
@@ -180,9 +180,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "discussion_title": {
       "path": "path",
@@ -192,9 +192,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "discussion_body": {
       "path": "path",
@@ -204,9 +204,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "discussion_comment": {
       "path": "path",
@@ -216,9 +216,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "commit_metadata": {
       "path": "path",
@@ -228,9 +228,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "commit_comment": {
       "path": "path",
@@ -240,9 +240,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "actions_log": {
       "path": "path",
@@ -252,9 +252,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     },
     "gist_blob": {
       "path": "path",
@@ -264,9 +264,9 @@
       "end_column": 1,
       "blob_sha": "blob_sha",
       "commit_sha": "commit_sha",
-      "html_url": "https://api.github.com/html_url",
+      "html_url": "html_url",
       "content_number": 1,
-      "content_id": 1
+      "content_id": 3000000000
     }
   }
 }

@@ -1,0 +1,19 @@
+{
+  "ref_name": {
+    "include": [
+      "include"
+    ],
+    "exclude": [
+      "exclude"
+    ]
+  },
+  "repository_name": {
+    "include": [
+      "include"
+    ],
+    "exclude": [
+      "exclude"
+    ],
+    "protected": true
+  }
+}

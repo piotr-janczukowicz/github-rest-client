@@ -3,26 +3,23 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubPatchCustomOrganizationRolePayloadTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubPatchCustomOrganizationRolePayload value =
-                OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload();
+    void constructor_shouldCopyPermissions_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubPatchCustomOrganizationRolePayload value = GitHubPatchCustomOrganizationRolePayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload())
+                .permissions(source)
+                .build();
 
-        assertThat(value.baseRole()).isEqualTo(GitHubCustomOrganizationRoleUpdateBaseRole.NONE);
-        assertThat(value.permissions()).containsExactly("read_audit_logs");
-        assertThat(value).hasSameHashCodeAs(OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload());
-    }
+        source.clear();
 
-    @Test
-    void constructor_shouldKeepPermissionsNull_whenPermissionsNull() {
-        final GitHubPatchCustomOrganizationRolePayload value =
-                new GitHubPatchCustomOrganizationRolePayload(null, null, null, null);
-
-        assertThat(value.permissions()).isNull();
+        assertThat(value.permissions()).isEqualTo(List.of("item-0"));
     }
 }

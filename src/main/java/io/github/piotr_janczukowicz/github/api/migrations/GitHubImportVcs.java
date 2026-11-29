@@ -1,66 +1,43 @@
 package io.github.piotr_janczukowicz.github.api.migrations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * The originating VCS type.
- *
- * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this endpoint
- *     is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
- *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
- */
-@Deprecated(since = "2023-10-12")
-@CatalogSchema({
-    "operations/migrations/start-import/requestBody/properties/vcs",
-    "operations/migrations/update-import/requestBody/properties/vcs"
-})
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+@Deprecated
 public enum GitHubImportVcs {
     SUBVERSION("subversion"),
     GIT("git"),
     MERCURIAL("mercurial"),
     TFVC("tfvc");
 
-    private static final EnumUtils.WireIndex<GitHubImportVcs> WIRE_INDEX =
-            EnumUtils.index(GitHubImportVcs.class, GitHubImportVcs::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubImportVcs> VALUE_INDEX =
+            EnumUtils.index(GitHubImportVcs.class, GitHubImportVcs::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubImportVcs(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubImportVcs(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Import VCS type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching VCS type
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known VCS type
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubImportVcs fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub import VCS type: " + value));
+    public static GitHubImportVcs of(final String value) {
+        return VALUE_INDEX.require(value, "import vcs");
     }
 }

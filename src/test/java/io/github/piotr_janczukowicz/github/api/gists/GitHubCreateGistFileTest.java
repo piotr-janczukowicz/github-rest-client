@@ -8,8 +8,9 @@ import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubCreateGistFileTest {
+
     @Test
-    void constructor_shouldThrow_whenContentNull() {
+    void constructor_shouldRefuseNull_whenContentIsNull() {
         final GitHubCreateGistFileBuilder builder = GitHubCreateGistFileBuilder.builder(
                         GistsCatalogFixtures.createGistFile())
                 .content(null);

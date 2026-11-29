@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubLiveMigrationDetailsTargetStateRepositorySummaryTest {
 
     @Test
-    void constructor_shouldThrow_whenNamespaceNull() {
+    void constructor_shouldRefuseNull_whenNamespaceIsNull() {
         final GitHubLiveMigrationDetailsTargetStateRepositorySummaryBuilder builder =
                 GitHubLiveMigrationDetailsTargetStateRepositorySummaryBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateRepositorySummary())
@@ -22,7 +22,7 @@ class GitHubLiveMigrationDetailsTargetStateRepositorySummaryTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenRepositoryNull() {
+    void constructor_shouldRefuseNull_whenRepositoryIsNull() {
         final GitHubLiveMigrationDetailsTargetStateRepositorySummaryBuilder builder =
                 GitHubLiveMigrationDetailsTargetStateRepositorySummaryBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateRepositorySummary())

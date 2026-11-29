@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/api-insights-summary-stats/value",
+      "json": {
+        "total_request_count": 34225,
+        "rate_limited_request_count": 23
+      }
+    }
+  ]
+}

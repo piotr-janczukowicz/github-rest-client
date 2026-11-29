@@ -10,18 +10,33 @@ import org.junit.jupiter.api.Test;
 class GitHubGetManageUpgradeStatusFilterTest {
 
     @Test
-    void toQueryParameters_shouldBeEmpty_whenNothingSet() {
-        final Map<String, String> query =
-                GitHubGetManageUpgradeStatusFilter.empty().toQueryParameters();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetManageUpgradeStatusFilter filter = GitHubGetManageUpgradeStatusFilterBuilder.builder()
+                .uuid("uuid")
+                .isVerbose(true)
+                .build();
 
-        assertThat(query).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("uuid", "uuid"), Map.entry("is_verbose", "true"));
     }
 
     @Test
-    void toQueryParameters_shouldListEverything_whenAllSet() {
-        final Map<String, String> query =
-                EnterpriseAdminCatalogFixtures.getManageUpgradeStatusFilter().toQueryParameters();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubGetManageUpgradeStatusFilter filter =
+                GitHubGetManageUpgradeStatusFilterBuilder.builder().uuid("uuid").build();
 
-        assertThat(query).containsExactly(Map.entry("uuid", "uuid"), Map.entry("is_verbose", "true"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("uuid", "uuid"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetManageUpgradeStatusFilter filter = GitHubGetManageUpgradeStatusFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

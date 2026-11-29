@@ -1,0 +1,8 @@
+{
+  "seats": "text",
+  "seats_used": 1,
+  "seats_available": 2,
+  "kind": "kind",
+  "days_until_expiration": 1,
+  "expire_at": "expire_at"
+}

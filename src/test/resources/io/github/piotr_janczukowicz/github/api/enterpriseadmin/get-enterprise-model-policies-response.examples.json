@@ -1,0 +1,19 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1model-policies/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "default_availability": {
+          "policy_state": "enabled"
+        },
+        "models": [
+          {
+            "model_name": "gpt-5.6-sol",
+            "display_name": "OpenAI GPT-5.6 Sol",
+            "policy_state": "enabled"
+          }
+        ]
+      }
+    }
+  ]
+}

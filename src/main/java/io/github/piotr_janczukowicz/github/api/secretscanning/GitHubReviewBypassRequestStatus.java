@@ -1,56 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The review action to perform on the bypass request. */
-@CatalogSchema("operations/secret-scanning/review-bypass-request/requestBody/properties/status")
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
 public enum GitHubReviewBypassRequestStatus {
-    /** Approve. */
     APPROVE("approve"),
-    /** Reject. */
     REJECT("reject");
 
-    private static final EnumUtils.WireIndex<GitHubReviewBypassRequestStatus> WIRE_INDEX =
-            EnumUtils.index(GitHubReviewBypassRequestStatus.class, GitHubReviewBypassRequestStatus::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubReviewBypassRequestStatus> VALUE_INDEX =
+            EnumUtils.index(GitHubReviewBypassRequestStatus.class, GitHubReviewBypassRequestStatus::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubReviewBypassRequestStatus(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubReviewBypassRequestStatus(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the review bypass request status from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubReviewBypassRequestStatus
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known review bypass request status
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubReviewBypassRequestStatus fromWire(final String value) {
-        requireNonNull(value, "value");
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub review bypass request status: " + value));
+    public static GitHubReviewBypassRequestStatus of(final String value) {
+        return VALUE_INDEX.require(value, "review bypass request status");
     }
 }

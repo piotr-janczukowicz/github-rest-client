@@ -10,21 +10,36 @@ import org.junit.jupiter.api.Test;
 class GitHubListProvisionedGroupsEnterpriseFilterTest {
 
     @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenFilterNotSet() {
-        final Map<String, String> query =
-                GitHubListProvisionedGroupsEnterpriseFilter.empty().toQueryParameters();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListProvisionedGroupsEnterpriseFilter filter =
+                GitHubListProvisionedGroupsEnterpriseFilterBuilder.builder()
+                        .filter("filter")
+                        .excludedAttributes("members")
+                        .build();
 
-        assertThat(query).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("filter", "filter"), Map.entry("excludedAttributes", "members"));
     }
 
     @Test
-    void toQueryParameters_shouldSendEveryQueryParameter_whenFilterSet() {
-        final Map<String, String> query = EnterpriseAdminCatalogFixtures.listProvisionedGroupsEnterpriseFilter()
-                .toQueryParameters();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListProvisionedGroupsEnterpriseFilter filter =
+                GitHubListProvisionedGroupsEnterpriseFilterBuilder.builder()
+                        .filter("filter")
+                        .build();
 
-        assertThat(query)
-                .containsExactly(
-                        Map.entry("filter", "displayName eq \"Engineering\""),
-                        Map.entry("excludedAttributes", "members"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("filter", "filter"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListProvisionedGroupsEnterpriseFilter filter = GitHubListProvisionedGroupsEnterpriseFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

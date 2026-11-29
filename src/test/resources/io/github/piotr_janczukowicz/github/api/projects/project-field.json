@@ -1,0 +1,40 @@
+{
+  "id": 3000000000,
+  "issue_field_id": 3000000000,
+  "node_id": "node_id",
+  "project_url": "https://api.github.com/projects/1",
+  "name": "name",
+  "data_type": "assignees",
+  "options": [
+    {
+      "id": "id",
+      "name": {
+        "raw": "raw",
+        "html": "html"
+      },
+      "description": {
+        "raw": "raw",
+        "html": "html"
+      },
+      "color": "color"
+    }
+  ],
+  "configuration": {
+    "start_day": 1,
+    "duration": 1,
+    "iterations": [
+      {
+        "id": "id",
+        "start_date": "2026-01-01",
+        "duration": 1,
+        "title": {
+          "raw": "raw",
+          "html": "html"
+        },
+        "completed": true
+      }
+    ]
+  },
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z"
+}

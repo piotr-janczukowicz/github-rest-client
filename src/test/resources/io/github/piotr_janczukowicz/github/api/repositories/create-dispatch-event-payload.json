@@ -1,6 +1,6 @@
 {
-  "event_type": "deploy",
+  "event_type": "event_type",
   "client_payload": {
-    "environment": "production"
+    "key": "value"
   }
 }

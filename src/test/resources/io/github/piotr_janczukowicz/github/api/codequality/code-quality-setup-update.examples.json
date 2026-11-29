@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/code-quality-setup-update/value",
+      "json": {
+        "state": "configured",
+        "languages": [
+          "javascript-typescript",
+          "python",
+          "ruby"
+        ]
+      }
+    }
+  ]
+}

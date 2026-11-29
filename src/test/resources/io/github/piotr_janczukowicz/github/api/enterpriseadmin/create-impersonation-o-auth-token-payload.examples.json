@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1users~1{username}~1authorizations/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "scopes": [
+          "public_repo"
+        ]
+      }
+    }
+  ]
+}

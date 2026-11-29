@@ -10,9 +10,11 @@ import org.junit.jupiter.api.Test;
 class GitHubPagesSiteTest {
 
     @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubPagesSite(null, null, null, null, null, false, null, null, null, false, null, null));
+    void constructor_shouldRefuseNull_whenUrlIsNull() {
+        final GitHubPagesSiteBuilder builder =
+                GitHubPagesSiteBuilder.builder(PagesCatalogFixtures.pagesSite()).url(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
     }

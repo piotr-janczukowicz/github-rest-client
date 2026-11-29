@@ -10,21 +10,25 @@ import org.junit.jupiter.api.Test;
 class GitHubCodeScanningVariantAnalysisRepositoryTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningVariantAnalysisRepositoryBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningVariantAnalysisRepository())
-                .name(null)
-                .build());
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCodeScanningVariantAnalysisRepositoryBuilder builder =
+                GitHubCodeScanningVariantAnalysisRepositoryBuilder.builder(
+                                CodeScanningCatalogFixtures.codeScanningVariantAnalysisRepository())
+                        .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrow_whenFullNameNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningVariantAnalysisRepositoryBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningVariantAnalysisRepository())
-                .fullName(null)
-                .build());
+    void constructor_shouldRefuseNull_whenFullNameIsNull() {
+        final GitHubCodeScanningVariantAnalysisRepositoryBuilder builder =
+                GitHubCodeScanningVariantAnalysisRepositoryBuilder.builder(
+                                CodeScanningCatalogFixtures.codeScanningVariantAnalysisRepository())
+                        .fullName(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("fullName");
     }

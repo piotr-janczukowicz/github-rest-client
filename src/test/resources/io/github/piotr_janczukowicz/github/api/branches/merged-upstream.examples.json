@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/merged-upstream/value",
+      "json": {
+        "message": "Successfully fetched and fast-forwarded from upstream defunkt:main",
+        "merge_type": "fast-forward",
+        "base_branch": "defunkt:main"
+      }
+    }
+  ]
+}

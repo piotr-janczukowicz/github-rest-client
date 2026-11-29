@@ -1,0 +1,15 @@
+{
+  "name": "name",
+  "data_type": "iteration",
+  "iteration_configuration": {
+    "start_date": "2026-01-01",
+    "duration": 1,
+    "iterations": [
+      {
+        "title": "title",
+        "start_date": "2026-01-01",
+        "duration": 1
+      }
+    ]
+  }
+}

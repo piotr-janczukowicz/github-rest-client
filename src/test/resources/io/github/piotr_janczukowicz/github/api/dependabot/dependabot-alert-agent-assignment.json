@@ -1,5 +1,5 @@
 {
-  "custom_instructions" : "Prefer minimal upgrades.",
-  "custom_agent" : "security-fixer",
-  "model" : "claude-sonnet"
+  "custom_instructions": "custom_instructions",
+  "custom_agent": "custom_agent",
+  "model": "model"
 }

@@ -1,0 +1,48 @@
+{
+  "id": "id",
+  "type": "PushEvent",
+  "actor": {
+    "id": 3000000000,
+    "login": "login",
+    "display_login": "display_login",
+    "gravatar_id": "gravatar_id",
+    "url": "url",
+    "avatar_url": "avatar_url"
+  },
+  "repo": {
+    "id": 3000000000,
+    "name": "name",
+    "url": "url"
+  },
+  "org": {
+    "id": 3000000000,
+    "login": "login",
+    "display_login": "display_login",
+    "gravatar_id": "gravatar_id",
+    "url": "url",
+    "avatar_url": "avatar_url"
+  },
+  "payload": {
+    "repository_id": 3000000000,
+    "push_id": 3000000000,
+    "ref": "ref",
+    "head": "head",
+    "before": "before",
+    "size": 3000000000,
+    "distinct_size": 3000000000,
+    "commits": [
+      {
+        "sha": "sha",
+        "message": "message",
+        "author": {
+          "name": "name",
+          "email": "email"
+        },
+        "url": "url",
+        "distinct": true
+      }
+    ]
+  },
+  "public": true,
+  "created_at": "2026-01-01T00:00:00Z"
+}

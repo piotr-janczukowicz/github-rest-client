@@ -10,16 +10,18 @@ import org.junit.jupiter.api.Test;
 class GitHubListAttestationsFilterTest {
 
     @Test
-    void toQueryParameters_shouldIncludePredicateType_whenProvided() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListAttestationsFilter filter = GitHubListAttestationsFilterBuilder.builder()
-                .predicateType("sbom")
+                .predicateType("predicate_type")
                 .build();
 
-        assertThat(filter.toQueryParameters()).containsEntry("predicate_type", "sbom");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("predicate_type", "predicate_type"));
     }
 
     @Test
-    void empty_shouldReturnEmptyQuery_whenCalled() {
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
         final GitHubListAttestationsFilter filter = GitHubListAttestationsFilter.empty();
 
         final Map<String, String> query = filter.toQueryParameters();

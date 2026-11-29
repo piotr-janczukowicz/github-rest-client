@@ -1,10 +1,12 @@
 package io.github.piotr_janczukowicz.github.api.gists;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -15,29 +17,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub gist comments REST resource for API version {@code 2026-03-10}. */
 public final class GitHubGistsCommentsApi extends GitHubResourceApi {
+    private static final String PARAM_GISTID = "gistId";
+    private static final PathTemplate LIST_COMMENTS = PathTemplate.of("/gists/{gist_id}/comments");
+    private static final PathTemplate GET_COMMENT = PathTemplate.of("/gists/{gist_id}/comments/{comment_id}");
+    private static final JsonType<List<GitHubGistComment>> GIST_COMMENT_LIST_TYPE =
+            JsonTypes.listOf(GitHubGistComment.class);
+    private static final GitHubListSpec<GitHubGistComment> GIST_COMMENT_SPEC =
+            GitHubListSpec.pages(GIST_COMMENT_LIST_TYPE);
 
-    private static final PathTemplate COMMENTS = PathTemplate.of("/gists/{gist_id}/comments");
-    private static final PathTemplate COMMENT = PathTemplate.of("/gists/{gist_id}/comments/{comment_id}");
-
-    private static final JsonType<List<GitHubGistComment>> COMMENTS_TYPE = JsonTypes.listOf(GitHubGistComment.class);
-
-    /**
-     * Gist comments resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubGistsCommentsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List gist comments ({@code GET /gists/{gist_id}/comments}).
+     * List comments ({@code GET /gists/{gist_id}/comments}).
      *
-     * @param gistId gist id
-     * @return first HTTP page of gist comments
+     * @param gistId the gist_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -47,84 +44,86 @@ public final class GitHubGistsCommentsApi extends GitHubResourceApi {
     }
 
     /**
-     * List gist comments ({@code GET /gists/{gist_id}/comments}).
+     * List comments ({@code GET /gists/{gist_id}/comments}).
      *
-     * @param gistId gist id
-     * @param request pagination token
-     * @return first HTTP page of gist comments
-     * @throws IllegalArgumentException if {@code gistId} is blank, or {@code request} is invalid
+     * @param gistId the gist_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubGistComment> listComments(final String gistId, final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(COMMENTS, Map.of(), request, COMMENTS_TYPE, gistId);
+        requireNotBlank(gistId, PARAM_GISTID);
+        requireNonNull(request, "request");
+        return pageList(LIST_COMMENTS, Map.of(), request, GIST_COMMENT_SPEC, gistId);
     }
 
     /**
-     * Create a gist comment ({@code POST /gists/{gist_id}/comments}).
+     * Create comment ({@code POST /gists/{gist_id}/comments}).
      *
-     * @param gistId gist id
-     * @param payload comment to create
-     * @return created comment
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param gistId the gist_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code gistId} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubGistComment createComment(final String gistId, final GitHubCreateCommentPayload payload)
             throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(COMMENTS, gistId), payload), GitHubGistComment.class);
+        requireNotBlank(gistId, PARAM_GISTID);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(post(LIST_COMMENTS, gistId), payload), GitHubGistComment.class);
     }
 
     /**
-     * Get a gist comment ({@code GET /gists/{gist_id}/comments/{comment_id}}).
+     * Get comment ({@code GET /gists/{gist_id}/comments/{comment_id}}).
      *
-     * @param gistId gist id
-     * @param commentId comment id
-     * @return comment, or empty on HTTP 404
+     * @param gistId the gist_id
+     * @param commentId the comment_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubGistComment> getComment(final String gistId, final long commentId) throws IOException {
-        return caller.fetchOrEmpty(get(COMMENT, gistId, commentId), GitHubGistComment.class);
+        requireNotBlank(gistId, PARAM_GISTID);
+        return caller.find(get(GET_COMMENT, gistId, commentId), GitHubGistComment.class);
     }
 
     /**
-     * Update a gist comment ({@code PATCH /gists/{gist_id}/comments/{comment_id}}).
+     * Update comment ({@code PATCH /gists/{gist_id}/comments/{comment_id}}).
      *
-     * @param gistId gist id
-     * @param commentId comment id
-     * @param payload updated comment
-     * @return updated comment
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param gistId the gist_id
+     * @param commentId the comment_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code gistId} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubGistComment updateComment(
             final String gistId, final long commentId, final GitHubUpdateCommentPayload payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(patch(COMMENT, gistId, commentId), payload), GitHubGistComment.class);
+        requireNotBlank(gistId, PARAM_GISTID);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(patch(GET_COMMENT, gistId, commentId), payload), GitHubGistComment.class);
     }
 
     /**
-     * Delete a gist comment ({@code DELETE /gists/{gist_id}/comments/{comment_id}}).
+     * Delete comment ({@code DELETE /gists/{gist_id}/comments/{comment_id}}).
      *
-     * @param gistId gist id
-     * @param commentId comment id
+     * @param gistId the gist_id
+     * @param commentId the comment_id
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteComment(final String gistId, final long commentId) throws IOException {
-        caller.send(delete(COMMENT, gistId, commentId));
+        requireNotBlank(gistId, PARAM_GISTID);
+        caller.send(delete(GET_COMMENT, gistId, commentId));
     }
 }

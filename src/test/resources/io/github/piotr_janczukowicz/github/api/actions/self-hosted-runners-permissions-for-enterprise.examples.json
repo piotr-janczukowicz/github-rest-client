@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1actions~1permissions~1self-hosted-runners/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "disable_self_hosted_runners_for_all_orgs": false
+      }
+    }
+  ]
+}

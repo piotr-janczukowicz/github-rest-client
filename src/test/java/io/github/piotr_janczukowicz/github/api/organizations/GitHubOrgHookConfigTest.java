@@ -9,14 +9,18 @@ import org.junit.jupiter.api.Test;
 class GitHubOrgHookConfigTest {
 
     @Test
-    void toString_shouldHideSecrets() {
-        final GitHubOrgHookConfig value = OrganizationsCatalogFixtures.orgHookConfig();
+    void toString_shouldMaskTheValue_whenSecretIsACredential() {
+        final GitHubOrgHookConfig value = GitHubOrgHookConfigBuilder.builder(
+                        OrganizationsCatalogFixtures.orgHookConfig())
+                .secret("s3cr3t-pr0be")
+                .build();
 
         final String text = value.toString();
 
         assertSoftly(softly -> {
             softly.assertThat(text).contains("secret=<redacted>");
-            softly.assertThat(text).doesNotContain(value.secret());
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.secret()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

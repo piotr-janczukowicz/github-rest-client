@@ -3,34 +3,33 @@ package io.github.piotr_janczukowicz.github.api.codescanning;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubCodeScanningApiTest {
 
     @Test
-    void constructor_shouldThrow_whenCallerNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubCodeScanningApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void codeScanning_shouldReturnCodeScanningApi_whenCalled() {
-        final GitHubCodeScanningApi api = new GitHubCodeScanningApi(TestClients.caller(HttpTransportMocks.mock()));
+    void accessors_shouldReturnTheSameApi_whenAskedTwice() {
+        final GitHubCaller caller = GitHubApiTestClients.caller(HttpTransportMocks.mock());
+        final GitHubCodeScanningApi target = new GitHubCodeScanningApi(caller);
 
-        assertThat(api.codeScanning()).isInstanceOf(GitHubCodeScanningCodeScanningApi.class);
-        assertThat(api.codeScanning()).isSameAs(api.codeScanning());
-    }
+        final List<Object> first = List.of(target.codeScanning(), target.alertDismissalRequests());
+        final List<Object> second = List.of(target.codeScanning(), target.alertDismissalRequests());
 
-    @Test
-    void alertDismissalRequests_shouldReturnAlertDismissalRequestsApi_whenCalled() {
-        final GitHubCodeScanningApi api = new GitHubCodeScanningApi(TestClients.caller(HttpTransportMocks.mock()));
-
-        assertThat(api.alertDismissalRequests()).isInstanceOf(GitHubCodeScanningAlertDismissalRequestsApi.class);
-        assertThat(api.alertDismissalRequests()).isSameAs(api.alertDismissalRequests());
+        assertThat(second)
+                .usingElementComparator((left, right) -> left == right ? 0 : 1)
+                .containsExactlyElementsOf(first);
     }
 }

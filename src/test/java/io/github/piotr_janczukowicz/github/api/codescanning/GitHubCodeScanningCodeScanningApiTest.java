@@ -1,7 +1,5 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.ACCEPT;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LOCATION;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -10,677 +8,2152 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.http.HttpBody;
-import io.github.piotr_janczukowicz.http.HttpHeaders;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpResponse;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.http.HttpStreamResponse;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
+import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 @UnitTest
 class GitHubCodeScanningCodeScanningApiTest {
 
-    private static final String ORG = "octo-org";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int ALERT_NUMBER = 1;
-    private static final long ANALYSIS_ID = 6_543_210L;
-    private static final long VARIANT_ANALYSIS_ID = 1L;
-    private static final String LANGUAGE = "javascript";
-    private static final String SARIF_ID = "sarif-id";
-    private static final String REPO_PATH = "https://api.github.com/repos/octocat/Hello-World/code-scanning";
-    private static final URI ARCHIVE_LOCATION = URI.create("https://example.invalid/codeql-database.zip");
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubCodeScanningCodeScanningApi api() {
+        return new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubCodeScanningCodeScanningApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listAlertsForOrg_shouldSendFilterAndPage_whenPageRequestProvided() throws Exception {
+    void getAiScanEnablementForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getAiScanEnablementForOrg("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getAiScanEnablementForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getAiScanEnablementForOrg("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getAiScanEnablementForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.OK.code(), "[" + json("code-scanning-organization-alert-items.json") + "]"));
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningAiScanOrgSettings.class, "code-scanning-ai-scan-org-settings.json")));
 
-        final GitHubPage<GitHubCodeScanningOrganizationAlertItems> page = api().listAlertsForOrg(
-                        ORG, CodeScanningCatalogFixtures.listAlertsForOrgFilter(), GitHubPageNumberRequest.of(2, 50));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubCodeScanningAiScanOrgSettings result = api().getAiScanEnablementForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningAiScanOrgSettings());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/code-scanning/ai-scan");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getAiScanEnablementForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getAiScanEnablementForOrg("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAiScanEnablementForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAiScanEnablementForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateAiScanEnablementForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateAiScanEnablementForOrg(
+                "org", CodeScanningCatalogFixtures.codeScanningAiScanOrgEnablementUpdate()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateAiScanEnablementForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateAiScanEnablementForOrg(
+                "org", CodeScanningCatalogFixtures.codeScanningAiScanOrgEnablementUpdate()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateAiScanEnablementForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningAiScanOrgSettings.class, "code-scanning-ai-scan-org-settings.json")));
+
+        final GitHubCodeScanningAiScanOrgSettings result = api().updateAiScanEnablementForOrg(
+                        "org", CodeScanningCatalogFixtures.codeScanningAiScanOrgEnablementUpdate());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningAiScanOrgSettings());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org/code-scanning/ai-scan");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"pr_scan\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateAiScanEnablementForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateAiScanEnablementForOrg(
+                        "org", CodeScanningCatalogFixtures.codeScanningAiScanOrgEnablementUpdate()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateAiScanEnablementForOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateAiScanEnablementForOrg("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateAiScanEnablementForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubCodeScanningAiScanOrgEnablementUpdate payload =
+                CodeScanningCatalogFixtures.codeScanningAiScanOrgEnablementUpdate();
+
+        final Throwable thrown = catchThrowable(() -> api.updateAiScanEnablementForOrg(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningOrganizationAlertItems.class,
+                                        "code-scanning-organization-alert-items.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningOrganizationAlertItems> page = api().listAlertsForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactly(CodeScanningCatalogFixtures.codeScanningOrganizationAlertItems());
-            softly.assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "50");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listAlertsForOrg_shouldUseDefaultPage_whenNoRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningOrganizationAlertItems.class,
+                                        "code-scanning-organization-alert-items.json")
+                                + "]"));
 
-        api().listAlertsForOrg(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeScanningOrganizationAlertItems> page =
+                api().listAlertsForOrg("org", CodeScanningCatalogFixtures.listAlertsForOrgFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri.getPath()).isEqualTo("/orgs/octo-org/code-scanning/alerts");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningOrganizationAlertItems());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("tool_name", "tool_name");
+        });
     }
 
     @Test
-    void listAlertsForRepo_shouldSendFilterAndPage_whenPageRequestProvided() throws Exception {
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("code-scanning-alert-items.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningOrganizationAlertItems.class,
+                                        "code-scanning-organization-alert-items.json")
+                                + "]"));
 
-        final GitHubPage<GitHubCodeScanningAlertItems> page = api().listAlertsForRepo(
-                        OWNER,
-                        REPO,
-                        CodeScanningCatalogFixtures.listAlertsForRepoFilter(),
-                        GitHubPageNumberRequest.of(2, 50));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeScanningOrganizationAlertItems> page =
+                api().listAlertsForOrg("org", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningOrganizationAlertItems());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningOrganizationAlertItems.class,
+                                        "code-scanning-organization-alert-items.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningOrganizationAlertItems> page = api().listAlertsForOrg(
+                        "org", CodeScanningCatalogFixtures.listAlertsForOrgFilter(), GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningOrganizationAlertItems());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("tool_name", "tool_name");
+        });
+    }
+
+    @Test
+    void listAlertsForOrg_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForOrg("org", (GitHubListAlertsForOrgFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForOrg("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForOrg("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAlertsForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getAiScanEnablement_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getAiScanEnablement("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getAiScanEnablement_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getAiScanEnablement("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getAiScanEnablement_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningAiScanEnablement.class, "code-scanning-ai-scan-enablement.json")));
+
+        final GitHubCodeScanningAiScanEnablement result = api().getAiScanEnablement("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningAiScanEnablement());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/ai-scan");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getAiScanEnablement_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getAiScanEnablement("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAiScanEnablement_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAiScanEnablement(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateAiScanEnablement_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateAiScanEnablement(
+                "owner", "repo", CodeScanningCatalogFixtures.codeScanningAiScanEnablementUpdate()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateAiScanEnablement_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateAiScanEnablement(
+                "owner", "repo", CodeScanningCatalogFixtures.codeScanningAiScanEnablementUpdate()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateAiScanEnablement_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningAiScanEnablement.class, "code-scanning-ai-scan-enablement.json")));
+
+        final GitHubCodeScanningAiScanEnablement result = api().updateAiScanEnablement(
+                        "owner", "repo", CodeScanningCatalogFixtures.codeScanningAiScanEnablementUpdate());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningAiScanEnablement());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/code-scanning/ai-scan");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"pr_scan\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateAiScanEnablement_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateAiScanEnablement(
+                        "owner", "repo", CodeScanningCatalogFixtures.codeScanningAiScanEnablementUpdate()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateAiScanEnablement_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateAiScanEnablement("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateAiScanEnablement_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubCodeScanningAiScanEnablementUpdate payload =
+                CodeScanningCatalogFixtures.codeScanningAiScanEnablementUpdate();
+
+        final Throwable thrown = catchThrowable(() -> api.updateAiScanEnablement(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCodeScanningAlertItems.class, "code-scanning-alert-items.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAlertItems> page = api().listAlertsForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CodeScanningCatalogFixtures.codeScanningAlertItems());
-            softly.assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "50");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listAlertsForRepo_shouldUseDefaultPage_whenNoRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCodeScanningAlertItems.class, "code-scanning-alert-items.json")
+                                + "]"));
 
-        api().listAlertsForRepo(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeScanningAlertItems> page =
+                api().listAlertsForRepo("owner", "repo", CodeScanningCatalogFixtures.listAlertsForRepoFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri.getPath()).isEqualTo("/repos/octocat/Hello-World/code-scanning/alerts");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CodeScanningCatalogFixtures.codeScanningAlertItems());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("tool_name", "tool_name");
+        });
     }
 
     @Test
-    void getAlert_shouldReturnAlert_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("code-scanning-alert.json")));
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCodeScanningAlertItems.class, "code-scanning-alert-items.json")
+                                + "]"));
 
-        final GitHubCodeScanningAlert alert =
-                api().getAlert(OWNER, REPO, ALERT_NUMBER).orElseThrow();
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeScanningAlertItems> page =
+                api().listAlertsForRepo("owner", "repo", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(alert).isEqualTo(CodeScanningCatalogFixtures.codeScanningAlert());
-            softly.assertThat(requestUri).hasToString(REPO_PATH + "/alerts/1");
+            softly.assertThat(page.items()).containsExactly(CodeScanningCatalogFixtures.codeScanningAlertItems());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCodeScanningAlertItems.class, "code-scanning-alert-items.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAlertItems> page = api().listAlertsForRepo(
+                        "owner",
+                        "repo",
+                        CodeScanningCatalogFixtures.listAlertsForRepoFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CodeScanningCatalogFixtures.codeScanningAlertItems());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("tool_name", "tool_name");
+        });
+    }
+
+    @Test
+    void listAlertsForRepo_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAlertsForRepo("owner", "repo", (GitHubListAlertsForRepoFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForRepo_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForRepo("owner", "repo", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForRepo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForRepo("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAlertsForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getAlert_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubCodeScanningAlert.class, "code-scanning-alert.json")));
+
+        final Optional<GitHubCodeScanningAlert> result = api().getAlert("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CodeScanningCatalogFixtures.codeScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/alerts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getAlert_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCodeScanningAlert> result = api().getAlert(OWNER, REPO, ALERT_NUMBER);
+        final Optional<GitHubCodeScanningAlert> result = api().getAlert("owner", "repo", 3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void updateAlert_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("code-scanning-alert.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAlert_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
 
-        final GitHubCodeScanningAlert alert =
-                api().updateAlert(OWNER, REPO, ALERT_NUMBER, CodeScanningCatalogFixtures.updateAlertPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getAlert(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateAlert_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubCodeScanningAlert.class, "code-scanning-alert.json")));
+
+        final GitHubCodeScanningAlert result =
+                api().updateAlert("owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.updateAlertPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(alert).isEqualTo(CodeScanningCatalogFixtures.codeScanningAlert());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString(REPO_PATH + "/alerts/1");
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/code-scanning/alerts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"state\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void getAutofix_shouldReturnAutofix_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("code-scanning-autofix.json")));
+    void updateAlert_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCodeScanningAutofix autofix =
-                api().getAutofix(OWNER, REPO, ALERT_NUMBER).orElseThrow();
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() ->
+                api().updateAlert("owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.updateAlertPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateAlert_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateAlert("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateAlert_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubUpdateAlertPayload payload = CodeScanningCatalogFixtures.updateAlertPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateAlert(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getAutofix_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getAutofix("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getAutofix_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getAutofix("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getAutofix_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubCodeScanningAutofix.class, "code-scanning-autofix.json")));
+
+        final Optional<GitHubCodeScanningAutofix> result = api().getAutofix("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(autofix).isEqualTo(CodeScanningCatalogFixtures.codeScanningAutofix());
-            softly.assertThat(requestUri).hasToString(REPO_PATH + "/alerts/1/autofix");
+            softly.assertThat(result).contains(CodeScanningCatalogFixtures.codeScanningAutofix());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/alerts/3000000000/autofix");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getAutofix_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCodeScanningAutofix> result = api().getAutofix(OWNER, REPO, ALERT_NUMBER);
+        final Optional<GitHubCodeScanningAutofix> result = api().getAutofix("owner", "repo", 3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void createAutofix_shouldReturnAutofix_whenAccepted() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.ACCEPTED.code(), json("code-scanning-autofix.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAutofix_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
 
-        final GitHubCodeScanningAutofix autofix = api().createAutofix(OWNER, REPO, ALERT_NUMBER);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getAutofix(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createAutofix_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createAutofix("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createAutofix_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createAutofix("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createAutofix_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubCodeScanningAutofix.class, "code-scanning-autofix.json")));
+
+        final GitHubCodeScanningAutofix result = api().createAutofix("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(autofix).isEqualTo(CodeScanningCatalogFixtures.codeScanningAutofix());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString(REPO_PATH + "/alerts/1/autofix");
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningAutofix());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/code-scanning/alerts/3000000000/autofix");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void commitAutofix_shouldPostPayload_whenPayloadProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("code-scanning-autofix-commits-response.json")));
+    void createAutofix_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCodeScanningAutofixCommitsResponse response = api().commitAutofix(
-                        OWNER, REPO, ALERT_NUMBER, CodeScanningCatalogFixtures.codeScanningAutofixCommits());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().createAutofix("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createAutofix_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createAutofix(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void commitAutofix_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.commitAutofix(
+                "owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.codeScanningAutofixCommits()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void commitAutofix_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.commitAutofix(
+                "owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.codeScanningAutofixCommits()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void commitAutofix_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningAutofixCommitsResponse.class,
+                                "code-scanning-autofix-commits-response.json")));
+
+        final GitHubCodeScanningAutofixCommitsResponse result = api().commitAutofix(
+                        "owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.codeScanningAutofixCommits());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(response).isEqualTo(CodeScanningCatalogFixtures.codeScanningAutofixCommitsResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString(REPO_PATH + "/alerts/1/autofix/commits");
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningAutofixCommitsResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/code-scanning/alerts/3000000000/autofix/commits");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"target_ref\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void commitAutofix_shouldSendNoBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("code-scanning-autofix-commits-response.json")));
+    void commitAutofix_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().commitAutofix(OWNER, REPO, ALERT_NUMBER, null);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().commitAutofix(
+                        "owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.codeScanningAutofixCommits()));
 
-        assertThat(request.body().isAbsent()).isTrue();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void listAlertInstances_shouldUseDefaultPage_whenNoFilterOrRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
+    void commitAutofix_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
 
-        api().listAlertInstances(OWNER, REPO, ALERT_NUMBER);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.commitAutofix("owner", "repo", 3_000_000_000L, null));
 
-        assertThat(requestUri.getPath()).isEqualTo("/repos/octocat/Hello-World/code-scanning/alerts/1/instances");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void commitAutofix_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubCodeScanningAutofixCommits payload = CodeScanningCatalogFixtures.codeScanningAutofixCommits();
+
+        final Throwable thrown = catchThrowable(() -> api.commitAutofix(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listAlertInstances_shouldSendPage_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("code-scanning-alert-instance-list.json") + "]"));
+    void commitAutofixWithoutBody_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubPage<GitHubCodeScanningAlertInstanceList> page = api().listAlertInstances(
-                        OWNER,
-                        REPO,
-                        ALERT_NUMBER,
-                        CodeScanningCatalogFixtures.listAlertInstancesFilter(),
-                        GitHubPageNumberRequest.of(2, 50));
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.commitAutofix("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void commitAutofixWithoutBody_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.commitAutofix("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void commitAutofixWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningAutofixCommitsResponse.class,
+                                "code-scanning-autofix-commits-response.json")));
+
+        final GitHubCodeScanningAutofixCommitsResponse result = api().commitAutofix("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningAutofixCommitsResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/code-scanning/alerts/3000000000/autofix/commits");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void commitAutofixWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().commitAutofix("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void commitAutofixWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.commitAutofix(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertInstances_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertInstanceList.class,
+                                        "code-scanning-alert-instance-list.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAlertInstanceList> page =
+                api().listAlertInstances("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertInstanceList());
-            softly.assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "50");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/alerts/3000000000/instances");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listRecentAnalyses_shouldSendFilterAndPage_whenPageRequestProvided() throws Exception {
+    void listAlertInstances_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("code-scanning-analysis.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertInstanceList.class,
+                                        "code-scanning-alert-instance-list.json")
+                                + "]"));
 
-        final GitHubPage<GitHubCodeScanningAnalysis> page = api().listRecentAnalyses(
-                        OWNER,
-                        REPO,
-                        CodeScanningCatalogFixtures.listRecentAnalysesFilter(),
-                        GitHubPageNumberRequest.of(2, 50));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeScanningAlertInstanceList> page = api().listAlertInstances(
+                        "owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.listAlertInstancesFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertInstanceList());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/alerts/3000000000/instances");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("ref", "ref");
+        });
+    }
+
+    @Test
+    void listAlertInstances_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertInstanceList.class,
+                                        "code-scanning-alert-instance-list.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAlertInstanceList> page =
+                api().listAlertInstances("owner", "repo", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertInstanceList());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/alerts/3000000000/instances");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listAlertInstances_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertInstanceList.class,
+                                        "code-scanning-alert-instance-list.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAlertInstanceList> page = api().listAlertInstances(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        CodeScanningCatalogFixtures.listAlertInstancesFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertInstanceList());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/alerts/3000000000/instances");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("ref", "ref");
+        });
+    }
+
+    @Test
+    void listAlertInstances_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listAlertInstances("owner", "repo", 3_000_000_000L, (GitHubListAlertInstancesFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertInstances_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAlertInstances("owner", "repo", 3_000_000_000L, (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertInstances_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertInstances("owner", "repo", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAlertInstances_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertInstances(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRecentAnalyses_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCodeScanningAnalysis.class, "code-scanning-analysis.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAnalysis> page = api().listRecentAnalyses("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CodeScanningCatalogFixtures.codeScanningAnalysis());
-            softly.assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "50");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/analyses");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listRecentAnalyses_shouldUseDefaultPage_whenNoFilterOrRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
+    void listRecentAnalyses_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCodeScanningAnalysis.class, "code-scanning-analysis.json")
+                                + "]"));
 
-        api().listRecentAnalyses(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeScanningAnalysis> page =
+                api().listRecentAnalyses("owner", "repo", CodeScanningCatalogFixtures.listRecentAnalysesFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri.getPath()).isEqualTo("/repos/octocat/Hello-World/code-scanning/analyses");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CodeScanningCatalogFixtures.codeScanningAnalysis());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/analyses");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("tool_name", "tool_name");
+        });
     }
 
     @Test
-    void getAnalysis_shouldReturnAnalysis_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("code-scanning-analysis.json")));
+    void listRecentAnalyses_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCodeScanningAnalysis.class, "code-scanning-analysis.json")
+                                + "]"));
 
-        final GitHubCodeScanningAnalysis analysis =
-                api().getAnalysis(OWNER, REPO, ANALYSIS_ID).orElseThrow();
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeScanningAnalysis> page =
+                api().listRecentAnalyses("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(analysis).isEqualTo(CodeScanningCatalogFixtures.codeScanningAnalysis());
-            softly.assertThat(requestUri).hasToString(REPO_PATH + "/analyses/6543210");
+            softly.assertThat(page.items()).containsExactly(CodeScanningCatalogFixtures.codeScanningAnalysis());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/analyses");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listRecentAnalyses_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCodeScanningAnalysis.class, "code-scanning-analysis.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAnalysis> page = api().listRecentAnalyses(
+                        "owner",
+                        "repo",
+                        CodeScanningCatalogFixtures.listRecentAnalysesFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CodeScanningCatalogFixtures.codeScanningAnalysis());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/analyses");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("tool_name", "tool_name");
+        });
+    }
+
+    @Test
+    void listRecentAnalyses_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listRecentAnalyses("owner", "repo", (GitHubListRecentAnalysesFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRecentAnalyses_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listRecentAnalyses("owner", "repo", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRecentAnalyses_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listRecentAnalyses("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listRecentAnalyses_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRecentAnalyses(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getAnalysis_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubCodeScanningAnalysis.class, "code-scanning-analysis.json")));
+
+        final Optional<GitHubCodeScanningAnalysis> result = api().getAnalysis("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CodeScanningCatalogFixtures.codeScanningAnalysis());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/analyses/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getAnalysis_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCodeScanningAnalysis> result = api().getAnalysis(OWNER, REPO, ANALYSIS_ID);
+        final Optional<GitHubCodeScanningAnalysis> result = api().getAnalysis("owner", "repo", 3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void getAnalysisSarif_shouldAskForSarifMediaType_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "{\"version\":\"2.1.0\"}"));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAnalysis_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
 
-        final Optional<String> sarif = api().getAnalysisSarif(OWNER, REPO, ANALYSIS_ID);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getAnalysis(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getAnalysisSarif_shouldReturnTheText_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "echo hi"));
+
+        final Optional<String> text = api().getAnalysisSarif("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(sarif).contains("{\"version\":\"2.1.0\"}");
+            softly.assertThat(text).contains("echo hi");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/analyses/3000000000");
             softly.assertThat(request.headers().get("Accept")).contains("application/sarif+json");
-            softly.assertThat(request.uri()).hasToString(REPO_PATH + "/analyses/6543210");
         });
     }
 
     @Test
     void getAnalysisSarif_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<String> sarif = api().getAnalysisSarif(OWNER, REPO, ANALYSIS_ID);
+        final Optional<String> text = api().getAnalysisSarif("owner", "repo", 3_000_000_000L);
 
-        assertThat(sarif).isEmpty();
+        assertThat(text).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAnalysisSarif_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAnalysisSarif(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteAnalysis_shouldSendFilter_whenFilterProvided() throws Exception {
+    void deleteAnalysis_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-analysis-deletion.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningAnalysisDeletion.class, "code-scanning-analysis-deletion.json")));
 
-        final GitHubCodeScanningAnalysisDeletion deletion =
-                api().deleteAnalysis(OWNER, REPO, ANALYSIS_ID, CodeScanningCatalogFixtures.deleteAnalysisFilter());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubCodeScanningAnalysisDeletion result = api().deleteAnalysis("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(deletion).isEqualTo(CodeScanningCatalogFixtures.codeScanningAnalysisDeletion());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasParameter("confirm_delete", "true");
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningAnalysisDeletion());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/code-scanning/analyses/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void deleteAnalysis_shouldSendNoFilter_whenNoFilterProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-analysis-deletion.json")));
+    void deleteAnalysis_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().deleteAnalysis(OWNER, REPO, ANALYSIS_ID);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().deleteAnalysis("owner", "repo", 3_000_000_000L));
 
-        assertThat(requestUri).hasToString(REPO_PATH + "/analyses/6543210");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void listCodeqlDatabases_shouldReturnDatabases_whenResponseIsOk() throws Exception {
+    void deleteAnalysis_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("code-scanning-codeql-database.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningAnalysisDeletion.class, "code-scanning-analysis-deletion.json")));
 
-        final List<GitHubCodeScanningCodeqlDatabase> databases = api().listCodeqlDatabases(OWNER, REPO);
+        api().deleteAnalysis("owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.deleteAnalysisFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(databases).containsExactly(CodeScanningCatalogFixtures.codeScanningCodeqlDatabase());
+        assertThat(request.uri()).hasParameter("confirm_delete", "confirm_delete");
     }
 
     @Test
-    void getCodeqlDatabase_shouldReturnDatabase_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-codeql-database.json")));
+    void deleteAnalysis_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
 
-        final GitHubCodeScanningCodeqlDatabase database =
-                api().getCodeqlDatabase(OWNER, REPO, LANGUAGE).orElseThrow();
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.deleteAnalysis("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteAnalysis_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteAnalysis(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listCodeqlDatabases_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listCodeqlDatabases("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listCodeqlDatabases_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listCodeqlDatabases("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listCodeqlDatabases_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningCodeqlDatabase.class, "code-scanning-codeql-database.json")
+                                + "]"));
+
+        final List<GitHubCodeScanningCodeqlDatabase> result = api().listCodeqlDatabases("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(database).isEqualTo(CodeScanningCatalogFixtures.codeScanningCodeqlDatabase());
-            softly.assertThat(requestUri).hasToString(REPO_PATH + "/codeql/databases/javascript");
+            softly.assertThat(result).containsExactly(CodeScanningCatalogFixtures.codeScanningCodeqlDatabase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/codeql/databases");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listCodeqlDatabases_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listCodeqlDatabases(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getCodeqlDatabase_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getCodeqlDatabase("owner", "repo", "language"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getCodeqlDatabase_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getCodeqlDatabase("owner", "repo", "language"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getCodeqlDatabase_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningCodeqlDatabase.class, "code-scanning-codeql-database.json")));
+
+        final Optional<GitHubCodeScanningCodeqlDatabase> result = api().getCodeqlDatabase("owner", "repo", "language");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CodeScanningCatalogFixtures.codeScanningCodeqlDatabase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/codeql/databases/language");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getCodeqlDatabase_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCodeScanningCodeqlDatabase> result = api().getCodeqlDatabase(OWNER, REPO, LANGUAGE);
+        final Optional<GitHubCodeScanningCodeqlDatabase> result = api().getCodeqlDatabase("owner", "repo", "language");
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void getCodeqlDatabaseDownloadLocation_shouldReturnLocation_whenResponseIsFound() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(redirectResponse(HttpStatus.FOUND.code(), ARCHIVE_LOCATION.toString()));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getCodeqlDatabase_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
 
-        final URI location = api().getCodeqlDatabaseDownloadLocation(OWNER, REPO, LANGUAGE);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getCodeqlDatabase(value, "repo", "language"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getCodeqlDatabaseZip_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.getCodeqlDatabaseZip("owner", "repo", "language", OutputStream.nullOutputStream()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getCodeqlDatabaseZip_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.getCodeqlDatabaseZip("owner", "repo", "language", OutputStream.nullOutputStream()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getCodeqlDatabaseZip_shouldWriteTheBytes_whenResponseIsOk() throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        final long written = api().getCodeqlDatabaseZip("owner", "repo", "language", out);
+
+        final ArgumentCaptor<HttpRequest> captured = ArgumentCaptor.forClass(HttpRequest.class);
+        verify(transport).stream(captured.capture());
 
         assertSoftly(softly -> {
-            softly.assertThat(location).isEqualTo(ARCHIVE_LOCATION);
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/zip");
+            softly.assertThat(written).isEqualTo(3L);
+            softly.assertThat(out).hasToString("abc");
+            softly.assertThat(captured.getValue().headers().get("Accept")).contains("application/zip");
         });
     }
 
     @Test
-    void deleteCodeqlDatabase_shouldSendDelete_whenNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getCodeqlDatabaseZip_shouldWriteTheFile_whenTheTargetIsAPath(@TempDir final Path directory) throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final Path target = directory.resolve("download.bin");
 
-        api().deleteCodeqlDatabase(OWNER, REPO, LANGUAGE);
-        final HttpRequest request = captureSingleRequest();
+        final Path written = api().getCodeqlDatabaseZip("owner", "repo", "language", target);
+
+        final ArgumentCaptor<HttpRequest> captured = ArgumentCaptor.forClass(HttpRequest.class);
+        verify(transport).stream(captured.capture());
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString(REPO_PATH + "/codeql/databases/javascript");
+            softly.assertThat(written).hasContent("abc");
+            softly.assertThat(captured.getValue().headers().get("Accept")).contains("application/zip");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getCodeqlDatabaseZip_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final OutputStream out = OutputStream.nullOutputStream();
+
+        final Throwable thrown = catchThrowable(() -> api.getCodeqlDatabaseZip(value, "repo", "language", out));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteCodeqlDatabase_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteCodeqlDatabase("owner", "repo", "language"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteCodeqlDatabase_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteCodeqlDatabase("owner", "repo", "language"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteCodeqlDatabase_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteCodeqlDatabase("owner", "repo", "language");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/code-scanning/codeql/databases/language");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void createVariantAnalysis_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("code-scanning-variant-analysis.json")));
+    void deleteCodeqlDatabase_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCodeScanningVariantAnalysis analysis =
-                api().createVariantAnalysis(OWNER, REPO, CodeScanningCatalogFixtures.createVariantAnalysisPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().deleteCodeqlDatabase("owner", "repo", "language"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteCodeqlDatabase_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteCodeqlDatabase(value, "repo", "language"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createVariantAnalysis_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createVariantAnalysis(
+                "owner", "repo", CodeScanningCatalogFixtures.createVariantAnalysisPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createVariantAnalysis_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createVariantAnalysis(
+                "owner", "repo", CodeScanningCatalogFixtures.createVariantAnalysisPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createVariantAnalysis_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningVariantAnalysis.class, "code-scanning-variant-analysis.json")));
+
+        final GitHubCodeScanningVariantAnalysis result = api().createVariantAnalysis(
+                        "owner", "repo", CodeScanningCatalogFixtures.createVariantAnalysisPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(analysis).isEqualTo(CodeScanningCatalogFixtures.codeScanningVariantAnalysis());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString(REPO_PATH + "/codeql/variant-analyses");
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningVariantAnalysis());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/code-scanning/codeql/variant-analyses");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"language\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void getVariantAnalysis_shouldReturnAnalysis_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-variant-analysis.json")));
+    void createVariantAnalysis_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCodeScanningVariantAnalysis analysis =
-                api().getVariantAnalysis(OWNER, REPO, VARIANT_ANALYSIS_ID).orElseThrow();
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().createVariantAnalysis(
+                        "owner", "repo", CodeScanningCatalogFixtures.createVariantAnalysisPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createVariantAnalysis_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createVariantAnalysis("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createVariantAnalysis_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubCreateVariantAnalysisPayload payload = CodeScanningCatalogFixtures.createVariantAnalysisPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createVariantAnalysis(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getVariantAnalysis_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getVariantAnalysis("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getVariantAnalysis_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getVariantAnalysis("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getVariantAnalysis_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningVariantAnalysis.class, "code-scanning-variant-analysis.json")));
+
+        final Optional<GitHubCodeScanningVariantAnalysis> result =
+                api().getVariantAnalysis("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(analysis).isEqualTo(CodeScanningCatalogFixtures.codeScanningVariantAnalysis());
-            softly.assertThat(requestUri).hasToString(REPO_PATH + "/codeql/variant-analyses/1");
+            softly.assertThat(result).contains(CodeScanningCatalogFixtures.codeScanningVariantAnalysis());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/codeql/variant-analyses/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getVariantAnalysis_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
         final Optional<GitHubCodeScanningVariantAnalysis> result =
-                api().getVariantAnalysis(OWNER, REPO, VARIANT_ANALYSIS_ID);
+                api().getVariantAnalysis("owner", "repo", 3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void getVariantAnalysisRepoTask_shouldReturnTask_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-variant-analysis-repo-task.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getVariantAnalysis_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
 
-        final Optional<GitHubCodeScanningVariantAnalysisRepoTask> task =
-                api().getVariantAnalysisRepoTask(OWNER, REPO, VARIANT_ANALYSIS_ID, ORG, "other-repo");
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.getVariantAnalysis(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getVariantAnalysisRepoTask_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.getVariantAnalysisRepoTask("owner", "repo", 3_000_000_000L, "repo_owner", "repo_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getVariantAnalysisRepoTask_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.getVariantAnalysisRepoTask("owner", "repo", 3_000_000_000L, "repo_owner", "repo_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getVariantAnalysisRepoTask_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningVariantAnalysisRepoTask.class,
+                                "code-scanning-variant-analysis-repo-task.json")));
+
+        final Optional<GitHubCodeScanningVariantAnalysisRepoTask> result =
+                api().getVariantAnalysisRepoTask("owner", "repo", 3_000_000_000L, "repo_owner", "repo_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(task).contains(CodeScanningCatalogFixtures.codeScanningVariantAnalysisRepoTask());
-            softly.assertThat(requestUri)
-                    .hasToString(REPO_PATH + "/codeql/variant-analyses/1/repos/octo-org/other-repo");
+            softly.assertThat(result).contains(CodeScanningCatalogFixtures.codeScanningVariantAnalysisRepoTask());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo(
+                            "GET /repos/owner/repo/code-scanning/codeql/variant-analyses/3000000000/repos/repo_owner/repo_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getVariantAnalysisRepoTask_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
         final Optional<GitHubCodeScanningVariantAnalysisRepoTask> result =
-                api().getVariantAnalysisRepoTask(OWNER, REPO, VARIANT_ANALYSIS_ID, ORG, "other-repo");
+                api().getVariantAnalysisRepoTask("owner", "repo", 3_000_000_000L, "repo_owner", "repo_name");
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getVariantAnalysisRepoTask_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.getVariantAnalysisRepoTask(value, "repo", 3_000_000_000L, "repo_owner", "repo_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getDefaultSetup_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningDefaultSetup.class, "code-scanning-default-setup.json")));
+
+        final GitHubCodeScanningDefaultSetup result = api().getDefaultSetup("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningDefaultSetup());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/default-setup");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getDefaultSetup_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getDefaultSetup("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getDefaultSetup_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getDefaultSetup(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateDefaultSetup_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningDefaultSetupUpdateResponse.class,
+                                "code-scanning-default-setup-update-response.json")));
+
+        final Optional<GitHubCodeScanningDefaultSetupUpdateResponse> result =
+                api().updateDefaultSetup("owner", "repo", CodeScanningCatalogFixtures.codeScanningDefaultSetupUpdate());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CodeScanningCatalogFixtures.codeScanningDefaultSetupUpdateResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/code-scanning/default-setup");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"state\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateDefaultSetup_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateDefaultSetup(
+                        "owner", "repo", CodeScanningCatalogFixtures.codeScanningDefaultSetupUpdate()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateDefaultSetup_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        final Optional<GitHubCodeScanningDefaultSetupUpdateResponse> result =
+                api().updateDefaultSetup("owner", "repo", CodeScanningCatalogFixtures.codeScanningDefaultSetupUpdate());
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void getAiScanEnablementForOrg_shouldReturnSettings_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-ai-scan-org-settings.json")));
-
-        final GitHubCodeScanningAiScanOrgSettings settings = api().getAiScanEnablementForOrg(ORG);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(settings).isEqualTo(CodeScanningCatalogFixtures.codeScanningAiScanOrgSettings());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/orgs/octo-org/code-scanning/ai-scan");
-        });
-    }
-
-    @Test
-    void updateAiScanEnablementForOrg_shouldReturnSettings_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-ai-scan-org-settings.json")));
-
-        final GitHubCodeScanningAiScanOrgSettings settings = api().updateAiScanEnablementForOrg(
-                        ORG, CodeScanningCatalogFixtures.codeScanningAiScanOrgEnablementUpdate());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(settings).isEqualTo(CodeScanningCatalogFixtures.codeScanningAiScanOrgSettings());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/orgs/octo-org/code-scanning/ai-scan");
-        });
-    }
-
-    @Test
-    void updateAiScanEnablementForOrg_shouldThrow_whenPayloadNull() {
+    void updateDefaultSetup_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubCodeScanningCodeScanningApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.updateAiScanEnablementForOrg(ORG, null));
+        final Throwable thrown = catchThrowable(() -> api.updateDefaultSetup("owner", "repo", null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateDefaultSetup_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubCodeScanningDefaultSetupUpdate payload =
+                CodeScanningCatalogFixtures.codeScanningDefaultSetupUpdate();
+
+        final Throwable thrown = catchThrowable(() -> api.updateDefaultSetup(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getAiScanEnablement_shouldReturnEnablement_whenResponseIsOk() throws Exception {
+    void uploadSarif_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-ai-scan-enablement.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningSarifsReceipt.class, "code-scanning-sarifs-receipt.json")));
 
-        final GitHubCodeScanningAiScanEnablement enablement = api().getAiScanEnablement(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubCodeScanningSarifsReceipt result =
+                api().uploadSarif("owner", "repo", CodeScanningCatalogFixtures.uploadSarifPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(enablement).isEqualTo(CodeScanningCatalogFixtures.codeScanningAiScanEnablement());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(REPO_PATH + "/ai-scan");
+            softly.assertThat(result).isEqualTo(CodeScanningCatalogFixtures.codeScanningSarifsReceipt());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/code-scanning/sarifs");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"commit_sha\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void updateAiScanEnablement_shouldReturnEnablement_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-ai-scan-enablement.json")));
+    void uploadSarif_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCodeScanningAiScanEnablement enablement = api().updateAiScanEnablement(
-                        OWNER, REPO, CodeScanningCatalogFixtures.codeScanningAiScanEnablementUpdate());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(
+                () -> api().uploadSarif("owner", "repo", CodeScanningCatalogFixtures.uploadSarifPayload()));
 
-        assertSoftly(softly -> {
-            softly.assertThat(enablement).isEqualTo(CodeScanningCatalogFixtures.codeScanningAiScanEnablement());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString(REPO_PATH + "/ai-scan");
-        });
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void updateAiScanEnablement_shouldThrow_whenPayloadNull() {
+    void uploadSarif_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubCodeScanningCodeScanningApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.updateAiScanEnablement(OWNER, REPO, null));
+        final Throwable thrown = catchThrowable(() -> api.uploadSarif("owner", "repo", null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void uploadSarif_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubUploadSarifPayload payload = CodeScanningCatalogFixtures.uploadSarifPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.uploadSarif(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getDefaultSetup_shouldReturnSetup_whenResponseIsOk() throws Exception {
+    void getSarif_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-default-setup.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningSarifsStatus.class, "code-scanning-sarifs-status.json")));
 
-        final GitHubCodeScanningDefaultSetup setup = api().getDefaultSetup(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final Optional<GitHubCodeScanningSarifsStatus> result = api().getSarif("owner", "repo", "sarif_id");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(setup).isEqualTo(CodeScanningCatalogFixtures.codeScanningDefaultSetup());
-            softly.assertThat(requestUri).hasToString(REPO_PATH + "/default-setup");
-        });
-    }
-
-    @Test
-    void updateDefaultSetup_shouldReturnResponse_whenAccepted() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.ACCEPTED.code(), json("code-scanning-default-setup-update-response.json")));
-
-        final Optional<GitHubCodeScanningDefaultSetupUpdateResponse> response =
-                api().updateDefaultSetup(OWNER, REPO, CodeScanningCatalogFixtures.codeScanningDefaultSetupUpdate());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(response).contains(CodeScanningCatalogFixtures.codeScanningDefaultSetupUpdateResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString(REPO_PATH + "/default-setup");
-        });
-    }
-
-    @Test
-    void updateDefaultSetup_shouldReturnEmpty_whenResponseIsOkWithoutBody() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "{}"));
-
-        final Optional<GitHubCodeScanningDefaultSetupUpdateResponse> response =
-                api().updateDefaultSetup(OWNER, REPO, CodeScanningCatalogFixtures.codeScanningDefaultSetupUpdate());
-
-        assertThat(response).isEmpty();
-    }
-
-    @Test
-    void uploadSarif_shouldPostPayload_whenAccepted() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.ACCEPTED.code(), json("code-scanning-sarifs-receipt.json")));
-
-        final GitHubCodeScanningSarifsReceipt receipt =
-                api().uploadSarif(OWNER, REPO, CodeScanningCatalogFixtures.uploadSarifPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(receipt).isEqualTo(CodeScanningCatalogFixtures.codeScanningSarifsReceipt());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString(REPO_PATH + "/sarifs");
-        });
-    }
-
-    @Test
-    void getSarif_shouldReturnStatus_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-sarifs-status.json")));
-
-        final GitHubCodeScanningSarifsStatus status =
-                api().getSarif(OWNER, REPO, SARIF_ID).orElseThrow();
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(status).isEqualTo(CodeScanningCatalogFixtures.codeScanningSarifsStatus());
-            softly.assertThat(requestUri).hasToString(REPO_PATH + "/sarifs/sarif-id");
+            softly.assertThat(result).contains(CodeScanningCatalogFixtures.codeScanningSarifsStatus());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-scanning/sarifs/sarif_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getSarif_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCodeScanningSarifsStatus> result = api().getSarif(OWNER, REPO, SARIF_ID);
+        final Optional<GitHubCodeScanningSarifsStatus> result = api().getSarif("owner", "repo", "sarif_id");
 
         assertThat(result).isEmpty();
     }
 
-    private GitHubCodeScanningCodeScanningApi api() {
-        return new GitHubCodeScanningCodeScanningApi(TestClients.caller(transport));
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getSarif_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubCodeScanningCodeScanningApiTest.class, fileName);
-    }
+        final Throwable thrown = catchThrowable(() -> api.getSarif(value, "repo", "sarif_id"));
 
-    private static HttpResponse redirectResponse(final int statusCode, final String location) {
-        return new HttpResponse(statusCode, HttpHeaders.of(Map.of(LOCATION, location)), HttpBody.absent());
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listAlertsForEnterprise_shouldSendFilterAndPage_whenPageRequestProvided() throws Exception {
+    void listAlertsForEnterprise_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAlertsForEnterprise("enterprise"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningCodeScanningApi otherFlavor =
+                new GitHubCodeScanningCodeScanningApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAlertsForEnterprise("enterprise"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.OK.code(), "[" + json("code-scanning-organization-alert-items.json") + "]"));
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningOrganizationAlertItems.class,
+                                        "code-scanning-organization-alert-items.json")
+                                + "]"));
 
-        final GitHubPage<GitHubCodeScanningOrganizationAlertItems> page = api().listAlertsForEnterprise(
-                        "octo-enterprise",
-                        CodeScanningCatalogFixtures.listAlertsForEnterpriseFilter(),
-                        GitHubPageNumberRequest.of(2, 50));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeScanningOrganizationAlertItems> page = api().listAlertsForEnterprise("enterprise");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactly(CodeScanningCatalogFixtures.codeScanningOrganizationAlertItems());
-            softly.assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "50");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listAlertsForEnterprise_shouldUseDefaultPage_whenNoRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningOrganizationAlertItems.class,
+                                        "code-scanning-organization-alert-items.json")
+                                + "]"));
 
-        api().listAlertsForEnterprise("octo-enterprise");
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeScanningOrganizationAlertItems> page = api().listAlertsForEnterprise(
+                        "enterprise", CodeScanningCatalogFixtures.listAlertsForEnterpriseFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri.getPath()).isEqualTo("/enterprises/octo-enterprise/code-scanning/alerts");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningOrganizationAlertItems());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("tool_name", "tool_name");
+        });
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningOrganizationAlertItems.class,
+                                        "code-scanning-organization-alert-items.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningOrganizationAlertItems> page =
+                api().listAlertsForEnterprise("enterprise", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningOrganizationAlertItems());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningOrganizationAlertItems.class,
+                                        "code-scanning-organization-alert-items.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningOrganizationAlertItems> page = api().listAlertsForEnterprise(
+                        "enterprise",
+                        CodeScanningCatalogFixtures.listAlertsForEnterpriseFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningOrganizationAlertItems());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("tool_name", "tool_name");
+        });
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listAlertsForEnterprise("enterprise", (GitHubListAlertsForEnterpriseFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAlertsForEnterprise("enterprise", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForEnterprise("enterprise", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAlertsForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningCodeScanningApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForEnterprise(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

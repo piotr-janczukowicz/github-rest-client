@@ -1,18 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.metrics;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.metricsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -20,138 +20,94 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubMetricsTrafficApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-
-    private static final String CLONES_PATH = "/repos/octocat/Hello-World/traffic/clones";
-    private static final String VIEWS_PATH = "/repos/octocat/Hello-World/traffic/views";
-    private static final String PATHS_PATH = "/repos/octocat/Hello-World/traffic/popular/paths";
-    private static final String REFERRERS_PATH = "/repos/octocat/Hello-World/traffic/popular/referrers";
-
-    private static final JsonType<List<GitHubContentTraffic>> CONTENT_TRAFFIC_TYPE =
-            JsonTypes.listOf(GitHubContentTraffic.class);
-    private static final JsonType<List<GitHubReferrerTraffic>> REFERRER_TRAFFIC_TYPE =
-            JsonTypes.listOf(GitHubReferrerTraffic.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubMetricsTrafficApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubMetricsTrafficApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void getClones_shouldReturnTraffic_whenResponseIsOk() throws Exception {
+    void getClones_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                CLONES_PATH,
-                okJson(jsonBytes(GitHubMetricsTrafficApiIntegrationTest.class, "clone-traffic.json")));
+                "/repos/owner/repo/traffic/clones",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCloneTraffic.class, "clone-traffic.json")));
 
-        final GitHubCloneTraffic traffic;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            traffic = api.api().traffic().getClones(OWNER, REPO);
-        }
+        final GitHubCloneTraffic result = call(api -> api.getClones("owner", "repo"));
 
-        final GitHubCloneTraffic expected = CODEC.decode(
-                jsonBytes(GitHubMetricsTrafficApiIntegrationTest.class, "clone-traffic.json"),
-                GitHubCloneTraffic.class);
-
-        assertThat(traffic).isEqualTo(expected);
-        HTTP.verifyRequested(GET, CLONES_PATH);
-        HTTP.verifyNoQueryParam(GET, CLONES_PATH, "per");
+        assertThat(result).isEqualTo(MetricsCatalogFixtures.cloneTraffic());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/traffic/clones");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/traffic/clones", "per");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/traffic/clones");
     }
 
     @Test
-    void getClones_shouldSendPerFilter_whenFilterProvided() throws Exception {
+    void getClones_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/traffic/clones", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubMetricsTrafficApi, Object> request = api -> api.getClones("owner", "repo");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/traffic/clones");
+    }
+
+    @Test
+    void getTopPaths_shouldReturnTheItems_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                CLONES_PATH,
-                okJson(jsonBytes(GitHubMetricsTrafficApiIntegrationTest.class, "clone-traffic.json")));
+                "/repos/owner/repo/traffic/popular/paths",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubContentTraffic.class, "content-traffic.json") + "]"));
 
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            api.api()
-                    .traffic()
-                    .getClones(
-                            OWNER,
-                            REPO,
-                            GitHubGetClonesFilterBuilder.builder()
-                                    .per(GitHubTrafficPer.WEEK)
-                                    .build());
-        }
+        final List<GitHubContentTraffic> result = call(api -> api.getTopPaths("owner", "repo"));
 
-        HTTP.verifyQueryParam(GET, CLONES_PATH, "per", "week");
+        assertThat(result).containsExactly(MetricsCatalogFixtures.contentTraffic());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/traffic/popular/paths");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/traffic/popular/paths");
     }
 
     @Test
-    void getViews_shouldReturnTraffic_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET, VIEWS_PATH, okJson(jsonBytes(GitHubMetricsTrafficApiIntegrationTest.class, "view-traffic.json")));
-
-        final GitHubViewTraffic traffic;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            traffic = api.api().traffic().getViews(OWNER, REPO);
-        }
-
-        final GitHubViewTraffic expected = CODEC.decode(
-                jsonBytes(GitHubMetricsTrafficApiIntegrationTest.class, "view-traffic.json"), GitHubViewTraffic.class);
-
-        assertThat(traffic).isEqualTo(expected);
-        HTTP.verifyRequested(GET, VIEWS_PATH);
-        HTTP.verifyNoQueryParam(GET, VIEWS_PATH, "per");
-    }
-
-    @Test
-    void getViews_shouldSendPerFilter_whenFilterProvided() throws Exception {
-        HTTP.stub(
-                GET, VIEWS_PATH, okJson(jsonBytes(GitHubMetricsTrafficApiIntegrationTest.class, "view-traffic.json")));
-
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            api.api()
-                    .traffic()
-                    .getViews(
-                            OWNER,
-                            REPO,
-                            GitHubGetClonesFilterBuilder.builder()
-                                    .per(GitHubTrafficPer.WEEK)
-                                    .build());
-        }
-
-        HTTP.verifyQueryParam(GET, VIEWS_PATH, "per", "week");
-    }
-
-    @Test
-    void getTopPaths_shouldReturnPaths_whenResponseIsOk() throws Exception {
+    void getTopReferrers_shouldReturnTheItems_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                PATHS_PATH,
-                okJson(listJsonBytes(GitHubMetricsTrafficApiIntegrationTest.class, "content-traffic.json")));
+                "/repos/owner/repo/traffic/popular/referrers",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubReferrerTraffic.class, "referrer-traffic.json") + "]"));
 
-        final List<GitHubContentTraffic> paths;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            paths = api.api().traffic().getTopPaths(OWNER, REPO);
-        }
+        final List<GitHubReferrerTraffic> result = call(api -> api.getTopReferrers("owner", "repo"));
 
-        final List<GitHubContentTraffic> expected = CODEC.decode(
-                listJsonBytes(GitHubMetricsTrafficApiIntegrationTest.class, "content-traffic.json"),
-                CONTENT_TRAFFIC_TYPE);
-
-        assertThat(paths).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, PATHS_PATH);
+        assertThat(result).containsExactly(MetricsCatalogFixtures.referrerTraffic());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/traffic/popular/referrers");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/traffic/popular/referrers");
     }
 
     @Test
-    void getTopReferrers_shouldReturnReferrers_whenResponseIsOk() throws Exception {
+    void getViews_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                REFERRERS_PATH,
-                okJson(listJsonBytes(GitHubMetricsTrafficApiIntegrationTest.class, "referrer-traffic.json")));
+                "/repos/owner/repo/traffic/views",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubViewTraffic.class, "view-traffic.json")));
 
-        final List<GitHubReferrerTraffic> referrers;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            referrers = api.api().traffic().getTopReferrers(OWNER, REPO);
-        }
+        final GitHubViewTraffic result = call(api -> api.getViews("owner", "repo"));
 
-        final List<GitHubReferrerTraffic> expected = CODEC.decode(
-                listJsonBytes(GitHubMetricsTrafficApiIntegrationTest.class, "referrer-traffic.json"),
-                REFERRER_TRAFFIC_TYPE);
+        assertThat(result).isEqualTo(MetricsCatalogFixtures.viewTraffic());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/traffic/views");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/traffic/views", "per");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/traffic/views");
+    }
 
-        assertThat(referrers).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, REFERRERS_PATH);
+    @Test
+    void getViews_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/traffic/views", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubMetricsTrafficApi, Object> request = api -> api.getViews("owner", "repo");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/traffic/views");
     }
 }

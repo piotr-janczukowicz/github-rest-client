@@ -1,23 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.copilotspaces;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The type of the resource. */
-@CatalogSchema({
-    "components/schemas/copilot-space-resource/properties/resource_type",
-    "components/schemas/copilot-space/properties/resources_attributes/items/properties/resource_type",
-    "operations/copilot-spaces/create-for-org/requestBody/properties/resources_attributes/items/properties/resource_type",
-    "operations/copilot-spaces/update-for-org/requestBody/properties/resources_attributes/items/properties/resource_type",
-    "operations/copilot-spaces/create-for-user/requestBody/properties/resources_attributes/items/properties/resource_type",
-    "operations/copilot-spaces/update-for-user/requestBody/properties/resources_attributes/items/properties/resource_type"
-})
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubCopilotSpaceResourceType {
     REPOSITORY("repository"),
@@ -26,42 +14,32 @@ public enum GitHubCopilotSpaceResourceType {
     GITHUB_ISSUE("github_issue"),
     GITHUB_PULL_REQUEST("github_pull_request"),
     MEDIA_CONTENT("media_content"),
-    UPLOADED_TEXT_FILE("uploaded_text_file");
+    UPLOADED_TEXT_FILE("uploaded_text_file"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubCopilotSpaceResourceType> WIRE_INDEX =
-            EnumUtils.index(GitHubCopilotSpaceResourceType.class, GitHubCopilotSpaceResourceType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCopilotSpaceResourceType> VALUE_INDEX =
+            EnumUtils.index(GitHubCopilotSpaceResourceType.class, GitHubCopilotSpaceResourceType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCopilotSpaceResourceType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCopilotSpaceResourceType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves Copilot Space resource type from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCopilotSpaceResourceType
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known Copilot Space resource type
      */
     @JsonCreator
-    public static GitHubCopilotSpaceResourceType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub Copilot Space resource type: " + value));
+    public static GitHubCopilotSpaceResourceType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

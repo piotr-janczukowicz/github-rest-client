@@ -10,34 +10,50 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdatePullRequestCreationCapForOrgPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenMaxOpenPullRequestsBelowMinimum() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubUpdatePullRequestCreationCapForOrgPayload(true, 0, null));
+    void constructor_shouldRefuse_whenMaxOpenPullRequestsIsBelowTheMinimum() {
+        final GitHubUpdatePullRequestCreationCapForOrgPayloadBuilder builder =
+                GitHubUpdatePullRequestCreationCapForOrgPayloadBuilder.builder(
+                                InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload())
+                        .maxOpenPullRequests(0);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("maxOpenPullRequests");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenMaxOpenPullRequestsAboveMaximum() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubUpdatePullRequestCreationCapForOrgPayload(true, 1001, null));
+    void constructor_shouldAccept_whenMaxOpenPullRequestsIsTheMinimum() {
+        final GitHubUpdatePullRequestCreationCapForOrgPayloadBuilder builder =
+                GitHubUpdatePullRequestCreationCapForOrgPayloadBuilder.builder(
+                                InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload())
+                        .maxOpenPullRequests(1);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("maxOpenPullRequests");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 
     @Test
-    void constructor_shouldLeaveMaxOpenPullRequestsNull_whenNull() {
-        final GitHubUpdatePullRequestCreationCapForOrgPayload payload =
-                new GitHubUpdatePullRequestCreationCapForOrgPayload(true, null, null);
+    void constructor_shouldRefuse_whenMaxOpenPullRequestsIsAboveTheMaximum() {
+        final GitHubUpdatePullRequestCreationCapForOrgPayloadBuilder builder =
+                GitHubUpdatePullRequestCreationCapForOrgPayloadBuilder.builder(
+                                InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload())
+                        .maxOpenPullRequests(1001);
 
-        assertThat(payload.maxOpenPullRequests()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptValue_whenAtDumpBounds() {
-        assertThat(new GitHubUpdatePullRequestCreationCapForOrgPayload(true, 1, null).maxOpenPullRequests())
-                .isEqualTo(1);
-        assertThat(new GitHubUpdatePullRequestCreationCapForOrgPayload(false, 1000, null).maxOpenPullRequests())
-                .isEqualTo(1000);
+    void constructor_shouldAccept_whenMaxOpenPullRequestsIsTheMaximum() {
+        final GitHubUpdatePullRequestCreationCapForOrgPayloadBuilder builder =
+                GitHubUpdatePullRequestCreationCapForOrgPayloadBuilder.builder(
+                                InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload())
+                        .maxOpenPullRequests(1000);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

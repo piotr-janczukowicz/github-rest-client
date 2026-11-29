@@ -1,4 +1,8 @@
 {
-  "job_id": 123,
-  "errors": []
+  "job_id": 1,
+  "errors": [
+    {
+      "key": "value"
+    }
+  ]
 }

@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubSetEnterpriseCodingAgentPolicyPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenPolicyStateNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubSetEnterpriseCodingAgentPolicyPayloadBuilder.builder(
-                        CopilotCatalogFixtures.setEnterpriseCodingAgentPolicyPayload())
-                .policyState(null)
-                .build());
+    void constructor_shouldRefuseNull_whenPolicyStateIsNull() {
+        final GitHubSetEnterpriseCodingAgentPolicyPayloadBuilder builder =
+                GitHubSetEnterpriseCodingAgentPolicyPayloadBuilder.builder(
+                                CopilotCatalogFixtures.setEnterpriseCodingAgentPolicyPayload())
+                        .policyState(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("policyState");
     }

@@ -10,10 +10,35 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateDeploymentStatusPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubCreateDeploymentStatusPayload(null, null, null, null, null, null, null));
+    void constructor_shouldRefuseNull_whenStateIsNull() {
+        final GitHubCreateDeploymentStatusPayloadBuilder builder = GitHubCreateDeploymentStatusPayloadBuilder.builder(
+                        DeploymentsCatalogFixtures.createDeploymentStatusPayload())
+                .state(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenDescriptionIsTooLong() {
+        final GitHubCreateDeploymentStatusPayloadBuilder builder = GitHubCreateDeploymentStatusPayloadBuilder.builder(
+                        DeploymentsCatalogFixtures.createDeploymentStatusPayload())
+                .description("x".repeat(141));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenDescriptionHasTheMaximumLength() {
+        final GitHubCreateDeploymentStatusPayloadBuilder builder = GitHubCreateDeploymentStatusPayloadBuilder.builder(
+                        DeploymentsCatalogFixtures.createDeploymentStatusPayload())
+                .description("x".repeat(140));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

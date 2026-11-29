@@ -10,18 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubSetLfsPreferencePayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenUseLfsNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubSetLfsPreferencePayload(null));
+    void constructor_shouldRefuseNull_whenUseLfsIsNull() {
+        final GitHubSetLfsPreferencePayloadBuilder builder = GitHubSetLfsPreferencePayloadBuilder.builder(
+                        MigrationsCatalogFixtures.setLfsPreferencePayload())
+                .useLfs(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("useLfs");
-    }
-
-    @Test
-    void builder_shouldCreatePayload_whenCalled() {
-        final GitHubSetLfsPreferencePayload payload = GitHubSetLfsPreferencePayloadBuilder.builder()
-                .useLfs(GitHubImportUseLfs.OPT_IN)
-                .build();
-
-        assertThat(payload.useLfs()).isEqualTo(GitHubImportUseLfs.OPT_IN);
     }
 }

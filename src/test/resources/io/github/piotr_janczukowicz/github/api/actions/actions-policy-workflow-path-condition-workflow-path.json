@@ -1,8 +1,8 @@
 {
   "include": [
-    ".github/workflows/ci.yml"
+    "include"
   ],
   "exclude": [
-    ".github/workflows/legacy.yml"
+    "exclude"
   ]
 }

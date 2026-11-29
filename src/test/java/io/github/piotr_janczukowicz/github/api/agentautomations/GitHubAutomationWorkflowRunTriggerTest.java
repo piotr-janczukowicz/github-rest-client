@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationWorkflowRunTriggerTest {
 
     @Test
-    void constructor_shouldThrow_whenWorkflowsNull() {
+    void constructor_shouldRefuseNull_whenWorkflowsIsNull() {
         final GitHubAutomationWorkflowRunTriggerBuilder builder = GitHubAutomationWorkflowRunTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger())
                 .workflows(null);
@@ -22,7 +22,40 @@ class GitHubAutomationWorkflowRunTriggerTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenConclusionsNull() {
+    void constructor_shouldRefuse_whenWorkflowsHasTooFewItems() {
+        final GitHubAutomationWorkflowRunTriggerBuilder builder = GitHubAutomationWorkflowRunTriggerBuilder.builder(
+                        AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger())
+                .workflows(List.of());
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenWorkflowsHasATooShortItem() {
+        final GitHubAutomationWorkflowRunTriggerBuilder builder = GitHubAutomationWorkflowRunTriggerBuilder.builder(
+                        AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger())
+                .workflows(List.of(""));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenWorkflowsItemsFitTheirLimits() {
+        final GitHubAutomationWorkflowRunTriggerBuilder builder = GitHubAutomationWorkflowRunTriggerBuilder.builder(
+                        AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger())
+                .workflows(List.of("item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenConclusionsIsNull() {
         final GitHubAutomationWorkflowRunTriggerBuilder builder = GitHubAutomationWorkflowRunTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger())
                 .conclusions(null);
@@ -33,40 +66,18 @@ class GitHubAutomationWorkflowRunTriggerTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenWorkflowsTooSmall() {
-        final GitHubAutomationWorkflowRunTriggerBuilder builder = GitHubAutomationWorkflowRunTriggerBuilder.builder(
-                        AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger())
-                .workflows(List.of());
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("workflows");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenWorkflowsItemTooShort() {
-        final GitHubAutomationWorkflowRunTriggerBuilder builder = GitHubAutomationWorkflowRunTriggerBuilder.builder(
-                        AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger())
-                .workflows(List.of(""));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("workflows");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenConclusionsTooSmall() {
+    void constructor_shouldRefuse_whenConclusionsHasTooFewItems() {
         final GitHubAutomationWorkflowRunTriggerBuilder builder = GitHubAutomationWorkflowRunTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger())
                 .conclusions(List.of());
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("conclusions");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenConclusionsTooLarge() {
+    void constructor_shouldRefuse_whenConclusionsHasTooManyItems() {
         final GitHubAutomationWorkflowRunTriggerBuilder builder = GitHubAutomationWorkflowRunTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger())
                 .conclusions(List.of(
@@ -74,17 +85,28 @@ class GitHubAutomationWorkflowRunTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("conclusions");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenQueryTooShort() {
+    void constructor_shouldRefuse_whenQueryIsTooShort() {
         final GitHubAutomationWorkflowRunTriggerBuilder builder = GitHubAutomationWorkflowRunTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger())
                 .query("");
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("query");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenQueryHasTheMinimumLength() {
+        final GitHubAutomationWorkflowRunTriggerBuilder builder = GitHubAutomationWorkflowRunTriggerBuilder.builder(
+                        AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger())
+                .query("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

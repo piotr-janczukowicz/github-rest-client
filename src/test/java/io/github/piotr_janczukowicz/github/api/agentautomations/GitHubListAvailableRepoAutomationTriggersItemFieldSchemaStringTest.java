@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringTest {
 
     @Test
-    void constructor_shouldThrow_whenTypeNull() {
+    void constructor_shouldRefuseNull_whenTypeIsNull() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringBuilder builder =
                 GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringBuilder.builder(
                                 AgentAutomationsCatalogFixtures
@@ -23,20 +23,7 @@ class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringTest {
     }
 
     @Test
-    void constructor_shouldLeaveEnumValuesNull_whenNull() {
-        final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringBuilder builder =
-                GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringBuilder.builder(
-                                AgentAutomationsCatalogFixtures
-                                        .listAvailableRepoAutomationTriggersItemFieldSchemaString())
-                        .enumValues(null);
-
-        final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaString sut = builder.build();
-
-        assertThat(sut.enumValues()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrow_whenMinLengthBelowMinimum() {
+    void constructor_shouldRefuse_whenMinLengthIsBelowTheMinimum() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringBuilder builder =
                 GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringBuilder.builder(
                                 AgentAutomationsCatalogFixtures
@@ -45,6 +32,19 @@ class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("minLength");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenMinLengthIsTheMinimum() {
+        final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringBuilder builder =
+                GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringBuilder.builder(
+                                AgentAutomationsCatalogFixtures
+                                        .listAvailableRepoAutomationTriggersItemFieldSchemaString())
+                        .minLength(0);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

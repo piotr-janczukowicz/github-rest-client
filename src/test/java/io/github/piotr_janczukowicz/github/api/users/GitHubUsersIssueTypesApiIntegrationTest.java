@@ -1,26 +1,24 @@
 package io.github.piotr_janczukowicz.github.api.users;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.usersApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubIssueType;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubIssueTypeRequest;
-import io.github.piotr_janczukowicz.github.api.organizations.OrganizationsCatalogFixtures;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssueType;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -28,85 +26,114 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubUsersIssueTypesApiIntegrationTest {
 
-    private static final JsonType<List<GitHubIssueType>> ISSUE_TYPES_TYPE = JsonTypes.listOf(GitHubIssueType.class);
-
-    private static final long ISSUE_TYPE_ID = 1L;
-    private static final String ISSUE_TYPES_PATH = "/user/issue-types";
-    private static final String ISSUE_TYPE_PATH = "/user/issue-types/1";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubUsersIssueTypesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubUsersIssueTypesApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubUsersIssueTypesApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubUsersIssueTypesApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void list_shouldReturnIssueTypes_whenResponseIsOk() throws Exception {
+    void listIssueTypesForAuthenticatedUser_shouldReturnTheItems_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ISSUE_TYPES_PATH,
-                okJson(jsonBytes(GitHubUsersIssueTypesApiIntegrationTest.class, "issue-type-items.json")));
+                "/user/issue-types",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubIssueType.class, "issue-type.json") + "]"));
 
-        final List<GitHubIssueType> issueTypes;
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            issueTypes = users.api().issueTypes().list();
-        }
+        final List<GitHubIssueType> result = call(GitHubUsersIssueTypesApi::listIssueTypesForAuthenticatedUser);
 
-        final List<GitHubIssueType> expected = CODEC.decode(
-                jsonBytes(GitHubUsersIssueTypesApiIntegrationTest.class, "issue-type-items.json"), ISSUE_TYPES_TYPE);
-
-        assertThat(issueTypes).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, ISSUE_TYPES_PATH);
+        assertThat(result).containsExactly(CommonCatalogFixtures.issueType());
+        HTTP.verifyRequested(GET, "/user/issue-types");
+        HTTP.verifyAbsentBody(GET, "/user/issue-types");
     }
 
     @Test
-    void create_shouldReturnIssueType_whenResponseIsOk() throws Exception {
+    void createIssueTypeForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                ISSUE_TYPES_PATH,
-                okJson(jsonBytes(GitHubUsersIssueTypesApiIntegrationTest.class, "issue-type.json")));
-        final GitHubIssueTypeRequest payload = OrganizationsCatalogFixtures.issueTypeRequest();
+                "/user/issue-types",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubIssueType.class, "issue-type.json")));
 
-        final GitHubIssueType issueType;
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            issueType = users.api().issueTypes().create(payload);
-        }
+        final GitHubIssueType result =
+                call(api -> api.createIssueTypeForAuthenticatedUser(CommonCatalogFixtures.issueTypeRequest()));
 
-        final GitHubIssueType expected = CODEC.decode(
-                jsonBytes(GitHubUsersIssueTypesApiIntegrationTest.class, "issue-type.json"), GitHubIssueType.class);
-
-        assertThat(issueType).isEqualTo(expected);
-        HTTP.verifyRequested(POST, ISSUE_TYPES_PATH);
-        HTTP.verifyHeader(POST, ISSUE_TYPES_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, ISSUE_TYPES_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CommonCatalogFixtures.issueType());
+        HTTP.verifyRequested(POST, "/user/issue-types");
+        HTTP.verifyBody(POST, "/user/issue-types", GitHubApiStubSupport.json(CommonCatalogFixtures.issueTypeRequest()));
+        HTTP.verifyHeader(POST, "/user/issue-types", "Content-Type", "application/json");
     }
 
     @Test
-    void update_shouldReturnIssueType_whenResponseIsOk() throws Exception {
+    void createIssueTypeForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/user/issue-types", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubUsersIssueTypesApi, Object> request =
+                api -> api.createIssueTypeForAuthenticatedUser(CommonCatalogFixtures.issueTypeRequest());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/user/issue-types");
+    }
+
+    @Test
+    void updateIssueTypeForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                ISSUE_TYPE_PATH,
-                okJson(jsonBytes(GitHubUsersIssueTypesApiIntegrationTest.class, "issue-type.json")));
-        final GitHubIssueTypeRequest payload = OrganizationsCatalogFixtures.issueTypeRequest();
+                "/user/issue-types/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubIssueType.class, "issue-type.json")));
 
-        final GitHubIssueType issueType;
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            issueType = users.api().issueTypes().update(ISSUE_TYPE_ID, payload);
-        }
+        final GitHubIssueType result = call(api ->
+                api.updateIssueTypeForAuthenticatedUser(3_000_000_000L, CommonCatalogFixtures.issueTypeRequest()));
 
-        final GitHubIssueType expected = CODEC.decode(
-                jsonBytes(GitHubUsersIssueTypesApiIntegrationTest.class, "issue-type.json"), GitHubIssueType.class);
-
-        assertThat(issueType).isEqualTo(expected);
-        HTTP.verifyRequested(PUT, ISSUE_TYPE_PATH);
-        HTTP.verifyBody(PUT, ISSUE_TYPE_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CommonCatalogFixtures.issueType());
+        HTTP.verifyRequested(PUT, "/user/issue-types/3000000000");
+        HTTP.verifyBody(
+                PUT,
+                "/user/issue-types/3000000000",
+                GitHubApiStubSupport.json(CommonCatalogFixtures.issueTypeRequest()));
+        HTTP.verifyHeader(PUT, "/user/issue-types/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void delete_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ISSUE_TYPE_PATH, noContent());
+    void updateIssueTypeForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/user/issue-types/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubUsersIssueTypesApi, Object> request = api ->
+                api.updateIssueTypeForAuthenticatedUser(3_000_000_000L, CommonCatalogFixtures.issueTypeRequest());
 
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            users.api().issueTypes().delete(ISSUE_TYPE_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, ISSUE_TYPE_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/user/issue-types/3000000000");
+    }
+
+    @Test
+    void deleteIssueTypeForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/user/issue-types/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteIssueTypeForAuthenticatedUser(3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/user/issue-types/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/user/issue-types/3000000000");
+    }
+
+    @Test
+    void deleteIssueTypeForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/user/issue-types/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubUsersIssueTypesApi> request =
+                api -> api.deleteIssueTypeForAuthenticatedUser(3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/user/issue-types/3000000000");
     }
 }

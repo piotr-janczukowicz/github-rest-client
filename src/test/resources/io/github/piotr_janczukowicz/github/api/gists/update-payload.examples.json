@@ -1,0 +1,33 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1gists~1{gist_id}/patch/requestBody/content/application~1json/examples/updateGist/value",
+      "json": {
+        "description": "An updated gist description",
+        "files": {
+          "README.md": {
+            "content": "Hello World from GitHub"
+          }
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1gists~1{gist_id}/patch/requestBody/content/application~1json/examples/deleteFile/value",
+      "json": {
+        "files": {
+          "hello.py": null
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1gists~1{gist_id}/patch/requestBody/content/application~1json/examples/renameFile/value",
+      "json": {
+        "files": {
+          "hello.py": {
+            "filename": "goodbye.py"
+          }
+        }
+      }
+    }
+  ]
+}

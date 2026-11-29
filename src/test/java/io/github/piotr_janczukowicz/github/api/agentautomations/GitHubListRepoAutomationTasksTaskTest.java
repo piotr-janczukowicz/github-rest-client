@@ -4,63 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubListRepoAutomationTasksTaskTest {
 
-    @Test
-    void constructor_shouldThrow_whenIdNull() {
-        final GitHubListRepoAutomationTasksTaskBuilder builder = GitHubListRepoAutomationTasksTaskBuilder.builder(
-                        AgentAutomationsCatalogFixtures.listRepoAutomationTasksTask())
-                .id(null);
+    private static GitHubListRepoAutomationTasksTaskBuilder valid() {
+        return GitHubListRepoAutomationTasksTaskBuilder.builder(
+                AgentAutomationsCatalogFixtures.listRepoAutomationTasksTask());
+    }
 
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("state", valid().state(null)),
+                Arguments.of("createdAt", valid().createdAt(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubListRepoAutomationTasksTaskBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("id");
-    }
-
-    @Test
-    void constructor_shouldLeaveUserCollaboratorsNull_whenNull() {
-        final GitHubListRepoAutomationTasksTaskBuilder builder = GitHubListRepoAutomationTasksTaskBuilder.builder(
-                        AgentAutomationsCatalogFixtures.listRepoAutomationTasksTask())
-                .userCollaborators(null);
-
-        final GitHubListRepoAutomationTasksTask sut = builder.build();
-
-        assertThat(sut.userCollaborators()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final GitHubListRepoAutomationTasksTaskBuilder builder = GitHubListRepoAutomationTasksTaskBuilder.builder(
-                        AgentAutomationsCatalogFixtures.listRepoAutomationTasksTask())
-                .state(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
-    }
-
-    @Test
-    void constructor_shouldLeaveArtifactsNull_whenNull() {
-        final GitHubListRepoAutomationTasksTaskBuilder builder = GitHubListRepoAutomationTasksTaskBuilder.builder(
-                        AgentAutomationsCatalogFixtures.listRepoAutomationTasksTask())
-                .artifacts(null);
-
-        final GitHubListRepoAutomationTasksTask sut = builder.build();
-
-        assertThat(sut.artifacts()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final GitHubListRepoAutomationTasksTaskBuilder builder = GitHubListRepoAutomationTasksTaskBuilder.builder(
-                        AgentAutomationsCatalogFixtures.listRepoAutomationTasksTask())
-                .createdAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

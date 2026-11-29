@@ -7,27 +7,37 @@ import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubUploadSarifPayloadTest {
 
-    @Test
-    void constructor_shouldThrow_whenCommitShaNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubUploadSarifPayloadBuilder.builder(CodeScanningCatalogFixtures.uploadSarifPayload())
-                        .commitSha(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("commitSha");
+    private static GitHubUploadSarifPayloadBuilder valid() {
+        return GitHubUploadSarifPayloadBuilder.builder(CodeScanningCatalogFixtures.uploadSarifPayload());
     }
 
-    @ParameterizedTest
-    @MethodSource("invalidCommitShas")
-    void constructor_shouldThrow_whenCommitShaInvalid(final String commitSha) {
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("commitSha", valid().commitSha(null)),
+                Arguments.of("ref", valid().ref(null)),
+                Arguments.of("sarif", valid().sarif(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubUploadSarifPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenCommitShaDoesNotMatchThePattern() {
         final GitHubUploadSarifPayloadBuilder builder = GitHubUploadSarifPayloadBuilder.builder(
                         CodeScanningCatalogFixtures.uploadSarifPayload())
-                .commitSha(commitSha);
+                .commitSha("x");
 
         final Throwable thrown = catchThrowable(builder::build);
 
@@ -35,36 +45,46 @@ class GitHubUploadSarifPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenRefNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubUploadSarifPayloadBuilder.builder(CodeScanningCatalogFixtures.uploadSarifPayload())
-                        .ref(null)
-                        .build());
+    void constructor_shouldRefuse_whenRefDoesNotMatchThePattern() {
+        final GitHubUploadSarifPayloadBuilder builder = GitHubUploadSarifPayloadBuilder.builder(
+                        CodeScanningCatalogFixtures.uploadSarifPayload())
+                .ref("x");
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("ref");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenRefInvalidFormat() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubUploadSarifPayloadBuilder.builder(CodeScanningCatalogFixtures.uploadSarifPayload())
-                        .ref("x".repeat(1))
-                        .build());
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("ref");
     }
 
     @Test
-    void constructor_shouldThrow_whenSarifNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubUploadSarifPayloadBuilder.builder(CodeScanningCatalogFixtures.uploadSarifPayload())
-                        .sarif(null)
-                        .build());
+    void constructor_shouldRefuse_whenCommitShaIsTooShort() {
+        final GitHubUploadSarifPayloadBuilder builder = GitHubUploadSarifPayloadBuilder.builder(
+                        CodeScanningCatalogFixtures.uploadSarifPayload())
+                .commitSha("0".repeat(39));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sarif");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
-    private static Stream<String> invalidCommitShas() {
-        return Stream.of("x".repeat(65), "x".repeat(39), "x".repeat(40));
+    @Test
+    void constructor_shouldAccept_whenCommitShaHasTheMinimumLength() {
+        final GitHubUploadSarifPayloadBuilder builder = GitHubUploadSarifPayloadBuilder.builder(
+                        CodeScanningCatalogFixtures.uploadSarifPayload())
+                .commitSha("0".repeat(40));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenCommitShaIsTooLong() {
+        final GitHubUploadSarifPayloadBuilder builder = GitHubUploadSarifPayloadBuilder.builder(
+                        CodeScanningCatalogFixtures.uploadSarifPayload())
+                .commitSha("0000000000000000000000000000000000000000" + "x".repeat(25));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 }

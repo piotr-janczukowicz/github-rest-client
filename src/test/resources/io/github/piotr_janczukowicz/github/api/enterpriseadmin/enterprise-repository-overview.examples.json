@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1enterprise~1stats~1repos/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "total_repos": 200,
+        "root_repos": 1,
+        "fork_repos": 10,
+        "org_repos": 150,
+        "total_pushes": 39000,
+        "total_wikis": 5
+      }
+    }
+  ]
+}

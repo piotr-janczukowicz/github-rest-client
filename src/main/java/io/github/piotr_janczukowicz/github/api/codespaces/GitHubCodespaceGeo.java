@@ -1,21 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.codespaces;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The geographic area for a codespace. */
-@CatalogSchema({
-    "operations/codespaces/create-with-repo-for-authenticated-user/requestBody/properties/geo",
-    "operations/codespaces/create-with-pr-for-authenticated-user/requestBody/properties/geo",
-    "operations/codespaces/create-for-authenticated-user/requestBody/oneOf/0/properties/geo",
-    "operations/codespaces/create-for-authenticated-user/requestBody/oneOf/1/properties/geo"
-})
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubCodespaceGeo {
     EUROPE_WEST("EuropeWest"),
@@ -23,39 +13,30 @@ public enum GitHubCodespaceGeo {
     US_EAST("UsEast"),
     US_WEST("UsWest");
 
-    private static final EnumUtils.WireIndex<GitHubCodespaceGeo> WIRE_INDEX =
-            EnumUtils.index(GitHubCodespaceGeo.class, GitHubCodespaceGeo::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCodespaceGeo> VALUE_INDEX =
+            EnumUtils.index(GitHubCodespaceGeo.class, GitHubCodespaceGeo::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodespaceGeo(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodespaceGeo(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves codespace geo from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodespaceGeo
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known codespace geo
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCodespaceGeo fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub codespace geo: " + value));
+    public static GitHubCodespaceGeo of(final String value) {
+        return VALUE_INDEX.require(value, "codespace geo");
     }
 }

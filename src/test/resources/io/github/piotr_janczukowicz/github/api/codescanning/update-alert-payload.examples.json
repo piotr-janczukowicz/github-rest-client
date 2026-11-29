@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1code-scanning~1alerts~1{alert_number}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "state": "dismissed",
+        "dismissed_reason": "false positive",
+        "dismissed_comment": "This alert is not actually correct, because there's a sanitizer included in the library.",
+        "create_request": true
+      }
+    }
+  ]
+}

@@ -4,63 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubApplicationGrantTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubApplicationGrantBuilder builder = GitHubApplicationGrantBuilder.builder(
-                        OauthAuthorizationsCatalogFixtures.applicationGrant())
-                .url(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static GitHubApplicationGrantBuilder valid() {
+        return GitHubApplicationGrantBuilder.builder(OauthAuthorizationsCatalogFixtures.applicationGrant());
     }
 
-    @Test
-    void constructor_shouldThrow_whenAppNull() {
-        final GitHubApplicationGrantBuilder builder = GitHubApplicationGrantBuilder.builder(
-                        OauthAuthorizationsCatalogFixtures.applicationGrant())
-                .app(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("app");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("app", valid().app(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)),
+                Arguments.of("scopes", valid().scopes(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final GitHubApplicationGrantBuilder builder = GitHubApplicationGrantBuilder.builder(
-                        OauthAuthorizationsCatalogFixtures.applicationGrant())
-                .createdAt(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubApplicationGrantBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUpdatedAtNull() {
-        final GitHubApplicationGrantBuilder builder = GitHubApplicationGrantBuilder.builder(
-                        OauthAuthorizationsCatalogFixtures.applicationGrant())
-                .updatedAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("updatedAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenScopesNull() {
-        final GitHubApplicationGrantBuilder builder = GitHubApplicationGrantBuilder.builder(
-                        OauthAuthorizationsCatalogFixtures.applicationGrant())
-                .scopes(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("scopes");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

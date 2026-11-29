@@ -10,13 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubCodeScanningVariantAnalysisSkippedRepositoriesNotFoundReposTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoryFullNamesNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCodeScanningVariantAnalysisSkippedRepositoriesNotFoundReposBuilder.builder(
+    void constructor_shouldRefuseNull_whenRepositoryFullNamesIsNull() {
+        final GitHubCodeScanningVariantAnalysisSkippedRepositoriesNotFoundReposBuilder builder =
+                GitHubCodeScanningVariantAnalysisSkippedRepositoriesNotFoundReposBuilder.builder(
                                 CodeScanningCatalogFixtures
                                         .codeScanningVariantAnalysisSkippedRepositoriesNotFoundRepos())
-                        .repositoryFullNames(null)
-                        .build());
+                        .repositoryFullNames(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repositoryFullNames");
     }

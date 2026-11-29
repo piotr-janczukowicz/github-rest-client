@@ -4,44 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCreateRepoAutomationTaskResponseTest {
 
-    @Test
-    void constructor_shouldThrow_whenTaskIdNull() {
-        final GitHubCreateRepoAutomationTaskResponseBuilder builder =
-                GitHubCreateRepoAutomationTaskResponseBuilder.builder(
-                                AgentAutomationsCatalogFixtures.createRepoAutomationTaskResponse())
-                        .taskId(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("taskId");
+    private static GitHubCreateRepoAutomationTaskResponseBuilder valid() {
+        return GitHubCreateRepoAutomationTaskResponseBuilder.builder(
+                AgentAutomationsCatalogFixtures.createRepoAutomationTaskResponse());
     }
 
-    @Test
-    void constructor_shouldThrow_whenAutomationIdNull() {
-        final GitHubCreateRepoAutomationTaskResponseBuilder builder =
-                GitHubCreateRepoAutomationTaskResponseBuilder.builder(
-                                AgentAutomationsCatalogFixtures.createRepoAutomationTaskResponse())
-                        .automationId(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("automationId");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("taskId", valid().taskId(null)),
+                Arguments.of("automationId", valid().automationId(null)),
+                Arguments.of("event", valid().event(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenEventNull() {
-        final GitHubCreateRepoAutomationTaskResponseBuilder builder =
-                GitHubCreateRepoAutomationTaskResponseBuilder.builder(
-                                AgentAutomationsCatalogFixtures.createRepoAutomationTaskResponse())
-                        .event(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCreateRepoAutomationTaskResponseBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("event");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

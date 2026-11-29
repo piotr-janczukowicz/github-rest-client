@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1notifications/put/responses/202/content/application~1json/examples/default/value",
+      "json": {
+        "message": "Unread notifications couldn't be marked in a single request. Notifications are being marked as read in the background."
+      }
+    }
+  ]
+}

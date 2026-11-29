@@ -1,11 +1,11 @@
 {
   "users": [
-    "octocat"
+    "user"
   ],
   "teams": [
-    "justice-league"
+    "team"
   ],
   "apps": [
-    "my-app"
+    "app"
   ]
 }

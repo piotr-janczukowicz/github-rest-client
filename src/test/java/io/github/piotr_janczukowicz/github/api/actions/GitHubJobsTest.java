@@ -10,10 +10,11 @@ import org.junit.jupiter.api.Test;
 class GitHubJobsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenJobsNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenJobsIsNull() {
+        final GitHubJobsBuilder builder =
+                GitHubJobsBuilder.builder(ActionsCatalogFixtures.jobs()).jobs(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubJobs(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("jobs");
     }

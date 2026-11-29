@@ -1,60 +1,42 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The hosted compute service to use for the network configuration. */
-@CatalogSchema(
-        "operations/hosted-compute/create-network-configuration-for-enterprise/requestBody/properties/compute_service")
 @Flavors(GitHubFlavor.GHEC)
 public enum GitHubCreateNetworkConfigurationForEnterpriseComputeService {
-    /** None. */
     NONE("none"),
-    /** Actions. */
     ACTIONS("actions");
 
-    private static final EnumUtils.WireIndex<GitHubCreateNetworkConfigurationForEnterpriseComputeService> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubCreateNetworkConfigurationForEnterpriseComputeService> VALUE_INDEX =
             EnumUtils.index(
                     GitHubCreateNetworkConfigurationForEnterpriseComputeService.class,
-                    GitHubCreateNetworkConfigurationForEnterpriseComputeService::wireValue);
+                    GitHubCreateNetworkConfigurationForEnterpriseComputeService::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCreateNetworkConfigurationForEnterpriseComputeService(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCreateNetworkConfigurationForEnterpriseComputeService(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Value from a wire string.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCreateNetworkConfigurationForEnterpriseComputeService fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub create network configuration for enterprise compute service: " + value));
+    public static GitHubCreateNetworkConfigurationForEnterpriseComputeService of(final String value) {
+        return VALUE_INDEX.require(value, "create network configuration for enterprise compute service");
     }
 }

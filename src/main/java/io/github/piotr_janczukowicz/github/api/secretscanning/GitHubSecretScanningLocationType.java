@@ -1,17 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * The location type. Because secrets may be found in different types of resources (ie. code, comments, issues, pull
- * requests, discussions), this field identifies the type of resource where the secret was found.
- */
-@CatalogSchema("components/schemas/secret-scanning-location/properties/type")
 public enum GitHubSecretScanningLocationType {
     COMMIT("commit"),
     WIKI_COMMIT("wiki_commit"),
@@ -27,40 +19,31 @@ public enum GitHubSecretScanningLocationType {
     PULL_REQUEST_REVIEW("pull_request_review"),
     PULL_REQUEST_REVIEW_COMMENT("pull_request_review_comment"),
     ACTIONS_LOG("actions_log"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubSecretScanningLocationType> WIRE_INDEX =
-            EnumUtils.index(GitHubSecretScanningLocationType.class, GitHubSecretScanningLocationType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubSecretScanningLocationType> VALUE_INDEX =
+            EnumUtils.index(GitHubSecretScanningLocationType.class, GitHubSecretScanningLocationType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubSecretScanningLocationType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubSecretScanningLocationType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves secret scanning location type from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubSecretScanningLocationType, or {@link #UNRECOGNIZED} for a value this library does not
-     *     know
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubSecretScanningLocationType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubSecretScanningLocationType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

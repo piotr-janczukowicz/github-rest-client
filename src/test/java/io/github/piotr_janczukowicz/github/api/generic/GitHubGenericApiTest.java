@@ -7,7 +7,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.piotr_janczukowicz.github.client.GitHubClient;
@@ -33,7 +32,6 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 @UnitTest
 class GitHubGenericApiTest {
@@ -60,7 +58,7 @@ class GitHubGenericApiTest {
         when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[\"a\",\"b\"]"));
 
         final List<String> values = api().fetch(GitHubGenericRequest.get("/versions"), STRINGS);
-        final HttpRequest request = captureSingleRequest();
+        final HttpRequest request = HttpTransportMocks.captureSingleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(values).containsExactly("a", "b");
@@ -86,7 +84,7 @@ class GitHubGenericApiTest {
         final GitHubGenericRequest request = GitHubGenericRequest.post("/x").withJsonBody(Map.of("a", 1));
 
         api().fetch(request, STRINGS);
-        final HttpRequest sent = captureSingleRequest();
+        final HttpRequest sent = HttpTransportMocks.captureSingleRequest(transport);
         final String body = sent.mapBody(bytes -> new String(bytes, StandardCharsets.UTF_8), () -> "");
 
         assertSoftly(softly -> {
@@ -104,7 +102,7 @@ class GitHubGenericApiTest {
                 GitHubGenericRequest.get("/x").withHeaders(HttpHeaders.of(ACCEPT, "text/plain", "X-Custom", "1"));
 
         api().fetch(request, STRINGS);
-        final HttpRequest sent = captureSingleRequest();
+        final HttpRequest sent = HttpTransportMocks.captureSingleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(sent.headers().get(API_VERSION_HEADER)).contains(GitHubClient.API_VERSION);
@@ -137,7 +135,7 @@ class GitHubGenericApiTest {
         when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "diff --git"));
 
         final Optional<String> text = api().fetchText(GitHubGenericRequest.get("/x"), "application/vnd.github.diff");
-        final HttpRequest sent = captureSingleRequest();
+        final HttpRequest sent = HttpTransportMocks.captureSingleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(text).contains("diff --git");
@@ -207,7 +205,7 @@ class GitHubGenericApiTest {
 
         final GitHubPage<String> page =
                 api().list(GitHubGenericRequest.get("/versions"), GitHubPageRequest.byPage(), STRINGS);
-        final HttpRequest sent = captureSingleRequest();
+        final HttpRequest sent = HttpTransportMocks.captureSingleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly("a", "b");
@@ -263,11 +261,5 @@ class GitHubGenericApiTest {
 
     private GitHubGenericApi api() {
         return new GitHubGenericApi(TestClients.caller(transport));
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
     }
 }

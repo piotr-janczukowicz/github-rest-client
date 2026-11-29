@@ -7,10 +7,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.api.users.GitHubUpdateEmailsPayload;
 import io.github.piotr_janczukowicz.github.api.users.GitHubUsersEmailsApi;
 import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.GitHubClientConfiguration;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.client.HttpClientConfiguration;
 import io.github.piotr_janczukowicz.http.client.authentication.Authentication;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
 import io.github.piotr_janczukowicz.test.http.HttpResponses;
@@ -18,6 +19,7 @@ import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.lang.reflect.Constructor;
 import java.net.URI;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -28,7 +30,7 @@ class TestClientsTest {
 
     @Test
     void configuration_shouldSetBaseUriAndToken_whenCalled() {
-        final HttpClientConfiguration config = TestClients.configuration(BASE);
+        final GitHubClientConfiguration config = TestClients.configuration(BASE);
 
         assertSoftly(softly -> {
             softly.assertThat(config.baseUri()).isEqualTo(BASE);
@@ -54,7 +56,8 @@ class TestClientsTest {
         when(transport.execute(any())).thenReturn(HttpResponses.response(204, null));
 
         try (final GitHubClient client = TestClients.client(transport)) {
-            new GitHubUsersEmailsApi(TestClients.caller(client)).deleteEmail("octocat@github.com");
+            new GitHubUsersEmailsApi(TestClients.caller(client))
+                    .deleteEmailForAuthenticatedUser(new GitHubUpdateEmailsPayload(List.of("octocat@github.com")));
         }
 
         final ArgumentCaptor<HttpRequest> request = ArgumentCaptor.forClass(HttpRequest.class);

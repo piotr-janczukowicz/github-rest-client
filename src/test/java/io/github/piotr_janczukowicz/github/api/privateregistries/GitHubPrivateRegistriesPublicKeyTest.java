@@ -4,30 +4,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.stream.Stream;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubPrivateRegistriesPublicKeyTest {
 
-    @ParameterizedTest
-    @MethodSource("invalidConstructors")
-    void constructor_shouldThrow_whenRequiredFieldNull(final ConstructorCall call, final String message) {
-        final Throwable thrown = catchThrowable(call::run);
+    @Test
+    void constructor_shouldRefuseNull_whenKeyIdIsNull() {
+        final GitHubPrivateRegistriesPublicKeyBuilder builder = GitHubPrivateRegistriesPublicKeyBuilder.builder(
+                        PrivateRegistriesCatalogFixtures.privateRegistriesPublicKey())
+                .keyId(null);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(message);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("keyId");
     }
 
-    private static Stream<Arguments> invalidConstructors() {
-        return Stream.of(
-                Arguments.of((ConstructorCall) () -> new GitHubPrivateRegistriesPublicKey(null, "key"), "keyId"),
-                Arguments.of((ConstructorCall) () -> new GitHubPrivateRegistriesPublicKey("key-id", null), "key"));
-    }
+    @Test
+    void constructor_shouldRefuseNull_whenKeyIsNull() {
+        final GitHubPrivateRegistriesPublicKeyBuilder builder = GitHubPrivateRegistriesPublicKeyBuilder.builder(
+                        PrivateRegistriesCatalogFixtures.privateRegistriesPublicKey())
+                .key(null);
 
-    @FunctionalInterface
-    interface ConstructorCall {
-        void run();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("key");
     }
 }

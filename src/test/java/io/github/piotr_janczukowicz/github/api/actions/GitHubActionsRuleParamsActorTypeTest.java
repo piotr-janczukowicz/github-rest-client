@@ -1,25 +1,17 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubActionsRuleParamsActorTypeTest {
+class GitHubActionsRuleParamsActorTypeTest extends AbstractOpenStringEnumTest<GitHubActionsRuleParamsActorType> {
 
-    @Test
-    void fromWire_shouldThrowNullPointerException_whenValueNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubActionsRuleParamsActorType.fromWire(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
-    }
-
-    @Test
-    void fromWire_shouldThrowIllegalArgumentException_whenValueUnknown() {
-        final Throwable thrown = catchThrowable(() -> GitHubActionsRuleParamsActorType.fromWire("unknown-value"));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    GitHubActionsRuleParamsActorTypeTest() {
+        super(
+                GitHubActionsRuleParamsActorType.class,
+                GitHubActionsRuleParamsActorType::of,
+                GitHubActionsRuleParamsActorType::value,
+                "unknown-value",
+                GitHubActionsRuleParamsActorType.UNRECOGNIZED);
     }
 }

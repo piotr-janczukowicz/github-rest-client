@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1apps~1installable_organizations/get/responses/200/content/application~1json/examples/default/value[0]",
+      "json": {
+        "id": 1,
+        "login": "github"
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1apps~1installable_organizations/get/responses/200/content/application~1json/examples/default/value[1]",
+      "json": {
+        "id": 2,
+        "login": "microsoft"
+      }
+    }
+  ]
+}

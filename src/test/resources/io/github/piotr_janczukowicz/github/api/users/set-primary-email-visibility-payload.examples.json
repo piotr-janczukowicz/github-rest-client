@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1user~1email~1visibility/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "visibility": "private"
+      }
+    }
+  ]
+}

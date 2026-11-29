@@ -7,15 +7,12 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
-/** Discussion category. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@CatalogSchema("components/schemas/discussion/properties/category")
-@RecordBuilder
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+@RecordBuilder
 public record GitHubDiscussionCategory(
         Instant createdAt,
         String description,
@@ -26,7 +23,8 @@ public record GitHubDiscussionCategory(
         @Nullable String nodeId,
         long repositoryId,
         String slug,
-        String updatedAt) {
+
+        Instant updatedAt) {
     public GitHubDiscussionCategory {
         requireNonNull(createdAt, "createdAt");
         requireNonNull(description, "description");

@@ -1,12 +1,12 @@
 {
-  "name": "name-sample",
+  "name": "name",
   "image": {
-    "id": "id-sample",
+    "id": "id",
     "source": "github",
-    "version": "version-sample"
+    "version": "version"
   },
-  "size": "size-sample",
-  "runner_group_id": 1,
+  "size": "size",
+  "runner_group_id": 3000000000,
   "maximum_runners": 1,
   "enable_static_ip": true,
   "image_gen": true

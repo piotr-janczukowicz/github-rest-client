@@ -10,32 +10,25 @@ import org.junit.jupiter.api.Test;
 class GitHubGetCopilotCloudAgentConfigurationResponseTest {
 
     @Test
-    void constructor_shouldLeaveMcpConfigurationNull_whenNull() {
-        final GitHubGetCopilotCloudAgentConfigurationResponse value =
+    void constructor_shouldRefuseNull_whenEnabledToolsIsNull() {
+        final GitHubGetCopilotCloudAgentConfigurationResponseBuilder builder =
                 GitHubGetCopilotCloudAgentConfigurationResponseBuilder.builder(
                                 CopilotCatalogFixtures.getCopilotCloudAgentConfigurationResponse())
-                        .mcpConfiguration(null)
-                        .build();
+                        .enabledTools(null);
 
-        assertThat(value.mcpConfiguration()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrow_whenEnabledToolsNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGetCopilotCloudAgentConfigurationResponseBuilder.builder(
-                        CopilotCatalogFixtures.getCopilotCloudAgentConfigurationResponse())
-                .enabledTools(null)
-                .build());
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("enabledTools");
     }
 
     @Test
-    void constructor_shouldThrow_whenCustomAllowlistNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGetCopilotCloudAgentConfigurationResponseBuilder.builder(
-                        CopilotCatalogFixtures.getCopilotCloudAgentConfigurationResponse())
-                .customAllowlist(null)
-                .build());
+    void constructor_shouldRefuseNull_whenCustomAllowlistIsNull() {
+        final GitHubGetCopilotCloudAgentConfigurationResponseBuilder builder =
+                GitHubGetCopilotCloudAgentConfigurationResponseBuilder.builder(
+                                CopilotCatalogFixtures.getCopilotCloudAgentConfigurationResponse())
+                        .customAllowlist(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("customAllowlist");
     }

@@ -3,23 +3,20 @@ package io.github.piotr_janczukowicz.github.api.activity;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.github.api.licenses.GitHubLicenseSimple;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.github.api.common.GitHubLicenseSimple;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** Forked repository. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@CatalogSchema("components/schemas/fork-event/properties/forkee")
 @RecordBuilder
 public record GitHubForkEventForkee(
         @Nullable Long id,
         @Nullable String nodeId,
         @Nullable String name,
         @Nullable String fullName,
-        @Nullable @JsonProperty("private") Boolean isPrivate,
+        @JsonProperty("private") @Nullable Boolean isPrivate,
         @Nullable GitHubSimpleUser owner,
         @Nullable String htmlUrl,
         @Nullable String description,
@@ -69,7 +66,7 @@ public record GitHubForkEventForkee(
         @Nullable String cloneUrl,
         @Nullable String svnUrl,
         @Nullable String homepage,
-        @Nullable Integer size,
+        @Nullable Long size,
         @Nullable Integer stargazersCount,
         @Nullable Integer watchersCount,
         @Nullable String language,
@@ -96,4 +93,4 @@ public record GitHubForkEventForkee(
         @Nullable Integer openIssues,
         @Nullable Integer watchers,
         @Nullable String defaultBranch,
-        @Nullable @JsonProperty("public") Boolean isPublic) {}
+        @JsonProperty("public") @Nullable Boolean isPublic) {}

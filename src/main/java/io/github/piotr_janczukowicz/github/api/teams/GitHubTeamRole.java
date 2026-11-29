@@ -1,59 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.teams;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * The member's role on the team. Only present on the `List team members` endpoint, and only when the feature is enabled
- * for the organization.
- */
-@CatalogSchema({
-    "components/schemas/team-member/properties/role",
-    "components/schemas/team-membership/properties/role",
-    "operations/teams/add-or-update-membership-for-user-in-org/requestBody/properties/role",
-    "operations/teams/add-or-update-membership-for-user-legacy/requestBody/properties/role"
-})
 public enum GitHubTeamRole {
     MEMBER("member"),
-    MAINTAINER("maintainer");
+    MAINTAINER("maintainer"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubTeamRole> WIRE_INDEX =
-            EnumUtils.index(GitHubTeamRole.class, GitHubTeamRole::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubTeamRole> VALUE_INDEX =
+            EnumUtils.index(GitHubTeamRole.class, GitHubTeamRole::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubTeamRole(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubTeamRole(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Team role from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching role
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known role
      */
     @JsonCreator
-    public static GitHubTeamRole fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub team role: " + value));
+    public static GitHubTeamRole of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

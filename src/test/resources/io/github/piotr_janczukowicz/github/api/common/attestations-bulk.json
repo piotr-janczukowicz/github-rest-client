@@ -1,0 +1,16 @@
+{
+  "attestations_subject_digests": {
+    "key": [
+      {
+        "repository_id": 3000000000,
+        "bundle_url": "bundle_url"
+      }
+    ]
+  },
+  "page_info": {
+    "has_next": true,
+    "has_previous": true,
+    "next": "next",
+    "previous": "previous"
+  }
+}

@@ -4,16 +4,19 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -21,205 +24,284 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubPullsReviewsApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int PULL_NUMBER = 1347;
-    private static final long REVIEW_ID = 80L;
-
-    private static final String REVIEWS_PATH = "/repos/octocat/Hello-World/pulls/1347/reviews";
-    private static final String REVIEW_PATH = REVIEWS_PATH + "/80";
-    private static final String REVIEW_COMMENTS_PATH = REVIEW_PATH + "/comments";
-    private static final String DISMISSALS_PATH = REVIEW_PATH + "/dismissals";
-    private static final String EVENTS_PATH = REVIEW_PATH + "/events";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void list_shouldReturnReviews_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                REVIEWS_PATH,
-                okJson(jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review-items.json")));
-
-        final GitHubPage<GitHubPullRequestReview> page;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsReviewsApi api = new GitHubPullsReviewsApi(client.caller());
-            page = api.list(OWNER, REPO, PULL_NUMBER);
+    private static <R> R call(final IoFunction<GitHubPullsReviewsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubPullsReviewsApi(GitHubCaller.of(client)));
         }
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).hasSize(1);
-            HTTP.verifyRequested(GET, REVIEWS_PATH);
-        });
     }
 
     @Test
-    void create_shouldReturnReview_whenResponseIsOk() throws Exception {
+    void listReviews_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/pulls/3000000000/reviews",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base + "/repos/owner/repo/pulls/3000000000/reviews?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json") + "]"));
+
+        final List<GitHubPullRequestReview> items =
+                call(api -> api.listReviews("owner", "repo", 3_000_000_000L).all());
+
+        assertThat(items)
+                .containsExactly(
+                        PullrequestsCatalogFixtures.pullRequestReview(),
+                        PullrequestsCatalogFixtures.pullRequestReview());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pulls/3000000000/reviews", 2);
+    }
+
+    @Test
+    void createReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                REVIEWS_PATH,
-                okJson(jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json")));
-        final GitHubCreateReviewPayload payload = PullrequestsCatalogFixtures.createReviewPayload();
+                "/repos/owner/repo/pulls/3000000000/reviews",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
 
-        final GitHubPullRequestReview review;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsReviewsApi api = new GitHubPullsReviewsApi(client.caller());
-            review = api.create(OWNER, REPO, PULL_NUMBER, payload);
-        }
+        final GitHubPullRequestReview result = call(api ->
+                api.createReview("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.createReviewPayload()));
 
-        final GitHubPullRequestReview expected = CODEC.decode(
-                jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json"),
-                GitHubPullRequestReview.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(review).isEqualTo(expected);
-            HTTP.verifyRequested(POST, REVIEWS_PATH);
-            HTTP.verifyBody(POST, REVIEWS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-        });
+        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/3000000000/reviews");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/pulls/3000000000/reviews",
+                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.createReviewPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/pulls/3000000000/reviews", "Content-Type", "application/json");
     }
 
     @Test
-    void get_shouldReturnReview_whenResponseIsOk() throws Exception {
+    void createReview_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/pulls/3000000000/reviews", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsReviewsApi, Object> request = api ->
+                api.createReview("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.createReviewPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/3000000000/reviews");
+    }
+
+    @Test
+    void createReviewWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/pulls/3000000000/reviews",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
+
+        final GitHubPullRequestReview result = call(api -> api.createReview("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/3000000000/reviews");
+        HTTP.verifyAbsentBody(POST, "/repos/owner/repo/pulls/3000000000/reviews");
+    }
+
+    @Test
+    void createReviewWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/pulls/3000000000/reviews", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsReviewsApi, Object> request =
+                api -> api.createReview("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/3000000000/reviews");
+    }
+
+    @Test
+    void getReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                REVIEW_PATH,
-                okJson(jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json")));
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
 
-        final Optional<GitHubPullRequestReview> review;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsReviewsApi api = new GitHubPullsReviewsApi(client.caller());
-            review = api.get(OWNER, REPO, PULL_NUMBER, REVIEW_ID);
-        }
+        final Optional<GitHubPullRequestReview> result =
+                call(api -> api.getReview("owner", "repo", 3_000_000_000L, 3_000_000_000L));
 
-        final GitHubPullRequestReview expected = CODEC.decode(
-                jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json"),
-                GitHubPullRequestReview.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(review).contains(expected);
-            HTTP.verifyRequested(GET, REVIEW_PATH);
-        });
+        assertThat(result).contains(PullrequestsCatalogFixtures.pullRequestReview());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pulls/3000000000/reviews/3000000000");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pulls/3000000000/reviews/3000000000");
     }
 
     @Test
-    void update_shouldReturnReview_whenResponseIsOk() throws Exception {
+    void getReview_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/pulls/3000000000/reviews/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubPullRequestReview> result =
+                call(api -> api.getReview("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pulls/3000000000/reviews/3000000000");
+    }
+
+    @Test
+    void updateReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                REVIEW_PATH,
-                okJson(jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json")));
-        final GitHubUpdateReviewPayload payload = PullrequestsCatalogFixtures.updateReviewPayload();
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
 
-        final GitHubPullRequestReview review;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsReviewsApi api = new GitHubPullsReviewsApi(client.caller());
-            review = api.update(OWNER, REPO, PULL_NUMBER, REVIEW_ID, payload);
-        }
+        final GitHubPullRequestReview result = call(api -> api.updateReview(
+                "owner", "repo", 3_000_000_000L, 3_000_000_000L, PullrequestsCatalogFixtures.updateReviewPayload()));
 
-        final GitHubPullRequestReview expected = CODEC.decode(
-                jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json"),
-                GitHubPullRequestReview.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(review).isEqualTo(expected);
-            HTTP.verifyRequested(PUT, REVIEW_PATH);
-            HTTP.verifyBody(PUT, REVIEW_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-        });
+        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/pulls/3000000000/reviews/3000000000");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000",
+                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.updateReviewPayload()));
+        HTTP.verifyHeader(
+                PUT, "/repos/owner/repo/pulls/3000000000/reviews/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void deletePending_shouldReturnReview_whenResponseIsOk() throws Exception {
+    void updateReview_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/repos/owner/repo/pulls/3000000000/reviews/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsReviewsApi, Object> request = api -> api.updateReview(
+                "owner", "repo", 3_000_000_000L, 3_000_000_000L, PullrequestsCatalogFixtures.updateReviewPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/pulls/3000000000/reviews/3000000000");
+    }
+
+    @Test
+    void deletePendingReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 DELETE,
-                REVIEW_PATH,
-                okJson(jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json")));
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
 
-        final GitHubPullRequestReview review;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsReviewsApi api = new GitHubPullsReviewsApi(client.caller());
-            review = api.deletePending(OWNER, REPO, PULL_NUMBER, REVIEW_ID);
-        }
+        final GitHubPullRequestReview result =
+                call(api -> api.deletePendingReview("owner", "repo", 3_000_000_000L, 3_000_000_000L));
 
-        final GitHubPullRequestReview expected = CODEC.decode(
-                jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json"),
-                GitHubPullRequestReview.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(review).isEqualTo(expected);
-            HTTP.verifyRequested(DELETE, REVIEW_PATH);
-        });
+        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/pulls/3000000000/reviews/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/pulls/3000000000/reviews/3000000000");
     }
 
     @Test
-    void listComments_shouldReturnReviewComments_whenResponseIsOk() throws Exception {
+    void deletePendingReview_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/pulls/3000000000/reviews/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsReviewsApi, Object> request =
+                api -> api.deletePendingReview("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/pulls/3000000000/reviews/3000000000");
+    }
+
+    @Test
+    void listCommentsForReview_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                REVIEW_COMMENTS_PATH,
-                okJson(jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "review-comment-items.json")));
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000/comments",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubReviewComment.class, "review-comment.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/repos/owner/repo/pulls/3000000000/reviews/3000000000/comments?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubReviewComment.class, "review-comment.json") + "]"));
 
-        final GitHubPage<GitHubReviewComment> page;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsReviewsApi api = new GitHubPullsReviewsApi(client.caller());
-            page = api.listComments(OWNER, REPO, PULL_NUMBER, REVIEW_ID);
-        }
+        final List<GitHubReviewComment> items =
+                call(api -> api.listCommentsForReview("owner", "repo", 3_000_000_000L, 3_000_000_000L)
+                        .all());
 
-        final GitHubReviewComment expected = CODEC.decode(
-                jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "review-comment.json"),
-                GitHubReviewComment.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(expected);
-            HTTP.verifyRequested(GET, REVIEW_COMMENTS_PATH);
-        });
+        assertThat(items)
+                .containsExactly(
+                        PullrequestsCatalogFixtures.reviewComment(), PullrequestsCatalogFixtures.reviewComment());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pulls/3000000000/reviews/3000000000/comments", 2);
     }
 
     @Test
-    void dismiss_shouldReturnReview_whenResponseIsOk() throws Exception {
+    void dismissReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                DISMISSALS_PATH,
-                okJson(jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json")));
-        final GitHubDismissReviewPayload payload = PullrequestsCatalogFixtures.dismissReviewPayload();
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000/dismissals",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
 
-        final GitHubPullRequestReview review;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsReviewsApi api = new GitHubPullsReviewsApi(client.caller());
-            review = api.dismiss(OWNER, REPO, PULL_NUMBER, REVIEW_ID, payload);
-        }
+        final GitHubPullRequestReview result = call(api -> api.dismissReview(
+                "owner", "repo", 3_000_000_000L, 3_000_000_000L, PullrequestsCatalogFixtures.dismissReviewPayload()));
 
-        final GitHubPullRequestReview expected = CODEC.decode(
-                jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json"),
-                GitHubPullRequestReview.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(review).isEqualTo(expected);
-            HTTP.verifyRequested(PUT, DISMISSALS_PATH);
-            HTTP.verifyBody(PUT, DISMISSALS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-        });
+        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/pulls/3000000000/reviews/3000000000/dismissals");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000/dismissals",
+                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.dismissReviewPayload()));
+        HTTP.verifyHeader(
+                PUT,
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000/dismissals",
+                "Content-Type",
+                "application/json");
     }
 
     @Test
-    void submit_shouldReturnReview_whenResponseIsOk() throws Exception {
+    void dismissReview_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PUT,
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000/dismissals",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsReviewsApi, Object> request = api -> api.dismissReview(
+                "owner", "repo", 3_000_000_000L, 3_000_000_000L, PullrequestsCatalogFixtures.dismissReviewPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/pulls/3000000000/reviews/3000000000/dismissals");
+    }
+
+    @Test
+    void submitReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                EVENTS_PATH,
-                okJson(jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json")));
-        final GitHubSubmitReviewPayload payload = PullrequestsCatalogFixtures.submitReviewPayload();
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000/events",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestReview.class, "pull-request-review.json")));
 
-        final GitHubPullRequestReview review;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsReviewsApi api = new GitHubPullsReviewsApi(client.caller());
-            review = api.submit(OWNER, REPO, PULL_NUMBER, REVIEW_ID, payload);
-        }
+        final GitHubPullRequestReview result = call(api -> api.submitReview(
+                "owner", "repo", 3_000_000_000L, 3_000_000_000L, PullrequestsCatalogFixtures.submitReviewPayload()));
 
-        final GitHubPullRequestReview expected = CODEC.decode(
-                jsonBytes(GitHubPullsReviewsApiIntegrationTest.class, "pull-request-review.json"),
-                GitHubPullRequestReview.class);
+        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestReview());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/3000000000/reviews/3000000000/events");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000/events",
+                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.submitReviewPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/repos/owner/repo/pulls/3000000000/reviews/3000000000/events",
+                "Content-Type",
+                "application/json");
+    }
 
-        assertSoftly(softly -> {
-            softly.assertThat(review).isEqualTo(expected);
-            HTTP.verifyRequested(POST, EVENTS_PATH);
-            HTTP.verifyBody(POST, EVENTS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-        });
+    @Test
+    void submitReview_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                POST, "/repos/owner/repo/pulls/3000000000/reviews/3000000000/events", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsReviewsApi, Object> request = api -> api.submitReview(
+                "owner", "repo", 3_000_000_000L, 3_000_000_000L, PullrequestsCatalogFixtures.submitReviewPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/3000000000/reviews/3000000000/events");
     }
 }

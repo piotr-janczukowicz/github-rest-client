@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1enterprise~1stats~1users/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "total_users": 100,
+        "admin_users": 3,
+        "suspended_users": 1
+      }
+    }
+  ]
+}

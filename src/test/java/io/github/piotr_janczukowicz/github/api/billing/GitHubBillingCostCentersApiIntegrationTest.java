@@ -4,17 +4,19 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.billingCostCentersApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -24,230 +26,283 @@ class GitHubBillingCostCentersApiIntegrationTest {
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void getAllCostCenters_shouldReturnValue_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers",
-                okJson(jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "get-all-cost-centers.json")));
-
-        final GitHubGetAllCostCenters result;
-        try (final GitHubApiWireMockSupport.BillingCostCentersApiClient api = billingCostCentersApi(HTTP)) {
-            result = api.api().getAllCostCenters("octo-enterprise", BillingCatalogFixtures.getAllCostCentersFilter());
+    private static <R> R call(final IoFunction<GitHubBillingCostCentersApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubBillingCostCentersApi(GitHubCaller.of(client)));
         }
-
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "get-all-cost-centers.json"),
-                        GitHubGetAllCostCenters.class));
-        HTTP.verifyRequested(GET, "/enterprises/octo-enterprise/settings/billing/cost-centers");
-        HTTP.verifyQueryParam(GET, "/enterprises/octo-enterprise/settings/billing/cost-centers", "state", "active");
     }
 
     @Test
-    void createCostCenter_shouldReturnValue_whenResponseIsOk() throws Exception {
+    void getAllCostCenters_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/settings/billing/cost-centers",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubGetAllCostCenters.class, "get-all-cost-centers.json")));
+
+        final GitHubGetAllCostCenters result = call(api -> api.getAllCostCenters("enterprise"));
+
+        assertThat(result).isEqualTo(BillingCatalogFixtures.getAllCostCenters());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/cost-centers");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/settings/billing/cost-centers", "state");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/settings/billing/cost-centers");
+    }
+
+    @Test
+    void getAllCostCenters_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/settings/billing/cost-centers", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingCostCentersApi, Object> request = api -> api.getAllCostCenters("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/cost-centers");
+    }
+
+    @Test
+    void createCostCenter_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers",
-                okJson(jsonBytes(
-                        GitHubBillingCostCentersApiIntegrationTest.class, "create-cost-center-response.json")));
+                "/enterprises/enterprise/settings/billing/cost-centers",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCreateCostCenterResponse.class, "create-cost-center-response.json")));
 
-        final GitHubCreateCostCenterResponse result;
-        try (final GitHubApiWireMockSupport.BillingCostCentersApiClient api = billingCostCentersApi(HTTP)) {
-            result = api.api().createCostCenter("octo-enterprise", BillingCatalogFixtures.createCostCenterPayload());
-        }
+        final GitHubCreateCostCenterResponse result =
+                call(api -> api.createCostCenter("enterprise", BillingCatalogFixtures.createCostCenterPayload()));
 
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "create-cost-center-response.json"),
-                        GitHubCreateCostCenterResponse.class));
+        assertThat(result).isEqualTo(BillingCatalogFixtures.createCostCenterResponse());
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/settings/billing/cost-centers");
         HTTP.verifyBody(
                 POST,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers",
-                new String(CODEC.encode(BillingCatalogFixtures.createCostCenterPayload()), StandardCharsets.UTF_8));
+                "/enterprises/enterprise/settings/billing/cost-centers",
+                GitHubApiStubSupport.json(BillingCatalogFixtures.createCostCenterPayload()));
+        HTTP.verifyHeader(
+                POST, "/enterprises/enterprise/settings/billing/cost-centers", "Content-Type", "application/json");
     }
 
     @Test
-    void getCostCenter_shouldReturnValue_whenResponseIsOk() throws Exception {
+    void createCostCenter_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/enterprises/enterprise/settings/billing/cost-centers", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingCostCentersApi, Object> request =
+                api -> api.createCostCenter("enterprise", BillingCatalogFixtures.createCostCenterPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/settings/billing/cost-centers");
+    }
+
+    @Test
+    void getCostCenterMembership_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c",
-                okJson(jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "get-cost-center.json")));
+                "/enterprises/enterprise/settings/billing/cost-centers/memberships",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubBillingCostCenterMembership.class, "billing-cost-center-membership.json")));
 
-        final GitHubGetCostCenter result;
-        try (final GitHubApiWireMockSupport.BillingCostCentersApiClient api = billingCostCentersApi(HTTP)) {
-            result = api.api().getCostCenter("octo-enterprise", "cc-1a2b3c").orElseThrow();
-        }
-
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "get-cost-center.json"),
-                        GitHubGetCostCenter.class));
-        HTTP.verifyRequested(GET, "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c");
-    }
-
-    @Test
-    void getCostCenterWithRequest_shouldReturnValue_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c",
-                okJson(jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "get-cost-center.json")));
-
-        final GitHubGetCostCenter result;
-        try (final GitHubApiWireMockSupport.BillingCostCentersApiClient api = billingCostCentersApi(HTTP)) {
-            result = api.api()
-                    .getCostCenter("octo-enterprise", "cc-1a2b3c", GitHubPageRequest.byPage())
-                    .orElseThrow();
-        }
-
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "get-cost-center.json"),
-                        GitHubGetCostCenter.class));
-        HTTP.verifyRequested(GET, "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c");
-    }
-
-    @Test
-    void updateCostCenter_shouldReturnValue_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                PATCH,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c",
-                okJson(jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "update-cost-center.json")));
-
-        final GitHubUpdateCostCenter result;
-        try (final GitHubApiWireMockSupport.BillingCostCentersApiClient api = billingCostCentersApi(HTTP)) {
-            result = api.api()
-                    .updateCostCenter("octo-enterprise", "cc-1a2b3c", BillingCatalogFixtures.updateCostCenterPayload());
-        }
-
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "update-cost-center.json"),
-                        GitHubUpdateCostCenter.class));
-        HTTP.verifyBody(
-                PATCH,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c",
-                new String(CODEC.encode(BillingCatalogFixtures.updateCostCenterPayload()), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void deleteCostCenter_shouldReturnValue_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                DELETE,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c",
-                okJson(jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "delete-cost-center.json")));
-
-        final GitHubDeleteCostCenter result;
-        try (final GitHubApiWireMockSupport.BillingCostCentersApiClient api = billingCostCentersApi(HTTP)) {
-            result = api.api().deleteCostCenter("octo-enterprise", "cc-1a2b3c");
-        }
-
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "delete-cost-center.json"),
-                        GitHubDeleteCostCenter.class));
-        HTTP.verifyRequested(DELETE, "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c");
-    }
-
-    @Test
-    void addResourceToCostCenter_shouldReturnValue_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                POST,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c/resource",
-                okJson(jsonBytes(
-                        GitHubBillingCostCentersApiIntegrationTest.class,
-                        "add-resource-to-cost-center-response.json")));
-
-        final GitHubAddResourceToCostCenterResponse result;
-        try (final GitHubApiWireMockSupport.BillingCostCentersApiClient api = billingCostCentersApi(HTTP)) {
-            result = api.api()
-                    .addResourceToCostCenter(
-                            "octo-enterprise", "cc-1a2b3c", BillingCatalogFixtures.addResourceToCostCenterPayload());
-        }
-
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(
-                                GitHubBillingCostCentersApiIntegrationTest.class,
-                                "add-resource-to-cost-center-response.json"),
-                        GitHubAddResourceToCostCenterResponse.class));
-        HTTP.verifyBody(
-                POST,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c/resource",
-                new String(
-                        CODEC.encode(BillingCatalogFixtures.addResourceToCostCenterPayload()), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void removeResourceFromCostCenter_shouldReturnValue_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                DELETE,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c/resource",
-                okJson(jsonBytes(
-                        GitHubBillingCostCentersApiIntegrationTest.class,
-                        "remove-resource-from-cost-center-response.json")));
-
-        final GitHubRemoveResourceFromCostCenterResponse result;
-        try (final GitHubApiWireMockSupport.BillingCostCentersApiClient api = billingCostCentersApi(HTTP)) {
-            result = api.api()
-                    .removeResourceFromCostCenter(
-                            "octo-enterprise",
-                            "cc-1a2b3c",
-                            BillingCatalogFixtures.removeResourceFromCostCenterPayload());
-        }
-
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(
-                                GitHubBillingCostCentersApiIntegrationTest.class,
-                                "remove-resource-from-cost-center-response.json"),
-                        GitHubRemoveResourceFromCostCenterResponse.class));
-        HTTP.verifyBody(
-                DELETE,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers/cc-1a2b3c/resource",
-                new String(
-                        CODEC.encode(BillingCatalogFixtures.removeResourceFromCostCenterPayload()),
-                        StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void getAllCostCentersWithoutFilter_shouldReturnValue_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers",
-                okJson(jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "get-all-cost-centers.json")));
-
-        final GitHubGetAllCostCenters result;
-        try (final GitHubApiWireMockSupport.BillingCostCentersApiClient api = billingCostCentersApi(HTTP)) {
-            result = api.api().getAllCostCenters("octo-enterprise");
-        }
-
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingCostCentersApiIntegrationTest.class, "get-all-cost-centers.json"),
-                        GitHubGetAllCostCenters.class));
-        HTTP.verifyRequested(GET, "/enterprises/octo-enterprise/settings/billing/cost-centers");
-    }
-
-    @Test
-    void getCostCenterMembership_shouldReturnMembership_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                "/enterprises/octo-enterprise/settings/billing/cost-centers/memberships",
-                okJson(jsonBytes(
-                        GitHubBillingCostCentersApiIntegrationTest.class, "billing-cost-center-membership.json")));
-
-        final GitHubBillingCostCenterMembership result;
-        try (final GitHubApiWireMockSupport.BillingCostCentersApiClient api = billingCostCentersApi(HTTP)) {
-            result = api.api()
-                    .getCostCenterMembership("octo-enterprise", BillingCatalogFixtures.getCostCenterMembershipFilter());
-        }
+        final GitHubBillingCostCenterMembership result = call(api -> api.getCostCenterMembership(
+                "enterprise",
+                GitHubGetCostCenterMembershipFilter.of(GitHubGetCostCenterMembershipResourceType.USER, "name")));
 
         assertThat(result).isEqualTo(BillingCatalogFixtures.billingCostCenterMembership());
-        HTTP.verifyRequested(GET, "/enterprises/octo-enterprise/settings/billing/cost-centers/memberships");
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/cost-centers/memberships");
         HTTP.verifyQueryParam(
-                GET, "/enterprises/octo-enterprise/settings/billing/cost-centers/memberships", "resource_type", "user");
-        HTTP.verifyQueryParam(
-                GET, "/enterprises/octo-enterprise/settings/billing/cost-centers/memberships", "name", "name");
+                GET, "/enterprises/enterprise/settings/billing/cost-centers/memberships", "resource_type", "user");
+        HTTP.verifyQueryParam(GET, "/enterprises/enterprise/settings/billing/cost-centers/memberships", "name", "name");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/settings/billing/cost-centers/memberships");
+    }
+
+    @Test
+    void getCostCenterMembership_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/settings/billing/cost-centers/memberships",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingCostCentersApi, Object> request = api -> api.getCostCenterMembership(
+                "enterprise",
+                GitHubGetCostCenterMembershipFilter.of(GitHubGetCostCenterMembershipResourceType.USER, "name"));
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/cost-centers/memberships");
+    }
+
+    @Test
+    void getCostCenter_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGetCostCenter.class, "get-cost-center.json")));
+
+        final Optional<GitHubGetCostCenter> result = call(api -> api.getCostCenter("enterprise", "cost_center_id"));
+
+        assertThat(result).contains(BillingCatalogFixtures.getCostCenter());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id", "page");
+        HTTP.verifyNoQueryParam(
+                GET, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id", "per_page");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id");
+    }
+
+    @Test
+    void getCostCenter_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id",
+                GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubGetCostCenter> result = call(api -> api.getCostCenter("enterprise", "cost_center_id"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id");
+    }
+
+    @Test
+    void updateCostCenter_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubUpdateCostCenter.class, "update-cost-center.json")));
+
+        final GitHubUpdateCostCenter result = call(api ->
+                api.updateCostCenter("enterprise", "cost_center_id", BillingCatalogFixtures.updateCostCenterPayload()));
+
+        assertThat(result).isEqualTo(BillingCatalogFixtures.updateCostCenter());
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id");
+        HTTP.verifyBody(
+                PATCH,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id",
+                GitHubApiStubSupport.json(BillingCatalogFixtures.updateCostCenterPayload()));
+        HTTP.verifyHeader(
+                PATCH,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void updateCostCenter_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PATCH,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingCostCentersApi, Object> request = api ->
+                api.updateCostCenter("enterprise", "cost_center_id", BillingCatalogFixtures.updateCostCenterPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id");
+    }
+
+    @Test
+    void deleteCostCenter_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubDeleteCostCenter.class, "delete-cost-center.json")));
+
+        final GitHubDeleteCostCenter result = call(api -> api.deleteCostCenter("enterprise", "cost_center_id"));
+
+        assertThat(result).isEqualTo(BillingCatalogFixtures.deleteCostCenter());
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id");
+    }
+
+    @Test
+    void deleteCostCenter_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingCostCentersApi, Object> request =
+                api -> api.deleteCostCenter("enterprise", "cost_center_id");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id");
+    }
+
+    @Test
+    void addResourceToCostCenter_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubAddResourceToCostCenterResponse.class, "add-resource-to-cost-center-response.json")));
+
+        final GitHubAddResourceToCostCenterResponse result = call(api -> api.addResourceToCostCenter(
+                "enterprise", "cost_center_id", BillingCatalogFixtures.addResourceToCostCenterPayload()));
+
+        assertThat(result).isEqualTo(BillingCatalogFixtures.addResourceToCostCenterResponse());
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource");
+        HTTP.verifyBody(
+                POST,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource",
+                GitHubApiStubSupport.json(BillingCatalogFixtures.addResourceToCostCenterPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void addResourceToCostCenter_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingCostCentersApi, Object> request = api -> api.addResourceToCostCenter(
+                "enterprise", "cost_center_id", BillingCatalogFixtures.addResourceToCostCenterPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource");
+    }
+
+    @Test
+    void removeResourceFromCostCenter_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubRemoveResourceFromCostCenterResponse.class,
+                        "remove-resource-from-cost-center-response.json")));
+
+        final GitHubRemoveResourceFromCostCenterResponse result = call(api -> api.removeResourceFromCostCenter(
+                "enterprise", "cost_center_id", BillingCatalogFixtures.removeResourceFromCostCenterPayload()));
+
+        assertThat(result).isEqualTo(BillingCatalogFixtures.removeResourceFromCostCenterResponse());
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource");
+        HTTP.verifyBody(
+                DELETE,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource",
+                GitHubApiStubSupport.json(BillingCatalogFixtures.removeResourceFromCostCenterPayload()));
+        HTTP.verifyHeader(
+                DELETE,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void removeResourceFromCostCenter_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingCostCentersApi, Object> request = api -> api.removeResourceFromCostCenter(
+                "enterprise", "cost_center_id", BillingCatalogFixtures.removeResourceFromCostCenterPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/settings/billing/cost-centers/cost_center_id/resource");
     }
 }

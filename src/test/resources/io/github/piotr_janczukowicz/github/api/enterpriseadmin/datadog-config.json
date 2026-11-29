@@ -1,5 +1,5 @@
 {
-  "encrypted_token": "encrypted-token",
+  "encrypted_token": "encrypted_token",
   "site": "US",
-  "key_id": "key-1"
+  "key_id": "key_id"
 }

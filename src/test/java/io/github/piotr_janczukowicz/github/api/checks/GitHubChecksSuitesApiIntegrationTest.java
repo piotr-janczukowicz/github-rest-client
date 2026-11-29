@@ -3,117 +3,172 @@ package io.github.piotr_janczukowicz.github.api.checks;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.checksApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubChecksSuitesApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int CHECK_SUITE_ID = 5;
-
-    private static final String SUITES_PATH = "/repos/octocat/Hello-World/check-suites";
-    private static final String SUITE_PATH = "/repos/octocat/Hello-World/check-suites/5";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubChecksSuitesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubChecksSuitesApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubChecksSuitesApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubChecksSuitesApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void createSuite_shouldReturnCheckSuite_whenResponseIsCreated() throws Exception {
+    void createSuite_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                SUITES_PATH,
-                createdJson(jsonBytes(GitHubChecksSuitesApiIntegrationTest.class, "check-suite.json")));
+                "/repos/owner/repo/check-suites",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCheckSuite.class, "check-suite.json")));
 
-        final GitHubCheckSuite suite;
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            suite = api.api().suites().createSuite(OWNER, REPO, ChecksCatalogFixtures.createSuitePayload());
-        }
+        final GitHubCheckSuite result =
+                call(api -> api.createSuite("owner", "repo", ChecksCatalogFixtures.createSuitePayload()));
 
-        assertThat(suite).isEqualTo(ChecksCatalogFixtures.checkSuite());
-        HTTP.verifyRequested(POST, SUITES_PATH);
+        assertThat(result).isEqualTo(ChecksCatalogFixtures.checkSuite());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/check-suites");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/check-suites",
+                GitHubApiStubSupport.json(ChecksCatalogFixtures.createSuitePayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/check-suites", "Content-Type", "application/json");
     }
 
     @Test
-    void updateSuitesPreferences_shouldReturnPreference_whenResponseIsOk() throws Exception {
+    void createSuite_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/check-suites", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubChecksSuitesApi, Object> request =
+                api -> api.createSuite("owner", "repo", ChecksCatalogFixtures.createSuitePayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/check-suites");
+    }
+
+    @Test
+    void setSuitesPreferences_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                SUITES_PATH + "/preferences",
-                okJson(jsonBytes(GitHubChecksSuitesApiIntegrationTest.class, "check-suite-preference.json")));
+                "/repos/owner/repo/check-suites/preferences",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubCheckSuitePreference.class, "check-suite-preference.json")));
 
-        final GitHubCheckSuitePreference preference;
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            preference = api.api()
-                    .suites()
-                    .updateSuitesPreferences(OWNER, REPO, ChecksCatalogFixtures.setSuitesPreferencesPayload());
-        }
+        final GitHubCheckSuitePreference result = call(
+                api -> api.setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setSuitesPreferencesPayload()));
 
-        assertThat(preference).isEqualTo(ChecksCatalogFixtures.checkSuitePreference());
-        HTTP.verifyRequested(PATCH, SUITES_PATH + "/preferences");
+        assertThat(result).isEqualTo(ChecksCatalogFixtures.checkSuitePreference());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/check-suites/preferences");
+        HTTP.verifyBody(
+                PATCH,
+                "/repos/owner/repo/check-suites/preferences",
+                GitHubApiStubSupport.json(ChecksCatalogFixtures.setSuitesPreferencesPayload()));
+        HTTP.verifyHeader(PATCH, "/repos/owner/repo/check-suites/preferences", "Content-Type", "application/json");
     }
 
     @Test
-    void getSuite_shouldReturnCheckSuite_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, SUITE_PATH, okJson(jsonBytes(GitHubChecksSuitesApiIntegrationTest.class, "check-suite.json")));
+    void setSuitesPreferences_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/repos/owner/repo/check-suites/preferences", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubChecksSuitesApi, Object> request =
+                api -> api.setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setSuitesPreferencesPayload());
 
-        final GitHubCheckSuite suite;
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            suite = api.api().suites().getSuite(OWNER, REPO, CHECK_SUITE_ID).orElseThrow();
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(suite).isEqualTo(ChecksCatalogFixtures.checkSuite());
-        HTTP.verifyRequested(GET, SUITE_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/check-suites/preferences");
     }
 
     @Test
-    void rerequestSuite_shouldSendPost_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, SUITE_PATH + "/rerequest", createdJson(new byte[0]));
-
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            api.api().suites().rerequestSuite(OWNER, REPO, CHECK_SUITE_ID);
-        }
-
-        HTTP.verifyRequested(POST, SUITE_PATH + "/rerequest");
-    }
-
-    @Test
-    void listSuitesForRef_shouldReturnCheckSuites_whenResponseIsOk() throws Exception {
+    void getSuite_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                "/repos/octocat/Hello-World/commits/main/check-suites",
-                okJson(jsonBytes(GitHubChecksSuitesApiIntegrationTest.class, "check-suites-page.json")));
+                "/repos/owner/repo/check-suites/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCheckSuite.class, "check-suite.json")));
 
-        final GitHubPage<GitHubCheckSuite> page;
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            page = api.api()
-                    .suites()
-                    .listSuitesForRef(
-                            OWNER,
-                            REPO,
-                            "main",
-                            ChecksCatalogFixtures.listSuitesForRefFilter(),
-                            GitHubPageRequest.byPage());
-        }
+        final Optional<GitHubCheckSuite> result = call(api -> api.getSuite("owner", "repo", 3_000_000_000L));
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ChecksCatalogFixtures.checkSuite());
-            softly.assertThat(page.totalCount()).isEqualTo(1);
-        });
-        HTTP.verifyQueryParam(GET, "/repos/octocat/Hello-World/commits/main/check-suites", "app_id", "1");
-        HTTP.verifyQueryParam(
-                GET, "/repos/octocat/Hello-World/commits/main/check-suites", "check_name", "mighty_readme");
+        assertThat(result).contains(ChecksCatalogFixtures.checkSuite());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/check-suites/3000000000");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/check-suites/3000000000");
+    }
+
+    @Test
+    void getSuite_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/check-suites/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubCheckSuite> result = call(api -> api.getSuite("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/check-suites/3000000000");
+    }
+
+    @Test
+    void rerequestSuite_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/repos/owner/repo/check-suites/3000000000/rerequest", GitHubApiStubSupport.noContent());
+
+        run(api -> api.rerequestSuite("owner", "repo", 3_000_000_000L));
+
+        HTTP.verifyRequested(POST, "/repos/owner/repo/check-suites/3000000000/rerequest");
+        HTTP.verifyAbsentBody(POST, "/repos/owner/repo/check-suites/3000000000/rerequest");
+    }
+
+    @Test
+    void rerequestSuite_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/check-suites/3000000000/rerequest", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubChecksSuitesApi> request = api -> api.rerequestSuite("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/check-suites/3000000000/rerequest");
+    }
+
+    @Test
+    void listSuitesForRef_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/commits/ref/check-suites",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCheckSuitesPage.class, "check-suites-page.json"))
+                        .header(
+                                "Link",
+                                "<" + base + "/repos/owner/repo/commits/ref/check-suites?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubCheckSuitesPage.class, "check-suites-page.json")));
+
+        final List<GitHubCheckSuite> items =
+                call(api -> api.listSuitesForRef("owner", "repo", "ref").all());
+
+        final List<GitHubCheckSuite> once =
+                ChecksCatalogFixtures.checkSuitesPage().checkSuites();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/commits/ref/check-suites", 2);
     }
 }

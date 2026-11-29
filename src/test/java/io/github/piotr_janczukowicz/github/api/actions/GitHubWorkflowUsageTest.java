@@ -10,8 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubWorkflowUsageTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenBillableNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubWorkflowUsage(null));
+    void constructor_shouldRefuseNull_whenBillableIsNull() {
+        final GitHubWorkflowUsageBuilder builder = GitHubWorkflowUsageBuilder.builder(
+                        ActionsCatalogFixtures.workflowUsage())
+                .billable(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("billable");
     }

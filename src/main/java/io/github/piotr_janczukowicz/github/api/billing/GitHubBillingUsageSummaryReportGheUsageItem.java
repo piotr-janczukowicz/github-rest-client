@@ -7,26 +7,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 
-/**
- * Usage line item in a billing usage report.
- *
- * @param product Product name.
- * @param sku SKU name.
- * @param unitType Unit type of the usage line item.
- * @param pricePerUnit Price per unit of the usage line item.
- * @param grossQuantity Gross quantity of the usage line item.
- * @param grossAmount Gross amount of the usage line item.
- * @param discountQuantity Discount quantity of the usage line item.
- * @param discountAmount Discount amount of the usage line item.
- * @param netQuantity Net quantity of the usage line item.
- * @param netAmount Net amount of the usage line item.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("components/schemas/billing-usage-summary-report-ghe/properties/usageItems/items")
 @Flavors(GitHubFlavor.GHEC)
+@RecordBuilder
 public record GitHubBillingUsageSummaryReportGheUsageItem(
         String product,
         String sku,

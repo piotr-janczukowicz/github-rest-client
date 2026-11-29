@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1enterprises~1{enterprise}~1copilot~1policies~1code-review/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "policy_state": "enabled_for_all_organizations"
+      }
+    }
+  ]
+}

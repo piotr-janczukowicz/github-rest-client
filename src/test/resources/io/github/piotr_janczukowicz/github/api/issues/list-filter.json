@@ -1,12 +1,12 @@
 {
   "filter": "assigned",
   "state": "open",
-  "labels": "bug,enhancement",
+  "labels": "labels",
   "sort": "created",
-  "direction": "desc",
-  "since": "2011-04-22T13:33:48Z",
+  "direction": "asc",
+  "since": "2026-01-01T00:00:00Z",
   "collab": true,
-  "orgs": false,
+  "orgs": true,
   "owned": true,
-  "pulls": false
+  "pulls": true
 }

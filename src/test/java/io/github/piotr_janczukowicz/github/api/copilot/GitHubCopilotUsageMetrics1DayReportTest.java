@@ -10,21 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubCopilotUsageMetrics1DayReportTest {
 
     @Test
-    void constructor_shouldThrow_whenDownloadLinksNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCopilotUsageMetrics1DayReportBuilder.builder(
+    void constructor_shouldRefuseNull_whenDownloadLinksIsNull() {
+        final GitHubCopilotUsageMetrics1DayReportBuilder builder = GitHubCopilotUsageMetrics1DayReportBuilder.builder(
                         CopilotCatalogFixtures.copilotUsageMetrics1DayReport())
-                .downloadLinks(null)
-                .build());
+                .downloadLinks(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("downloadLinks");
     }
 
     @Test
-    void constructor_shouldThrow_whenReportDayNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCopilotUsageMetrics1DayReportBuilder.builder(
+    void constructor_shouldRefuseNull_whenReportDayIsNull() {
+        final GitHubCopilotUsageMetrics1DayReportBuilder builder = GitHubCopilotUsageMetrics1DayReportBuilder.builder(
                         CopilotCatalogFixtures.copilotUsageMetrics1DayReport())
-                .reportDay(null)
-                .build());
+                .reportDay(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("reportDay");
     }

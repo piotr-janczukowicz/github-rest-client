@@ -6,19 +6,11 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 
-/**
- * Stack base ref.
- *
- * @param ref Base ref of the stack
- */
-@CatalogSchema("components/schemas/pull-request-stack-minimal/properties/base")
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+@RecordBuilder
 public record GitHubPullRequestStackRefBase(String ref) {
-
     public GitHubPullRequestStackRefBase {
         requireNonNull(ref, "ref");
     }

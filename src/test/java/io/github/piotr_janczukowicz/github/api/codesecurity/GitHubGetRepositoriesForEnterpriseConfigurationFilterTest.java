@@ -3,26 +3,31 @@ package io.github.piotr_janczukowicz.github.api.codesecurity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubGetRepositoriesForEnterpriseConfigurationFilterTest {
 
     @Test
-    void empty_shouldReturnFilter_whenCalled() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubGetRepositoriesForEnterpriseConfigurationFilter filter =
-                GitHubGetRepositoriesForEnterpriseConfigurationFilter.empty();
+                GitHubGetRepositoriesForEnterpriseConfigurationFilterBuilder.builder()
+                        .status("status")
+                        .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("status", "status"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeQuery_whenFilterSet() {
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
         final GitHubGetRepositoriesForEnterpriseConfigurationFilter filter =
-                GitHubGetRepositoriesForEnterpriseConfigurationFilterBuilder.builder()
-                        .status("attached")
-                        .build();
+                GitHubGetRepositoriesForEnterpriseConfigurationFilter.empty();
 
-        assertThat(filter.toQueryParameters()).containsEntry("status", "attached");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

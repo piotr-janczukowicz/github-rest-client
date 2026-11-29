@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1git~1refs/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "ref": "refs/heads/featureA",
+        "sha": "aa218f56b14c9653891f9e74264a383fa43fefbd"
+      }
+    }
+  ]
+}

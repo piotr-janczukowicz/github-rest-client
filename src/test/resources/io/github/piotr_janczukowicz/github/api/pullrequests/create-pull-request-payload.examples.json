@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "title": "Amazing new feature",
+        "body": "Please pull these awesome changes in!",
+        "head": "octocat:new-feature",
+        "base": "master"
+      }
+    }
+  ]
+}

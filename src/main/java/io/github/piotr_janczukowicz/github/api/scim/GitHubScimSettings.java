@@ -16,5 +16,7 @@ public final class GitHubScimSettings {
     /** The headers that request a SCIM response. */
     public static final HttpHeaders HEADERS = HttpHeaders.of(ACCEPT, MEDIA_TYPE);
 
-    private GitHubScimSettings() {}
+    private GitHubScimSettings() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 }

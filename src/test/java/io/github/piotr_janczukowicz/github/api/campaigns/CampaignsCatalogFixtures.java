@@ -1,94 +1,85 @@
 package io.github.piotr_janczukowicz.github.api.campaigns;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubTeam;
-import io.github.piotr_janczukowicz.github.api.teams.TeamCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.users.UsersCatalogFixtures;
-import java.net.URI;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
+import io.github.piotr_janczukowicz.json.OptionalNull;
 import java.time.Instant;
 import java.util.List;
 
-final class CampaignsCatalogFixtures {
+public final class CampaignsCatalogFixtures {
 
     private CampaignsCatalogFixtures() {}
 
-    static GitHubCampaignSummary campaignSummary() {
+    public static GitHubCampaignSummary campaignSummary() {
         return GitHubCampaignSummaryBuilder.builder()
                 .number(1)
-                .createdAt(Instant.parse("2024-01-10T12:00:00Z"))
-                .updatedAt(Instant.parse("2024-03-20T09:30:00Z"))
-                .name("Critical CodeQL alerts")
-                .description("Address critical alerts before they are exploited to prevent breaches, protect sensitive "
-                        + "data, and mitigate financial and reputational damage.")
-                .managers(List.of(UsersCatalogFixtures.octocat()))
-                .teamManagers(List.of(teamManager()))
-                .publishedAt(Instant.parse("2024-01-15T08:00:00Z"))
-                .endsAt(Instant.parse("2024-03-14T00:00:00Z"))
-                .closedAt(Instant.parse("2024-03-20T09:30:00Z"))
-                .state(GitHubCampaignState.CLOSED)
-                .contactLink("https://example.com/campaigns/critical-codeql")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .name("name")
+                .description("description")
+                .managers(List.of(CommonCatalogFixtures.simpleUser()))
+                .teamManagers(List.of(CommonCatalogFixtures.team()))
+                .publishedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .endsAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .closedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .state(GitHubCampaignState.OPEN)
+                .contactLink("contact_link")
                 .alertStats(campaignSummaryAlertStats())
                 .build();
     }
 
-    static GitHubCampaignSummaryAlertStats campaignSummaryAlertStats() {
+    public static GitHubCampaignSummaryAlertStats campaignSummaryAlertStats() {
         return GitHubCampaignSummaryAlertStatsBuilder.builder()
-                .openCount(5)
-                .closedCount(3)
-                .inProgressCount(2)
+                .openCount(1)
+                .closedCount(1)
+                .inProgressCount(1)
                 .build();
     }
 
-    static GitHubUpdateCampaignPayload updateCampaignPayload() {
-        return GitHubUpdateCampaignPayloadBuilder.builder()
-                .name("Critical CodeQL alerts")
-                .description("Address critical alerts before they are exploited.")
-                .managers(List.of("octocat"))
-                .teamManagers(List.of("justice-league"))
-                .endsAt(Instant.parse("2024-03-14T00:00:00Z"))
-                .contactLink(URI.create("https://example.com/campaigns/critical-codeql"))
-                .state(GitHubCampaignState.OPEN)
+    public static GitHubCreateCampaignCodeScanningAlert createCampaignCodeScanningAlert() {
+        return GitHubCreateCampaignCodeScanningAlertBuilder.builder()
+                .repositoryId(3_000_000_000L)
+                .alertNumbers(List.of(1))
                 .build();
     }
 
-    static GitHubCreateCampaignPayload createCampaignPayload() {
+    public static GitHubCreateCampaignPayload createCampaignPayload() {
         return GitHubCreateCampaignPayloadBuilder.builder()
-                .name("Critical CodeQL alerts")
-                .description("Address critical alerts before they are exploited to prevent breaches, protect sensitive "
-                        + "data, and mitigate financial and reputational damage.")
-                .managers(List.of("octocat"))
-                .teamManagers(List.of("justice-league"))
-                .endsAt(Instant.parse("2024-03-14T00:00:00Z"))
-                .contactLink(URI.create("https://example.com/campaigns/critical-codeql"))
-                .codeScanningAlerts(List.of(createCampaignCodeScanningAlert()))
+                .name("name")
+                .description("description")
+                .managers(List.of("manager"))
+                .teamManagers(List.of("team_manager"))
+                .endsAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .contactLink(OptionalNull.of("contact_link"))
+                .codeScanningAlerts(OptionalNull.of(List.of(createCampaignCodeScanningAlert())))
                 .generateIssues(true)
                 .build();
     }
 
-    static GitHubCreateCampaignCodeScanningAlert createCampaignCodeScanningAlert() {
-        return GitHubCreateCampaignCodeScanningAlertBuilder.builder()
-                .repositoryId(1_296_269)
-                .alertNumbers(List.of(1, 2))
+    public static GitHubCreateCampaignSecretScanningAlert createCampaignSecretScanningAlert() {
+        return GitHubCreateCampaignSecretScanningAlertBuilder.builder()
+                .repositoryId(3_000_000_000L)
+                .alertNumbers(List.of(1))
                 .build();
     }
 
-    static GitHubListOrgCampaignsFilter listOrgCampaignsFilter() {
+    public static GitHubListOrgCampaignsFilter listOrgCampaignsFilter() {
         return GitHubListOrgCampaignsFilterBuilder.builder()
-                .direction(GitHubDirection.DESC)
+                .direction(GitHubDirection.ASC)
                 .state(GitHubCampaignState.OPEN)
-                .sort(GitHubListOrgCampaignsSort.ENDS_AT)
+                .sort(GitHubListOrgCampaignsSort.CREATED)
                 .build();
     }
 
-    static GitHubCampaignState campaignState() {
-        return GitHubCampaignState.OPEN;
-    }
-
-    static GitHubListOrgCampaignsSort listOrgCampaignsSort() {
-        return GitHubListOrgCampaignsSort.ENDS_AT;
-    }
-
-    private static GitHubTeam teamManager() {
-        return TeamCatalogFixtures.team();
+    public static GitHubUpdateCampaignPayload updateCampaignPayload() {
+        return GitHubUpdateCampaignPayloadBuilder.builder()
+                .name("name")
+                .description("description")
+                .managers(List.of("manager"))
+                .teamManagers(List.of("team_manager"))
+                .endsAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .contactLink(OptionalNull.of("contact_link"))
+                .state(GitHubCampaignState.OPEN)
+                .build();
     }
 }

@@ -1,14 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** API Insights actor type path parameter. */
-@CatalogSchema("components/parameters/api-insights-actor-type/schema")
 public enum GitHubApiInsightsActorType {
     INSTALLATION("installation"),
     CLASSIC_PAT("classic_pat"),
@@ -16,39 +11,30 @@ public enum GitHubApiInsightsActorType {
     OAUTH_APP("oauth_app"),
     GITHUB_APP_USER_TO_SERVER("github_app_user_to_server");
 
-    private static final EnumUtils.WireIndex<GitHubApiInsightsActorType> WIRE_INDEX =
-            EnumUtils.index(GitHubApiInsightsActorType.class, GitHubApiInsightsActorType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubApiInsightsActorType> VALUE_INDEX =
+            EnumUtils.index(GitHubApiInsightsActorType.class, GitHubApiInsightsActorType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubApiInsightsActorType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubApiInsightsActorType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in path parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Actor type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value path parameter value
-     * @return matching actor type
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known actor type
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubApiInsightsActorType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub API insights actor type: " + value));
+    public static GitHubApiInsightsActorType of(final String value) {
+        return VALUE_INDEX.require(value, "api insights actor type");
     }
 }

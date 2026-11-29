@@ -10,14 +10,34 @@ import org.junit.jupiter.api.Test;
 class GitHubGetAllBudgetsOrgFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters() {
-        assertThat(GitHubGetAllBudgetsOrgFilter.empty().toQueryParameters()).isEmpty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetAllBudgetsOrgFilter filter = GitHubGetAllBudgetsOrgFilterBuilder.builder()
+                .scope(GitHubGetAllBudgetsOrgScope.ENTERPRISE)
+                .user("user")
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("scope", "enterprise"), Map.entry("user", "user"));
     }
 
     @Test
-    void toQueryParameters_shouldEncodeEveryField() {
-        final GitHubGetAllBudgetsOrgFilter filter = BillingCatalogFixtures.getAllBudgetsOrgFilter();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubGetAllBudgetsOrgFilter filter = GitHubGetAllBudgetsOrgFilterBuilder.builder()
+                .scope(GitHubGetAllBudgetsOrgScope.ENTERPRISE)
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEqualTo(Map.of("scope", "enterprise", "user", "octocat"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("scope", "enterprise"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetAllBudgetsOrgFilter filter = GitHubGetAllBudgetsOrgFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

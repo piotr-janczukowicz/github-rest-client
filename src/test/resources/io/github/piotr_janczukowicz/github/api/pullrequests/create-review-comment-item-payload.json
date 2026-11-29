@@ -1,9 +1,9 @@
 {
-  "path": "file.md",
-  "body": "Please fix",
-  "position": 4,
-  "line": 6,
+  "path": "path",
+  "position": 1,
+  "body": "body",
+  "line": 1,
   "side": "RIGHT",
   "start_line": 1,
-  "start_side": "RIGHT"
+  "start_side": "LEFT"
 }

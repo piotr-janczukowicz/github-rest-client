@@ -3,149 +3,213 @@ package io.github.piotr_janczukowicz.github.api.checks;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.checksApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubChecksRunsApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final long CHECK_RUN_ID = 42L;
-    private static final int CHECK_SUITE_ID = 5;
-
-    private static final String RUNS_PATH = "/repos/octocat/Hello-World/check-runs";
-    private static final String RUN_PATH = "/repos/octocat/Hello-World/check-runs/42";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void createCheckRun_shouldReturnCheckRun_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, RUNS_PATH, createdJson(jsonBytes(GitHubChecksRunsApiIntegrationTest.class, "check-run.json")));
-
-        final GitHubCheckRun checkRun;
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            checkRun = api.api().runs().createCheckRun(OWNER, REPO, ChecksCatalogFixtures.createCheckRunPayload());
+    private static <R> R call(final IoFunction<GitHubChecksRunsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubChecksRunsApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(checkRun).isEqualTo(ChecksCatalogFixtures.checkRun());
-        HTTP.verifyRequested(POST, RUNS_PATH);
+    private static void run(final IoConsumer<GitHubChecksRunsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubChecksRunsApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void getCheckRun_shouldReturnCheckRun_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, RUN_PATH, okJson(jsonBytes(GitHubChecksRunsApiIntegrationTest.class, "check-run.json")));
+    void create_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/check-runs",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCheckRun.class, "check-run.json")));
 
-        final GitHubCheckRun checkRun;
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            checkRun = api.api().runs().getCheckRun(OWNER, REPO, CHECK_RUN_ID).orElseThrow();
-        }
+        final GitHubCheckRun result =
+                call(api -> api.create("owner", "repo", ChecksCatalogFixtures.createCheckRunPayload()));
 
-        assertThat(checkRun).isEqualTo(ChecksCatalogFixtures.checkRun());
-        HTTP.verifyRequested(GET, RUN_PATH);
+        assertThat(result).isEqualTo(ChecksCatalogFixtures.checkRun());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/check-runs");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/check-runs",
+                GitHubApiStubSupport.json(ChecksCatalogFixtures.createCheckRunPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/check-runs", "Content-Type", "application/json");
     }
 
     @Test
-    void updateCheckRun_shouldReturnCheckRun_whenResponseIsOk() throws Exception {
-        HTTP.stub(PATCH, RUN_PATH, okJson(jsonBytes(GitHubChecksRunsApiIntegrationTest.class, "check-run.json")));
+    void create_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/check-runs", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubChecksRunsApi, Object> request =
+                api -> api.create("owner", "repo", ChecksCatalogFixtures.createCheckRunPayload());
 
-        final GitHubCheckRun checkRun;
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            checkRun = api.api()
-                    .runs()
-                    .updateCheckRun(OWNER, REPO, CHECK_RUN_ID, ChecksCatalogFixtures.updateCheckRunPayload());
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(checkRun).isEqualTo(ChecksCatalogFixtures.checkRun());
-        HTTP.verifyRequested(PATCH, RUN_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/check-runs");
     }
 
     @Test
-    void listAnnotations_shouldSendPageAndPerPage_whenCalled() throws Exception {
+    void get_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                RUN_PATH + "/annotations",
-                okJson(listJsonBytes(GitHubChecksRunsApiIntegrationTest.class, "check-annotation.json")));
+                "/repos/owner/repo/check-runs/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCheckRun.class, "check-run.json")));
 
-        final GitHubPage<GitHubCheckAnnotation> page;
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            page = api.api().runs().listAnnotations(OWNER, REPO, CHECK_RUN_ID);
-        }
+        final Optional<GitHubCheckRun> result = call(api -> api.get("owner", "repo", 3_000_000_000L));
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ChecksCatalogFixtures.checkAnnotation());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-        HTTP.verifyQueryParam(GET, RUN_PATH + "/annotations", "page", "1");
-        HTTP.verifyQueryParam(GET, RUN_PATH + "/annotations", "per_page", "100");
+        assertThat(result).contains(ChecksCatalogFixtures.checkRun());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/check-runs/3000000000");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/check-runs/3000000000");
     }
 
     @Test
-    void rerequestRun_shouldSendPost_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, RUN_PATH + "/rerequest", createdJson(new byte[0]));
+    void get_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/check-runs/3000000000", GitHubApiStubSupport.notFound());
 
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            api.api().runs().rerequestRun(OWNER, REPO, CHECK_RUN_ID);
-        }
+        final Optional<GitHubCheckRun> result = call(api -> api.get("owner", "repo", 3_000_000_000L));
 
-        HTTP.verifyRequested(POST, RUN_PATH + "/rerequest");
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/check-runs/3000000000");
     }
 
     @Test
-    void listForSuite_shouldReturnCheckRunsAndSendQuery_whenFilterProvided() throws Exception {
+    void update_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/check-runs/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCheckRun.class, "check-run.json")));
+
+        final GitHubCheckRun result =
+                call(api -> api.update("owner", "repo", 3_000_000_000L, ChecksCatalogFixtures.updateCheckRunPayload()));
+
+        assertThat(result).isEqualTo(ChecksCatalogFixtures.checkRun());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/check-runs/3000000000");
+        HTTP.verifyBody(
+                PATCH,
+                "/repos/owner/repo/check-runs/3000000000",
+                GitHubApiStubSupport.json(ChecksCatalogFixtures.updateCheckRunPayload()));
+        HTTP.verifyHeader(PATCH, "/repos/owner/repo/check-runs/3000000000", "Content-Type", "application/json");
+    }
+
+    @Test
+    void update_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/repos/owner/repo/check-runs/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubChecksRunsApi, Object> request =
+                api -> api.update("owner", "repo", 3_000_000_000L, ChecksCatalogFixtures.updateCheckRunPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/check-runs/3000000000");
+    }
+
+    @Test
+    void listAnnotations_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                "/repos/octocat/Hello-World/check-suites/5/check-runs",
-                okJson(jsonBytes(GitHubChecksRunsApiIntegrationTest.class, "check-runs-page.json")));
+                "/repos/owner/repo/check-runs/3000000000/annotations",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubCheckAnnotation.class, "check-annotation.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/repos/owner/repo/check-runs/3000000000/annotations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubCheckAnnotation.class, "check-annotation.json") + "]"));
 
-        final GitHubPage<GitHubCheckRun> page;
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            page = api.api()
-                    .runs()
-                    .listForSuite(
-                            OWNER,
-                            REPO,
-                            CHECK_SUITE_ID,
-                            ChecksCatalogFixtures.listForSuiteFilter(),
-                            GitHubPageRequest.byPage());
-        }
+        final List<GitHubCheckAnnotation> items =
+                call(api -> api.listAnnotations("owner", "repo", 3_000_000_000L).all());
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ChecksCatalogFixtures.checkRun());
-            softly.assertThat(page.totalCount()).isEqualTo(1);
-        });
-        HTTP.verifyQueryParam(
-                GET, "/repos/octocat/Hello-World/check-suites/5/check-runs", "check_name", "mighty_readme");
-        HTTP.verifyQueryParam(GET, "/repos/octocat/Hello-World/check-suites/5/check-runs", "filter", "latest");
+        assertThat(items)
+                .containsExactly(ChecksCatalogFixtures.checkAnnotation(), ChecksCatalogFixtures.checkAnnotation());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/check-runs/3000000000/annotations", 2);
     }
 
     @Test
-    void listForRef_shouldEncodeSlashesInRef_whenRefHasSlashes() throws Exception {
+    void rerequestRun_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/repos/owner/repo/check-runs/3000000000/rerequest", GitHubApiStubSupport.noContent());
+
+        run(api -> api.rerequestRun("owner", "repo", 3_000_000_000L));
+
+        HTTP.verifyRequested(POST, "/repos/owner/repo/check-runs/3000000000/rerequest");
+        HTTP.verifyAbsentBody(POST, "/repos/owner/repo/check-runs/3000000000/rerequest");
+    }
+
+    @Test
+    void rerequestRun_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/check-runs/3000000000/rerequest", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubChecksRunsApi> request = api -> api.rerequestRun("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/check-runs/3000000000/rerequest");
+    }
+
+    @Test
+    void listForSuite_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                "/repos/octocat/Hello-World/commits/feature/x/check-runs",
-                okJson(jsonBytes(GitHubChecksRunsApiIntegrationTest.class, "check-runs-page.json")));
+                "/repos/owner/repo/check-suites/3000000000/check-runs",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCheckRunsPage.class, "check-runs-page.json"))
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/repos/owner/repo/check-suites/3000000000/check-runs?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCheckRunsPage.class, "check-runs-page.json")));
 
-        final GitHubPage<GitHubCheckRun> page;
-        try (final GitHubApiWireMockSupport.ChecksApiClient api = checksApi(HTTP)) {
-            page = api.api().runs().listForRef(OWNER, REPO, "feature/x");
-        }
+        final List<GitHubCheckRun> items =
+                call(api -> api.listForSuite("owner", "repo", 3_000_000_000L).all());
 
-        assertThat(page.items()).containsExactly(ChecksCatalogFixtures.checkRun());
-        HTTP.verifyRequested(GET, "/repos/octocat/Hello-World/commits/feature/x/check-runs");
+        final List<GitHubCheckRun> once = ChecksCatalogFixtures.checkRunsPage().checkRuns();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/check-suites/3000000000/check-runs", 2);
+    }
+
+    @Test
+    void listForRef_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/commits/ref/check-runs",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCheckRunsPage.class, "check-runs-page.json"))
+                        .header("Link", "<" + base + "/repos/owner/repo/commits/ref/check-runs?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCheckRunsPage.class, "check-runs-page.json")));
+
+        final List<GitHubCheckRun> items =
+                call(api -> api.listForRef("owner", "repo", "ref").all());
+
+        final List<GitHubCheckRun> once = ChecksCatalogFixtures.checkRunsPage().checkRuns();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/commits/ref/check-runs", 2);
     }
 }

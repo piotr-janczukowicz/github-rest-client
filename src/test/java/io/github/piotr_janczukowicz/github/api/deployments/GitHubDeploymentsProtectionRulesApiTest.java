@@ -5,121 +5,304 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubDeploymentsProtectionRulesApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String ENVIRONMENT = "staging";
-    private static final long PROTECTION_RULE_ID = 3L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubDeploymentsProtectionRulesApi api() {
+        return new GitHubDeploymentsProtectionRulesApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubDeploymentsProtectionRulesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getAllDeploymentProtectionRules_shouldReturnRules_whenResponseIsOk() throws Exception {
+    void getAllDeploymentProtectionRules_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.OK.code(),
-                        "{\"total_count\":1,\"custom_deployment_protection_rules\":["
-                                + json("deployment-protection-rule.json") + "]}"));
+                        200,
+                        FileUtils.readString(
+                                GitHubDeploymentProtectionRulesPage.class, "deployment-protection-rules-page.json")));
 
-        final GitHubPage<GitHubDeploymentProtectionRule> page =
-                api().getAllDeploymentProtectionRules(OWNER, REPO, ENVIRONMENT);
+        final Optional<GitHubDeploymentProtectionRulesPage> result =
+                api().getAllDeploymentProtectionRules("owner", "repo", "environment_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(DeploymentsCatalogFixtures.deploymentProtectionRule());
-            softly.assertThat(page.totalCount()).isEqualTo(1);
+            softly.assertThat(result).contains(DeploymentsCatalogFixtures.deploymentProtectionRulesPage());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/environments/environment_name/deployment_protection_rules");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void getCustomDeploymentProtectionRule_shouldReturnRule_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("deployment-protection-rule.json")));
+    void getAllDeploymentProtectionRules_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubDeploymentProtectionRule> rule =
-                api().getCustomDeploymentProtectionRule(OWNER, REPO, ENVIRONMENT, PROTECTION_RULE_ID);
+        final Optional<GitHubDeploymentProtectionRulesPage> result =
+                api().getAllDeploymentProtectionRules("owner", "repo", "environment_name");
 
-        assertThat(rule).contains(DeploymentsCatalogFixtures.deploymentProtectionRule());
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAllDeploymentProtectionRules_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeploymentsProtectionRulesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.getAllDeploymentProtectionRules(value, "repo", "environment_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void createDeploymentProtectionRule_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("deployment-protection-rule.json")));
-        final GitHubDeploymentProtectionRule rule = api().createDeploymentProtectionRule(
-                        OWNER, REPO, ENVIRONMENT, DeploymentsCatalogFixtures.createDeploymentProtectionRulePayload());
-
-        assertThat(rule).isEqualTo(DeploymentsCatalogFixtures.deploymentProtectionRule());
-    }
-
-    @Test
-    void disableDeploymentProtectionRule_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().disableDeploymentProtectionRule(OWNER, REPO, ENVIRONMENT, PROTECTION_RULE_ID);
-        final HttpRequest request = captureSingleRequest();
-
-        assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-    }
-
-    @Test
-    void listCustomDeploymentRuleIntegrations_shouldReturnIntegrations_whenResponseIsOk() throws Exception {
+    void createDeploymentProtectionRule_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.OK.code(),
-                        "{\"total_count\":1,\"available_custom_deployment_protection_rule_integrations\":["
-                                + json("custom-deployment-rule-app.json") + "]}"));
+                        200,
+                        FileUtils.readString(GitHubDeploymentProtectionRule.class, "deployment-protection-rule.json")));
+
+        final GitHubDeploymentProtectionRule result = api().createDeploymentProtectionRule(
+                        "owner",
+                        "repo",
+                        "environment_name",
+                        DeploymentsCatalogFixtures.createDeploymentProtectionRulePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(DeploymentsCatalogFixtures.deploymentProtectionRule());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/environments/environment_name/deployment_protection_rules");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"integration_id\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createDeploymentProtectionRule_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createDeploymentProtectionRule(
+                        "owner",
+                        "repo",
+                        "environment_name",
+                        DeploymentsCatalogFixtures.createDeploymentProtectionRulePayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createDeploymentProtectionRule_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubDeploymentsProtectionRulesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createDeploymentProtectionRule("owner", "repo", "environment_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createDeploymentProtectionRule_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeploymentsProtectionRulesApi api = api();
+        final GitHubCreateDeploymentProtectionRulePayload payload =
+                DeploymentsCatalogFixtures.createDeploymentProtectionRulePayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createDeploymentProtectionRule(value, "repo", "environment_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listCustomDeploymentRuleIntegrations_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCustomDeploymentRuleIntegrationsPage.class,
+                                "custom-deployment-rule-integrations-page.json")));
 
         final GitHubPage<GitHubCustomDeploymentRuleApp> page =
-                api().listCustomDeploymentRuleIntegrations(OWNER, REPO, ENVIRONMENT);
+                api().listCustomDeploymentRuleIntegrations("owner", "repo", "environment_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(DeploymentsCatalogFixtures.customDeploymentRuleApp());
-            softly.assertThat(page.totalCount()).isEqualTo(1);
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(DeploymentsCatalogFixtures.customDeploymentRuleIntegrationsPage()
+                            .availableCustomDeploymentRuleIntegrations());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/environments/environment_name/deployment_protection_rules/apps");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
-    private GitHubDeploymentsProtectionRulesApi api() {
-        return new GitHubDeploymentsProtectionRulesApi(TestClients.caller(transport));
+    @Test
+    void listCustomDeploymentRuleIntegrations_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCustomDeploymentRuleIntegrationsPage.class,
+                                "custom-deployment-rule-integrations-page.json")));
+
+        final GitHubPage<GitHubCustomDeploymentRuleApp> page = api().listCustomDeploymentRuleIntegrations(
+                        "owner", "repo", "environment_name", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(DeploymentsCatalogFixtures.customDeploymentRuleIntegrationsPage()
+                            .availableCustomDeploymentRuleIntegrations());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/environments/environment_name/deployment_protection_rules/apps");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubDeploymentsProtectionRulesApiTest.class, fileName);
+    @Test
+    void listCustomDeploymentRuleIntegrations_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubDeploymentsProtectionRulesApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listCustomDeploymentRuleIntegrations("owner", "repo", "environment_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void listCustomDeploymentRuleIntegrations_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubDeploymentsProtectionRulesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listCustomDeploymentRuleIntegrations("owner", "repo", "environment_name", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listCustomDeploymentRuleIntegrations_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubDeploymentsProtectionRulesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listCustomDeploymentRuleIntegrations(value, "repo", "environment_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getCustomDeploymentProtectionRule_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubDeploymentProtectionRule.class, "deployment-protection-rule.json")));
+
+        final Optional<GitHubDeploymentProtectionRule> result =
+                api().getCustomDeploymentProtectionRule("owner", "repo", "environment_name", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(DeploymentsCatalogFixtures.deploymentProtectionRule());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo(
+                            "GET /repos/owner/repo/environments/environment_name/deployment_protection_rules/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getCustomDeploymentProtectionRule_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubDeploymentProtectionRule> result =
+                api().getCustomDeploymentProtectionRule("owner", "repo", "environment_name", 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getCustomDeploymentProtectionRule_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeploymentsProtectionRulesApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.getCustomDeploymentProtectionRule(value, "repo", "environment_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void disableDeploymentProtectionRule_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().disableDeploymentProtectionRule("owner", "repo", "environment_name", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo(
+                            "DELETE /repos/owner/repo/environments/environment_name/deployment_protection_rules/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void disableDeploymentProtectionRule_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().disableDeploymentProtectionRule("owner", "repo", "environment_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void disableDeploymentProtectionRule_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeploymentsProtectionRulesApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.disableDeploymentProtectionRule(value, "repo", "environment_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

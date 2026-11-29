@@ -1,6 +1,6 @@
 {
-  "sort_order": "1",
-  "user": "octocat",
-  "threshold_lower_bound": 10,
-  "threshold_upper_bound": 90
+  "sort_order": "0",
+  "user": "user",
+  "threshold_lower_bound": 1,
+  "threshold_upper_bound": 1
 }

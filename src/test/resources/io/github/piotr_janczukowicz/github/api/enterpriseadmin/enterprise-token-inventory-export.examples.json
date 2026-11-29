@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/examples/enterprise-token-inventory-export/value",
+      "json": {
+        "export_id": "7b99499081e815c76d819dabdab70202df7fa01adf9a84803ca43963edb6a507",
+        "status": "queued",
+        "as_of": "2026-07-30 21:00:00 UTC"
+      }
+    }
+  ]
+}

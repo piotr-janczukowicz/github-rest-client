@@ -12,23 +12,23 @@ import org.junit.jupiter.params.provider.MethodSource;
 @UnitTest
 class GitHubSpdxSbomExternalRefTest {
 
-    @ParameterizedTest
-    @MethodSource("nullRequiredFields")
-    void constructor_shouldThrow_whenRequiredFieldNull(
-            final GitHubSpdxSbomExternalRefBuilder builder, final String field) {
+    private static GitHubSpdxSbomExternalRefBuilder valid() {
+        return GitHubSpdxSbomExternalRefBuilder.builder(DependencyGraphCatalogFixtures.spdxSbomExternalRef());
+    }
+
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("referenceCategory", valid().referenceCategory(null)),
+                Arguments.of("referenceLocator", valid().referenceLocator(null)),
+                Arguments.of("referenceType", valid().referenceType(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubSpdxSbomExternalRefBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(field);
-    }
-
-    private static Stream<Arguments> nullRequiredFields() {
-        return Stream.of(
-                Arguments.of(builder().referenceCategory(null), "referenceCategory"),
-                Arguments.of(builder().referenceLocator(null), "referenceLocator"),
-                Arguments.of(builder().referenceType(null), "referenceType"));
-    }
-
-    private static GitHubSpdxSbomExternalRefBuilder builder() {
-        return GitHubSpdxSbomExternalRefBuilder.builder(DependencyGraphCatalogFixtures.spdxSbomExternalRef());
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

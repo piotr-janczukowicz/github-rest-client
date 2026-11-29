@@ -1,9 +1,10 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubAuditLogEvent;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAuditLogEvent;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -19,39 +20,32 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
-/** GitHub Enterprise Cloud audit log REST resource for API version {@code 2026-03-10}. */
 public final class GitHubEnterpriseAdminAuditLogApi extends GitHubResourceApi {
-
-    private static final PathTemplate AUDIT_LOG = PathTemplate.of("/enterprises/{enterprise}/audit-log");
-    private static final PathTemplate STREAM_KEY = PathTemplate.of("/enterprises/{enterprise}/audit-log/stream-key");
-    private static final PathTemplate STREAMS = PathTemplate.of("/enterprises/{enterprise}/audit-log/streams");
-    private static final PathTemplate STREAM =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final PathTemplate GET_AUDIT_LOG = PathTemplate.of("/enterprises/{enterprise}/audit-log");
+    private static final PathTemplate GET_AUDIT_LOG_STREAM_KEY =
+            PathTemplate.of("/enterprises/{enterprise}/audit-log/stream-key");
+    private static final PathTemplate GET_AUDIT_LOG_STREAMS =
+            PathTemplate.of("/enterprises/{enterprise}/audit-log/streams");
+    private static final PathTemplate GET_ONE_AUDIT_LOG_STREAM =
             PathTemplate.of("/enterprises/{enterprise}/audit-log/streams/{stream_id}");
+    private static final JsonType<List<GitHubAuditLogEvent>> AUDIT_LOG_EVENT_LIST_TYPE =
+            JsonTypes.listOf(GitHubAuditLogEvent.class);
+    private static final JsonType<List<GitHubGetAuditLogStreamConfigsItem>>
+            GET_AUDIT_LOG_STREAM_CONFIGS_ITEM_LIST_TYPE = JsonTypes.listOf(GitHubGetAuditLogStreamConfigsItem.class);
+    private static final GitHubListSpec<GitHubAuditLogEvent> AUDIT_LOG_EVENT_CURSOR_SPEC =
+            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, AUDIT_LOG_EVENT_LIST_TYPE);
 
-    private static final GitHubListSpec<GitHubAuditLogEvent> AUDIT_LOG_SPEC = GitHubListSpec.array(
-            GitHubPageRequestKindValidators.PAGE_OR_CURSOR, JsonTypes.listOf(GitHubAuditLogEvent.class));
-    private static final JsonType<List<GitHubGetAuditLogStreamConfigsItem>> STREAMS_TYPE =
-            JsonTypes.listOf(GitHubGetAuditLogStreamConfigsItem.class);
-
-    /**
-     * Audit log resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubEnterpriseAdminAuditLogApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get the audit log of an enterprise ({@code GET /enterprises/{enterprise}/audit-log}) with no filter.
+     * Get audit log ({@code GET /enterprises/{enterprise}/audit-log}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()} and an empty filter. See {@link #getAuditLog(String,
-     * GitHubGetAuditLogFilter, GitHubPageRequest)}.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @return first HTTP page of audit log events
-     * @throws IllegalArgumentException if {@code enterprise} is empty
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
@@ -59,20 +53,55 @@ public final class GitHubEnterpriseAdminAuditLogApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubPage<GitHubAuditLogEvent> getAuditLog(final String enterprise) throws IOException {
-        return getAuditLog(enterprise, GitHubGetAuditLogFilter.empty(), GitHubPageRequest.byPage());
+        return getAuditLog(enterprise, GitHubGetAuditLogFilter.empty(), GitHubPageRequest.byCursor());
     }
 
     /**
-     * Get the audit log of an enterprise ({@code GET /enterprises/{enterprise}/audit-log}).
+     * Get audit log ({@code GET /enterprises/{enterprise}/audit-log}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest} only.
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubAuditLogEvent> getAuditLog(final String enterprise, final GitHubPageRequest request)
+            throws IOException {
+        return getAuditLog(enterprise, GitHubGetAuditLogFilter.empty(), request);
+    }
+
+    /**
+     * Get audit log ({@code GET /enterprises/{enterprise}/audit-log}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param filter query filters
-     * @param request page or cursor pagination token
-     * @return page of audit log events
-     * @throws IllegalArgumentException if {@code enterprise} is empty, or {@code request} is a since variant
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubAuditLogEvent> getAuditLog(final String enterprise, final GitHubGetAuditLogFilter filter)
+            throws IOException {
+        return getAuditLog(enterprise, filter, GitHubPageRequest.byCursor());
+    }
+
+    /**
+     * Get audit log ({@code GET /enterprises/{enterprise}/audit-log}).
+     *
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -84,19 +113,18 @@ public final class GitHubEnterpriseAdminAuditLogApi extends GitHubResourceApi {
             final String enterprise, final GitHubGetAuditLogFilter filter, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(AUDIT_LOG, filter.toQueryParameters(), request, AUDIT_LOG_SPEC, enterprise);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(filter, "filter");
+        requireNonNull(request, "request");
+        return pageList(GET_AUDIT_LOG, filter.toQueryParameters(), request, AUDIT_LOG_EVENT_CURSOR_SPEC, enterprise);
     }
 
     /**
-     * Get the public key that signs audit log stream payloads ({@code GET
-     * /enterprises/{enterprise}/audit-log/stream-key}).
+     * Get audit log stream key ({@code GET /enterprises/{enterprise}/audit-log/stream-key}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return audit log stream key
-     * @throws IllegalArgumentException if {@code enterprise} is empty
+     * @param enterprise the enterprise
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
@@ -105,16 +133,16 @@ public final class GitHubEnterpriseAdminAuditLogApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubAuditLogStreamKey getAuditLogStreamKey(final String enterprise) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        return caller.fetch(get(STREAM_KEY, enterprise), GitHubAuditLogStreamKey.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(get(GET_AUDIT_LOG_STREAM_KEY, enterprise), GitHubAuditLogStreamKey.class);
     }
 
     /**
-     * List the audit log streaming configurations of an enterprise ({@code GET
-     * /enterprises/{enterprise}/audit-log/streams}).
+     * Get audit log streams ({@code GET /enterprises/{enterprise}/audit-log/streams}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return audit log streaming configurations
-     * @throws IllegalArgumentException if {@code enterprise} is empty
+     * @param enterprise the enterprise
+     * @return the items
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
@@ -123,18 +151,18 @@ public final class GitHubEnterpriseAdminAuditLogApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public List<GitHubGetAuditLogStreamConfigsItem> getAuditLogStreams(final String enterprise) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        return caller.fetch(get(STREAMS, enterprise), STREAMS_TYPE);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(get(GET_AUDIT_LOG_STREAMS, enterprise), GET_AUDIT_LOG_STREAM_CONFIGS_ITEM_LIST_TYPE);
     }
 
     /**
-     * Create an audit log streaming configuration for an enterprise ({@code POST
-     * /enterprises/{enterprise}/audit-log/streams}).
+     * Create audit log stream ({@code POST /enterprises/{enterprise}/audit-log/streams}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload the stream to create
-     * @return the created streaming configuration
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
@@ -144,41 +172,41 @@ public final class GitHubEnterpriseAdminAuditLogApi extends GitHubResourceApi {
     public GitHubGetAuditLogStreamConfig createAuditLogStream(
             final String enterprise, final GitHubCreateAuditLogStreamPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(STREAMS, enterprise), payload), GitHubGetAuditLogStreamConfig.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(post(GET_AUDIT_LOG_STREAMS, enterprise), payload), GitHubGetAuditLogStreamConfig.class);
     }
 
     /**
-     * Get an audit log streaming configuration of an enterprise ({@code GET
-     * /enterprises/{enterprise}/audit-log/streams/{stream_id}}).
+     * Get one audit log stream ({@code GET /enterprises/{enterprise}/audit-log/streams/{stream_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param streamId the unique identifier of the stream
-     * @return streaming configuration, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code enterprise} is empty
+     * @param enterprise the enterprise
+     * @param streamId the stream_id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public Optional<GitHubGetAuditLogStreamConfig> getAuditLogStream(final String enterprise, final long streamId)
+    public Optional<GitHubGetAuditLogStreamConfig> getOneAuditLogStream(final String enterprise, final long streamId)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        return caller.fetchOrEmpty(get(STREAM, enterprise, streamId), GitHubGetAuditLogStreamConfig.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.find(get(GET_ONE_AUDIT_LOG_STREAM, enterprise, streamId), GitHubGetAuditLogStreamConfig.class);
     }
 
     /**
-     * Update an audit log streaming configuration of an enterprise ({@code PUT
-     * /enterprises/{enterprise}/audit-log/streams/{stream_id}}).
+     * Update audit log stream ({@code PUT /enterprises/{enterprise}/audit-log/streams/{stream_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param streamId the unique identifier of the stream
-     * @param payload the new stream settings
-     * @return the updated streaming configuration
+     * @param enterprise the enterprise
+     * @param streamId the stream_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
@@ -189,19 +217,19 @@ public final class GitHubEnterpriseAdminAuditLogApi extends GitHubResourceApi {
             final String enterprise, final long streamId, final GitHubUpdateAuditLogStreamPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(put(STREAM, enterprise, streamId), payload), GitHubGetAuditLogStreamConfig.class);
+                caller.json(put(GET_ONE_AUDIT_LOG_STREAM, enterprise, streamId), payload),
+                GitHubGetAuditLogStreamConfig.class);
     }
 
     /**
-     * Delete an audit log streaming configuration of an enterprise ({@code DELETE
-     * /enterprises/{enterprise}/audit-log/streams/{stream_id}}).
+     * Delete audit log stream ({@code DELETE /enterprises/{enterprise}/audit-log/streams/{stream_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param streamId the unique identifier of the stream
-     * @throws IllegalArgumentException if {@code enterprise} is empty
+     * @param enterprise the enterprise
+     * @param streamId the stream_id
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
@@ -210,6 +238,7 @@ public final class GitHubEnterpriseAdminAuditLogApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void deleteAuditLogStream(final String enterprise, final long streamId) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(delete(STREAM, enterprise, streamId));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        caller.send(delete(GET_ONE_AUDIT_LOG_STREAM, enterprise, streamId));
     }
 }

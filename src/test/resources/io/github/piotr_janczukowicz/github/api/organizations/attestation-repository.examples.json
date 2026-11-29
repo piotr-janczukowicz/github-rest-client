@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/list-attestation-repositories/value[0]",
+      "json": {
+        "id": 123,
+        "name": "foo"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/list-attestation-repositories/value[1]",
+      "json": {
+        "id": 456,
+        "name": "bar"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1settings~1immutable-releases/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "enforced_repositories": "all"
+      }
+    }
+  ]
+}

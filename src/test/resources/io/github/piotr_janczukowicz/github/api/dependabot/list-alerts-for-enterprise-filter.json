@@ -1,14 +1,14 @@
 {
-  "classification" : "general,malware",
-  "state" : "open,fixed",
-  "severity" : "high,critical",
-  "ecosystem" : "npm,pip",
-  "package" : "django,lodash",
-  "epss_percentage" : ">0.5",
-  "has" : [ "patch" ],
-  "assignee" : "octocat",
-  "scope" : "runtime",
-  "relationship" : "direct",
-  "sort" : "epss_percentage",
-  "direction" : "asc"
+  "classification": "classification",
+  "state": "state",
+  "severity": "severity",
+  "ecosystem": "ecosystem",
+  "package": "package",
+  "epss_percentage": "epss_percentage",
+  "has": "patch",
+  "assignee": "assignee",
+  "scope": "development",
+  "relationship": "relationship",
+  "sort": "created",
+  "direction": "asc"
 }

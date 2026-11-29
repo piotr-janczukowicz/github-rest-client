@@ -9,31 +9,22 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 
-/** GitHub emojis REST resource for API version {@code 2026-03-10}. */
 public final class GitHubEmojisApi extends GitHubResourceApi {
+    private static final PathTemplate GET = PathTemplate.of("/emojis");
+    private static final JsonType<Map<String, String>> STRING_MAP_TYPE = JsonTypes.mapOf(String.class);
 
-    private static final PathTemplate EMOJIS = PathTemplate.of("/emojis");
-
-    private static final JsonType<Map<String, String>> EMOJIS_TYPE = JsonTypes.mapOf(String.class);
-
-    /**
-     * Emojis resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubEmojisApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get emojis ({@code GET /emojis}): lists all the emojis available to use on GitHub.
+     * Get ({@code GET /emojis}).
      *
-     * @return emoji names mapped to image URLs
+     * @return the values by name
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Map<String, String> get() throws IOException {
-        return caller.fetch(super.get(EMOJIS), EMOJIS_TYPE);
+        return caller.fetch(get(GET), STRING_MAP_TYPE);
     }
 }

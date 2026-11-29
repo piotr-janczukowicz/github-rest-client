@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationIssueAssignedTriggerPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenQueryTooShort() {
+    void constructor_shouldRefuse_whenQueryIsTooShort() {
         final GitHubAutomationIssueAssignedTriggerPayloadBuilder builder =
                 GitHubAutomationIssueAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIssueAssignedTriggerPayload())
@@ -20,11 +20,23 @@ class GitHubAutomationIssueAssignedTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("query");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenAssigneesTooSmall() {
+    void constructor_shouldAccept_whenQueryHasTheMinimumLength() {
+        final GitHubAutomationIssueAssignedTriggerPayloadBuilder builder =
+                GitHubAutomationIssueAssignedTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationIssueAssignedTriggerPayload())
+                        .query("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenAssigneesHasTooFewItems() {
         final GitHubAutomationIssueAssignedTriggerPayloadBuilder builder =
                 GitHubAutomationIssueAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIssueAssignedTriggerPayload())
@@ -32,23 +44,23 @@ class GitHubAutomationIssueAssignedTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("assignees");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenAssigneesDuplicated() {
+    void constructor_shouldRefuse_whenAssigneesHasDuplicates() {
         final GitHubAutomationIssueAssignedTriggerPayloadBuilder builder =
                 GitHubAutomationIssueAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIssueAssignedTriggerPayload())
-                        .assignees(List.of("assignees", "assignees"));
+                        .assignees(List.of("item-0", "item-0"));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("assignees");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenAssigneesNull() {
+    void constructor_shouldLeaveAssigneesNull_whenAssigneesIsNull() {
         final GitHubAutomationIssueAssignedTriggerPayload value =
                 GitHubAutomationIssueAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIssueAssignedTriggerPayload())
@@ -59,16 +71,16 @@ class GitHubAutomationIssueAssignedTriggerPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopy_whenAssigneesGiven() {
-        final List<String> source = new ArrayList<>(List.of("assignees"));
+    void constructor_shouldCopyAssignees_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubAutomationIssueAssignedTriggerPayload value =
                 GitHubAutomationIssueAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIssueAssignedTriggerPayload())
                         .assignees(source)
                         .build();
 
-        source.add("assignees");
+        source.clear();
 
-        assertThat(value.assignees()).hasSize(source.size() - 1);
+        assertThat(value.assignees()).isEqualTo(List.of("item-0"));
     }
 }

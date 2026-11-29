@@ -1,7 +1,7 @@
 {
-  "token_types": "classic_pat,ssh_key",
+  "token_types": "token_types",
   "authorization_state": "currently_authorized",
-  "owner": "octocat",
-  "organization": "octo-org",
-  "application": "octo-app"
+  "owner": "owner",
+  "organization": "organization",
+  "application": "application"
 }

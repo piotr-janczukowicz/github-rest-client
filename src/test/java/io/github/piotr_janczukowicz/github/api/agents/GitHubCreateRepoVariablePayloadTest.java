@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateRepoVariablePayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubCreateRepoVariablePayloadBuilder builder = GitHubCreateRepoVariablePayloadBuilder.builder(
                         AgentsCatalogFixtures.createRepoVariablePayload())
                 .name(null);
@@ -21,7 +21,7 @@ class GitHubCreateRepoVariablePayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenValueNull() {
+    void constructor_shouldRefuseNull_whenValueIsNull() {
         final GitHubCreateRepoVariablePayloadBuilder builder = GitHubCreateRepoVariablePayloadBuilder.builder(
                         AgentsCatalogFixtures.createRepoVariablePayload())
                 .value(null);

@@ -1,14 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.checks;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The current status of the check run when updating it. */
-@CatalogSchema("operations/checks/update/requestBody/properties/status")
 public enum GitHubUpdateCheckRunStatus {
     QUEUED("queued"),
     IN_PROGRESS("in_progress"),
@@ -17,39 +12,30 @@ public enum GitHubUpdateCheckRunStatus {
     REQUESTED("requested"),
     PENDING("pending");
 
-    private static final EnumUtils.WireIndex<GitHubUpdateCheckRunStatus> WIRE_INDEX =
-            EnumUtils.index(GitHubUpdateCheckRunStatus.class, GitHubUpdateCheckRunStatus::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubUpdateCheckRunStatus> VALUE_INDEX =
+            EnumUtils.index(GitHubUpdateCheckRunStatus.class, GitHubUpdateCheckRunStatus::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubUpdateCheckRunStatus(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubUpdateCheckRunStatus(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves update check run status from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubUpdateCheckRunStatus
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known update check run status
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubUpdateCheckRunStatus fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub update check run status: " + value));
+    public static GitHubUpdateCheckRunStatus of(final String value) {
+        return VALUE_INDEX.require(value, "update check run status");
     }
 }

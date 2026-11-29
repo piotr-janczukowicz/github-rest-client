@@ -10,8 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsForkPrContributorApprovalTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenApprovalPolicyNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsForkPrContributorApproval(null));
+    void constructor_shouldRefuseNull_whenApprovalPolicyIsNull() {
+        final GitHubActionsForkPrContributorApprovalBuilder builder =
+                GitHubActionsForkPrContributorApprovalBuilder.builder(
+                                ActionsCatalogFixtures.actionsForkPrContributorApproval())
+                        .approvalPolicy(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("approvalPolicy");
     }

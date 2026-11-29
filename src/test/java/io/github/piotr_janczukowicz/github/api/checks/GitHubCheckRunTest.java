@@ -4,71 +4,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCheckRunTest {
 
-    @Test
-    void constructor_shouldThrow_whenHeadShaNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCheckRunBuilder.builder(ChecksCatalogFixtures.checkRun())
-                .headSha(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("headSha");
+    private static GitHubCheckRunBuilder valid() {
+        return GitHubCheckRunBuilder.builder(ChecksCatalogFixtures.checkRun());
     }
 
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCheckRunBuilder.builder(ChecksCatalogFixtures.checkRun())
-                .nodeId(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("headSha", valid().headSha(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("status", valid().status(null)),
+                Arguments.of("output", valid().output(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("pullRequests", valid().pullRequests(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCheckRunBuilder.builder(ChecksCatalogFixtures.checkRun())
-                .url(null)
-                .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCheckRunBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenStatusNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCheckRunBuilder.builder(ChecksCatalogFixtures.checkRun())
-                .status(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("status");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenOutputNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCheckRunBuilder.builder(ChecksCatalogFixtures.checkRun())
-                .output(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("output");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCheckRunBuilder.builder(ChecksCatalogFixtures.checkRun())
-                .name(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenPullRequestsNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCheckRunBuilder.builder(ChecksCatalogFixtures.checkRun())
-                .pullRequests(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("pullRequests");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

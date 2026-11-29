@@ -1,51 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.projects;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Sort direction for a project view. */
-@CatalogSchema("components/schemas/projects-v2-view/properties/sort_by/items/items/oneOf/1")
 public enum GitHubProjectViewSortDirection {
     ASC("asc"),
     DESC("desc"),
-
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubProjectViewSortDirection> WIRE_INDEX =
-            EnumUtils.index(GitHubProjectViewSortDirection.class, GitHubProjectViewSortDirection::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubProjectViewSortDirection> VALUE_INDEX =
+            EnumUtils.index(GitHubProjectViewSortDirection.class, GitHubProjectViewSortDirection::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubProjectViewSortDirection(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubProjectViewSortDirection(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Sort direction from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching direction, or {@link #UNRECOGNIZED} for a value this library does not know
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubProjectViewSortDirection fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubProjectViewSortDirection of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

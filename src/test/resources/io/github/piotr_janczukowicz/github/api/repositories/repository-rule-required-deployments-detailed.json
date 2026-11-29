@@ -1,0 +1,11 @@
+{
+  "type": "required_deployments",
+  "parameters": {
+    "required_deployment_environments": [
+      "required_deployment_environment"
+    ]
+  },
+  "ruleset_source_type": "Repository",
+  "ruleset_source": "ruleset_source",
+  "ruleset_id": 3000000000
+}

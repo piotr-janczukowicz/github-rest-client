@@ -3,24 +3,29 @@ package io.github.piotr_janczukowicz.github.api.pullrequests;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubListPullRequestStacksFilterTest {
 
     @Test
-    void empty_shouldReturnFilter_whenCalled() {
-        final GitHubListPullRequestStacksFilter filter = GitHubListPullRequestStacksFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListPullRequestStacksFilter filter = GitHubListPullRequestStacksFilterBuilder.builder()
+                .pullRequest(1)
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("pull_request", "1"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludePullRequest_whenFilterSet() {
-        final GitHubListPullRequestStacksFilter filter = GitHubListPullRequestStacksFilterBuilder.builder()
-                .pullRequest(101)
-                .build();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListPullRequestStacksFilter filter = GitHubListPullRequestStacksFilter.empty();
 
-        assertThat(filter.toQueryParameters()).containsEntry("pull_request", "101");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

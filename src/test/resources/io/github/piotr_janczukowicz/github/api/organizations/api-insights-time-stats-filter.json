@@ -1,5 +1,5 @@
 {
-  "min_timestamp": "2024-09-11T15:00:00Z",
-  "max_timestamp": "2024-09-18T15:43:03Z",
-  "timestamp_increment": "day"
+  "min_timestamp": "2026-01-01T00:00:00Z",
+  "max_timestamp": "2026-01-01T00:00:00Z",
+  "timestamp_increment": "timestamp_increment"
 }

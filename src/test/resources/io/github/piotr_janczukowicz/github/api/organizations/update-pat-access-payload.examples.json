@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1personal-access-tokens~1{pat_id}/post/requestBody/content/application~1json/examples/204/value",
+      "json": {
+        "action": "revoke"
+      }
+    }
+  ]
+}

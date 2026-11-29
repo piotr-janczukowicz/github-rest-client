@@ -1,0 +1,17 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1settings~1billing~1cost-centers/post/responses/200/content/application~1json/examples/example-1/value",
+      "json": {
+        "id": "abc123",
+        "name": "Engineering Team",
+        "resources": [],
+        "ai_credit_pool_enabled": true,
+        "ai_credit_pool_state": {
+          "target_amount": null,
+          "current_amount": null
+        }
+      }
+    }
+  ]
+}

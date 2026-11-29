@@ -1,0 +1,36 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1items/post/requestBody/content/application~1json/examples/issue_with_id/value",
+      "json": {
+        "type": "Issue",
+        "id": 3
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1items/post/requestBody/content/application~1json/examples/pull_request_with_id/value",
+      "json": {
+        "type": "PullRequest",
+        "id": 3
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1items/post/requestBody/content/application~1json/examples/issue_with_nwo/value",
+      "json": {
+        "type": "Issue",
+        "owner": "octocat",
+        "repo": "hello-world",
+        "number": 42
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1items/post/requestBody/content/application~1json/examples/pull_request_with_nwo/value",
+      "json": {
+        "type": "PullRequest",
+        "owner": "octocat",
+        "repo": "hello-world",
+        "number": 123
+      }
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 {
   "status": "queued",
-  "conclusion": "conclusion-sample",
-  "name": "name-sample",
+  "conclusion": "success",
+  "name": "test-coverage",
   "number": 1,
-  "started_at": "2024-01-02T03:04:05Z",
-  "completed_at": "2024-01-02T03:04:05Z"
+  "started_at": "2026-01-01T00:00:00Z",
+  "completed_at": "2026-01-01T00:00:00Z"
 }

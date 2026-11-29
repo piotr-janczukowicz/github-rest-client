@@ -5,386 +5,476 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRepositoryRuleset;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRulesetVersion;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRulesetVersionWithState;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRuleset;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRulesetVersion;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRulesetVersionWithState;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubOrganizationsRulesApiTest {
 
-    private static final String ORG = "my-org";
-    private static final long RULESET_ID = 42L;
-    private static final long VERSION_ID = 1L;
-    private static final String ORG_RULESETS_PATH = "/orgs/my-org/rulesets";
-    private static final String ORG_RULESET_PATH = "/orgs/my-org/rulesets/42";
-    private static final String ORG_RULESET_HISTORY_PATH = "/orgs/my-org/rulesets/42/history";
-    private static final String ORG_RULESET_VERSION_PATH = "/orgs/my-org/rulesets/42/history/1";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubOrganizationsRulesApi api() {
+        return new GitHubOrganizationsRulesApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubOrganizationsRulesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getRulesets_shouldReturnRulesets_whenResponseIsOk() throws Exception {
+    void getOrgRulesets_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("repository-ruleset.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubRepositoryRuleset.class, "repository-ruleset.json") + "]"));
 
-        final GitHubPage<GitHubRepositoryRuleset> page = callApi(api -> api.getRulesets(ORG));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubRepositoryRuleset> page = api().getOrgRulesets("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).isEqualTo(List.of(RepositoriesCatalogFixtures.repositoryRuleset()));
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com" + ORG_RULESETS_PATH + "?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repositoryRuleset());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/rulesets");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void getRulesets_shouldSendFilterAndPageQuery_whenFilterAndRequestProvided() throws Exception {
+    void getOrgRulesets_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("repository-ruleset.json") + "]"));
-        final GitHubListOrgRulesetsFilter filter = GitHubListOrgRulesetsFilterBuilder.builder()
-                .targets("branch,tag")
-                .build();
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubRepositoryRuleset.class, "repository-ruleset.json") + "]"));
 
-        callApi(api -> api.getRulesets(ORG, filter, GitHubPageNumberRequest.of(2, 10)));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubRepositoryRuleset> page =
+                api().getOrgRulesets("org", OrganizationsCatalogFixtures.listOrgRulesetsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com" + ORG_RULESETS_PATH + "?targets=branch%2Ctag&page=2&per_page=10");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repositoryRuleset());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/rulesets");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("targets", "branch,tag,push");
         });
     }
 
     @Test
-    void getRulesets_shouldThrow_whenOrgBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRulesApi api = new GitHubOrganizationsRulesApi(TestClients.caller(client));
+    void getOrgRulesets_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubRepositoryRuleset.class, "repository-ruleset.json") + "]"));
 
-            final Throwable thrown = catchThrowable(() -> api.getRulesets(" "));
+        final GitHubPage<GitHubRepositoryRuleset> page = api().getOrgRulesets("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repositoryRuleset());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/rulesets");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void getRulesets_shouldThrow_whenFilterNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRulesApi api = new GitHubOrganizationsRulesApi(TestClients.caller(client));
+    void getOrgRulesets_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubRepositoryRuleset.class, "repository-ruleset.json") + "]"));
 
-            final Throwable thrown = catchThrowable(() -> api.getRulesets(ORG, null, GitHubPageRequest.byPage()));
+        final GitHubPage<GitHubRepositoryRuleset> page = api().getOrgRulesets(
+                        "org", OrganizationsCatalogFixtures.listOrgRulesetsFilter(), GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-        }
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repositoryRuleset());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/rulesets");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("targets", "branch,tag,push");
+        });
     }
 
     @Test
-    void getRulesets_shouldThrow_whenRequestNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRulesApi api = new GitHubOrganizationsRulesApi(TestClients.caller(client));
+    void getOrgRulesets_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
 
-            final Throwable thrown =
-                    catchThrowable(() -> api.getRulesets(ORG, GitHubListOrgRulesetsFilter.empty(), null));
+        final Throwable thrown = catchThrowable(() -> api.getOrgRulesets("org", (GitHubListOrgRulesetsFilter) null));
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-        }
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void createRuleset_shouldReturnRuleset_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("repository-ruleset.json")));
+    void getOrgRulesets_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRulesets("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgRulesets_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRulesets("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgRulesets_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRulesets(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createOrgRuleset_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubRepositoryRuleset.class, "repository-ruleset.json")));
+
+        final GitHubRepositoryRuleset result =
+                api().createOrgRuleset("org", OrganizationsCatalogFixtures.createOrgRulesetPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.repositoryRuleset());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/rulesets");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createOrgRuleset_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().createOrgRuleset("org", OrganizationsCatalogFixtures.createOrgRulesetPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createOrgRuleset_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createOrgRuleset("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createOrgRuleset_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
         final GitHubCreateOrgRulesetPayload payload = OrganizationsCatalogFixtures.createOrgRulesetPayload();
 
-        final GitHubRepositoryRuleset ruleset = callApi(api -> api.createRuleset(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.createOrgRuleset(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgRuleset_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubRepositoryRuleset.class, "repository-ruleset.json")));
+
+        final Optional<GitHubRepositoryRuleset> result = api().getOrgRuleset("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(ruleset).isEqualTo(RepositoriesCatalogFixtures.repositoryRuleset());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORG_RULESETS_PATH);
+            softly.assertThat(result).contains(CommonCatalogFixtures.repositoryRuleset());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/rulesets/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void createRuleset_shouldThrow_whenOrgBlank() {
-        final GitHubCreateOrgRulesetPayload payload = OrganizationsCatalogFixtures.createOrgRulesetPayload();
+    void getOrgRuleset_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRulesApi api = new GitHubOrganizationsRulesApi(TestClients.caller(client));
+        final Optional<GitHubRepositoryRuleset> result = api().getOrgRuleset("org", 3_000_000_000L);
 
-            final Throwable thrown = catchThrowable(() -> api.createRuleset(" ", payload));
+        assertThat(result).isEmpty();
+    }
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgRuleset_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRuleset(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void createRuleset_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRulesApi api = new GitHubOrganizationsRulesApi(TestClients.caller(client));
+    void updateOrgRuleset_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubRepositoryRuleset.class, "repository-ruleset.json")));
 
-            final Throwable thrown = catchThrowable(() -> api.createRuleset(ORG, null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
-    }
-
-    @Test
-    void getRuleset_shouldReturnRuleset_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("repository-ruleset.json")));
-
-        final Optional<GitHubRepositoryRuleset> ruleset = callApi(api -> api.getRuleset(ORG, RULESET_ID));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubRepositoryRuleset result =
+                api().updateOrgRuleset("org", 3_000_000_000L, OrganizationsCatalogFixtures.updateOrgRulesetPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(ruleset).contains(RepositoriesCatalogFixtures.repositoryRuleset());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORG_RULESET_PATH);
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.repositoryRuleset());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /orgs/org/rulesets/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void getRuleset_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void updateOrgRuleset_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubRepositoryRuleset> ruleset = callApi(api -> api.getRuleset(ORG, RULESET_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() ->
+                api().updateOrgRuleset("org", 3_000_000_000L, OrganizationsCatalogFixtures.updateOrgRulesetPayload()));
 
-        assertSoftly(softly -> {
-            softly.assertThat(ruleset).isEmpty();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORG_RULESET_PATH);
-        });
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void getRuleset_shouldThrow_whenOrgBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRulesApi api = new GitHubOrganizationsRulesApi(TestClients.caller(client));
+    void updateOrgRuleset_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
 
-            final Throwable thrown = catchThrowable(() -> api.getRuleset(" ", RULESET_ID));
+        final Throwable thrown = catchThrowable(() -> api.updateOrgRuleset("org", 3_000_000_000L, null));
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @Test
-    void updateRuleset_shouldReturnRuleset_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("repository-ruleset.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateOrgRuleset_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
         final GitHubUpdateOrgRulesetPayload payload = OrganizationsCatalogFixtures.updateOrgRulesetPayload();
 
-        final GitHubRepositoryRuleset ruleset = callApi(api -> api.updateRuleset(ORG, RULESET_ID, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.updateOrgRuleset(value, 3_000_000_000L, payload));
 
-        assertSoftly(softly -> {
-            softly.assertThat(ruleset).isEqualTo(RepositoriesCatalogFixtures.repositoryRuleset());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORG_RULESET_PATH);
-        });
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void updateRuleset_shouldPutWithoutBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("repository-ruleset.json")));
-
-        callApi(api -> api.updateRuleset(ORG, RULESET_ID, null));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORG_RULESET_PATH);
-        });
-    }
-
-    @Test
-    void updateRuleset_shouldThrow_whenOrgBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRulesApi api = new GitHubOrganizationsRulesApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.updateRuleset(" ", RULESET_ID, null));
-
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
-    }
-
-    @Test
-    void deleteRuleset_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        try (GitHubClient client = TestClients.client(transport)) {
-            new GitHubOrganizationsRulesApi(TestClients.caller(client)).deleteRuleset(ORG, RULESET_ID);
-        }
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORG_RULESET_PATH);
-        });
-    }
-
-    @Test
-    void deleteRuleset_shouldThrow_whenOrgBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRulesApi api = new GitHubOrganizationsRulesApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.deleteRuleset(" ", RULESET_ID));
-
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
-    }
-
-    @Test
-    void getRulesetHistory_shouldReturnVersions_whenResponseIsOk() throws Exception {
+    void updateOrgRulesetWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("ruleset-version.json") + "]"));
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubRepositoryRuleset.class, "repository-ruleset.json")));
+
+        final GitHubRepositoryRuleset result = api().updateOrgRuleset("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.repositoryRuleset());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /orgs/org/rulesets/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void updateOrgRulesetWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateOrgRuleset("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateOrgRulesetWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateOrgRuleset(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteOrgRuleset_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteOrgRuleset("org", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org/rulesets/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteOrgRuleset_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteOrgRuleset("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteOrgRuleset_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteOrgRuleset(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgRulesetHistory_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubRulesetVersion.class, "ruleset-version.json") + "]"));
+
+        final GitHubPage<GitHubRulesetVersion> page = api().getOrgRulesetHistory("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.rulesetVersion());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/rulesets/3000000000/history");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void getOrgRulesetHistory_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubRulesetVersion.class, "ruleset-version.json") + "]"));
 
         final GitHubPage<GitHubRulesetVersion> page =
-                callApi(api -> api.getRulesetHistory(ORG, RULESET_ID, GitHubPageRequest.byPage()));
-        final HttpRequest request = captureSingleRequest();
+                api().getOrgRulesetHistory("org", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).isEqualTo(List.of(RepositoriesCatalogFixtures.rulesetVersion()));
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com" + ORG_RULESET_HISTORY_PATH + "?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.rulesetVersion());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/rulesets/3000000000/history");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void getRulesetHistory_shouldReturnVersions_whenSingleArgOverloadCalled() throws Exception {
+    void getOrgRulesetHistory_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRulesetHistory("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgRulesetHistory_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRulesetHistory("org", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgRulesetHistory_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRulesetHistory(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgRulesetVersion_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("ruleset-version.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubRulesetVersionWithState.class, "ruleset-version-with-state.json")));
 
-        final GitHubPage<GitHubRulesetVersion> page = callApi(api -> api.getRulesetHistory(ORG, RULESET_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Optional<GitHubRulesetVersionWithState> result =
+                api().getOrgRulesetVersion("org", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).isEqualTo(List.of(RepositoriesCatalogFixtures.rulesetVersion()));
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com" + ORG_RULESET_HISTORY_PATH + "?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(result).contains(CommonCatalogFixtures.rulesetVersionWithState());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/rulesets/3000000000/history/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void getRulesetHistory_shouldThrow_whenOrgBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRulesApi api = new GitHubOrganizationsRulesApi(TestClients.caller(client));
+    void getOrgRulesetVersion_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-            final Throwable thrown = catchThrowable(() -> api.getRulesetHistory(" ", RULESET_ID));
+        final Optional<GitHubRulesetVersionWithState> result =
+                api().getOrgRulesetVersion("org", 3_000_000_000L, 3_000_000_000L);
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
+        assertThat(result).isEmpty();
     }
 
-    @Test
-    void getRulesetHistory_shouldThrow_whenRequestNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRulesApi api = new GitHubOrganizationsRulesApi(TestClients.caller(client));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgRulesetVersion_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsRulesApi api = api();
 
-            final Throwable thrown = catchThrowable(() -> api.getRulesetHistory(ORG, RULESET_ID, null));
+        final Throwable thrown = catchThrowable(() -> api.getOrgRulesetVersion(value, 3_000_000_000L, 3_000_000_000L));
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-        }
-    }
-
-    @Test
-    void getRulesetVersion_shouldReturnVersion_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("ruleset-version-with-state.json")));
-
-        final Optional<GitHubRulesetVersionWithState> version =
-                callApi(api -> api.getRulesetVersion(ORG, RULESET_ID, VERSION_ID));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(version).contains(RepositoriesCatalogFixtures.rulesetVersionWithState());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORG_RULESET_VERSION_PATH);
-        });
-    }
-
-    @Test
-    void getRulesetVersion_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final Optional<GitHubRulesetVersionWithState> version =
-                callApi(api -> api.getRulesetVersion(ORG, RULESET_ID, VERSION_ID));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(version).isEmpty();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORG_RULESET_VERSION_PATH);
-        });
-    }
-
-    @Test
-    void getRulesetVersion_shouldThrow_whenOrgBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRulesApi api = new GitHubOrganizationsRulesApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.getRulesetVersion(" ", RULESET_ID, VERSION_ID));
-
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
-    }
-
-    @FunctionalInterface
-    private interface RulesApiAction<T> {
-        T apply(GitHubOrganizationsRulesApi api) throws Exception;
-    }
-
-    private <T> T callApi(final RulesApiAction<T> action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubOrganizationsRulesApi(TestClients.caller(client)));
-        }
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubRepositoryRuleset.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

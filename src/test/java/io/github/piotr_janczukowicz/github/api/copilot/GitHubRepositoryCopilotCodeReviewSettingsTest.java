@@ -4,44 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubRepositoryCopilotCodeReviewSettingsTest {
 
-    @Test
-    void constructor_shouldThrow_whenReviewEffortNull() {
-        final GitHubRepositoryCopilotCodeReviewSettingsBuilder builder =
-                GitHubRepositoryCopilotCodeReviewSettingsBuilder.builder(
-                                CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings())
-                        .reviewEffort(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("reviewEffort");
+    private static GitHubRepositoryCopilotCodeReviewSettingsBuilder valid() {
+        return GitHubRepositoryCopilotCodeReviewSettingsBuilder.builder(
+                CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings());
     }
 
-    @Test
-    void constructor_shouldThrow_whenAvailableReviewEffortsNull() {
-        final GitHubRepositoryCopilotCodeReviewSettingsBuilder builder =
-                GitHubRepositoryCopilotCodeReviewSettingsBuilder.builder(
-                                CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings())
-                        .availableReviewEfforts(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("availableReviewEfforts");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("reviewEffort", valid().reviewEffort(null)),
+                Arguments.of("availableReviewEfforts", valid().availableReviewEfforts(null)),
+                Arguments.of("severityFilter", valid().severityFilter(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenSeverityFilterNull() {
-        final GitHubRepositoryCopilotCodeReviewSettingsBuilder builder =
-                GitHubRepositoryCopilotCodeReviewSettingsBuilder.builder(
-                                CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings())
-                        .severityFilter(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubRepositoryCopilotCodeReviewSettingsBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("severityFilter");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

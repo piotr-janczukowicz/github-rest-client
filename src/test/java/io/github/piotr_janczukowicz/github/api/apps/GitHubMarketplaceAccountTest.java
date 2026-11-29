@@ -4,41 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubMarketplaceAccountTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubMarketplaceAccountBuilder builder = GitHubMarketplaceAccountBuilder.builder(
-                        AppsCatalogFixtures.marketplaceAccount())
-                .url(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static GitHubMarketplaceAccountBuilder valid() {
+        return GitHubMarketplaceAccountBuilder.builder(AppsCatalogFixtures.marketplaceAccount());
     }
 
-    @Test
-    void constructor_shouldThrow_whenTypeNull() {
-        final GitHubMarketplaceAccountBuilder builder = GitHubMarketplaceAccountBuilder.builder(
-                        AppsCatalogFixtures.marketplaceAccount())
-                .type(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("type", valid().type(null)),
+                Arguments.of("login", valid().login(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenLoginNull() {
-        final GitHubMarketplaceAccountBuilder builder = GitHubMarketplaceAccountBuilder.builder(
-                        AppsCatalogFixtures.marketplaceAccount())
-                .login(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubMarketplaceAccountBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("login");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

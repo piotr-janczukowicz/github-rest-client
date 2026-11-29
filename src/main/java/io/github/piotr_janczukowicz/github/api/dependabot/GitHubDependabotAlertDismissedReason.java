@@ -1,59 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The reason that the alert was dismissed. */
-@CatalogSchema({
-    "components/schemas/dependabot-alert/properties/dismissed_reason",
-    "components/schemas/dependabot-alert-with-repository/properties/dismissed_reason",
-    "operations/dependabot/update-alert/requestBody/properties/dismissed_reason"
-})
 public enum GitHubDependabotAlertDismissedReason {
     FIX_STARTED("fix_started"),
     INACCURATE("inaccurate"),
     NO_BANDWIDTH("no_bandwidth"),
     NOT_USED("not_used"),
-    TOLERABLE_RISK("tolerable_risk");
+    TOLERABLE_RISK("tolerable_risk"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubDependabotAlertDismissedReason> WIRE_INDEX = EnumUtils.index(
-            GitHubDependabotAlertDismissedReason.class, GitHubDependabotAlertDismissedReason::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDependabotAlertDismissedReason> VALUE_INDEX =
+            EnumUtils.index(GitHubDependabotAlertDismissedReason.class, GitHubDependabotAlertDismissedReason::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDependabotAlertDismissedReason(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDependabotAlertDismissedReason(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves Dependabot alert dismissed reason from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubDependabotAlertDismissedReason
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known Dependabot alert dismissed reason
      */
     @JsonCreator
-    public static GitHubDependabotAlertDismissedReason fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Unknown GitHub Dependabot alert dismissed reason: " + value));
+    public static GitHubDependabotAlertDismissedReason of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

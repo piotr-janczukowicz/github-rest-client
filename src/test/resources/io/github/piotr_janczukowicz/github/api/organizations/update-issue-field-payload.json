@@ -1,14 +1,14 @@
 {
-  "name": "Priority",
-  "description": "Issue priority for triage",
+  "name": "name",
+  "description": "description",
   "visibility": "organization_members_only",
   "options": [
     {
-      "id": 1,
-      "name": "High",
-      "description": "High priority work",
-      "color": "red",
-      "priority": 0
+      "id": 3000000000,
+      "name": "name",
+      "description": "description",
+      "color": "gray",
+      "priority": 1
     }
   ]
 }

@@ -1,8 +1,8 @@
 {
-  "ref": "main",
-  "ref_type": "branch",
-  "full_ref": "refs/heads/main",
-  "master_branch": "main",
-  "description": "Hello World",
-  "pusher_type": "user"
+  "ref": "ref",
+  "ref_type": "ref_type",
+  "full_ref": "full_ref",
+  "master_branch": "master_branch",
+  "description": "description",
+  "pusher_type": "pusher_type"
 }

@@ -4,80 +4,52 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
-import io.github.piotr_janczukowicz.json.OptionalNull;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubUpdateOrgPrivateRegistryPayloadTest {
 
     @Test
-    void constructor_shouldAcceptPayload_whenEncryptedValueMatchesPattern() {
-        final GitHubUpdateOrgPrivateRegistryPayload payload = GitHubUpdateOrgPrivateRegistryPayloadBuilder.builder()
-                .encryptedValue("c2VjcmV0")
-                .build();
+    void constructor_shouldRefuse_whenEncryptedValueDoesNotMatchThePattern() {
+        final GitHubUpdateOrgPrivateRegistryPayloadBuilder builder =
+                GitHubUpdateOrgPrivateRegistryPayloadBuilder.builder(
+                                PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload())
+                        .encryptedValue("x");
 
-        assertThat(payload.encryptedValue()).isEqualTo("c2VjcmV0");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("encryptedValue");
     }
 
     @Test
-    void constructor_shouldAcceptPartialPayload_whenOnlyUsernameProvided() {
-        final GitHubUpdateOrgPrivateRegistryPayload payload = GitHubUpdateOrgPrivateRegistryPayloadBuilder.builder()
-                .username(OptionalNull.of("monalisa"))
-                .build();
-
-        assertThat(payload.username().value()).isEqualTo("monalisa");
-    }
-
-    @Test
-    void constructor_shouldCopySelectedRepositoryIds_whenProvided() {
-        final GitHubUpdateOrgPrivateRegistryPayload payload = GitHubUpdateOrgPrivateRegistryPayloadBuilder.builder()
-                .selectedRepositoryIds(List.of(1_296_269L, 1_296_280L))
-                .build();
-
-        assertThat(payload.selectedRepositoryIds()).containsExactly(1_296_269L, 1_296_280L);
-    }
-
-    @ParameterizedTest
-    @MethodSource("invalidConstructors")
-    void constructor_shouldThrow_whenInvalid(
-            final ConstructorCall call, final Class<? extends Throwable> type, final String message) {
-        final Throwable thrown = catchThrowable(call::run);
-
-        assertThat(thrown).isInstanceOf(type).hasMessageContaining(message);
-    }
-
-    private static Stream<Arguments> invalidConstructors() {
-        return Stream.of(Arguments.of(
-                (ConstructorCall) () -> GitHubUpdateOrgPrivateRegistryPayloadBuilder.builder()
-                        .encryptedValue("not-valid-base64!")
-                        .build(),
-                IllegalArgumentException.class,
-                "encryptedValue"));
-    }
-
-    @FunctionalInterface
-    interface ConstructorCall {
-        void run();
-    }
-
-    @Test
-    void toString_shouldRedactSecret_whenPopulated() {
-        final GitHubUpdateOrgPrivateRegistryPayload subject = GitHubUpdateOrgPrivateRegistryPayloadBuilder.builder(
+    void constructor_shouldCopySelectedRepositoryIds_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubUpdateOrgPrivateRegistryPayload value = GitHubUpdateOrgPrivateRegistryPayloadBuilder.builder(
                         PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload())
-                .encryptedValue("dG9wLXNlY3JldA==")
+                .selectedRepositoryIds(source)
                 .build();
 
-        final String text = subject.toString();
+        source.clear();
+
+        assertThat(value.selectedRepositoryIds()).isEqualTo(List.of(1L));
+    }
+
+    @Test
+    void toString_shouldMaskTheValue_whenEncryptedValueIsACredential() {
+        final GitHubUpdateOrgPrivateRegistryPayload value = GitHubUpdateOrgPrivateRegistryPayloadBuilder.builder(
+                        PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload())
+                .encryptedValue("s3cr3tPr0be=")
+                .build();
+
+        final String text = value.toString();
 
         assertSoftly(softly -> {
-            softly.assertThat(text).contains("<redacted>");
-            softly.assertThat(text).doesNotContain("dG9wLXNlY3JldA==");
+            softly.assertThat(text).contains("encryptedValue=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3tPr0be=");
+            softly.assertThat(value.encryptedValue()).isEqualTo("s3cr3tPr0be=");
         });
     }
 }

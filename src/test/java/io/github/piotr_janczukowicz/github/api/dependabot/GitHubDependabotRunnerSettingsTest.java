@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDependabotRunnerSettingsTest {
 
     @Test
-    void constructor_shouldThrow_whenRunnerTypeNull() {
+    void constructor_shouldRefuseNull_whenRunnerTypeIsNull() {
         final GitHubDependabotRunnerSettingsBuilder builder = GitHubDependabotRunnerSettingsBuilder.builder(
                         DependabotCatalogFixtures.dependabotRunnerSettings())
                 .runnerType(null);
@@ -21,7 +21,7 @@ class GitHubDependabotRunnerSettingsTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenRunnerLabelsNull() {
+    void constructor_shouldRefuseNull_whenRunnerLabelsIsNull() {
         final GitHubDependabotRunnerSettingsBuilder builder = GitHubDependabotRunnerSettingsBuilder.builder(
                         DependabotCatalogFixtures.dependabotRunnerSettings())
                 .runnerLabels(null);

@@ -1,7 +1,7 @@
 {
-  "organization_name": "octo-org",
-  "reviewer": "octocat",
-  "requester": "hubot",
-  "time_period": "week",
-  "request_status": "open"
+  "organization_name": "organization_name",
+  "reviewer": "reviewer",
+  "requester": "requester",
+  "time_period": "hour",
+  "request_status": "completed"
 }

@@ -1,14 +1,11 @@
 {
   "bundle": {
-    "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json",
+    "mediaType": "mediaType",
     "verificationMaterial": {
-      "certificate": {
-        "chain": ["cert-data"]
-      }
+      "key": "value"
     },
     "dsseEnvelope": {
-      "payload": "eyJhbGci",
-      "payloadType": "application/vnd.in-toto+json"
+      "key": "value"
     }
   }
 }

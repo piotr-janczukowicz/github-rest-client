@@ -1,12 +1,16 @@
 package io.github.piotr_janczukowicz.github.api.migrations;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
@@ -14,267 +18,291 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
-/**
- * GitHub repository source imports REST resource for API version {@code 2026-03-10}.
- *
- * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this endpoint
- *     is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
- *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
- */
-@Deprecated(since = "2023-10-12")
+@Deprecated
 public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
-
-    private static final PathTemplate IMPORT = PathTemplate.of("/repos/{owner}/{repo}/import");
-    private static final PathTemplate IMPORT_AUTHORS = PathTemplate.of("/repos/{owner}/{repo}/import/authors");
-    private static final PathTemplate IMPORT_AUTHOR =
+    private static final String SINCE_2023_10_12 = "2023-10-12";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate GET_IMPORT_STATUS = PathTemplate.of("/repos/{owner}/{repo}/import");
+    private static final PathTemplate GET_COMMIT_AUTHORS = PathTemplate.of("/repos/{owner}/{repo}/import/authors");
+    private static final PathTemplate MAP_COMMIT_AUTHOR =
             PathTemplate.of("/repos/{owner}/{repo}/import/authors/{author_id}");
-    private static final PathTemplate IMPORT_LARGE_FILES = PathTemplate.of("/repos/{owner}/{repo}/import/large_files");
-    private static final PathTemplate IMPORT_LFS = PathTemplate.of("/repos/{owner}/{repo}/import/lfs");
-
-    private static final JsonType<List<GitHubPorterAuthor>> PORTER_AUTHORS_TYPE =
+    private static final PathTemplate GET_LARGE_FILES = PathTemplate.of("/repos/{owner}/{repo}/import/large_files");
+    private static final PathTemplate SET_LFS_PREFERENCE = PathTemplate.of("/repos/{owner}/{repo}/import/lfs");
+    private static final JsonType<List<GitHubPorterAuthor>> PORTER_AUTHOR_LIST_TYPE =
             JsonTypes.listOf(GitHubPorterAuthor.class);
-    private static final JsonType<List<GitHubPorterLargeFile>> PORTER_LARGE_FILES_TYPE =
+    private static final JsonType<List<GitHubPorterLargeFile>> PORTER_LARGE_FILE_LIST_TYPE =
             JsonTypes.listOf(GitHubPorterLargeFile.class);
+    private static final GitHubListSpec<GitHubPorterAuthor> PORTER_AUTHOR_SINCE_SPEC =
+            GitHubListSpec.since(PORTER_AUTHOR_LIST_TYPE);
 
-    /**
-     * Repository source imports resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubMigrationsSourceImportsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get the status of a repository import ({@code GET /repos/{owner}/{repo}/import}).
+     * Get import status ({@code GET /repos/{owner}/{repo}/import}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return import status, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this
-     *     endpoint is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
-     *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Deprecated
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public Optional<GitHubImport> getImportStatus(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(get(IMPORT, owner, repo), GitHubImport.class);
-    }
-
-    /**
-     * Start a repository import ({@code PUT /repos/{owner}/{repo}/import}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload import to start
-     * @return created import
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this
-     *     endpoint is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
-     *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated(since = SINCE_2023_10_12)
+    public Optional<GitHubImport> getImportStatus(final String owner, final String repo) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_IMPORT_STATUS, owner, repo), GitHubImport.class);
+    }
+
+    /**
+     * Start import ({@code PUT /repos/{owner}/{repo}/import}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated(since = SINCE_2023_10_12)
     public GitHubImport startImport(final String owner, final String repo, final GitHubStartImportPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(put(IMPORT, owner, repo), payload), GitHubImport.class);
+        return caller.fetch(caller.json(put(GET_IMPORT_STATUS, owner, repo), payload), GitHubImport.class);
     }
 
     /**
-     * Update a repository import ({@code PATCH /repos/{owner}/{repo}/import}).
+     * Update import ({@code PATCH /repos/{owner}/{repo}/import}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload import updates, or {@code null} to restart the import
-     * @return updated import
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this
-     *     endpoint is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
-     *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubImport updateImport(
-            final String owner, final String repo, final @Nullable GitHubUpdateImportPayload payload)
+    @Deprecated(since = SINCE_2023_10_12)
+    public GitHubImport updateImport(final String owner, final String repo, final GitHubUpdateImportPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
-        return caller.fetch(caller.jsonIfPresent(patch(IMPORT, owner, repo), payload), GitHubImport.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(caller.json(patch(GET_IMPORT_STATUS, owner, repo), payload), GitHubImport.class);
     }
 
     /**
-     * Cancel a repository import ({@code DELETE /repos/{owner}/{repo}/import}).
+     * Update import ({@code PATCH /repos/{owner}/{repo}/import}).
      *
-     * @param owner repository owner
-     * @param repo repository name
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this
-     *     endpoint is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
-     *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated(since = SINCE_2023_10_12)
+    public GitHubImport updateImport(final String owner, final String repo) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(patch(GET_IMPORT_STATUS, owner, repo), GitHubImport.class);
+    }
+
+    /**
+     * Cancel import ({@code DELETE /repos/{owner}/{repo}/import}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated(since = SINCE_2023_10_12)
     public void cancelImport(final String owner, final String repo) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(IMPORT, owner, repo));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(delete(GET_IMPORT_STATUS, owner, repo));
     }
 
     /**
-     * Get commit authors from a repository import ({@code GET /repos/{owner}/{repo}/import/authors}).
+     * Get commit authors ({@code GET /repos/{owner}/{repo}/import/authors}).
      *
-     * <p>Unpaginated: the spec has no {@code per_page}, {@code page}, or Link header.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return commit authors
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this
-     *     endpoint is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
-     *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public List<GitHubPorterAuthor> getCommitAuthors(final String owner, final String repo) throws IOException {
+    @Deprecated(since = SINCE_2023_10_12)
+    public GitHubPage<GitHubPorterAuthor> getCommitAuthors(final String owner, final String repo) throws IOException {
+        return getCommitAuthors(owner, repo, GitHubPageRequest.bySince());
+    }
+
+    /**
+     * Get commit authors ({@code GET /repos/{owner}/{repo}/import/authors}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated(since = SINCE_2023_10_12)
+    public GitHubPage<GitHubPorterAuthor> getCommitAuthors(
+            final String owner, final String repo, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(IMPORT_AUTHORS, owner, repo), PORTER_AUTHORS_TYPE);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, "request");
+        return pageList(GET_COMMIT_AUTHORS, Map.of(), request, PORTER_AUTHOR_SINCE_SPEC, owner, repo);
     }
 
     /**
-     * Get commit authors from a repository import ({@code GET /repos/{owner}/{repo}/import/authors}).
+     * Map commit author ({@code PATCH /repos/{owner}/{repo}/import/authors/{author_id}}).
      *
-     * <p>Unpaginated: the spec has no {@code per_page}, {@code page}, or Link header. {@code since} is a user id, not a
-     * list page token.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param since only authors with an id greater than this user id
-     * @return commit authors
+     * @param owner the owner
+     * @param repo the repo
+     * @param authorId the author_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this
-     *     endpoint is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
-     *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public List<GitHubPorterAuthor> getCommitAuthors(final String owner, final String repo, final long since)
-            throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
-        return caller.fetch(
-                get(IMPORT_AUTHORS, owner, repo).withQuery(Map.of("since", Long.toString(since))), PORTER_AUTHORS_TYPE);
-    }
-
-    /**
-     * Map a commit author from a repository import ({@code PATCH /repos/{owner}/{repo}/import/authors/{author_id}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param authorId author id
-     * @param payload author mapping, or {@code null} to omit the request body
-     * @return mapped author
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this
-     *     endpoint is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
-     *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Deprecated
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated(since = SINCE_2023_10_12)
     public GitHubPorterAuthor mapCommitAuthor(
-            final String owner,
-            final String repo,
-            final long authorId,
-            final @Nullable GitHubMapCommitAuthorPayload payload)
+            final String owner, final String repo, final long authorId, final GitHubMapCommitAuthorPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
-                caller.jsonIfPresent(patch(IMPORT_AUTHOR, owner, repo, authorId), payload), GitHubPorterAuthor.class);
+                caller.json(patch(MAP_COMMIT_AUTHOR, owner, repo, authorId), payload), GitHubPorterAuthor.class);
     }
 
     /**
-     * Get large files from a repository import ({@code GET /repos/{owner}/{repo}/import/large_files}).
+     * Map commit author ({@code PATCH /repos/{owner}/{repo}/import/authors/{author_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return large files detected during import
+     * @param owner the owner
+     * @param repo the repo
+     * @param authorId the author_id
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this
-     *     endpoint is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
-     *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated(since = SINCE_2023_10_12)
+    public GitHubPorterAuthor mapCommitAuthor(final String owner, final String repo, final long authorId)
+            throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(patch(MAP_COMMIT_AUTHOR, owner, repo, authorId), GitHubPorterAuthor.class);
+    }
+
+    /**
+     * Get large files ({@code GET /repos/{owner}/{repo}/import/large_files}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the items
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated(since = SINCE_2023_10_12)
     public List<GitHubPorterLargeFile> getLargeFiles(final String owner, final String repo) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(IMPORT_LARGE_FILES, owner, repo), PORTER_LARGE_FILES_TYPE);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(get(GET_LARGE_FILES, owner, repo), PORTER_LARGE_FILE_LIST_TYPE);
     }
 
     /**
-     * Set Git LFS preference for a repository import ({@code PATCH /repos/{owner}/{repo}/import/lfs}).
+     * Set lfs preference ({@code PATCH /repos/{owner}/{repo}/import/lfs}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload LFS preference
-     * @return updated import
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this
-     *     endpoint is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
-     *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @SuppressWarnings("PMD.LinguisticNaming")
-    @Deprecated
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated(since = SINCE_2023_10_12)
+    @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubImport setLfsPreference(
             final String owner, final String repo, final GitHubSetLfsPreferencePayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(patch(IMPORT_LFS, owner, repo), payload), GitHubImport.class);
+        return caller.fetch(caller.json(patch(SET_LFS_PREFERENCE, owner, repo), payload), GitHubImport.class);
     }
 }

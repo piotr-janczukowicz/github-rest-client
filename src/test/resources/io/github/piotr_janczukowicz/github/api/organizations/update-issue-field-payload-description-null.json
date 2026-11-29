@@ -1,0 +1,14 @@
+{
+  "name": "name",
+  "description": null,
+  "visibility": "organization_members_only",
+  "options": [
+    {
+      "id": 3000000000,
+      "name": "name",
+      "description": "description",
+      "color": "gray",
+      "priority": 1
+    }
+  ]
+}

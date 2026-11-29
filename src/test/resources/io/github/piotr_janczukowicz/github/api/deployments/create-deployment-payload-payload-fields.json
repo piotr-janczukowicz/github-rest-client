@@ -1,0 +1,15 @@
+{
+  "ref": "ref",
+  "task": "task",
+  "auto_merge": true,
+  "required_contexts": [
+    "required_context"
+  ],
+  "payload": {
+    "key": "value"
+  },
+  "environment": "environment",
+  "description": "description",
+  "transient_environment": true,
+  "production_environment": true
+}

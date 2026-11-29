@@ -1,8 +1,8 @@
 {
-  "ref": "refs/heads/main",
-  "repository_name": "Hello-World",
-  "time_period": "day",
-  "actor_name": "octocat",
+  "ref": "ref",
+  "repository_name": "repository_name",
+  "time_period": "hour",
+  "actor_name": "actor_name",
   "rule_suite_result": "pass",
-  "evaluate_status": "active"
+  "evaluate_status": "all"
 }

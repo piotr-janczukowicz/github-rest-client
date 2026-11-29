@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1actions~1workflows~1{workflow_id}~1dispatches/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "ref": "topic-branch",
+        "inputs": {
+          "name": "Mona the Octocat",
+          "home": "San Francisco, CA"
+        }
+      }
+    }
+  ]
+}

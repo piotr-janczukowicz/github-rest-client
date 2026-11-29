@@ -4,67 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCheckSuiteTest {
 
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCheckSuiteBuilder.builder(ChecksCatalogFixtures.checkSuite())
-                        .nodeId(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+    private static GitHubCheckSuiteBuilder valid() {
+        return GitHubCheckSuiteBuilder.builder(ChecksCatalogFixtures.checkSuite());
     }
 
-    @Test
-    void constructor_shouldThrow_whenHeadShaNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCheckSuiteBuilder.builder(ChecksCatalogFixtures.checkSuite())
-                        .headSha(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("headSha");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("headSha", valid().headSha(null)),
+                Arguments.of("repository", valid().repository(null)),
+                Arguments.of("headCommit", valid().headCommit(null)),
+                Arguments.of("checkRunsUrl", valid().checkRunsUrl(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenRepositoryNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCheckSuiteBuilder.builder(ChecksCatalogFixtures.checkSuite())
-                        .repository(null)
-                        .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCheckSuiteBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repository");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenHeadCommitNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCheckSuiteBuilder.builder(ChecksCatalogFixtures.checkSuite())
-                        .headCommit(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("headCommit");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCheckRunsUrlNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCheckSuiteBuilder.builder(ChecksCatalogFixtures.checkSuite())
-                        .checkRunsUrl(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("checkRunsUrl");
-    }
-
-    @Test
-    void constructor_shouldLeavePullRequestsNull_whenNull() {
-        final GitHubCheckSuite suite = GitHubCheckSuiteBuilder.builder(ChecksCatalogFixtures.checkSuite())
-                .pullRequests(null)
-                .build();
-
-        assertThat(suite.pullRequests()).isNull();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

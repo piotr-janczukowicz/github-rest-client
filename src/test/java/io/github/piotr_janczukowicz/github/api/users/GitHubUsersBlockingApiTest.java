@@ -5,200 +5,274 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.organizations.OrganizationsCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubUsersBlockingApiTest {
 
-    private HttpTransport transport;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubUsersBlockingApi api() {
+        return new GitHubUsersBlockingApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubUsersBlockingApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listBlocked_shouldOmitPageQuery_whenNoneRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("users-one.json")));
+    void listBlockedByAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubUsersBlockingApi otherFlavor =
+                new GitHubUsersBlockingApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        new GitHubUsersBlockingApi(TestClients.caller(transport)).listBlocked(GitHubPageRequest.none());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(otherFlavor::listBlockedByAuthenticatedUser);
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/blocks");
-        });
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void listBlocked_shouldReturnUsers_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("users-one.json")));
+    void listBlockedByAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubUsersBlockingApi otherFlavor =
+                new GitHubUsersBlockingApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubPage<GitHubSimpleUser> page =
-                new GitHubUsersBlockingApi(TestClients.caller(transport)).listBlocked();
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(otherFlavor::listBlockedByAuthenticatedUser);
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.usersOne());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/user/blocks?page=1&" + TestClients.perPageQuery());
-        });
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
     @Test
-    void isBlocked_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        final boolean blocked = new GitHubUsersBlockingApi(TestClients.caller(transport)).isBlocked("octocat");
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(blocked).isTrue();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/blocks/octocat");
-        });
-    }
-
-    @Test
-    void isBlocked_shouldReturnFalse_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final boolean blocked = new GitHubUsersBlockingApi(TestClients.caller(transport)).isBlocked("missing");
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(blocked).isFalse();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/blocks/missing");
-        });
-    }
-
-    @Test
-    void isBlocked_shouldThrow_whenUnsuccessful() throws Exception {
+    void listBlockedByAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.UNAUTHORIZED.code(), json("bad-credentials.json")));
-        final GitHubUsersBlockingApi usersApi = new GitHubUsersBlockingApi(TestClients.caller(transport));
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        final Throwable thrown = catchThrowable(() -> usersApi.isBlocked("octocat"));
-
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
-    }
-
-    @Test
-    void block_shouldSendPutWithAbsentBody_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        new GitHubUsersBlockingApi(TestClients.caller(transport)).block("octocat");
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubSimpleUser> page = api().listBlockedByAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/blocks/octocat");
-            softly.assertThat(request.body().isAbsent()).isTrue();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/blocks");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void unblock_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void listBlockedByAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        new GitHubUsersBlockingApi(TestClients.caller(transport)).unblock("octocat");
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubSimpleUser> page = api().listBlockedByAuthenticatedUser(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/blocks/octocat");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/blocks");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void isBlocked_shouldReturnTrue_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), null));
+    void listBlockedByAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubUsersBlockingApi api = api();
 
-        final boolean blocked = new GitHubUsersBlockingApi(TestClients.caller(transport)).isBlocked("octocat");
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listBlockedByAuthenticatedUser(null));
 
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listBlockedByAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubUsersBlockingApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listBlockedByAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void checkBlocked_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubUsersBlockingApi otherFlavor =
+                new GitHubUsersBlockingApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.checkBlocked("username"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void checkBlocked_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubUsersBlockingApi otherFlavor =
+                new GitHubUsersBlockingApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.checkBlocked("username"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void checkBlocked_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, null));
+
+        final boolean exists = api().checkBlocked("username");
+
+        assertThat(exists).isTrue();
+    }
+
+    @Test
+    void checkBlocked_shouldReturnFalse_whenTheResourceIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final boolean exists = api().checkBlocked("username");
+
+        assertThat(exists).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void checkBlocked_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubUsersBlockingApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.checkBlocked(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void block_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubUsersBlockingApi otherFlavor =
+                new GitHubUsersBlockingApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.block("username"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void block_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubUsersBlockingApi otherFlavor =
+                new GitHubUsersBlockingApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.block("username"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void block_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().block("username");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(blocked).isTrue();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/blocks/octocat");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /user/blocks/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void block_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-        final GitHubUsersBlockingApi usersApi = new GitHubUsersBlockingApi(TestClients.caller(transport));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> usersApi.block("missing"));
+        final Throwable thrown = catchThrowable(() -> api().block("username"));
 
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @ParameterizedTest
-    @MethodSource("unsupportedPaginationRequests")
-    void listBlocked_shouldThrow_whenUnsupportedPagination(final UsersCall call, final String messageFragment) {
-        final GitHubUsersBlockingApi usersApi = new GitHubUsersBlockingApi(TestClients.caller(transport));
+    @ValueSource(strings = {"", " "})
+    void block_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubUsersBlockingApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(usersApi));
+        final Throwable thrown = catchThrowable(() -> api.block(value));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static Stream<Arguments> unsupportedPaginationRequests() {
-        final GitHubPageRequest unsupportedForPageLists = GitHubPageRequest.bySince();
-        final GitHubPageRequest unsupportedCursorForPageLists = GitHubPageRequest.byCursor();
-        return Stream.of(
-                Arguments.of(
-                        (UsersCall) api -> api.listBlocked(unsupportedCursorForPageLists),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (UsersCall) api -> api.listBlocked(unsupportedForPageLists),
-                        "unsupported pagination request: since"));
+    @Test
+    void unblock_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubUsersBlockingApi otherFlavor =
+                new GitHubUsersBlockingApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.unblock("username"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    @FunctionalInterface
-    interface UsersCall {
-        void execute(GitHubUsersBlockingApi api) throws Exception;
+    @Test
+    void unblock_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubUsersBlockingApi otherFlavor =
+                new GitHubUsersBlockingApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.unblock("username"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubUsersBlockingApiTest.class, fileName);
+    @Test
+    void unblock_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().unblock("username");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /user/blocks/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void unblock_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().unblock("username"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void unblock_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubUsersBlockingApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.unblock(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

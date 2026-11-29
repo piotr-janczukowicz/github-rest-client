@@ -1,8 +1,8 @@
 {
   "self": {
-    "href": "https://api.github.com/enterprises/enterprise/actions/policies/1"
+    "href": "href"
   },
   "html": {
-    "href": "https://github.com/enterprises/enterprise/settings/policies/actions/1"
+    "href": "href"
   }
 }

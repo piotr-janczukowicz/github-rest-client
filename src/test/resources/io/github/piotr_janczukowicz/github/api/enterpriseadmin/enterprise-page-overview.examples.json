@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1enterprise~1stats~1pages/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "total_pages": 20
+      }
+    }
+  ]
+}

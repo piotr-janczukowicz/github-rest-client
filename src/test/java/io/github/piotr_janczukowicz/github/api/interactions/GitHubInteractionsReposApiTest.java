@@ -5,325 +5,560 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.github.api.users.UsersCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubInteractionsReposApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String LIMITS_URI = "https://api.github.com/repos/octocat/Hello-World/interaction-limits";
-    private static final String BYPASS_URI =
-            "https://api.github.com/repos/octocat/Hello-World/interaction-limits/pulls/bypass-list";
-    private static final String CREATION_CAP_URI =
-            "https://api.github.com/repos/octocat/Hello-World/interaction-limits/pulls/creation-cap";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubInteractionsReposApi api() {
+        return new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubInteractionsReposApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getRestrictionsForRepo_shouldReturnRestrictions_whenResponseIsOk() throws Exception {
+    void getRestrictionsForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRestrictionsForRepo("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getRestrictionsForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRestrictionsForRepo("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getRestrictionsForRepo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("interaction-limit-response.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForRepo(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final Optional<GitHubInteractionLimitResponse> result = api().getRestrictionsForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(restrictions).contains(InteractionsCatalogFixtures.interactionLimitResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(LIMITS_URI);
+            softly.assertThat(result).contains(InteractionsCatalogFixtures.interactionLimitResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/interaction-limits");
         });
     }
 
     @Test
-    void getRestrictionsForRepo_shouldReturnEmpty_whenBodyIsEmptyObject() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "{}"));
+    void getRestrictionsForRepo_shouldReturnEmpty_whenResponseIsTheEmptyObject() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "{}"));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForRepo(OWNER, REPO);
+        final Optional<GitHubInteractionLimitResponse> result = api().getRestrictionsForRepo("owner", "repo");
 
-        assertThat(restrictions).isEmpty();
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void getRestrictionsForRepo_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getRestrictionsForRepo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForRepo(OWNER, REPO);
+        final Throwable thrown = catchThrowable(() -> api().getRestrictionsForRepo("owner", "repo"));
 
-        assertThat(restrictions).isEmpty();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @Test
-    void getRestrictionsForRepo_shouldReturnEmpty_whenBodyAbsent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), null));
-
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForRepo(OWNER, REPO);
-
-        assertThat(restrictions).isEmpty();
-    }
-
-    @Test
-    void setRestrictionsForRepo_shouldPutPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("interaction-limit-response.json")));
-
-        final GitHubInteractionLimitResponse restrictions =
-                api().setRestrictionsForRepo(OWNER, REPO, InteractionsCatalogFixtures.interactionLimit());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(restrictions).isEqualTo(InteractionsCatalogFixtures.interactionLimitResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString(LIMITS_URI);
-        });
-    }
-
-    @Test
-    void removeRestrictionsForRepo_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().removeRestrictionsForRepo(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString(LIMITS_URI);
-        });
-    }
-
-    @Test
-    void getPullRequestBypassListForRepo_shouldReturnUsers_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + simpleUserJson() + "]"));
-
-        final List<GitHubSimpleUser> users = api().getPullRequestBypassListForRepo(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(users).containsExactly(UsersCatalogFixtures.octocat());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(BYPASS_URI);
-        });
-    }
-
-    @Test
-    void setPullRequestBypassListForRepo_shouldPutPayload_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().setPullRequestBypassListForRepo(
-                        OWNER, REPO, InteractionsCatalogFixtures.interactionLimitPullRequestBypassList());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString(BYPASS_URI);
-        });
-    }
-
-    @Test
-    void removePullRequestBypassListForRepo_shouldDeletePayload_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().removePullRequestBypassListForRepo(
-                        OWNER, REPO, InteractionsCatalogFixtures.interactionLimitPullRequestBypassList());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString(BYPASS_URI);
-        });
-    }
-
-    @Test
-    void getPullRequestCreationCapForRepo_shouldReturnCap_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("pull-request-creation-cap.json")));
-
-        final GitHubPullRequestCreationCap cap = api().getPullRequestCreationCapForRepo(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(cap).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(CREATION_CAP_URI);
-        });
-    }
-
-    @Test
-    void getPullRequestCreationCapForRepo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRestrictionsForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubInteractionsReposApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.getPullRequestCreationCapForRepo(OWNER, REPO));
+        final Throwable thrown = catchThrowable(() -> api.getRestrictionsForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setRestrictionsForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.setRestrictionsForRepo("owner", "repo", InteractionsCatalogFixtures.interactionLimit()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setRestrictionsForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.setRestrictionsForRepo("owner", "repo", InteractionsCatalogFixtures.interactionLimit()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setRestrictionsForRepo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
+
+        final GitHubInteractionLimitResponse result =
+                api().setRestrictionsForRepo("owner", "repo", InteractionsCatalogFixtures.interactionLimit());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(InteractionsCatalogFixtures.interactionLimitResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /repos/owner/repo/interaction-limits");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"limit\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setRestrictionsForRepo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().setRestrictionsForRepo("owner", "repo", InteractionsCatalogFixtures.interactionLimit()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void updatePullRequestCreationCapForRepo_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("pull-request-creation-cap.json")));
+    void setRestrictionsForRepo_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubInteractionsReposApi api = api();
 
-        final GitHubPullRequestCreationCap cap = api().updatePullRequestCreationCapForRepo(
-                        OWNER, REPO, InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.setRestrictionsForRepo("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setRestrictionsForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubInteractionsReposApi api = api();
+        final GitHubInteractionLimit payload = InteractionsCatalogFixtures.interactionLimit();
+
+        final Throwable thrown = catchThrowable(() -> api.setRestrictionsForRepo(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeRestrictionsForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removeRestrictionsForRepo("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void removeRestrictionsForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removeRestrictionsForRepo("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void removeRestrictionsForRepo_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeRestrictionsForRepo("owner", "repo");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/interaction-limits");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void removeRestrictionsForRepo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().removeRestrictionsForRepo("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeRestrictionsForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubInteractionsReposApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.removeRestrictionsForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getPullRequestBypassListForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getPullRequestBypassListForRepo("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getPullRequestBypassListForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getPullRequestBypassListForRepo("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getPullRequestBypassListForRepo_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final List<GitHubSimpleUser> result = api().getPullRequestBypassListForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(cap).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString(CREATION_CAP_URI);
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/interaction-limits/pulls/bypass-list");
         });
     }
 
     @ParameterizedTest
-    @MethodSource("blankOwnerCalls")
-    void call_shouldThrow_whenOwnerBlank(final RepoCall call) {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubInteractionsReposApi reposApi = new GitHubInteractionsReposApi(TestClients.caller(client));
+    @ValueSource(strings = {"", " "})
+    void getPullRequestBypassListForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubInteractionsReposApi api = api();
 
-            final Throwable thrown = catchThrowable(() -> call.execute(reposApi));
+        final Throwable thrown = catchThrowable(() -> api.getPullRequestBypassListForRepo(value, "repo"));
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
-        }
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setPullRequestBypassListForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setPullRequestBypassListForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setPullRequestBypassListForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setPullRequestBypassListForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setPullRequestBypassListForRepo_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().setPullRequestBypassListForRepo(
+                        "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/interaction-limits/pulls/bypass-list");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"users\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setPullRequestBypassListForRepo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setPullRequestBypassListForRepo(
+                        "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setPullRequestBypassListForRepo_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubInteractionsReposApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setPullRequestBypassListForRepo("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("blankRepoCalls")
-    void call_shouldThrow_whenRepoBlank(final RepoCall call) {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubInteractionsReposApi reposApi = new GitHubInteractionsReposApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> call.execute(reposApi));
-
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("repo");
-        }
-    }
-
-    @Test
-    void setRestrictionsForRepo_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubInteractionsReposApi reposApi = new GitHubInteractionsReposApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> reposApi.setRestrictionsForRepo(OWNER, REPO, null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
-    }
-
-    @Test
-    void setPullRequestBypassListForRepo_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubInteractionsReposApi reposApi = new GitHubInteractionsReposApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> reposApi.setPullRequestBypassListForRepo(OWNER, REPO, null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
-    }
-
-    @Test
-    void removePullRequestBypassListForRepo_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubInteractionsReposApi reposApi = new GitHubInteractionsReposApi(TestClients.caller(client));
-
-            final Throwable thrown =
-                    catchThrowable(() -> reposApi.removePullRequestBypassListForRepo(OWNER, REPO, null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
-    }
-
-    @Test
-    void updatePullRequestCreationCapForRepo_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubInteractionsReposApi reposApi = new GitHubInteractionsReposApi(TestClients.caller(client));
-
-            final Throwable thrown =
-                    catchThrowable(() -> reposApi.updatePullRequestCreationCapForRepo(OWNER, REPO, null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
-    }
-
-    private GitHubInteractionsReposApi api() {
-        return new GitHubInteractionsReposApi(TestClients.caller(transport));
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubInteractionsReposApiTest.class, fileName);
-    }
-
-    private static String simpleUserJson() {
-        return FileUtils.readString(GitHubSimpleUser.class, "simple-user-octocat.json");
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
-    }
-
-    private static Stream<RepoCall> blankOwnerCalls() {
-        return blankPathCalls(" ", REPO);
-    }
-
-    private static Stream<RepoCall> blankRepoCalls() {
-        return blankPathCalls(OWNER, " ");
-    }
-
-    private static Stream<RepoCall> blankPathCalls(final String owner, final String repo) {
-        final GitHubInteractionLimit limit = InteractionsCatalogFixtures.interactionLimit();
-        final GitHubInteractionLimitPullRequestBypassList bypass =
+    @ValueSource(strings = {"", " "})
+    void setPullRequestBypassListForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubInteractionsReposApi api = api();
+        final GitHubInteractionLimitPullRequestBypassList payload =
                 InteractionsCatalogFixtures.interactionLimitPullRequestBypassList();
-        final GitHubUpdatePullRequestCreationCapForOrgPayload cap =
-                InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload();
-        return Stream.of(
-                api -> api.getRestrictionsForRepo(owner, repo),
-                api -> api.setRestrictionsForRepo(owner, repo, limit),
-                api -> api.removeRestrictionsForRepo(owner, repo),
-                api -> api.getPullRequestBypassListForRepo(owner, repo),
-                api -> api.setPullRequestBypassListForRepo(owner, repo, bypass),
-                api -> api.removePullRequestBypassListForRepo(owner, repo, bypass),
-                api -> api.getPullRequestCreationCapForRepo(owner, repo),
-                api -> api.updatePullRequestCreationCapForRepo(owner, repo, cap));
+
+        final Throwable thrown = catchThrowable(() -> api.setPullRequestBypassListForRepo(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @FunctionalInterface
-    private interface RepoCall {
-        void execute(GitHubInteractionsReposApi api) throws Exception;
+    @Test
+    void removePullRequestBypassListForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removePullRequestBypassListForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void removePullRequestBypassListForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removePullRequestBypassListForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void removePullRequestBypassListForRepo_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removePullRequestBypassListForRepo(
+                        "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/interaction-limits/pulls/bypass-list");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"users\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void removePullRequestBypassListForRepo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().removePullRequestBypassListForRepo(
+                        "owner", "repo", InteractionsCatalogFixtures.interactionLimitPullRequestBypassList()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void removePullRequestBypassListForRepo_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubInteractionsReposApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.removePullRequestBypassListForRepo("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removePullRequestBypassListForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubInteractionsReposApi api = api();
+        final GitHubInteractionLimitPullRequestBypassList payload =
+                InteractionsCatalogFixtures.interactionLimitPullRequestBypassList();
+
+        final Throwable thrown = catchThrowable(() -> api.removePullRequestBypassListForRepo(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getPullRequestCreationCapForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getPullRequestCreationCapForRepo("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getPullRequestCreationCapForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getPullRequestCreationCapForRepo("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getPullRequestCreationCapForRepo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubPullRequestCreationCap.class, "pull-request-creation-cap.json")));
+
+        final GitHubPullRequestCreationCap result = api().getPullRequestCreationCapForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/interaction-limits/pulls/creation-cap");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getPullRequestCreationCapForRepo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getPullRequestCreationCapForRepo("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getPullRequestCreationCapForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubInteractionsReposApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getPullRequestCreationCapForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updatePullRequestCreationCapForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updatePullRequestCreationCapForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updatePullRequestCreationCapForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsReposApi otherFlavor =
+                new GitHubInteractionsReposApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updatePullRequestCreationCapForRepo(
+                "owner", "repo", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updatePullRequestCreationCapForRepo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubPullRequestCreationCap.class, "pull-request-creation-cap.json")));
+
+        final GitHubPullRequestCreationCap result = api().updatePullRequestCreationCapForRepo(
+                        "owner", "repo", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/interaction-limits/pulls/creation-cap");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"enabled\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updatePullRequestCreationCapForRepo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updatePullRequestCreationCapForRepo(
+                        "owner", "repo", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updatePullRequestCreationCapForRepo_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubInteractionsReposApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updatePullRequestCreationCapForRepo("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updatePullRequestCreationCapForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubInteractionsReposApi api = api();
+        final GitHubUpdatePullRequestCreationCapForOrgPayload payload =
+                InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updatePullRequestCreationCapForRepo(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

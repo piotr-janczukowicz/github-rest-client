@@ -1,0 +1,26 @@
+{
+  "rule_source": {
+    "type": "type",
+    "id": 3000000000,
+    "name": "name"
+  },
+  "enforcement": "active",
+  "result": "pass",
+  "rule_type": "required_status_checks",
+  "metadata": {
+    "checks": [
+      {
+        "id": 3000000000,
+        "context": "context",
+        "state": "state",
+        "type": "type",
+        "app": {
+          "id": 3000000000,
+          "slug": "slug",
+          "name": "name"
+        }
+      }
+    ]
+  },
+  "details": "details"
+}

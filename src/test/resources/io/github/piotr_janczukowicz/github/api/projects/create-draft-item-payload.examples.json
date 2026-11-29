@@ -1,0 +1,17 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1drafts/post/requestBody/content/application~1json/examples/title/value",
+      "json": {
+        "title": "Sample Draft Issue Title"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1drafts/post/requestBody/content/application~1json/examples/body/value",
+      "json": {
+        "title": "Sample Draft Issue Title",
+        "body": "This is the body content of the draft issue."
+      }
+    }
+  ]
+}

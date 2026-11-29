@@ -1,8 +1,8 @@
 {
-  "name": "Auditor",
-  "description": "Updated auditor",
+  "name": "name",
+  "description": "description",
   "permissions": [
-    "read_audit_logs"
+    "permission"
   ],
   "base_role": "none"
 }

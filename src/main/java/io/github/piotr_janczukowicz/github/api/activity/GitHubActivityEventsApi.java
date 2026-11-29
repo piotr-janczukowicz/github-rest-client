@@ -1,10 +1,12 @@
 package io.github.piotr_janczukowicz.github.api.activity;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -14,28 +16,25 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-/** GitHub activity events REST resource for API version {@code 2026-03-10}. */
 public final class GitHubActivityEventsApi extends GitHubResourceApi {
-
-    private static final PathTemplate PUBLIC_EVENTS = PathTemplate.of("/events");
-    private static final PathTemplate NETWORK_EVENTS = PathTemplate.of("/networks/{owner}/{repo}/events");
-    private static final PathTemplate ORG_EVENTS = PathTemplate.of("/orgs/{org}/events");
-    private static final PathTemplate REPO_EVENTS = PathTemplate.of("/repos/{owner}/{repo}/events");
-    private static final PathTemplate USERS_EVENTS = PathTemplate.of("/users/{username}/events");
-    private static final PathTemplate USERS_ORG_EVENTS = PathTemplate.of("/users/{username}/events/orgs/{org}");
-    private static final PathTemplate USERS_PUBLIC_EVENTS = PathTemplate.of("/users/{username}/events/public");
-    private static final PathTemplate USERS_RECEIVED_EVENTS = PathTemplate.of("/users/{username}/received_events");
-    private static final PathTemplate USERS_RECEIVED_PUBLIC_EVENTS =
+    private static final String PARAM_REQUEST = "request";
+    private static final String PARAM_USERNAME = "username";
+    private static final PathTemplate LIST_PUBLIC_EVENTS = PathTemplate.of("/events");
+    private static final PathTemplate LIST_PUBLIC_EVENTS_FOR_REPO_NETWORK =
+            PathTemplate.of("/networks/{owner}/{repo}/events");
+    private static final PathTemplate LIST_PUBLIC_ORG_EVENTS = PathTemplate.of("/orgs/{org}/events");
+    private static final PathTemplate LIST_REPO_EVENTS = PathTemplate.of("/repos/{owner}/{repo}/events");
+    private static final PathTemplate LIST_EVENTS_FOR_AUTHENTICATED_USER = PathTemplate.of("/users/{username}/events");
+    private static final PathTemplate LIST_ORG_EVENTS_FOR_AUTHENTICATED_USER =
+            PathTemplate.of("/users/{username}/events/orgs/{org}");
+    private static final PathTemplate LIST_PUBLIC_EVENTS_FOR_USER = PathTemplate.of("/users/{username}/events/public");
+    private static final PathTemplate LIST_RECEIVED_EVENTS_FOR_USER =
+            PathTemplate.of("/users/{username}/received_events");
+    private static final PathTemplate LIST_RECEIVED_PUBLIC_EVENTS_FOR_USER =
             PathTemplate.of("/users/{username}/received_events/public");
+    private static final JsonType<List<GitHubEvent>> EVENT_LIST_TYPE = JsonTypes.listOf(GitHubEvent.class);
+    private static final GitHubListSpec<GitHubEvent> EVENT_SPEC = GitHubListSpec.pages(EVENT_LIST_TYPE);
 
-    private static final JsonType<List<GitHubEvent>> EVENTS_TYPE = JsonTypes.listOf(GitHubEvent.class);
-
-    /**
-     * Events resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubActivityEventsApi(final GitHubCaller caller) {
         super(caller);
     }
@@ -43,7 +42,7 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
     /**
      * List public events ({@code GET /events}).
      *
-     * @return first HTTP page of events
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -54,25 +53,23 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
     /**
      * List public events ({@code GET /events}).
      *
-     * @param request pagination token
-     * @return HTTP page of events
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is invalid
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubEvent> listPublicEvents(final GitHubPageRequest request) throws IOException {
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(PUBLIC_EVENTS, Map.of(), request, EVENTS_TYPE);
+        return pageList(LIST_PUBLIC_EVENTS, Map.of(), request, EVENT_SPEC);
     }
 
     /**
-     * List public events for a network of repositories ({@code GET /networks/{owner}/{repo}/events}).
+     * List public events for repo network ({@code GET /networks/{owner}/{repo}/events}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of events
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -83,29 +80,30 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
     }
 
     /**
-     * List public events for a network of repositories ({@code GET /networks/{owner}/{repo}/events}).
+     * List public events for repo network ({@code GET /networks/{owner}/{repo}/events}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return HTTP page of events
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubEvent> listPublicEventsForRepoNetwork(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(NETWORK_EVENTS, Map.of(), request, EVENTS_TYPE, owner, repo);
+        return pageList(LIST_PUBLIC_EVENTS_FOR_REPO_NETWORK, Map.of(), request, EVENT_SPEC, owner, repo);
     }
 
     /**
-     * List public organization events ({@code GET /orgs/{org}/events}).
+     * List public org events ({@code GET /orgs/{org}/events}).
      *
-     * @param org organization login
-     * @return first HTTP page of events
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -115,29 +113,29 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
     }
 
     /**
-     * List public organization events ({@code GET /orgs/{org}/events}).
+     * List public org events ({@code GET /orgs/{org}/events}).
      *
-     * @param org organization login
-     * @param request pagination token
-     * @return HTTP page of events
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubEvent> listPublicOrgEvents(final String org, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(org, "org");
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(ORG_EVENTS, Map.of(), request, EVENTS_TYPE, org);
+        return pageList(LIST_PUBLIC_ORG_EVENTS, Map.of(), request, EVENT_SPEC, org);
     }
 
     /**
-     * List repository events ({@code GET /repos/{owner}/{repo}/events}).
+     * List repo events ({@code GET /repos/{owner}/{repo}/events}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of events
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -147,30 +145,30 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
     }
 
     /**
-     * List repository events ({@code GET /repos/{owner}/{repo}/events}).
+     * List repo events ({@code GET /repos/{owner}/{repo}/events}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return HTTP page of events
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubEvent> listRepoEvents(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(REPO_EVENTS, Map.of(), request, EVENTS_TYPE, owner, repo);
+        return pageList(LIST_REPO_EVENTS, Map.of(), request, EVENT_SPEC, owner, repo);
     }
 
     /**
-     * List events of the user {@code username} ({@code GET /users/{username}/events}). The spec names the operation
-     * "for the authenticated user": private events appear only when the caller is authenticated as that user.
+     * List events for authenticated user ({@code GET /users/{username}/events}).
      *
-     * @param username user login
-     * @return first HTTP page of events
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -180,30 +178,29 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
     }
 
     /**
-     * List events of the user {@code username} ({@code GET /users/{username}/events}). The spec names the operation
-     * "for the authenticated user": private events appear only when the caller is authenticated as that user.
+     * List events for authenticated user ({@code GET /users/{username}/events}).
      *
-     * @param username user login
-     * @param request pagination token
-     * @return HTTP page of events
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is invalid
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubEvent> listEventsForAuthenticatedUser(
             final String username, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USERS_EVENTS, Map.of(), request, EVENTS_TYPE, username);
+        return pageList(LIST_EVENTS_FOR_AUTHENTICATED_USER, Map.of(), request, EVENT_SPEC, username);
     }
 
     /**
-     * List organization events of the user {@code username} ({@code GET /users/{username}/events/orgs/{org}}).
+     * List org events for authenticated user ({@code GET /users/{username}/events/orgs/{org}}).
      *
-     * @param username user login
-     * @param org organization login
-     * @return first HTTP page of events
+     * @param username the username
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} or {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -214,29 +211,30 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
     }
 
     /**
-     * List organization events of the user {@code username} ({@code GET /users/{username}/events/orgs/{org}}).
+     * List org events for authenticated user ({@code GET /users/{username}/events/orgs/{org}}).
      *
-     * @param username user login
-     * @param org organization login
-     * @param request pagination token
-     * @return HTTP page of events
-     * @throws IllegalArgumentException if {@code username} or {@code org} is blank, or {@code request} is invalid
+     * @param username the username
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} or {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubEvent> listOrgEventsForAuthenticatedUser(
             final String username, final String org, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNotBlank(org, "org");
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USERS_ORG_EVENTS, Map.of(), request, EVENTS_TYPE, username, org);
+        return pageList(LIST_ORG_EVENTS_FOR_AUTHENTICATED_USER, Map.of(), request, EVENT_SPEC, username, org);
     }
 
     /**
-     * List public events for a user ({@code GET /users/{username}/events/public}).
+     * List public events for user ({@code GET /users/{username}/events/public}).
      *
-     * @param username user login
-     * @return first HTTP page of events
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -246,28 +244,28 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
     }
 
     /**
-     * List public events for a user ({@code GET /users/{username}/events/public}).
+     * List public events for user ({@code GET /users/{username}/events/public}).
      *
-     * @param username user login
-     * @param request pagination token
-     * @return HTTP page of events
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is invalid
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubEvent> listPublicEventsForUser(final String username, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USERS_PUBLIC_EVENTS, Map.of(), request, EVENTS_TYPE, username);
+        return pageList(LIST_PUBLIC_EVENTS_FOR_USER, Map.of(), request, EVENT_SPEC, username);
     }
 
     /**
-     * List events received by a user ({@code GET /users/{username}/received_events}).
+     * List received events for user ({@code GET /users/{username}/received_events}).
      *
-     * @param username user login
-     * @return first HTTP page of events
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -277,28 +275,28 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
     }
 
     /**
-     * List events received by a user ({@code GET /users/{username}/received_events}).
+     * List received events for user ({@code GET /users/{username}/received_events}).
      *
-     * @param username user login
-     * @param request pagination token
-     * @return HTTP page of events
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is invalid
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubEvent> listReceivedEventsForUser(final String username, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USERS_RECEIVED_EVENTS, Map.of(), request, EVENTS_TYPE, username);
+        return pageList(LIST_RECEIVED_EVENTS_FOR_USER, Map.of(), request, EVENT_SPEC, username);
     }
 
     /**
-     * List public events received by a user ({@code GET /users/{username}/received_events/public}).
+     * List received public events for user ({@code GET /users/{username}/received_events/public}).
      *
-     * @param username user login
-     * @return first HTTP page of events
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -308,20 +306,20 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
     }
 
     /**
-     * List public events received by a user ({@code GET /users/{username}/received_events/public}).
+     * List received public events for user ({@code GET /users/{username}/received_events/public}).
      *
-     * @param username user login
-     * @param request pagination token
-     * @return HTTP page of events
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is invalid
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubEvent> listReceivedPublicEventsForUser(
             final String username, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USERS_RECEIVED_PUBLIC_EVENTS, Map.of(), request, EVENTS_TYPE, username);
+        return pageList(LIST_RECEIVED_PUBLIC_EVENTS_FOR_USER, Map.of(), request, EVENT_SPEC, username);
     }
 }

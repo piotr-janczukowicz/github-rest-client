@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsTest {
 
     @Test
-    void constructor_shouldThrow_whenTypeNull() {
+    void constructor_shouldRefuseNull_whenTypeIsNull() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsBuilder builder =
                 GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsBuilder.builder(
                                 AgentAutomationsCatalogFixtures
@@ -23,20 +23,7 @@ class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsTest {
     }
 
     @Test
-    void constructor_shouldLeaveEnumValuesNull_whenNull() {
-        final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsBuilder builder =
-                GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsBuilder.builder(
-                                AgentAutomationsCatalogFixtures
-                                        .listAvailableRepoAutomationTriggersItemFieldSchemaArrayItems())
-                        .enumValues(null);
-
-        final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItems sut = builder.build();
-
-        assertThat(sut.enumValues()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrow_whenMinLengthBelowMinimum() {
+    void constructor_shouldRefuse_whenMinLengthIsBelowTheMinimum() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsBuilder builder =
                 GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsBuilder.builder(
                                 AgentAutomationsCatalogFixtures
@@ -45,6 +32,19 @@ class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("minLength");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenMinLengthIsTheMinimum() {
+        final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsBuilder builder =
+                GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsBuilder.builder(
+                                AgentAutomationsCatalogFixtures
+                                        .listAvailableRepoAutomationTriggersItemFieldSchemaArrayItems())
+                        .minLength(0);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

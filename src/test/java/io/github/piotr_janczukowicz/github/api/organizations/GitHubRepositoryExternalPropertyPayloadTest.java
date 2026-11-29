@@ -10,17 +10,26 @@ import org.junit.jupiter.api.Test;
 class GitHubRepositoryExternalPropertyPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoryNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubRepositoryExternalPropertyPayload(null, "production"));
+    void constructor_shouldRefuseNull_whenRepositoryNameIsNull() {
+        final GitHubRepositoryExternalPropertyPayloadBuilder builder =
+                GitHubRepositoryExternalPropertyPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.repositoryExternalPropertyPayload())
+                        .repositoryName(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repositoryName");
     }
 
     @Test
-    void constructor_shouldLeaveValueNull_whenNull() {
-        final GitHubRepositoryExternalPropertyPayload payload =
-                new GitHubRepositoryExternalPropertyPayload("Hello-World", null);
+    void constructor_shouldRefuseNull_whenValueIsNull() {
+        final GitHubRepositoryExternalPropertyPayloadBuilder builder =
+                GitHubRepositoryExternalPropertyPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.repositoryExternalPropertyPayload())
+                        .value(null);
 
-        assertThat(payload.value()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }
 }

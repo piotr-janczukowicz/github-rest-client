@@ -1,9 +1,9 @@
 {
   "hostname": "hostname",
   "version": {
-    "version": "3.22.0",
+    "version": "0.00.0",
     "platform": "ami",
-    "build_id": "0123abcd",
-    "build_date": "build_date"
+    "build_id": "00000000",
+    "build_date": "2026-01-01"
   }
 }

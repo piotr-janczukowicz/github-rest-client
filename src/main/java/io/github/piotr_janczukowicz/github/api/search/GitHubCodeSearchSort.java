@@ -1,55 +1,36 @@
 package io.github.piotr_janczukowicz.github.api.search;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * Sort field for GitHub Search code {@code sort} query parameter.
- *
- * @deprecated This field is closing down. Sorts the results of your query. Can only be {@code indexed}.
- */
-@Deprecated
-@CatalogSchema("operations/search/code/parameters/1")
 public enum GitHubCodeSearchSort {
     INDEXED("indexed");
 
-    private static final EnumUtils.WireIndex<GitHubCodeSearchSort> WIRE_INDEX =
-            EnumUtils.index(GitHubCodeSearchSort.class, GitHubCodeSearchSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCodeSearchSort> VALUE_INDEX =
+            EnumUtils.index(GitHubCodeSearchSort.class, GitHubCodeSearchSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeSearchSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeSearchSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Sort field from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching sort field
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known sort field
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCodeSearchSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub code search sort: " + value));
+    public static GitHubCodeSearchSort of(final String value) {
+        return VALUE_INDEX.require(value, "code search sort");
     }
 }

@@ -1,0 +1,15 @@
+{
+  "type": "code_scanning",
+  "parameters": {
+    "code_scanning_tools": [
+      {
+        "alerts_threshold": "none",
+        "security_alerts_threshold": "none",
+        "tool": "tool"
+      }
+    ]
+  },
+  "ruleset_source_type": "Repository",
+  "ruleset_source": "ruleset_source",
+  "ruleset_id": 3000000000
+}

@@ -1,734 +1,1259 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LOCATION;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.teams.GitHubOrganizationInvitation;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubTeam;
-import io.github.piotr_janczukowicz.github.api.teams.TeamCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationInvitation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.GitHubTeam;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpBody;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
-import io.github.piotr_janczukowicz.test.http.HttpResponses;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubOrganizationsMembersApiTest {
 
-    private static final String ORG = "github";
-    private static final String USERNAME = "octocat";
-    private static final long INVITATION_ID = 1L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubOrganizationsMembersApi api() {
+        return new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubOrganizationsMembersApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listFailedInvitations_shouldReturnInvitations_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + invitationJson() + "]"));
+    void listFailedInvitations_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubPage<GitHubOrganizationInvitation> page = callApi(api -> api.listFailedInvitations(ORG));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listFailedInvitations("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listFailedInvitations_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listFailedInvitations("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listFailedInvitations_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrganizationInvitation> page = api().listFailedInvitations("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(TeamCatalogFixtures.organizationInvitation());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/failed_invitations?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationInvitation());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/failed_invitations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listPendingInvitations_shouldReturnInvitations_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + invitationJson() + "]"));
+    void listFailedInvitations_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]"));
 
-        final GitHubPage<GitHubOrganizationInvitation> page = callApi(api -> api.listPendingInvitations(ORG));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubOrganizationInvitation> page =
+                api().listFailedInvitations("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(TeamCatalogFixtures.organizationInvitation());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/invitations?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationInvitation());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/failed_invitations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void listPendingInvitations_shouldSendFilterQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + invitationJson() + "]"));
-        final GitHubOrganizationsPendingInvitationsFilter filter =
-                GitHubOrganizationsPendingInvitationsFilterBuilder.builder()
-                        .role(GitHubOrganizationPendingInvitationRole.ADMIN)
-                        .invitationSource(GitHubOrganizationPendingInvitationSource.MEMBER)
-                        .build();
+    void listFailedInvitations_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
 
-        callApi(api -> api.listPendingInvitations(ORG, filter, GitHubPageRequest.none()));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listFailedInvitations("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listFailedInvitations_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listFailedInvitations("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listFailedInvitations_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listFailedInvitations(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listPendingInvitations_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listPendingInvitations("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listPendingInvitations_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listPendingInvitations("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listPendingInvitations_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrganizationInvitation> page = api().listPendingInvitations("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.uri().getPath()).isEqualTo("/orgs/github/invitations");
-            softly.assertThat(request.uri()).hasParameter("role", "admin");
-            softly.assertThat(request.uri()).hasParameter("invitation_source", "member");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationInvitation());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/invitations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void createInvitation_shouldPostAndReturnInvitation_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), invitationJson()));
+    void listPendingInvitations_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrganizationInvitation> page = api().listPendingInvitations(
+                        "org", OrganizationsCatalogFixtures.organizationsPendingInvitationsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationInvitation());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/invitations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("role", "all");
+        });
+    }
+
+    @Test
+    void listPendingInvitations_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrganizationInvitation> page =
+                api().listPendingInvitations("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationInvitation());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/invitations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listPendingInvitations_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrganizationInvitation> page = api().listPendingInvitations(
+                        "org",
+                        OrganizationsCatalogFixtures.organizationsPendingInvitationsFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationInvitation());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/invitations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("role", "all");
+        });
+    }
+
+    @Test
+    void listPendingInvitations_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listPendingInvitations("org", (GitHubOrganizationsPendingInvitationsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listPendingInvitations_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listPendingInvitations("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listPendingInvitations_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listPendingInvitations("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listPendingInvitations_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listPendingInvitations(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createInvitation_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createInvitation(
+                "org", OrganizationsCatalogFixtures.createOrganizationInvitationPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createInvitation_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createInvitation(
+                "org", OrganizationsCatalogFixtures.createOrganizationInvitationPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createInvitation_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")));
+
+        final GitHubOrganizationInvitation result =
+                api().createInvitation("org", OrganizationsCatalogFixtures.createOrganizationInvitationPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.organizationInvitation());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/invitations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"invitee_id\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createInvitation_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() ->
+                api().createInvitation("org", OrganizationsCatalogFixtures.createOrganizationInvitationPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createInvitation_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createInvitation("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createInvitation_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
         final GitHubCreateOrganizationInvitationPayload payload =
                 OrganizationsCatalogFixtures.createOrganizationInvitationPayload();
 
-        final GitHubOrganizationInvitation invitation = callApi(api -> api.createInvitation(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.createInvitation(value, payload));
 
-        assertSoftly(softly -> {
-            softly.assertThat(invitation).isEqualTo(TeamCatalogFixtures.organizationInvitation());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/invitations");
-        });
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void cancelInvitation_shouldDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void createInvitationWithoutBody_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        callApiVoid(api -> api.cancelInvitation(ORG, INVITATION_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createInvitation("org"));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/invitations/1");
-        });
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void listInvitationTeams_shouldReturnTeams_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + teamJson() + "]"));
+    void createInvitationWithoutBody_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubPage<GitHubTeam> page = callApi(api -> api.listInvitationTeams(ORG, INVITATION_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createInvitation("org"));
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(TeamCatalogFixtures.team());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/invitations/1/teams?page=1&"
-                            + TestClients.perPageQuery());
-        });
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
     @Test
-    void listMembers_shouldReturnMembers_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), usersJson()));
-
-        final GitHubPage<GitHubSimpleUser> page = callApi(api -> api.listMembers(ORG));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.usersOne());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/members?page=1&" + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void listMembers_shouldSendFilterQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), usersJson()));
-        final GitHubOrganizationsMembersFilter filter = GitHubOrganizationsMembersFilterBuilder.builder()
-                .filter(GitHubOrganizationMembersKind.TWO_FA_DISABLED)
-                .role(GitHubOrganizationMembersListRole.ADMIN)
-                .build();
-
-        callApi(api -> api.listMembers(ORG, filter, GitHubPageRequest.none()));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.uri().getPath()).isEqualTo("/orgs/github/members");
-            softly.assertThat(request.uri()).hasParameter("filter", "2fa_disabled");
-            softly.assertThat(request.uri()).hasParameter("role", "admin");
-        });
-    }
-
-    @Test
-    void isMember_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        final boolean member = callApi(api -> api.isMember(ORG, USERNAME));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(member).isTrue();
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/members/octocat");
-        });
-    }
-
-    @Test
-    void isMember_shouldReturnFalse_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final boolean member = callApi(api -> api.isMember(ORG, "missing"));
-
-        assertThat(member).isFalse();
-    }
-
-    @Test
-    void isMember_shouldThrow_whenResponseIsFound() throws Exception {
+    void createInvitationWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(HttpResponses.of(
-                        HttpStatus.FOUND.code(),
-                        Map.of(LOCATION, List.of("https://github.com/orgs/github")),
-                        HttpBody.absent()));
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")));
 
-        final Throwable thrown = catchThrowable(() -> callApi(api -> api.isMember(ORG, USERNAME)));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubOrganizationInvitation result = api().createInvitation("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(thrown)
-                    .isInstanceOf(GitHubApiException.class)
-                    .extracting(ex -> ((GitHubApiException) ex).statusCode())
-                    .isEqualTo(HttpStatus.FOUND.code());
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/members/octocat");
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.organizationInvitation());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/invitations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void removeMember_shouldDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void createInvitationWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        callApiVoid(api -> api.removeMember(ORG, USERNAME));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().createInvitation("org"));
 
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createInvitationWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createInvitation(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void cancelInvitation_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.cancelInvitation("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void cancelInvitation_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.cancelInvitation("org", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void cancelInvitation_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().cancelInvitation("org", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/members/octocat");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org/invitations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void getMembership_shouldReturnMembership_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), membershipJson()));
+    void cancelInvitation_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubOrgMembership> membership = callApi(api -> api.getMembership(ORG, USERNAME));
-        final HttpRequest request = captureSingleRequest();
-        final GitHubOrgMembership expected = OrganizationsCatalogFixtures.orgMembership();
+        final Throwable thrown = catchThrowable(() -> api().cancelInvitation("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void cancelInvitation_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.cancelInvitation(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listInvitationTeams_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listInvitationTeams("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listInvitationTeams_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsMembersApi otherFlavor =
+                new GitHubOrganizationsMembersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listInvitationTeams("org", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listInvitationTeams_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final GitHubPage<GitHubTeam> page = api().listInvitationTeams("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(membership).contains(expected);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/memberships/octocat");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.team());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/invitations/3000000000/teams");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void getMembership_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void listInvitationTeams_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
 
-        final Optional<GitHubOrgMembership> membership = callApi(api -> api.getMembership(ORG, "missing"));
-
-        assertThat(membership).isEmpty();
-    }
-
-    @Test
-    void setMembership_shouldSendPutWithoutBody_whenPayloadOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), membershipJson()));
-
-        final GitHubOrgMembership membership = callApi(api -> api.setMembership(ORG, USERNAME));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubTeam> page =
+                api().listInvitationTeams("org", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(membership).isEqualTo(OrganizationsCatalogFixtures.orgMembership());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.body().isAbsent()).isTrue();
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/memberships/octocat");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.team());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/invitations/3000000000/teams");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void setMembership_shouldSendPutWithBody_whenPayloadProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), membershipJson()));
+    void listInvitationTeams_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listInvitationTeams("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listInvitationTeams_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listInvitationTeams("org", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listInvitationTeams_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listInvitationTeams(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listMembers_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page = api().listMembers("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/members");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listMembers_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page =
+                api().listMembers("org", OrganizationsCatalogFixtures.organizationsMembersFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/members");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("filter", "2fa_disabled");
+        });
+    }
+
+    @Test
+    void listMembers_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page = api().listMembers("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/members");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listMembers_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page = api().listMembers(
+                        "org",
+                        OrganizationsCatalogFixtures.organizationsMembersFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/members");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("filter", "2fa_disabled");
+        });
+    }
+
+    @Test
+    void listMembers_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listMembers("org", (GitHubOrganizationsMembersFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listMembers_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listMembers("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listMembers_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listMembers("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listMembers_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listMembers(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void checkMembershipForUser_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, null));
+
+        final boolean exists = api().checkMembershipForUser("org", "username");
+
+        assertThat(exists).isTrue();
+    }
+
+    @Test
+    void checkMembershipForUser_shouldReturnFalse_whenTheResourceIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final boolean exists = api().checkMembershipForUser("org", "username");
+
+        assertThat(exists).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void checkMembershipForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.checkMembershipForUser(value, "username"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeMember_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeMember("org", "username");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org/members/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void removeMember_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().removeMember("org", "username"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeMember_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.removeMember(value, "username"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getMembershipForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubOrgMembership.class, "org-membership.json")));
+
+        final Optional<GitHubOrgMembership> result = api().getMembershipForUser("org", "username");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(OrganizationsCatalogFixtures.orgMembership());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/memberships/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getMembershipForUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubOrgMembership> result = api().getMembershipForUser("org", "username");
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getMembershipForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getMembershipForUser(value, "username"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setMembershipForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubOrgMembership.class, "org-membership.json")));
+
+        final GitHubOrgMembership result = api().setMembershipForUser(
+                        "org", "username", OrganizationsCatalogFixtures.setOrganizationMembershipPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgMembership());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /orgs/org/memberships/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"role\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setMembershipForUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setMembershipForUser(
+                        "org", "username", OrganizationsCatalogFixtures.setOrganizationMembershipPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setMembershipForUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setMembershipForUser("org", "username", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setMembershipForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
         final GitHubSetOrganizationMembershipPayload payload =
                 OrganizationsCatalogFixtures.setOrganizationMembershipPayload();
 
-        callApi(api -> api.setMembership(ORG, USERNAME, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.setMembershipForUser(value, "username", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setMembershipForUserWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubOrgMembership.class, "org-membership.json")));
+
+        final GitHubOrgMembership result = api().setMembershipForUser("org", "username");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo("{\"role\":\"admin\"}");
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgMembership());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /orgs/org/memberships/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void removeMembership_shouldDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void setMembershipForUserWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        callApiVoid(api -> api.removeMembership(ORG, USERNAME));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().setMembershipForUser("org", "username"));
 
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setMembershipForUserWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setMembershipForUser(value, "username"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeMembershipForUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeMembershipForUser("org", "username");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/memberships/octocat");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org/memberships/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void listPublicMembers_shouldReturnMembers_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), usersJson()));
+    void removeMembershipForUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubPage<GitHubSimpleUser> page = callApi(api -> api.listPublicMembers(ORG));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().removeMembershipForUser("org", "username"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeMembershipForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.removeMembershipForUser(value, "username"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listPublicMembers_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page = api().listPublicMembers("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.usersOne());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/orgs/github/public_members?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/public_members");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void isPublicMember_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void listPublicMembers_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        final boolean member = callApi(api -> api.isPublicMember(ORG, USERNAME));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubSimpleUser> page = api().listPublicMembers("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(member).isTrue();
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/public_members/octocat");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/public_members");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void isPublicMember_shouldReturnFalse_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void listPublicMembers_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
 
-        final boolean member = callApi(api -> api.isPublicMember(ORG, "missing"));
+        final Throwable thrown = catchThrowable(() -> api.listPublicMembers("org", null));
 
-        assertThat(member).isFalse();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void setPublicMembershipForAuthenticatedUser_shouldPut_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void listPublicMembers_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-        callApiVoid(api -> api.setPublicMembershipForAuthenticatedUser(ORG, USERNAME));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listPublicMembers("org", request));
 
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listPublicMembers_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listPublicMembers(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void checkPublicMembershipForUser_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, null));
+
+        final boolean exists = api().checkPublicMembershipForUser("org", "username");
+
+        assertThat(exists).isTrue();
+    }
+
+    @Test
+    void checkPublicMembershipForUser_shouldReturnFalse_whenTheResourceIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final boolean exists = api().checkPublicMembershipForUser("org", "username");
+
+        assertThat(exists).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void checkPublicMembershipForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.checkPublicMembershipForUser(value, "username"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setPublicMembershipForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().setPublicMembershipForAuthenticatedUser("org", "username");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/public_members/octocat");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /orgs/org/public_members/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void removePublicMembershipForAuthenticatedUser_shouldDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void setPublicMembershipForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        callApiVoid(api -> api.removePublicMembershipForAuthenticatedUser(ORG, USERNAME));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().setPublicMembershipForAuthenticatedUser("org", "username"));
 
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setPublicMembershipForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setPublicMembershipForAuthenticatedUser(value, "username"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removePublicMembershipForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removePublicMembershipForAuthenticatedUser("org", "username");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/public_members/octocat");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org/public_members/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void listMembershipsForAuthenticatedUser_shouldReturnMemberships_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + membershipJson() + "]"));
+    void removePublicMembershipForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubPage<GitHubOrgMembership> page =
-                callApi(GitHubOrganizationsMembersApi::listMembershipsForAuthenticatedUser);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> api().removePublicMembershipForAuthenticatedUser("org", "username"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removePublicMembershipForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.removePublicMembershipForAuthenticatedUser(value, "username"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listMembershipsForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubOrgMembership.class, "org-membership.json") + "]"));
+
+        final GitHubPage<GitHubOrgMembership> page = api().listMembershipsForAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgMembership());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/user/memberships/orgs?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/memberships/orgs");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listMembershipsForAuthenticatedUser_shouldSendStateFilter_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + membershipJson() + "]"));
-        final GitHubOrganizationsAuthenticatedMembershipsFilter filter =
-                GitHubOrganizationsAuthenticatedMembershipsFilterBuilder.builder()
-                        .state(GitHubOrgMembershipState.ACTIVE)
-                        .build();
+    void listMembershipsForAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubOrgMembership.class, "org-membership.json") + "]"));
 
-        callApi(api -> api.listMembershipsForAuthenticatedUser(filter, GitHubPageRequest.none()));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubOrgMembership> page = api().listMembershipsForAuthenticatedUser(
+                        OrganizationsCatalogFixtures.organizationsAuthenticatedMembershipsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(request.uri()).hasToString("https://api.github.com/user/memberships/orgs?state=active");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgMembership());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/memberships/orgs");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("state", "active");
+        });
     }
 
     @Test
-    void getMembershipForAuthenticatedUser_shouldReturnMembership_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), membershipJson()));
+    void listMembershipsForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubOrgMembership.class, "org-membership.json") + "]"));
 
-        final Optional<GitHubOrgMembership> membership = callApi(api -> api.getMembershipForAuthenticatedUser(ORG));
-        final HttpRequest request = captureSingleRequest();
-        final GitHubOrgMembership expected = OrganizationsCatalogFixtures.orgMembership();
+        final GitHubPage<GitHubOrgMembership> page =
+                api().listMembershipsForAuthenticatedUser(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(membership).contains(expected);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/memberships/orgs/github");
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgMembership());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/memberships/orgs");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listMembershipsForAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubOrgMembership.class, "org-membership.json") + "]"));
+
+        final GitHubPage<GitHubOrgMembership> page = api().listMembershipsForAuthenticatedUser(
+                        OrganizationsCatalogFixtures.organizationsAuthenticatedMembershipsFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgMembership());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/memberships/orgs");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("state", "active");
+        });
+    }
+
+    @Test
+    void listMembershipsForAuthenticatedUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() ->
+                api.listMembershipsForAuthenticatedUser((GitHubOrganizationsAuthenticatedMembershipsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listMembershipsForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listMembershipsForAuthenticatedUser((GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listMembershipsForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listMembershipsForAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getMembershipForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubOrgMembership.class, "org-membership.json")));
+
+        final Optional<GitHubOrgMembership> result = api().getMembershipForAuthenticatedUser("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(OrganizationsCatalogFixtures.orgMembership());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/memberships/orgs/org");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getMembershipForAuthenticatedUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubOrgMembership> membership =
-                callApi(api -> api.getMembershipForAuthenticatedUser("missing"));
+        final Optional<GitHubOrgMembership> result = api().getMembershipForAuthenticatedUser("org");
 
-        assertThat(membership).isEmpty();
-    }
-
-    @Test
-    void updateMembershipForAuthenticatedUser_shouldPatchWithActiveState_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), membershipJson()));
-        final GitHubUpdateAuthenticatedOrganizationMembershipPayload payload =
-                OrganizationsCatalogFixtures.updateAuthenticatedOrganizationMembershipPayload();
-
-        callApi(api -> api.updateMembershipForAuthenticatedUser(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/memberships/orgs/github");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo("{\"state\":\"active\"}");
-        });
-    }
-
-    @Test
-    void updateMembershipForAuthenticatedUser_shouldReturnMembership_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), membershipJson()));
-        final GitHubUpdateAuthenticatedOrganizationMembershipPayload payload =
-                OrganizationsCatalogFixtures.updateAuthenticatedOrganizationMembershipPayload();
-        final GitHubOrgMembership expected = OrganizationsCatalogFixtures.orgMembership();
-
-        final GitHubOrgMembership membership = callApi(api -> api.updateMembershipForAuthenticatedUser(ORG, payload));
-
-        assertThat(membership).isEqualTo(expected);
-    }
-
-    @Test
-    void listPendingInvitations_shouldReturnInvitations_whenFilterOverloadUsed() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + invitationJson() + "]"));
-        final GitHubOrganizationsPendingInvitationsFilter filter = GitHubOrganizationsPendingInvitationsFilter.empty();
-
-        final GitHubPage<GitHubOrganizationInvitation> page = callApi(api -> api.listPendingInvitations(ORG, filter));
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(TeamCatalogFixtures.organizationInvitation());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-    }
-
-    @Test
-    void listPendingInvitations_shouldReturnInvitations_whenRequestOverloadUsed() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + invitationJson() + "]"));
-
-        final GitHubPage<GitHubOrganizationInvitation> page =
-                callApi(api -> api.listPendingInvitations(ORG, GitHubPageRequest.none()));
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(TeamCatalogFixtures.organizationInvitation());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-    }
-
-    @Test
-    void listMembers_shouldReturnMembers_whenFilterOverloadUsed() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), usersJson()));
-        final GitHubOrganizationsMembersFilter filter = GitHubOrganizationsMembersFilter.empty();
-
-        final GitHubPage<GitHubSimpleUser> page = callApi(api -> api.listMembers(ORG, filter));
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.usersOne());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-    }
-
-    @Test
-    void listMembers_shouldReturnMembers_whenRequestOverloadUsed() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), usersJson()));
-
-        final GitHubPage<GitHubSimpleUser> page = callApi(api -> api.listMembers(ORG, GitHubPageRequest.none()));
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.usersOne());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-    }
-
-    @Test
-    void listMembershipsForAuthenticatedUser_shouldReturnMemberships_whenFilterOverloadUsed() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + membershipJson() + "]"));
-        final GitHubOrganizationsAuthenticatedMembershipsFilter filter =
-                GitHubOrganizationsAuthenticatedMembershipsFilter.empty();
-
-        final GitHubPage<GitHubOrgMembership> page = callApi(api -> api.listMembershipsForAuthenticatedUser(filter));
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgMembership());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-    }
-
-    @Test
-    void listMembershipsForAuthenticatedUser_shouldReturnMemberships_whenRequestOverloadUsed() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + membershipJson() + "]"));
-
-        final GitHubPage<GitHubOrgMembership> page =
-                callApi(api -> api.listMembershipsForAuthenticatedUser(GitHubPageRequest.none()));
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgMembership());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-    }
-
-    @Test
-    void createInvitation_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(api -> api.createInvitation(ORG, null)));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void setMembership_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(api -> api.setMembership(ORG, USERNAME, null)));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void updateMembershipForAuthenticatedUser_shouldThrow_whenPayloadNull() {
-        final Throwable thrown =
-                catchThrowable(() -> callApiVoid(api -> api.updateMembershipForAuthenticatedUser(ORG, null)));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void listPendingInvitations_shouldThrow_whenFilterNull() {
-        final Throwable thrown = catchThrowable(
-                () -> callApiVoid(api -> api.listPendingInvitations(ORG, null, GitHubPageRequest.byPage())));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-    }
-
-    @Test
-    void listMembers_shouldThrow_whenFilterNull() {
-        final Throwable thrown =
-                catchThrowable(() -> callApiVoid(api -> api.listMembers(ORG, null, GitHubPageRequest.byPage())));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-    }
-
-    @Test
-    void listMembershipsForAuthenticatedUser_shouldThrow_whenFilterNull() {
-        final Throwable thrown = catchThrowable(
-                () -> callApiVoid(api -> api.listMembershipsForAuthenticatedUser(null, GitHubPageRequest.byPage())));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        assertThat(result).isEmpty();
     }
 
     @ParameterizedTest
-    @MethodSource("blankOrgCalls")
-    void validation_shouldThrow_whenOrgBlank(final MembersApiCall call) {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(call));
+    @ValueSource(strings = {"", " "})
+    void getMembershipForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getMembershipForAuthenticatedUser(value));
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateMembershipForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubOrgMembership.class, "org-membership.json")));
+
+        final GitHubOrgMembership result = api().updateMembershipForAuthenticatedUser(
+                        "org", OrganizationsCatalogFixtures.updateAuthenticatedOrganizationMembershipPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgMembership());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /user/memberships/orgs/org");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"state\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateMembershipForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateMembershipForAuthenticatedUser(
+                        "org", OrganizationsCatalogFixtures.updateAuthenticatedOrganizationMembershipPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateMembershipForAuthenticatedUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateMembershipForAuthenticatedUser("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("blankUsernameCalls")
-    void validation_shouldThrow_whenUsernameBlank(final MembersApiCall call) {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(call));
+    @ValueSource(strings = {"", " "})
+    void updateMembershipForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationsMembersApi api = api();
+        final GitHubUpdateAuthenticatedOrganizationMembershipPayload payload =
+                OrganizationsCatalogFixtures.updateAuthenticatedOrganizationMembershipPayload();
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
-    }
+        final Throwable thrown = catchThrowable(() -> api.updateMembershipForAuthenticatedUser(value, payload));
 
-    @ParameterizedTest
-    @MethodSource("unsupportedPaginationRequests")
-    void listEndpoint_shouldThrow_whenUnsupportedPagination(final MembersApiCall call, final String messageFragment) {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(call));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
-    }
-
-    @FunctionalInterface
-    interface MembersApiCall {
-        void execute(GitHubOrganizationsMembersApi api) throws Exception;
-    }
-
-    @FunctionalInterface
-    private interface MembersApiAction<T> {
-        T apply(GitHubOrganizationsMembersApi api) throws Exception;
-    }
-
-    private void callApiVoid(final MembersApiCall action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            action.execute(new GitHubOrganizationsMembersApi(TestClients.caller(client)));
-        }
-    }
-
-    private <T> T callApi(final MembersApiAction<T> action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubOrganizationsMembersApi(TestClients.caller(client)));
-        }
-    }
-
-    private static Stream<Arguments> unsupportedPaginationRequests() {
-        final GitHubPageRequest unsupportedSince = GitHubPageRequest.bySince();
-        final GitHubPageRequest unsupportedCursor = GitHubPageRequest.byCursor();
-        return Stream.of(
-                Arguments.of(
-                        (MembersApiCall) api -> api.listFailedInvitations(ORG, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (MembersApiCall) api -> api.listFailedInvitations(ORG, unsupportedCursor),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (MembersApiCall) api -> api.listPendingInvitations(ORG, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (MembersApiCall) api -> api.listPendingInvitations(ORG, unsupportedCursor),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (MembersApiCall) api -> api.listInvitationTeams(ORG, INVITATION_ID, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (MembersApiCall) api -> api.listInvitationTeams(ORG, INVITATION_ID, unsupportedCursor),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (MembersApiCall) api -> api.listMembers(ORG, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (MembersApiCall) api -> api.listMembers(ORG, unsupportedCursor),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (MembersApiCall) api -> api.listPublicMembers(ORG, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (MembersApiCall) api -> api.listPublicMembers(ORG, unsupportedCursor),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (MembersApiCall) api -> api.listMembershipsForAuthenticatedUser(unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (MembersApiCall) api -> api.listMembershipsForAuthenticatedUser(unsupportedCursor),
-                        "unsupported pagination request: cursor"));
-    }
-
-    private static List<MembersApiCall> blankOrgCalls() {
-        return List.of(
-                api -> api.listFailedInvitations(" "),
-                api -> api.listPendingInvitations(" "),
-                api -> api.createInvitation(" ", OrganizationsCatalogFixtures.createOrganizationInvitationPayload()),
-                api -> api.cancelInvitation(" ", INVITATION_ID),
-                api -> api.listInvitationTeams(" ", INVITATION_ID),
-                api -> api.listMembers(" "),
-                api -> api.isMember(" ", USERNAME),
-                api -> api.removeMember(" ", USERNAME),
-                api -> api.getMembership(" ", USERNAME),
-                api -> api.setMembership(" ", USERNAME),
-                api -> api.setMembership(
-                        " ", USERNAME, OrganizationsCatalogFixtures.setOrganizationMembershipPayload()),
-                api -> api.removeMembership(" ", USERNAME),
-                api -> api.listPublicMembers(" "),
-                api -> api.isPublicMember(" ", USERNAME),
-                api -> api.setPublicMembershipForAuthenticatedUser(" ", USERNAME),
-                api -> api.removePublicMembershipForAuthenticatedUser(" ", USERNAME),
-                api -> api.getMembershipForAuthenticatedUser(" "),
-                api -> api.updateMembershipForAuthenticatedUser(
-                        " ", OrganizationsCatalogFixtures.updateAuthenticatedOrganizationMembershipPayload()));
-    }
-
-    private static List<MembersApiCall> blankUsernameCalls() {
-        return List.of(
-                api -> api.isMember(ORG, " "),
-                api -> api.removeMember(ORG, " "),
-                api -> api.getMembership(ORG, " "),
-                api -> api.setMembership(ORG, " "),
-                api -> api.setMembership(ORG, " ", OrganizationsCatalogFixtures.setOrganizationMembershipPayload()),
-                api -> api.removeMembership(ORG, " "),
-                api -> api.isPublicMember(ORG, " "),
-                api -> api.setPublicMembershipForAuthenticatedUser(ORG, " "),
-                api -> api.removePublicMembershipForAuthenticatedUser(ORG, " "));
-    }
-
-    private static String invitationJson() {
-        return FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json");
-    }
-
-    private static String teamJson() {
-        return FileUtils.readString(GitHubTeam.class, "team.json");
-    }
-
-    private static String usersJson() {
-        return FileUtils.readString(GitHubSimpleUser.class, "users-one.json");
-    }
-
-    private static String membershipJson() {
-        return FileUtils.readString(GitHubOrgMembership.class, "org-membership.json");
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

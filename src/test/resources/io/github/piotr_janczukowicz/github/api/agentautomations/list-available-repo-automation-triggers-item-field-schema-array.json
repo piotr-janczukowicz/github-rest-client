@@ -3,8 +3,7 @@
   "items": {
     "type": "string",
     "enum": [
-      "low",
-      "high"
+      "enum"
     ],
     "minLength": 1
   },

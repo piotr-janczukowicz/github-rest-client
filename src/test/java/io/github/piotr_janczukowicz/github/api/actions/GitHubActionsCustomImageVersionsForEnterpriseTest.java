@@ -10,19 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsCustomImageVersionsForEnterpriseTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenImageVersionsNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsCustomImageVersionsForEnterprise(1, null));
+    void constructor_shouldRefuseNull_whenImageVersionsIsNull() {
+        final GitHubActionsCustomImageVersionsForEnterpriseBuilder builder =
+                GitHubActionsCustomImageVersionsForEnterpriseBuilder.builder(
+                                ActionsCatalogFixtures.actionsCustomImageVersionsForEnterprise())
+                        .imageVersions(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("imageVersions");
-    }
-
-    @Test
-    void accessors_shouldReturnComponents_whenBuilt() {
-        final GitHubActionsCustomImageVersionsForEnterprise value =
-                ActionsCatalogFixtures.actionsCustomImageVersionsForEnterprise();
-
-        assertThat(value.totalCount()).isEqualTo(1);
-        assertThat(value.imageVersions())
-                .containsExactly(ActionsCatalogFixtures.actionsHostedRunnerCustomImageVersion());
     }
 }

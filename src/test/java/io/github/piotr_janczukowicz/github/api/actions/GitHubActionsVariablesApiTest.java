@@ -3,349 +3,1054 @@ package io.github.piotr_janczukowicz.github.api.actions;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.agents.AgentsCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.agents.GitHubActionsVariable;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubOrganizationActionsVariable;
-import io.github.piotr_janczukowicz.github.api.organizations.OrganizationsCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubActionsVariable;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationActionsVariable;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubActionsVariablesApiTest {
 
-    private static final String ORG = "github";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String ENVIRONMENT = "production";
-    private static final String NAME = "DEPLOY_ENV";
-    private static final String BASE = "https://api.github.com/";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubActionsVariablesApi api() {
+        return new GitHubActionsVariablesApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubActionsVariablesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listOrgVariables_shouldReturnVariables_whenRequestOmitted() throws Exception {
+    void listOrgVariables_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("organization-actions-variables.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationActionsVariables.class, "organization-actions-variables.json")));
 
-        final GitHubPage<GitHubOrganizationActionsVariable> page = api().listOrgVariables(ORG);
+        final GitHubPage<GitHubOrganizationActionsVariable> page = api().listOrgVariables("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(
-                        ActionsCatalogFixtures.organizationActionsVariables().variables());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(ActionsCatalogFixtures.organizationActionsVariables()
+                            .variables());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/actions/variables");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "30");
+        });
     }
 
     @Test
-    void listOrgVariables_shouldSendPageNumber_whenRequestProvided() throws Exception {
+    void listOrgVariables_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("organization-actions-variables.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationActionsVariables.class, "organization-actions-variables.json")));
 
-        api().listOrgVariables(ORG, GitHubPageNumberRequest.of(2, 10));
+        final GitHubPage<GitHubOrganizationActionsVariable> page =
+                api().listOrgVariables("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(captureSingleRequest().uri()).hasParameter("page", "2");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(ActionsCatalogFixtures.organizationActionsVariables()
+                            .variables());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/actions/variables");
+            softly.assertThat(request.uri()).hasParameter("per_page", "30");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void createOrgVariable_shouldSendPost_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
+    void listOrgVariables_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
 
-        api().createOrgVariable(ORG, ActionsCatalogFixtures.createOrgVariablePayload());
+        final Throwable thrown = catchThrowable(() -> api.listOrgVariables("org", null));
 
-        assertThat(line(captureSingleRequest())).isEqualTo("POST " + BASE + "orgs/github/actions/variables");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getOrgVariable_shouldReturnVariable_whenResponseIsOk() throws Exception {
+    void listOrgVariables_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgVariables("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listOrgVariables_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgVariables(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().createOrgVariable("org", ActionsCatalogFixtures.createOrgVariablePayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/actions/variables");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createOrgVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().createOrgVariable("org", ActionsCatalogFixtures.createOrgVariablePayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createOrgVariable_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createOrgVariable("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createOrgVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubCreateOrgVariablePayload payload = ActionsCatalogFixtures.createOrgVariablePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createOrgVariable(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgVariable_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("organization-actions-variable.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationActionsVariable.class, "organization-actions-variable.json")));
 
-        final GitHubOrganizationActionsVariable variable =
-                api().getOrgVariable(ORG, NAME).orElseThrow();
+        final Optional<GitHubOrganizationActionsVariable> result = api().getOrgVariable("org", "name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(variable).isEqualTo(OrganizationsCatalogFixtures.organizationActionsVariable());
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CommonCatalogFixtures.organizationActionsVariable());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/actions/variables/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getOrgVariable_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubOrganizationActionsVariable> result = api().getOrgVariable(ORG, NAME);
+        final Optional<GitHubOrganizationActionsVariable> result = api().getOrgVariable("org", "name");
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void updateOrgVariable_shouldSendPatch_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
 
-        api().updateOrgVariable(ORG, NAME, ActionsCatalogFixtures.updateOrgVariablePayload());
+        final Throwable thrown = catchThrowable(() -> api.getOrgVariable(value, "name"));
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("PATCH " + BASE + "orgs/github/actions/variables/DEPLOY_ENV");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteOrgVariable_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void updateOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().deleteOrgVariable(ORG, NAME);
+        api().updateOrgVariable("org", "name", ActionsCatalogFixtures.updateOrgVariablePayload());
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("DELETE " + BASE + "orgs/github/actions/variables/DEPLOY_ENV");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org/actions/variables/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
     @Test
-    void listSelectedReposForOrgVariable_shouldReturnRepositories_whenRequestOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("selected-repositories.json")));
+    void updateOrgVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubPage<GitHubMinimalRepository> page = api().listSelectedReposForOrgVariable(ORG, NAME);
+        final Throwable thrown = catchThrowable(
+                () -> api().updateOrgVariable("org", "name", ActionsCatalogFixtures.updateOrgVariablePayload()));
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(
-                        ActionsCatalogFixtures.selectedRepositories().repositories());
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void listSelectedReposForOrgVariable_shouldSendPageNumber_whenRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("selected-repositories.json")));
+    void updateOrgVariable_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
 
-        api().listSelectedReposForOrgVariable(ORG, NAME, GitHubPageNumberRequest.of(2, 10));
+        final Throwable thrown = catchThrowable(() -> api.updateOrgVariable("org", "name", null));
 
-        assertThat(captureSingleRequest().uri()).hasParameter("page", "2");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateOrgVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubUpdateOrgVariablePayload payload = ActionsCatalogFixtures.updateOrgVariablePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateOrgVariable(value, "name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void setSelectedReposForOrgVariable_shouldSendPut_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().setSelectedReposForOrgVariable(ORG, NAME, ActionsCatalogFixtures.setSelectedReposForOrgVariablePayload());
+        api().deleteOrgVariable("org", "name");
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("PUT " + BASE + "orgs/github/actions/variables/DEPLOY_ENV/repositories");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org/actions/variables/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
-    void addSelectedRepoToOrgVariable_shouldSendPut_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteOrgVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().addSelectedRepoToOrgVariable(ORG, NAME, 1L);
+        final Throwable thrown = catchThrowable(() -> api().deleteOrgVariable("org", "name"));
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("PUT " + BASE + "orgs/github/actions/variables/DEPLOY_ENV/repositories/1");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteOrgVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteOrgVariable(value, "name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void removeSelectedRepoFromOrgVariable_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void listSelectedReposForOrgVariable_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubSelectedRepositories.class, "selected-repositories.json")));
 
-        api().removeSelectedRepoFromOrgVariable(ORG, NAME, 1L);
+        final GitHubPage<GitHubMinimalRepository> page = api().listSelectedReposForOrgVariable("org", "name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("DELETE " + BASE + "orgs/github/actions/variables/DEPLOY_ENV/repositories/1");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.selectedRepositories().repositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/actions/variables/name/repositories");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
     }
 
     @Test
-    void listRepoOrganizationVariables_shouldReturnVariables_whenRequestOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-variables.json")));
+    void listSelectedReposForOrgVariable_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubSelectedRepositories.class, "selected-repositories.json")));
 
-        final GitHubPage<GitHubActionsVariable> page = api().listRepoOrganizationVariables(OWNER, REPO);
+        final GitHubPage<GitHubMinimalRepository> page =
+                api().listSelectedReposForOrgVariable("org", "name", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(
-                        ActionsCatalogFixtures.actionsVariables().variables());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.selectedRepositories().repositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/actions/variables/name/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void listRepoOrganizationVariables_shouldSendPageNumber_whenRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-variables.json")));
+    void listSelectedReposForOrgVariable_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
 
-        api().listRepoOrganizationVariables(OWNER, REPO, GitHubPageNumberRequest.of(2, 10));
+        final Throwable thrown = catchThrowable(() -> api.listSelectedReposForOrgVariable("org", "name", null));
 
-        assertThat(captureSingleRequest().uri()).hasParameter("page", "2");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listRepoVariables_shouldReturnVariables_whenRequestOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-variables.json")));
+    void listSelectedReposForOrgVariable_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-        final GitHubPage<GitHubActionsVariable> page = api().listRepoVariables(OWNER, REPO);
+        final Throwable thrown = catchThrowable(() -> api.listSelectedReposForOrgVariable("org", "name", request));
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(
-                        ActionsCatalogFixtures.actionsVariables().variables());
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listSelectedReposForOrgVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listSelectedReposForOrgVariable(value, "name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listRepoVariables_shouldSendPageNumber_whenRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-variables.json")));
+    void setSelectedReposForOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().listRepoVariables(OWNER, REPO, GitHubPageNumberRequest.of(2, 10));
+        api().setSelectedReposForOrgVariable(
+                        "org", "name", ActionsCatalogFixtures.setSelectedReposForOrgVariablePayload());
 
-        assertThat(captureSingleRequest().uri()).hasParameter("page", "2");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/actions/variables/name/repositories");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"selected_repository_ids\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
     @Test
-    void createRepoVariable_shouldSendPost_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
+    void setSelectedReposForOrgVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().createRepoVariable(OWNER, REPO, ActionsCatalogFixtures.createRepoVariablePayload());
+        final Throwable thrown = catchThrowable(() -> api().setSelectedReposForOrgVariable(
+                        "org", "name", ActionsCatalogFixtures.setSelectedReposForOrgVariablePayload()));
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST " + BASE + "repos/octocat/Hello-World/actions/variables");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void getRepoVariable_shouldReturnVariable_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-variable.json")));
+    void setSelectedReposForOrgVariable_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
 
-        final GitHubActionsVariable variable =
-                api().getRepoVariable(OWNER, REPO, NAME).orElseThrow();
+        final Throwable thrown = catchThrowable(() -> api.setSelectedReposForOrgVariable("org", "name", null));
 
-        assertThat(variable).isEqualTo(AgentsCatalogFixtures.actionsVariable());
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setSelectedReposForOrgVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubSetSelectedReposForOrgVariablePayload payload =
+                ActionsCatalogFixtures.setSelectedReposForOrgVariablePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.setSelectedReposForOrgVariable(value, "name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addSelectedRepoToOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().addSelectedRepoToOrgVariable("org", "name", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/actions/variables/name/repositories/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void addSelectedRepoToOrgVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().addSelectedRepoToOrgVariable("org", "name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addSelectedRepoToOrgVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.addSelectedRepoToOrgVariable(value, "name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeSelectedRepoFromOrgVariable("org", "name", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/actions/variables/name/repositories/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().removeSelectedRepoFromOrgVariable("org", "name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeSelectedRepoFromOrgVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.removeSelectedRepoFromOrgVariable(value, "name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoOrganizationVariables_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubActionsVariables.class, "actions-variables.json")));
+
+        final GitHubPage<GitHubActionsVariable> page = api().listRepoOrganizationVariables("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.actionsVariables().variables());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/organization-variables");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "30");
+        });
+    }
+
+    @Test
+    void listRepoOrganizationVariables_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubActionsVariables.class, "actions-variables.json")));
+
+        final GitHubPage<GitHubActionsVariable> page =
+                api().listRepoOrganizationVariables("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.actionsVariables().variables());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/organization-variables");
+            softly.assertThat(request.uri()).hasParameter("per_page", "30");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listRepoOrganizationVariables_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoOrganizationVariables("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoOrganizationVariables_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoOrganizationVariables("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listRepoOrganizationVariables_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoOrganizationVariables(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoVariables_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubActionsVariables.class, "actions-variables.json")));
+
+        final GitHubPage<GitHubActionsVariable> page = api().listRepoVariables("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.actionsVariables().variables());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/actions/variables");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "30");
+        });
+    }
+
+    @Test
+    void listRepoVariables_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubActionsVariables.class, "actions-variables.json")));
+
+        final GitHubPage<GitHubActionsVariable> page =
+                api().listRepoVariables("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.actionsVariables().variables());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/actions/variables");
+            softly.assertThat(request.uri()).hasParameter("per_page", "30");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listRepoVariables_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoVariables("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoVariables_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoVariables("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listRepoVariables_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoVariables(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createRepoVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().createRepoVariable("owner", "repo", ActionsCatalogFixtures.createRepoVariablePayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /repos/owner/repo/actions/variables");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createRepoVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().createRepoVariable("owner", "repo", ActionsCatalogFixtures.createRepoVariablePayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createRepoVariable_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createRepoVariable("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createRepoVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubCreateRepoVariablePayload payload = ActionsCatalogFixtures.createRepoVariablePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createRepoVariable(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepoVariable_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubActionsVariable.class, "actions-variable.json")));
+
+        final Optional<GitHubActionsVariable> result = api().getRepoVariable("owner", "repo", "name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CommonCatalogFixtures.actionsVariable());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/variables/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getRepoVariable_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubActionsVariable> result = api().getRepoVariable(OWNER, REPO, NAME);
+        final Optional<GitHubActionsVariable> result = api().getRepoVariable("owner", "repo", "name");
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void updateRepoVariable_shouldSendPatch_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRepoVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
 
-        api().updateRepoVariable(OWNER, REPO, NAME, ActionsCatalogFixtures.updateRepoVariablePayload());
+        final Throwable thrown = catchThrowable(() -> api.getRepoVariable(value, "repo", "name"));
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("PATCH " + BASE + "repos/octocat/Hello-World/actions/variables/DEPLOY_ENV");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteRepoVariable_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void updateRepoVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().deleteRepoVariable(OWNER, REPO, NAME);
+        api().updateRepoVariable("owner", "repo", "name", ActionsCatalogFixtures.updateRepoVariablePayload());
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("DELETE " + BASE + "repos/octocat/Hello-World/actions/variables/DEPLOY_ENV");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/actions/variables/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
     @Test
-    void listEnvironmentVariables_shouldReturnVariables_whenRequestOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-variables.json")));
+    void updateRepoVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubPage<GitHubActionsVariable> page = api().listEnvironmentVariables(OWNER, REPO, ENVIRONMENT);
+        final Throwable thrown = catchThrowable(() ->
+                api().updateRepoVariable("owner", "repo", "name", ActionsCatalogFixtures.updateRepoVariablePayload()));
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(
-                        ActionsCatalogFixtures.actionsVariables().variables());
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void listEnvironmentVariables_shouldSendPageNumber_whenRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-variables.json")));
+    void updateRepoVariable_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
 
-        api().listEnvironmentVariables(OWNER, REPO, ENVIRONMENT, GitHubPageNumberRequest.of(2, 10));
+        final Throwable thrown = catchThrowable(() -> api.updateRepoVariable("owner", "repo", "name", null));
 
-        assertThat(captureSingleRequest().uri()).hasParameter("page", "2");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateRepoVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubUpdateRepoVariablePayload payload = ActionsCatalogFixtures.updateRepoVariablePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateRepoVariable(value, "repo", "name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void createEnvironmentVariable_shouldSendPost_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
+    void deleteRepoVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteRepoVariable("owner", "repo", "name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/actions/variables/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteRepoVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteRepoVariable("owner", "repo", "name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteRepoVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteRepoVariable(value, "repo", "name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listEnvironmentVariables_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubActionsVariables.class, "actions-variables.json")));
+
+        final GitHubPage<GitHubActionsVariable> page =
+                api().listEnvironmentVariables("owner", "repo", "environment_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.actionsVariables().variables());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/environments/environment_name/variables");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "30");
+        });
+    }
+
+    @Test
+    void listEnvironmentVariables_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubActionsVariables.class, "actions-variables.json")));
+
+        final GitHubPage<GitHubActionsVariable> page =
+                api().listEnvironmentVariables("owner", "repo", "environment_name", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.actionsVariables().variables());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/environments/environment_name/variables");
+            softly.assertThat(request.uri()).hasParameter("per_page", "30");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listEnvironmentVariables_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listEnvironmentVariables("owner", "repo", "environment_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listEnvironmentVariables_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listEnvironmentVariables("owner", "repo", "environment_name", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listEnvironmentVariables_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listEnvironmentVariables(value, "repo", "environment_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createEnvironmentVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
         api().createEnvironmentVariable(
-                        OWNER, REPO, ENVIRONMENT, ActionsCatalogFixtures.createEnvironmentVariablePayload());
+                        "owner", "repo", "environment_name", ActionsCatalogFixtures.createEnvironmentVariablePayload());
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST " + BASE + "repos/octocat/Hello-World/environments/production/variables");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/environments/environment_name/variables");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
     @Test
-    void getEnvironmentVariable_shouldReturnVariable_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-variable.json")));
+    void createEnvironmentVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubActionsVariable variable =
-                api().getEnvironmentVariable(OWNER, REPO, ENVIRONMENT, NAME).orElseThrow();
+        final Throwable thrown = catchThrowable(() -> api().createEnvironmentVariable(
+                        "owner",
+                        "repo",
+                        "environment_name",
+                        ActionsCatalogFixtures.createEnvironmentVariablePayload()));
 
-        assertThat(variable).isEqualTo(AgentsCatalogFixtures.actionsVariable());
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createEnvironmentVariable_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createEnvironmentVariable("owner", "repo", "environment_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createEnvironmentVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubCreateEnvironmentVariablePayload payload =
+                ActionsCatalogFixtures.createEnvironmentVariablePayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createEnvironmentVariable(value, "repo", "environment_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getEnvironmentVariable_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubActionsVariable.class, "actions-variable.json")));
+
+        final Optional<GitHubActionsVariable> result =
+                api().getEnvironmentVariable("owner", "repo", "environment_name", "name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CommonCatalogFixtures.actionsVariable());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/environments/environment_name/variables/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getEnvironmentVariable_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubActionsVariable> result = api().getEnvironmentVariable(OWNER, REPO, ENVIRONMENT, NAME);
+        final Optional<GitHubActionsVariable> result =
+                api().getEnvironmentVariable("owner", "repo", "environment_name", "name");
 
         assertThat(result).isEmpty();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getEnvironmentVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.getEnvironmentVariable(value, "repo", "environment_name", "name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
     @Test
-    void updateEnvironmentVariable_shouldSendPatch_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void updateEnvironmentVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
         api().updateEnvironmentVariable(
-                        OWNER, REPO, ENVIRONMENT, NAME, ActionsCatalogFixtures.updateEnvironmentVariablePayload());
+                        "owner",
+                        "repo",
+                        "environment_name",
+                        "name",
+                        ActionsCatalogFixtures.updateEnvironmentVariablePayload());
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("PATCH " + BASE + "repos/octocat/Hello-World/environments/production/variables/DEPLOY_ENV");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/environments/environment_name/variables/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
     @Test
-    void deleteEnvironmentVariable_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void updateEnvironmentVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().deleteEnvironmentVariable(OWNER, REPO, ENVIRONMENT, NAME);
+        final Throwable thrown = catchThrowable(() -> api().updateEnvironmentVariable(
+                        "owner",
+                        "repo",
+                        "environment_name",
+                        "name",
+                        ActionsCatalogFixtures.updateEnvironmentVariablePayload()));
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("DELETE " + BASE + "repos/octocat/Hello-World/environments/production/variables/DEPLOY_ENV");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private GitHubActionsVariablesApi api() {
-        return new GitHubActionsVariablesApi(TestClients.caller(transport));
+    @Test
+    void updateEnvironmentVariable_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.updateEnvironmentVariable("owner", "repo", "environment_name", "name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubActionsVariablesApiTest.class, fileName);
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateEnvironmentVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+        final GitHubUpdateEnvironmentVariablePayload payload =
+                ActionsCatalogFixtures.updateEnvironmentVariablePayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.updateEnvironmentVariable(value, "repo", "environment_name", "name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String line(final HttpRequest request) {
-        return request.method() + " " + request.uri();
+    @Test
+    void deleteEnvironmentVariable_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteEnvironmentVariable("owner", "repo", "environment_name", "name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/environments/environment_name/variables/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void deleteEnvironmentVariable_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().deleteEnvironmentVariable("owner", "repo", "environment_name", "name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteEnvironmentVariable_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsVariablesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.deleteEnvironmentVariable(value, "repo", "environment_name", "name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

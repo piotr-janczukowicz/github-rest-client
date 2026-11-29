@@ -1,0 +1,20 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot-spaces~1{space_number}~1collaborators/post/requestBody/content/application~1json/examples/user/value",
+      "json": {
+        "actor_type": "User",
+        "actor_identifier": "octocat",
+        "role": "writer"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot-spaces~1{space_number}~1collaborators/post/requestBody/content/application~1json/examples/team/value",
+      "json": {
+        "actor_type": "Team",
+        "actor_identifier": "developers",
+        "role": "reader"
+      }
+    }
+  ]
+}

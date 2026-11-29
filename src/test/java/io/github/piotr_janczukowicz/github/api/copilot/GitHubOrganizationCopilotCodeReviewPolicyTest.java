@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubOrganizationCopilotCodeReviewPolicyTest {
 
     @Test
-    void constructor_shouldThrow_whenEffectiveStateNull() {
+    void constructor_shouldRefuseNull_whenEffectiveStateIsNull() {
         final GitHubOrganizationCopilotCodeReviewPolicyBuilder builder =
                 GitHubOrganizationCopilotCodeReviewPolicyBuilder.builder(
                                 CopilotCatalogFixtures.organizationCopilotCodeReviewPolicy())
@@ -22,7 +22,7 @@ class GitHubOrganizationCopilotCodeReviewPolicyTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenManagedByNull() {
+    void constructor_shouldRefuseNull_whenManagedByIsNull() {
         final GitHubOrganizationCopilotCodeReviewPolicyBuilder builder =
                 GitHubOrganizationCopilotCodeReviewPolicyBuilder.builder(
                                 CopilotCatalogFixtures.organizationCopilotCodeReviewPolicy())

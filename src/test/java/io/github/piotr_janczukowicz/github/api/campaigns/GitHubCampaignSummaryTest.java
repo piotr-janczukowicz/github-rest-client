@@ -4,41 +4,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCampaignSummaryTest {
 
-    @Test
-    void constructor_shouldThrow_whenManagersNull() {
-        final GitHubCampaignSummaryBuilder builder = GitHubCampaignSummaryBuilder.builder(
-                        CampaignsCatalogFixtures.campaignSummary())
-                .managers(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("managers");
+    private static GitHubCampaignSummaryBuilder valid() {
+        return GitHubCampaignSummaryBuilder.builder(CampaignsCatalogFixtures.campaignSummary());
     }
 
-    @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final GitHubCampaignSummaryBuilder builder = GitHubCampaignSummaryBuilder.builder(
-                        CampaignsCatalogFixtures.campaignSummary())
-                .state(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)),
+                Arguments.of("description", valid().description(null)),
+                Arguments.of("managers", valid().managers(null)),
+                Arguments.of("endsAt", valid().endsAt(null)),
+                Arguments.of("state", valid().state(null)));
     }
 
-    @Test
-    void constructor_shouldLeaveTeamManagersNull_whenNull() {
-        final GitHubCampaignSummaryBuilder builder = GitHubCampaignSummaryBuilder.builder(
-                        CampaignsCatalogFixtures.campaignSummary())
-                .teamManagers(null);
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCampaignSummaryBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        final GitHubCampaignSummary summary = builder.build();
-
-        assertThat(summary.teamManagers()).isNull();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

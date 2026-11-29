@@ -1,24 +1,22 @@
 package io.github.piotr_janczukowicz.github.api.interactions;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.interactionsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -26,136 +24,166 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubInteractionsOrgsApiIntegrationTest {
 
-    private static final String ORG = "github";
-    private static final String LIMITS_PATH = "/orgs/github/interaction-limits";
-    private static final String CREATION_CAP_PATH = "/orgs/github/interaction-limits/pulls/creation-cap";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubInteractionsOrgsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubInteractionsOrgsApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubInteractionsOrgsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubInteractionsOrgsApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void getRestrictionsForOrg_shouldReturnRestrictions_whenResponseIsOk() throws Exception {
+    void getRestrictionsForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                LIMITS_PATH,
-                okJson(jsonBytes(GitHubInteractionsOrgsApiIntegrationTest.class, "interaction-limit-response.json")));
+                "/orgs/org/interaction-limits",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            restrictions = api.api().orgs().getRestrictionsForOrg(ORG);
-        }
+        final Optional<GitHubInteractionLimitResponse> result = call(api -> api.getRestrictionsForOrg("org"));
 
-        final GitHubInteractionLimitResponse expected = CODEC.decode(
-                jsonBytes(GitHubInteractionsOrgsApiIntegrationTest.class, "interaction-limit-response.json"),
-                GitHubInteractionLimitResponse.class);
-
-        assertThat(restrictions).contains(expected);
-        HTTP.verifyRequested(GET, LIMITS_PATH);
+        assertThat(result).contains(InteractionsCatalogFixtures.interactionLimitResponse());
+        HTTP.verifyRequested(GET, "/orgs/org/interaction-limits");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/interaction-limits");
     }
 
     @Test
-    void getRestrictionsForOrg_shouldReturnEmpty_whenBodyIsEmptyObject() throws Exception {
-        HTTP.stub(GET, LIMITS_PATH, okJson("{}".getBytes(StandardCharsets.UTF_8)));
+    void getRestrictionsForOrg_shouldReturnEmpty_whenResponseIsTheEmptyObject() throws Exception {
+        HTTP.stub(GET, "/orgs/org/interaction-limits", GitHubApiStubSupport.okJson("{}"));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            restrictions = api.api().orgs().getRestrictionsForOrg(ORG);
-        }
+        final Optional<GitHubInteractionLimitResponse> result = call(api -> api.getRestrictionsForOrg("org"));
 
-        assertThat(restrictions).isEmpty();
-        HTTP.verifyRequested(GET, LIMITS_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/interaction-limits");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/interaction-limits");
     }
 
     @Test
-    void setRestrictionsForOrg_shouldReturnRestrictions_whenResponseIsOk() throws Exception {
+    void getRestrictionsForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/interaction-limits", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubInteractionsOrgsApi, Object> request = api -> api.getRestrictionsForOrg("org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/interaction-limits");
+    }
+
+    @Test
+    void setRestrictionsForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                LIMITS_PATH,
-                okJson(jsonBytes(GitHubInteractionsOrgsApiIntegrationTest.class, "interaction-limit-response.json")));
-        final GitHubInteractionLimit payload = InteractionsCatalogFixtures.interactionLimit();
+                "/orgs/org/interaction-limits",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
 
-        final GitHubInteractionLimitResponse restrictions;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            restrictions = api.api().orgs().setRestrictionsForOrg(ORG, payload);
-        }
+        final GitHubInteractionLimitResponse result =
+                call(api -> api.setRestrictionsForOrg("org", InteractionsCatalogFixtures.interactionLimit()));
 
-        final GitHubInteractionLimitResponse expected = CODEC.decode(
-                jsonBytes(GitHubInteractionsOrgsApiIntegrationTest.class, "interaction-limit-response.json"),
-                GitHubInteractionLimitResponse.class);
-
-        assertThat(restrictions).isEqualTo(expected);
-        HTTP.verifyRequested(PUT, LIMITS_PATH);
-        HTTP.verifyHeader(PUT, LIMITS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, LIMITS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(InteractionsCatalogFixtures.interactionLimitResponse());
+        HTTP.verifyRequested(PUT, "/orgs/org/interaction-limits");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/interaction-limits",
+                GitHubApiStubSupport.json(InteractionsCatalogFixtures.interactionLimit()));
+        HTTP.verifyHeader(PUT, "/orgs/org/interaction-limits", "Content-Type", "application/json");
     }
 
     @Test
-    void removeRestrictionsForOrg_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, LIMITS_PATH, noContent());
+    void setRestrictionsForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/interaction-limits", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubInteractionsOrgsApi, Object> request =
+                api -> api.setRestrictionsForOrg("org", InteractionsCatalogFixtures.interactionLimit());
 
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            api.api().orgs().removeRestrictionsForOrg(ORG);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, LIMITS_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/interaction-limits");
     }
 
     @Test
-    void getPullRequestCreationCapForOrg_shouldReturnCap_whenResponseIsOk() throws Exception {
+    void removeRestrictionsForOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/interaction-limits", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeRestrictionsForOrg("org"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/interaction-limits");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/interaction-limits");
+    }
+
+    @Test
+    void removeRestrictionsForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/interaction-limits", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubInteractionsOrgsApi> request = api -> api.removeRestrictionsForOrg("org");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/interaction-limits");
+    }
+
+    @Test
+    void getPullRequestCreationCapForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                CREATION_CAP_PATH,
-                okJson(jsonBytes(GitHubInteractionsOrgsApiIntegrationTest.class, "pull-request-creation-cap.json")));
+                "/orgs/org/interaction-limits/pulls/creation-cap",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestCreationCap.class, "pull-request-creation-cap.json")));
 
-        final GitHubPullRequestCreationCap cap;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            cap = api.api().orgs().getPullRequestCreationCapForOrg(ORG);
-        }
+        final GitHubPullRequestCreationCap result = call(api -> api.getPullRequestCreationCapForOrg("org"));
 
-        final GitHubPullRequestCreationCap expected = CODEC.decode(
-                jsonBytes(GitHubInteractionsOrgsApiIntegrationTest.class, "pull-request-creation-cap.json"),
-                GitHubPullRequestCreationCap.class);
-
-        assertThat(cap).isEqualTo(expected);
-        HTTP.verifyRequested(GET, CREATION_CAP_PATH);
+        assertThat(result).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
+        HTTP.verifyRequested(GET, "/orgs/org/interaction-limits/pulls/creation-cap");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/interaction-limits/pulls/creation-cap");
     }
 
     @Test
-    void getPullRequestCreationCapForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, CREATION_CAP_PATH, notFound());
+    void getPullRequestCreationCapForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/interaction-limits/pulls/creation-cap", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubInteractionsOrgsApi, Object> request = api -> api.getPullRequestCreationCapForOrg("org");
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            final GitHubInteractionsOrgsApi orgs = api.api().orgs();
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-            thrown = catchThrowable(() -> orgs.getPullRequestCreationCapForOrg(ORG));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, CREATION_CAP_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/interaction-limits/pulls/creation-cap");
     }
 
     @Test
-    void updatePullRequestCreationCapForOrg_shouldReturnCap_whenResponseIsOk() throws Exception {
+    void updatePullRequestCreationCapForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                CREATION_CAP_PATH,
-                okJson(jsonBytes(GitHubInteractionsOrgsApiIntegrationTest.class, "pull-request-creation-cap.json")));
-        final GitHubUpdatePullRequestCreationCapForOrgPayload payload =
-                InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload();
+                "/orgs/org/interaction-limits/pulls/creation-cap",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestCreationCap.class, "pull-request-creation-cap.json")));
 
-        final GitHubPullRequestCreationCap cap;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            cap = api.api().orgs().updatePullRequestCreationCapForOrg(ORG, payload);
-        }
+        final GitHubPullRequestCreationCap result = call(api -> api.updatePullRequestCreationCapForOrg(
+                "org", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload()));
 
-        final GitHubPullRequestCreationCap expected = CODEC.decode(
-                jsonBytes(GitHubInteractionsOrgsApiIntegrationTest.class, "pull-request-creation-cap.json"),
-                GitHubPullRequestCreationCap.class);
+        assertThat(result).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
+        HTTP.verifyRequested(PATCH, "/orgs/org/interaction-limits/pulls/creation-cap");
+        HTTP.verifyBody(
+                PATCH,
+                "/orgs/org/interaction-limits/pulls/creation-cap",
+                GitHubApiStubSupport.json(InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload()));
+        HTTP.verifyHeader(PATCH, "/orgs/org/interaction-limits/pulls/creation-cap", "Content-Type", "application/json");
+    }
 
-        assertThat(cap).isEqualTo(expected);
-        HTTP.verifyRequested(PATCH, CREATION_CAP_PATH);
-        HTTP.verifyHeader(PATCH, CREATION_CAP_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, CREATION_CAP_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+    @Test
+    void updatePullRequestCreationCapForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org/interaction-limits/pulls/creation-cap", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubInteractionsOrgsApi, Object> request = api -> api.updatePullRequestCreationCapForOrg(
+                "org", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org/interaction-limits/pulls/creation-cap");
     }
 }

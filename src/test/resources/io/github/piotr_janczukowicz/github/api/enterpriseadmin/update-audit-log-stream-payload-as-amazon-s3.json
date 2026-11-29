@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "stream_type": "Amazon S3",
+  "vendor_specific": {
+    "bucket": "bucket",
+    "region": "region",
+    "key_id": "key_id",
+    "authentication_type": "oidc",
+    "arn_role": "arn_role"
+  }
+}

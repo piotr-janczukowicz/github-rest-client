@@ -3,20 +3,21 @@ package io.github.piotr_janczukowicz.github.api.teams;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.teamsApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationInvitation;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -25,213 +26,367 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubTeamsMembersApiIntegrationTest {
 
-    private static final String ORG = "octo-org";
-    private static final String SLUG = "justice-league";
-    private static final String USERNAME = "octocat";
-    private static final long TEAM_ID = 1L;
-
-    private static final String MEMBERS_PATH = "/orgs/octo-org/teams/justice-league/members";
-    private static final String INVITATIONS_PATH = "/orgs/octo-org/teams/justice-league/invitations";
-    private static final String LEGACY_MEMBERS_PATH = "/teams/1/members";
-    private static final String LEGACY_INVITATIONS_PATH = "/teams/1/invitations";
-    private static final String LEGACY_MEMBER_PATH = "/teams/1/members/octocat";
-    private static final String LEGACY_MEMBERSHIP_PATH = "/teams/1/memberships/octocat";
-
-    private static final JsonType<List<GitHubTeamMember>> MEMBERS_TYPE = JsonTypes.listOf(GitHubTeamMember.class);
-    private static final JsonType<List<GitHubOrganizationInvitation>> INVITATIONS_TYPE =
-            JsonTypes.listOf(GitHubOrganizationInvitation.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubTeamsMembersApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubTeamsMembersApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubTeamsMembersApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubTeamsMembersApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listMembers_shouldReturnMembers_whenResponseIsOk() throws Exception {
+    void listPendingInvitationsInOrg_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                MEMBERS_PATH,
-                okJson(listJsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "team-member.json")));
+                "/orgs/org/teams/team_slug/invitations",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]")
+                        .header("Link", "<" + base + "/orgs/org/teams/team_slug/invitations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]"));
 
-        final GitHubPage<GitHubTeamMember> page;
-        try (final GitHubApiWireMockSupport.TeamsApiClient teams = teamsApi(HTTP)) {
-            page = teams.api().members().listMembers(ORG, SLUG);
-        }
+        final List<GitHubOrganizationInvitation> items =
+                call(api -> api.listPendingInvitationsInOrg("org", "team_slug").all());
 
-        final List<GitHubTeamMember> expected = CODEC.decode(
-                listJsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "team-member.json"), MEMBERS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, MEMBERS_PATH);
+        assertThat(items)
+                .containsExactly(
+                        CommonCatalogFixtures.organizationInvitation(), CommonCatalogFixtures.organizationInvitation());
+        HTTP.verifyRequested(GET, "/orgs/org/teams/team_slug/invitations", 2);
     }
 
     @Test
-    void listMembers_shouldReturnMembers_whenRoleMaintainer() throws Exception {
+    void listMembersInOrg_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                MEMBERS_PATH,
-                okJson(listJsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "team-member.json")));
+                "/orgs/org/teams/team_slug/members",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubTeamMember.class, "team-member.json") + "]")
+                        .header("Link", "<" + base + "/orgs/org/teams/team_slug/members?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubTeamMember.class, "team-member.json") + "]"));
 
-        final GitHubPage<GitHubTeamMember> page;
-        try (final GitHubApiWireMockSupport.TeamsApiClient teams = teamsApi(HTTP)) {
-            page = teams.api()
-                    .members()
-                    .listMembers(
-                            ORG,
-                            SLUG,
-                            GitHubListTeamMembersFilterBuilder.builder()
-                                    .role(GitHubTeamMembersListRole.MAINTAINER)
-                                    .build());
-        }
+        final List<GitHubTeamMember> items =
+                call(api -> api.listMembersInOrg("org", "team_slug").all());
 
-        final List<GitHubTeamMember> expected = CODEC.decode(
-                listJsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "team-member.json"), MEMBERS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, MEMBERS_PATH);
-        HTTP.verifyQueryParam(GET, MEMBERS_PATH, "role", "maintainer");
+        assertThat(items).containsExactly(TeamsCatalogFixtures.teamMember(), TeamsCatalogFixtures.teamMember());
+        HTTP.verifyRequested(GET, "/orgs/org/teams/team_slug/members", 2);
     }
 
     @Test
-    void listPendingInvitations_shouldReturnInvitations_whenResponseIsOk() throws Exception {
+    void getMembershipForUserInOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                INVITATIONS_PATH,
-                okJson(listJsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "organization-invitation.json")));
+                "/orgs/org/teams/team_slug/memberships/username",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubTeamMembership.class, "team-membership.json")));
 
-        final GitHubPage<GitHubOrganizationInvitation> page;
-        try (final GitHubApiWireMockSupport.TeamsApiClient teams = teamsApi(HTTP)) {
-            page = teams.api().members().listPendingInvitations(ORG, SLUG);
-        }
+        final Optional<GitHubTeamMembership> result =
+                call(api -> api.getMembershipForUserInOrg("org", "team_slug", "username"));
 
-        final List<GitHubOrganizationInvitation> expected = CODEC.decode(
-                listJsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "organization-invitation.json"),
-                INVITATIONS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, INVITATIONS_PATH);
+        assertThat(result).contains(TeamsCatalogFixtures.teamMembership());
+        HTTP.verifyRequested(GET, "/orgs/org/teams/team_slug/memberships/username");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/teams/team_slug/memberships/username");
     }
 
     @Test
-    void listPendingInvitationsLegacy_shouldReturnInvitations_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                LEGACY_INVITATIONS_PATH,
-                okJson(listJsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "organization-invitation.json")));
+    void getMembershipForUserInOrg_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/teams/team_slug/memberships/username", GitHubApiStubSupport.notFound());
 
-        final GitHubPage<GitHubOrganizationInvitation> page;
-        try (final GitHubApiWireMockSupport.TeamsApiClient teams = teamsApi(HTTP)) {
-            page = teams.api().members().listPendingInvitationsLegacy(TEAM_ID);
-        }
+        final Optional<GitHubTeamMembership> result =
+                call(api -> api.getMembershipForUserInOrg("org", "team_slug", "username"));
 
-        final List<GitHubOrganizationInvitation> expected = CODEC.decode(
-                listJsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "organization-invitation.json"),
-                INVITATIONS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, LEGACY_INVITATIONS_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/teams/team_slug/memberships/username");
     }
 
     @Test
-    void listMembersLegacy_shouldReturnMembers_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                LEGACY_MEMBERS_PATH,
-                okJson(listJsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "team-member.json")));
-
-        final GitHubPage<GitHubTeamMember> page;
-        try (final GitHubApiWireMockSupport.TeamsApiClient teams = teamsApi(HTTP)) {
-            page = teams.api().members().listMembersLegacy(TEAM_ID);
-        }
-
-        final List<GitHubTeamMember> expected = CODEC.decode(
-                listJsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "team-member.json"), MEMBERS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, LEGACY_MEMBERS_PATH);
-    }
-
-    @Test
-    void isMemberLegacy_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, LEGACY_MEMBER_PATH, noContent());
-
-        final boolean member;
-        try (final GitHubApiWireMockSupport.TeamsApiClient teams = teamsApi(HTTP)) {
-            member = teams.api().members().isMemberLegacy(TEAM_ID, USERNAME);
-        }
-
-        assertThat(member).isTrue();
-        HTTP.verifyRequested(GET, LEGACY_MEMBER_PATH);
-    }
-
-    @Test
-    void addMemberLegacy_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, LEGACY_MEMBER_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.TeamsApiClient teams = teamsApi(HTTP)) {
-            teams.api().members().addMemberLegacy(TEAM_ID, USERNAME);
-        }
-
-        HTTP.verifyRequested(PUT, LEGACY_MEMBER_PATH);
-    }
-
-    @Test
-    void removeMemberLegacy_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, LEGACY_MEMBER_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.TeamsApiClient teams = teamsApi(HTTP)) {
-            teams.api().members().removeMemberLegacy(TEAM_ID, USERNAME);
-        }
-
-        HTTP.verifyRequested(DELETE, LEGACY_MEMBER_PATH);
-    }
-
-    @Test
-    void getMembershipLegacy_shouldReturnMembership_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                LEGACY_MEMBERSHIP_PATH,
-                okJson(jsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "team-membership.json")));
-
-        final Optional<GitHubTeamMembership> membership;
-        try (final GitHubApiWireMockSupport.TeamsApiClient teams = teamsApi(HTTP)) {
-            membership = teams.api().members().getMembershipLegacy(TEAM_ID, USERNAME);
-        }
-
-        final GitHubTeamMembership expected = CODEC.decode(
-                jsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "team-membership.json"),
-                GitHubTeamMembership.class);
-
-        assertThat(membership).contains(expected);
-        HTTP.verifyRequested(GET, LEGACY_MEMBERSHIP_PATH);
-    }
-
-    @Test
-    void upsertMembershipLegacy_shouldReturnMembership_whenResponseIsOk() throws Exception {
+    void addOrUpdateMembershipForUserInOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                LEGACY_MEMBERSHIP_PATH,
-                okJson(jsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "team-membership.json")));
+                "/orgs/org/teams/team_slug/memberships/username",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubTeamMembership.class, "team-membership.json")));
 
-        final GitHubTeamMembership membership;
-        try (final GitHubApiWireMockSupport.TeamsApiClient teams = teamsApi(HTTP)) {
-            membership = teams.api().members().upsertMembershipLegacy(TEAM_ID, USERNAME);
-        }
+        final GitHubTeamMembership result = call(api -> api.addOrUpdateMembershipForUserInOrg(
+                "org", "team_slug", "username", TeamsCatalogFixtures.upsertTeamMembershipPayload()));
 
-        final GitHubTeamMembership expected = CODEC.decode(
-                jsonBytes(GitHubTeamsMembersApiIntegrationTest.class, "team-membership.json"),
-                GitHubTeamMembership.class);
-
-        assertThat(membership).isEqualTo(expected);
-        HTTP.verifyRequested(PUT, LEGACY_MEMBERSHIP_PATH);
+        assertThat(result).isEqualTo(TeamsCatalogFixtures.teamMembership());
+        HTTP.verifyRequested(PUT, "/orgs/org/teams/team_slug/memberships/username");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/teams/team_slug/memberships/username",
+                GitHubApiStubSupport.json(TeamsCatalogFixtures.upsertTeamMembershipPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/teams/team_slug/memberships/username", "Content-Type", "application/json");
     }
 
     @Test
-    void removeMembershipLegacy_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, LEGACY_MEMBERSHIP_PATH, noContent());
+    void addOrUpdateMembershipForUserInOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/teams/team_slug/memberships/username", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubTeamsMembersApi, Object> request = api -> api.addOrUpdateMembershipForUserInOrg(
+                "org", "team_slug", "username", TeamsCatalogFixtures.upsertTeamMembershipPayload());
 
-        try (final GitHubApiWireMockSupport.TeamsApiClient teams = teamsApi(HTTP)) {
-            teams.api().members().removeMembershipLegacy(TEAM_ID, USERNAME);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, LEGACY_MEMBERSHIP_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/teams/team_slug/memberships/username");
+    }
+
+    @Test
+    void addOrUpdateMembershipForUserInOrgWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/orgs/org/teams/team_slug/memberships/username",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubTeamMembership.class, "team-membership.json")));
+
+        final GitHubTeamMembership result =
+                call(api -> api.addOrUpdateMembershipForUserInOrg("org", "team_slug", "username"));
+
+        assertThat(result).isEqualTo(TeamsCatalogFixtures.teamMembership());
+        HTTP.verifyRequested(PUT, "/orgs/org/teams/team_slug/memberships/username");
+        HTTP.verifyAbsentBody(PUT, "/orgs/org/teams/team_slug/memberships/username");
+    }
+
+    @Test
+    void addOrUpdateMembershipForUserInOrgWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/teams/team_slug/memberships/username", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubTeamsMembersApi, Object> request =
+                api -> api.addOrUpdateMembershipForUserInOrg("org", "team_slug", "username");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/teams/team_slug/memberships/username");
+    }
+
+    @Test
+    void removeMembershipForUserInOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/teams/team_slug/memberships/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeMembershipForUserInOrg("org", "team_slug", "username"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/teams/team_slug/memberships/username");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/teams/team_slug/memberships/username");
+    }
+
+    @Test
+    void removeMembershipForUserInOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/teams/team_slug/memberships/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubTeamsMembersApi> request =
+                api -> api.removeMembershipForUserInOrg("org", "team_slug", "username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/teams/team_slug/memberships/username");
+    }
+
+    @Test
+    void listPendingInvitationsLegacy_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/teams/3000000000/invitations",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]")
+                        .header("Link", "<" + base + "/teams/3000000000/invitations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubOrganizationInvitation.class, "organization-invitation.json")
+                                + "]"));
+
+        final List<GitHubOrganizationInvitation> items =
+                call(api -> api.listPendingInvitationsLegacy(3_000_000_000L).all());
+
+        assertThat(items)
+                .containsExactly(
+                        CommonCatalogFixtures.organizationInvitation(), CommonCatalogFixtures.organizationInvitation());
+        HTTP.verifyRequested(GET, "/teams/3000000000/invitations", 2);
+    }
+
+    @Test
+    void listMembersLegacy_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/teams/3000000000/members",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubTeamMember.class, "team-member.json") + "]")
+                        .header("Link", "<" + base + "/teams/3000000000/members?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubTeamMember.class, "team-member.json") + "]"));
+
+        final List<GitHubTeamMember> items =
+                call(api -> api.listMembersLegacy(3_000_000_000L).all());
+
+        assertThat(items).containsExactly(TeamsCatalogFixtures.teamMember(), TeamsCatalogFixtures.teamMember());
+        HTTP.verifyRequested(GET, "/teams/3000000000/members", 2);
+    }
+
+    @Test
+    void getMemberLegacy_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        HTTP.stub(GET, "/teams/3000000000/members/username", 200);
+
+        final boolean exists = call(api -> api.getMemberLegacy(3_000_000_000L, "username"));
+
+        assertThat(exists).isTrue();
+    }
+
+    @Test
+    void addMemberLegacy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/teams/3000000000/members/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.addMemberLegacy(3_000_000_000L, "username"));
+
+        HTTP.verifyRequested(PUT, "/teams/3000000000/members/username");
+        HTTP.verifyAbsentBody(PUT, "/teams/3000000000/members/username");
+    }
+
+    @Test
+    void addMemberLegacy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/teams/3000000000/members/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubTeamsMembersApi> request = api -> api.addMemberLegacy(3_000_000_000L, "username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/teams/3000000000/members/username");
+    }
+
+    @Test
+    void removeMemberLegacy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/teams/3000000000/members/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeMemberLegacy(3_000_000_000L, "username"));
+
+        HTTP.verifyRequested(DELETE, "/teams/3000000000/members/username");
+        HTTP.verifyAbsentBody(DELETE, "/teams/3000000000/members/username");
+    }
+
+    @Test
+    void removeMemberLegacy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/teams/3000000000/members/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubTeamsMembersApi> request = api -> api.removeMemberLegacy(3_000_000_000L, "username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/teams/3000000000/members/username");
+    }
+
+    @Test
+    void getMembershipForUserLegacy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/teams/3000000000/memberships/username",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubTeamMembership.class, "team-membership.json")));
+
+        final Optional<GitHubTeamMembership> result =
+                call(api -> api.getMembershipForUserLegacy(3_000_000_000L, "username"));
+
+        assertThat(result).contains(TeamsCatalogFixtures.teamMembership());
+        HTTP.verifyRequested(GET, "/teams/3000000000/memberships/username");
+        HTTP.verifyAbsentBody(GET, "/teams/3000000000/memberships/username");
+    }
+
+    @Test
+    void getMembershipForUserLegacy_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/teams/3000000000/memberships/username", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubTeamMembership> result =
+                call(api -> api.getMembershipForUserLegacy(3_000_000_000L, "username"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/teams/3000000000/memberships/username");
+    }
+
+    @Test
+    void addOrUpdateMembershipForUserLegacy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/teams/3000000000/memberships/username",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubTeamMembership.class, "team-membership.json")));
+
+        final GitHubTeamMembership result = call(api -> api.addOrUpdateMembershipForUserLegacy(
+                3_000_000_000L, "username", TeamsCatalogFixtures.upsertTeamMembershipPayload()));
+
+        assertThat(result).isEqualTo(TeamsCatalogFixtures.teamMembership());
+        HTTP.verifyRequested(PUT, "/teams/3000000000/memberships/username");
+        HTTP.verifyBody(
+                PUT,
+                "/teams/3000000000/memberships/username",
+                GitHubApiStubSupport.json(TeamsCatalogFixtures.upsertTeamMembershipPayload()));
+        HTTP.verifyHeader(PUT, "/teams/3000000000/memberships/username", "Content-Type", "application/json");
+    }
+
+    @Test
+    void addOrUpdateMembershipForUserLegacy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/teams/3000000000/memberships/username", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubTeamsMembersApi, Object> request = api -> api.addOrUpdateMembershipForUserLegacy(
+                3_000_000_000L, "username", TeamsCatalogFixtures.upsertTeamMembershipPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/teams/3000000000/memberships/username");
+    }
+
+    @Test
+    void addOrUpdateMembershipForUserLegacyWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/teams/3000000000/memberships/username",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubTeamMembership.class, "team-membership.json")));
+
+        final GitHubTeamMembership result =
+                call(api -> api.addOrUpdateMembershipForUserLegacy(3_000_000_000L, "username"));
+
+        assertThat(result).isEqualTo(TeamsCatalogFixtures.teamMembership());
+        HTTP.verifyRequested(PUT, "/teams/3000000000/memberships/username");
+        HTTP.verifyAbsentBody(PUT, "/teams/3000000000/memberships/username");
+    }
+
+    @Test
+    void addOrUpdateMembershipForUserLegacyWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/teams/3000000000/memberships/username", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubTeamsMembersApi, Object> request =
+                api -> api.addOrUpdateMembershipForUserLegacy(3_000_000_000L, "username");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/teams/3000000000/memberships/username");
+    }
+
+    @Test
+    void removeMembershipForUserLegacy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/teams/3000000000/memberships/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeMembershipForUserLegacy(3_000_000_000L, "username"));
+
+        HTTP.verifyRequested(DELETE, "/teams/3000000000/memberships/username");
+        HTTP.verifyAbsentBody(DELETE, "/teams/3000000000/memberships/username");
+    }
+
+    @Test
+    void removeMembershipForUserLegacy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/teams/3000000000/memberships/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubTeamsMembersApi> request =
+                api -> api.removeMembershipForUserLegacy(3_000_000_000L, "username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/teams/3000000000/memberships/username");
     }
 }

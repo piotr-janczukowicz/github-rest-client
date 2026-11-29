@@ -1,268 +1,459 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubDependabotRepositoryAccessApiTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final String ORG = "octo-org";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubDependabotRepositoryAccessApi api() {
+        return new GitHubDependabotRepositoryAccessApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubDependabotRepositoryAccessApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void repositoryAccessForEnterprise_shouldReturnDetails_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("dependabot-repository-access-details.json")));
+    void repositoryAccessForEnterprise_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubDependabotRepositoryAccessApi otherFlavor =
+                new GitHubDependabotRepositoryAccessApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubDependabotRepositoryAccessDetails details = api().repositoryAccessForEnterprise(ENTERPRISE);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.repositoryAccessForEnterprise("enterprise"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void repositoryAccessForEnterprise_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubDependabotRepositoryAccessApi otherFlavor =
+                new GitHubDependabotRepositoryAccessApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.repositoryAccessForEnterprise("enterprise"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void repositoryAccessForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubDependabotRepositoryAccessDetails.class,
+                                "dependabot-repository-access-details.json")));
+
+        final GitHubDependabotRepositoryAccessDetails result = api().repositoryAccessForEnterprise("enterprise");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(details).isEqualTo(DependabotCatalogFixtures.dependabotRepositoryAccessDetails());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/enterprises/octo-enterprise/dependabot/repository-access?"
-                            + "page=1&" + TestClients.perPageQuery());
+            softly.assertThat(result).isEqualTo(DependabotCatalogFixtures.dependabotRepositoryAccessDetails());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/dependabot/repository-access");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void repositoryAccessForEnterprise_shouldSendPage_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("dependabot-repository-access-details.json")));
-
-        api().repositoryAccessForEnterprise(ENTERPRISE, GitHubPageNumberRequest.of(2, 30));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "30");
-    }
-
-    @Test
     void repositoryAccessForEnterprise_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubDependabotRepositoryAccessApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.repositoryAccessForEnterprise(ENTERPRISE));
+        final Throwable thrown = catchThrowable(() -> api().repositoryAccessForEnterprise("enterprise"));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void updateRepositoryAccessForEnterprise_shouldPatchPayload_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void repositoryAccessForEnterprise_shouldSendThePageRequest_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubDependabotRepositoryAccessDetails.class,
+                                "dependabot-repository-access-details.json")));
+
+        api().repositoryAccessForEnterprise("enterprise", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("page", "2");
+    }
+
+    @Test
+    void repositoryAccessForEnterprise_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubDependabotRepositoryAccessApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.repositoryAccessForEnterprise("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void repositoryAccessForEnterprise_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubDependabotRepositoryAccessApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.repositoryAccessForEnterprise("enterprise", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void repositoryAccessForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotRepositoryAccessApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.repositoryAccessForEnterprise(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateRepositoryAccessForEnterprise_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubDependabotRepositoryAccessApi otherFlavor =
+                new GitHubDependabotRepositoryAccessApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateRepositoryAccessForEnterprise(
+                "enterprise", DependabotCatalogFixtures.updateRepositoryAccessPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateRepositoryAccessForEnterprise_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubDependabotRepositoryAccessApi otherFlavor =
+                new GitHubDependabotRepositoryAccessApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateRepositoryAccessForEnterprise(
+                "enterprise", DependabotCatalogFixtures.updateRepositoryAccessPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateRepositoryAccessForEnterprise_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
         api().updateRepositoryAccessForEnterprise(
-                        ENTERPRISE, DependabotCatalogFixtures.updateRepositoryAccessPayload());
-        final HttpRequest request = captureSingleRequest();
+                        "enterprise", DependabotCatalogFixtures.updateRepositoryAccessPayload());
 
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/enterprises/octo-enterprise/dependabot/repository-access");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /enterprises/enterprise/dependabot/repository-access");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"repository_ids_to_add\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void setRepositoryAccessDefaultLevelForEnterprise_shouldPutPayload_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void updateRepositoryAccessForEnterprise_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateRepositoryAccessForEnterprise(
+                        "enterprise", DependabotCatalogFixtures.updateRepositoryAccessPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateRepositoryAccessForEnterprise_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubDependabotRepositoryAccessApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateRepositoryAccessForEnterprise("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateRepositoryAccessForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubDependabotRepositoryAccessApi api = api();
+        final GitHubUpdateRepositoryAccessPayload payload = DependabotCatalogFixtures.updateRepositoryAccessPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateRepositoryAccessForEnterprise(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setRepositoryAccessDefaultLevelForEnterprise_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubDependabotRepositoryAccessApi otherFlavor =
+                new GitHubDependabotRepositoryAccessApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setRepositoryAccessDefaultLevelForEnterprise(
+                "enterprise", DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setRepositoryAccessDefaultLevelForEnterprise_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubDependabotRepositoryAccessApi otherFlavor =
+                new GitHubDependabotRepositoryAccessApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setRepositoryAccessDefaultLevelForEnterprise(
+                "enterprise", DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setRepositoryAccessDefaultLevelForEnterprise_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
         api().setRepositoryAccessDefaultLevelForEnterprise(
-                        ENTERPRISE, DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload());
-        final HttpRequest request = captureSingleRequest();
+                        "enterprise", DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload());
 
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/enterprises/octo-enterprise/dependabot/repository-access/default-level");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /enterprises/enterprise/dependabot/repository-access/default-level");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"default_level\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void repositoryAccessForOrg_shouldReturnDetails_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("dependabot-repository-access-details.json")));
+    void setRepositoryAccessDefaultLevelForEnterprise_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubDependabotRepositoryAccessDetails details = api().repositoryAccessForOrg(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().setRepositoryAccessDefaultLevelForEnterprise(
+                        "enterprise", DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setRepositoryAccessDefaultLevelForEnterprise_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubDependabotRepositoryAccessApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.setRepositoryAccessDefaultLevelForEnterprise("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setRepositoryAccessDefaultLevelForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubDependabotRepositoryAccessApi api = api();
+        final GitHubSetRepositoryAccessDefaultLevelPayload payload =
+                DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.setRepositoryAccessDefaultLevelForEnterprise(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void repositoryAccessForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubDependabotRepositoryAccessDetails.class,
+                                "dependabot-repository-access-details.json")));
+
+        final GitHubDependabotRepositoryAccessDetails result = api().repositoryAccessForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(details).isEqualTo(DependabotCatalogFixtures.dependabotRepositoryAccessDetails());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octo-org/dependabot/repository-access?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(result).isEqualTo(DependabotCatalogFixtures.dependabotRepositoryAccessDetails());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/dependabot/repository-access");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void repositoryAccessForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubDependabotRepositoryAccessApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.repositoryAccessForOrg(ORG));
+        final Throwable thrown = catchThrowable(() -> api().repositoryAccessForOrg("org"));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void repositoryAccessForOrg_shouldSendPage_whenPageRequestProvided() throws Exception {
+    void repositoryAccessForOrg_shouldSendThePageRequest_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("dependabot-repository-access-details.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubDependabotRepositoryAccessDetails.class,
+                                "dependabot-repository-access-details.json")));
 
-        api().repositoryAccessForOrg(ORG, GitHubPageNumberRequest.of(3, 10));
-        final URI requestUri = captureSingleRequest().uri();
+        api().repositoryAccessForOrg("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri).hasParameter("page", "3").hasParameter("per_page", "10");
+        assertThat(request.uri()).hasParameter("page", "2");
     }
 
     @Test
-    void updateRepositoryAccessForOrg_shouldPatchPayload_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().updateRepositoryAccessForOrg(ORG, DependabotCatalogFixtures.updateRepositoryAccessPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/dependabot/repository-access");
-        });
-    }
-
-    @Test
-    void setRepositoryAccessDefaultLevel_shouldPutPayload_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().setRepositoryAccessDefaultLevel(ORG, DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/dependabot/repository-access/default-level");
-        });
-    }
-
-    @ParameterizedTest
-    @MethodSource("nullRequestCalls")
-    void validation_shouldThrow_whenRequestNull(final AccessCall call) {
+    void repositoryAccessForOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
         final GitHubDependabotRepositoryAccessApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api.repositoryAccessForOrg("org", null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void repositoryAccessForOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubDependabotRepositoryAccessApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.repositoryAccessForOrg("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("nullPayloadCalls")
-    void validation_shouldThrow_whenPayloadNull(final AccessCall call) {
+    @ValueSource(strings = {"", " "})
+    void repositoryAccessForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubDependabotRepositoryAccessApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api.repositoryAccessForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateRepositoryAccessForOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().updateRepositoryAccessForOrg("org", DependabotCatalogFixtures.updateRepositoryAccessPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /orgs/org/dependabot/repository-access");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"repository_ids_to_add\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateRepositoryAccessForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() ->
+                api().updateRepositoryAccessForOrg("org", DependabotCatalogFixtures.updateRepositoryAccessPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateRepositoryAccessForOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubDependabotRepositoryAccessApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateRepositoryAccessForOrg("org", null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("invalidCalls")
-    void call_shouldThrowIllegalArgument_whenInvalid(final AccessCall call, final String messageFragment) {
+    @ValueSource(strings = {"", " "})
+    void updateRepositoryAccessForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotRepositoryAccessApi api = api();
+        final GitHubUpdateRepositoryAccessPayload payload = DependabotCatalogFixtures.updateRepositoryAccessPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateRepositoryAccessForOrg(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setRepositoryAccessDefaultLevel_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().setRepositoryAccessDefaultLevel(
+                        "org", DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/dependabot/repository-access/default-level");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"default_level\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setRepositoryAccessDefaultLevel_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setRepositoryAccessDefaultLevel(
+                        "org", DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setRepositoryAccessDefaultLevel_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubDependabotRepositoryAccessApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api.setRepositoryAccessDefaultLevel("org", null));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private GitHubDependabotRepositoryAccessApi api() {
-        return new GitHubDependabotRepositoryAccessApi(TestClients.caller(transport));
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubDependabotRepositoryAccessApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
-    }
-
-    private static Stream<AccessCall> nullRequestCalls() {
-        return Stream.of(
-                api -> api.repositoryAccessForEnterprise(ENTERPRISE, null),
-                api -> api.repositoryAccessForOrg(ORG, null));
-    }
-
-    private static Stream<AccessCall> nullPayloadCalls() {
-        return Stream.of(
-                api -> api.updateRepositoryAccessForEnterprise(ENTERPRISE, null),
-                api -> api.setRepositoryAccessDefaultLevelForEnterprise(ENTERPRISE, null),
-                api -> api.updateRepositoryAccessForOrg(ORG, null),
-                api -> api.setRepositoryAccessDefaultLevel(ORG, null));
-    }
-
-    private static Stream<Arguments> invalidCalls() {
-        final GitHubUpdateRepositoryAccessPayload update = DependabotCatalogFixtures.updateRepositoryAccessPayload();
-        final GitHubSetRepositoryAccessDefaultLevelPayload level =
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setRepositoryAccessDefaultLevel_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependabotRepositoryAccessApi api = api();
+        final GitHubSetRepositoryAccessDefaultLevelPayload payload =
                 DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload();
-        return Stream.of(
-                Arguments.of((AccessCall) api -> api.repositoryAccessForEnterprise(" "), "enterprise"),
-                Arguments.of((AccessCall) api -> api.updateRepositoryAccessForEnterprise(" ", update), "enterprise"),
-                Arguments.of(
-                        (AccessCall) api -> api.setRepositoryAccessDefaultLevelForEnterprise(" ", level), "enterprise"),
-                Arguments.of((AccessCall) api -> api.repositoryAccessForOrg(" "), "org"),
-                Arguments.of((AccessCall) api -> api.updateRepositoryAccessForOrg(" ", update), "org"),
-                Arguments.of((AccessCall) api -> api.setRepositoryAccessDefaultLevel(" ", level), "org"),
-                Arguments.of(
-                        (AccessCall) api -> api.repositoryAccessForOrg(ORG, GitHubPageRequest.byCursor()),
-                        "unsupported pagination request: cursor"));
-    }
 
-    @FunctionalInterface
-    interface AccessCall {
-        void execute(GitHubDependabotRepositoryAccessApi api) throws Exception;
+        final Throwable thrown = catchThrowable(() -> api.setRepositoryAccessDefaultLevel(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

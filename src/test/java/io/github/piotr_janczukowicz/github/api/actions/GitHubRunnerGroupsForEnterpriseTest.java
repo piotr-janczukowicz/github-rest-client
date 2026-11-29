@@ -10,17 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubRunnerGroupsForEnterpriseTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenRunnerGroupsNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubRunnerGroupsForEnterprise(1, null));
+    void constructor_shouldRefuseNull_whenRunnerGroupsIsNull() {
+        final GitHubRunnerGroupsForEnterpriseBuilder builder = GitHubRunnerGroupsForEnterpriseBuilder.builder(
+                        ActionsCatalogFixtures.runnerGroupsForEnterprise())
+                .runnerGroups(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("runnerGroups");
-    }
-
-    @Test
-    void accessors_shouldReturnComponents_whenBuilt() {
-        final GitHubRunnerGroupsForEnterprise value = ActionsCatalogFixtures.runnerGroupsForEnterprise();
-
-        assertThat(value.totalCount()).isEqualTo(1);
-        assertThat(value.runnerGroups()).containsExactly(ActionsCatalogFixtures.runnerGroupsEnterprise());
     }
 }

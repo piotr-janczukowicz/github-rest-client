@@ -3,7 +3,6 @@ package io.github.piotr_janczukowicz.github.api.projects;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.json.OptionalNull;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
 
@@ -11,17 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateProjectItemFieldPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenValueWrapperNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUpdateProjectItemFieldPayload(1, null));
+    void constructor_shouldRefuseNull_whenValueIsNull() {
+        final GitHubUpdateProjectItemFieldPayloadBuilder builder = GitHubUpdateProjectItemFieldPayloadBuilder.builder(
+                        ProjectsCatalogFixtures.updateProjectItemFieldPayload())
+                .value(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
-    }
-
-    @Test
-    void constructor_shouldAcceptNullClear_whenCalled() {
-        final GitHubUpdateProjectItemFieldPayload field =
-                new GitHubUpdateProjectItemFieldPayload(1, OptionalNull.ofNull());
-
-        assertThat(field.value().value()).isNull();
     }
 }

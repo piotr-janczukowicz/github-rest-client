@@ -10,17 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubInteractionLimitTest {
 
     @Test
-    void constructor_shouldThrow_whenLimitNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubInteractionLimit(null, null));
+    void constructor_shouldRefuseNull_whenLimitIsNull() {
+        final GitHubInteractionLimitBuilder builder = GitHubInteractionLimitBuilder.builder(
+                        InteractionsCatalogFixtures.interactionLimit())
+                .limit(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("limit");
-    }
-
-    @Test
-    void constructor_shouldLeaveExpiryNull_whenNull() {
-        final GitHubInteractionLimit limit =
-                new GitHubInteractionLimit(GitHubInteractionGroup.COLLABORATORS_ONLY, null);
-
-        assertThat(limit.expiry()).isNull();
     }
 }

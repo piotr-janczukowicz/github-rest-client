@@ -1,14 +1,16 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseteams;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubEnterpriseTeam;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.GitHubEnterpriseTeam;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -19,42 +21,40 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub enterprise team members REST resource for API version {@code 2026-03-10}. */
 public final class GitHubEnterpriseTeamsEnterpriseTeamMembersApi extends GitHubResourceApi {
-
-    private static final PathTemplate MEMBER_TEAMS =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_ENTERPRISETEAM = "enterpriseTeam";
+    private static final String PARAM_USERNAME = "username";
+    private static final PathTemplate LIST_TEAMS_FOR_USER =
             PathTemplate.of("/enterprises/{enterprise}/members/{username}/teams");
-    private static final PathTemplate TEAM_MEMBERSHIPS =
+    private static final PathTemplate LIST =
             PathTemplate.of("/enterprises/{enterprise}/teams/{enterprise-team}/memberships");
-    private static final PathTemplate TEAM_MEMBERSHIPS_ADD =
+    private static final PathTemplate BULK_ADD =
             PathTemplate.of("/enterprises/{enterprise}/teams/{enterprise-team}/memberships/add");
-    private static final PathTemplate TEAM_MEMBERSHIPS_REMOVE =
+    private static final PathTemplate BULK_REMOVE =
             PathTemplate.of("/enterprises/{enterprise}/teams/{enterprise-team}/memberships/remove");
-    private static final PathTemplate TEAM_MEMBERSHIP =
+    private static final PathTemplate GET =
             PathTemplate.of("/enterprises/{enterprise}/teams/{enterprise-team}/memberships/{username}");
+    private static final JsonType<List<GitHubEnterpriseTeam>> ENTERPRISE_TEAM_LIST_TYPE =
+            JsonTypes.listOf(GitHubEnterpriseTeam.class);
+    private static final JsonType<List<GitHubSimpleUser>> SIMPLE_USER_LIST_TYPE =
+            JsonTypes.listOf(GitHubSimpleUser.class);
+    private static final GitHubListSpec<GitHubEnterpriseTeam> ENTERPRISE_TEAM_SPEC =
+            GitHubListSpec.pages(ENTERPRISE_TEAM_LIST_TYPE);
+    private static final GitHubListSpec<GitHubSimpleUser> SIMPLE_USER_SPEC =
+            GitHubListSpec.pages(SIMPLE_USER_LIST_TYPE);
 
-    private static final JsonType<List<GitHubEnterpriseTeam>> TEAMS_TYPE = JsonTypes.listOf(GitHubEnterpriseTeam.class);
-    private static final JsonType<List<GitHubSimpleUser>> USERS_TYPE = JsonTypes.listOf(GitHubSimpleUser.class);
-
-    /**
-     * Enterprise team members resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubEnterpriseTeamsEnterpriseTeamMembersApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List enterprise teams of a user ({@code GET /enterprises/{enterprise}/members/{username}/teams}).
+     * List teams for user ({@code GET /enterprises/{enterprise}/members/{username}/teams}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listTeamsForUser(String, String, GitHubPageRequest)}.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param username the handle for the GitHub user account
-     * @return first HTTP page of enterprise teams
-     * @throws IllegalArgumentException if {@code enterprise} or {@code username} is empty
+     * @param enterprise the enterprise
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
@@ -66,17 +66,13 @@ public final class GitHubEnterpriseTeamsEnterpriseTeamMembersApi extends GitHubR
     }
 
     /**
-     * List enterprise teams of a user ({@code GET /enterprises/{enterprise}/members/{username}/teams}).
+     * List teams for user ({@code GET /enterprises/{enterprise}/members/{username}/teams}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param username the handle for the GitHub user account
-     * @param request pagination token
-     * @return first HTTP page of enterprise teams
-     * @throws IllegalArgumentException if {@code enterprise} or {@code username} is empty, or {@code request} is a
-     *     since or cursor variant
+     * @param enterprise the enterprise
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} or {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -86,43 +82,37 @@ public final class GitHubEnterpriseTeamsEnterpriseTeamMembersApi extends GitHubR
     public GitHubPage<GitHubEnterpriseTeam> listTeamsForUser(
             final String enterprise, final String username, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(MEMBER_TEAMS, Map.of(), request, TEAMS_TYPE, enterprise, username);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(request, "request");
+        return pageList(LIST_TEAMS_FOR_USER, Map.of(), request, ENTERPRISE_TEAM_SPEC, enterprise, username);
     }
 
     /**
-     * List members of an enterprise team ({@code GET /enterprises/{enterprise}/teams/{enterprise-team}/memberships}).
+     * List ({@code GET /enterprises/{enterprise}/teams/{enterprise-team}/memberships}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listMembers(String, String, GitHubPageRequest)}.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param enterpriseTeam the slug or id of the enterprise team name
-     * @return first HTTP page of members
-     * @throws IllegalArgumentException if {@code enterprise} or {@code enterpriseTeam} is empty
+     * @param enterprise the enterprise
+     * @param enterpriseTeam the enterprise-team
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} or {@code enterpriseTeam} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubSimpleUser> listMembers(final String enterprise, final String enterpriseTeam)
-            throws IOException {
-        return listMembers(enterprise, enterpriseTeam, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubSimpleUser> list(final String enterprise, final String enterpriseTeam) throws IOException {
+        return list(enterprise, enterpriseTeam, GitHubPageRequest.byPage());
     }
 
     /**
-     * List members of an enterprise team ({@code GET /enterprises/{enterprise}/teams/{enterprise-team}/memberships}).
+     * List ({@code GET /enterprises/{enterprise}/teams/{enterprise-team}/memberships}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param enterpriseTeam the slug or id of the enterprise team name
-     * @param request pagination token
-     * @return first HTTP page of members
-     * @throws IllegalArgumentException if {@code enterprise} or {@code enterpriseTeam} is empty, or {@code request} is
-     *     a since or cursor variant
+     * @param enterprise the enterprise
+     * @param enterpriseTeam the enterprise-team
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} or {@code enterpriseTeam} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -130,128 +120,132 @@ public final class GitHubEnterpriseTeamsEnterpriseTeamMembersApi extends GitHubR
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubSimpleUser> listMembers(
+    public GitHubPage<GitHubSimpleUser> list(
             final String enterprise, final String enterpriseTeam, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(TEAM_MEMBERSHIPS, Map.of(), request, USERS_TYPE, enterprise, enterpriseTeam);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(enterpriseTeam, PARAM_ENTERPRISETEAM);
+        requireNonNull(request, "request");
+        return pageList(LIST, Map.of(), request, SIMPLE_USER_SPEC, enterprise, enterpriseTeam);
     }
 
     /**
-     * Add users to an enterprise team ({@code POST /enterprises/{enterprise}/teams/{enterprise-team}/memberships/add}).
+     * Bulk add ({@code POST /enterprises/{enterprise}/teams/{enterprise-team}/memberships/add}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param enterpriseTeam the slug or id of the enterprise team name
-     * @param payload handles of the users to add
-     * @return the users that were added
+     * @param enterprise the enterprise
+     * @param enterpriseTeam the enterprise-team
+     * @param payload the request body
+     * @return the items
+     * @throws IllegalArgumentException if {@code enterprise} or {@code enterpriseTeam} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code enterpriseTeam} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public List<GitHubSimpleUser> bulkAddMembers(
+    public List<GitHubSimpleUser> bulkAdd(
             final String enterprise,
             final String enterpriseTeam,
             final GitHubBulkAddEnterpriseTeamMembershipsPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(TEAM_MEMBERSHIPS_ADD, enterprise, enterpriseTeam), payload), USERS_TYPE);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(enterpriseTeam, PARAM_ENTERPRISETEAM);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(post(BULK_ADD, enterprise, enterpriseTeam), payload), SIMPLE_USER_LIST_TYPE);
     }
 
     /**
-     * Remove users from an enterprise team ({@code POST
-     * /enterprises/{enterprise}/teams/{enterprise-team}/memberships/remove}).
+     * Bulk remove ({@code POST /enterprises/{enterprise}/teams/{enterprise-team}/memberships/remove}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param enterpriseTeam the slug or id of the enterprise team name
-     * @param payload handles of the users to remove
-     * @return the users that were removed
+     * @param enterprise the enterprise
+     * @param enterpriseTeam the enterprise-team
+     * @param payload the request body
+     * @return the items
+     * @throws IllegalArgumentException if {@code enterprise} or {@code enterpriseTeam} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code enterpriseTeam} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public List<GitHubSimpleUser> bulkRemoveMembers(
+    public List<GitHubSimpleUser> bulkRemove(
             final String enterprise,
             final String enterpriseTeam,
             final GitHubBulkRemoveEnterpriseTeamMembershipsPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(
-                caller.json(post(TEAM_MEMBERSHIPS_REMOVE, enterprise, enterpriseTeam), payload), USERS_TYPE);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(enterpriseTeam, PARAM_ENTERPRISETEAM);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(post(BULK_REMOVE, enterprise, enterpriseTeam), payload), SIMPLE_USER_LIST_TYPE);
     }
 
     /**
-     * Get the membership of a user in an enterprise team ({@code GET
-     * /enterprises/{enterprise}/teams/{enterprise-team}/memberships/{username}}).
+     * Get ({@code GET /enterprises/{enterprise}/teams/{enterprise-team}/memberships/{username}}).
      *
-     * <p>Returns {@link Optional#empty()} on HTTP 404.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param enterpriseTeam the slug or id of the enterprise team name
-     * @param username the handle for the GitHub user account
-     * @return the user, or empty if the user is not a member of the team
-     * @throws IllegalArgumentException if {@code enterprise}, {@code enterpriseTeam}, or {@code username} is empty
+     * @param enterprise the enterprise
+     * @param enterpriseTeam the enterprise-team
+     * @param username the username
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code enterprise}, {@code enterpriseTeam} or {@code username} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty, not thrown)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
     @Flavors(GitHubFlavor.GHEC)
-    public Optional<GitHubSimpleUser> getMembership(
-            final String enterprise, final String enterpriseTeam, final String username) throws IOException {
+    public Optional<GitHubSimpleUser> get(final String enterprise, final String enterpriseTeam, final String username)
+            throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(get(TEAM_MEMBERSHIP, enterprise, enterpriseTeam, username), GitHubSimpleUser.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(enterpriseTeam, PARAM_ENTERPRISETEAM);
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.find(get(GET, enterprise, enterpriseTeam, username), GitHubSimpleUser.class);
     }
 
     /**
-     * Add a user to an enterprise team ({@code PUT
-     * /enterprises/{enterprise}/teams/{enterprise-team}/memberships/{username}}).
+     * Add ({@code PUT /enterprises/{enterprise}/teams/{enterprise-team}/memberships/{username}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param enterpriseTeam the slug or id of the enterprise team name
-     * @param username the handle for the GitHub user account
-     * @return the user added to the team
-     * @throws IllegalArgumentException if {@code enterprise}, {@code enterpriseTeam}, or {@code username} is empty
+     * @param enterprise the enterprise
+     * @param enterpriseTeam the enterprise-team
+     * @param username the username
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise}, {@code enterpriseTeam} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubSimpleUser addMembership(final String enterprise, final String enterpriseTeam, final String username)
+    public GitHubSimpleUser add(final String enterprise, final String enterpriseTeam, final String username)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        return caller.fetch(put(TEAM_MEMBERSHIP, enterprise, enterpriseTeam, username), GitHubSimpleUser.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(enterpriseTeam, PARAM_ENTERPRISETEAM);
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.fetch(put(GET, enterprise, enterpriseTeam, username), GitHubSimpleUser.class);
     }
 
     /**
-     * Remove a user from an enterprise team ({@code DELETE
-     * /enterprises/{enterprise}/teams/{enterprise-team}/memberships/{username}}).
+     * Remove ({@code DELETE /enterprises/{enterprise}/teams/{enterprise-team}/memberships/{username}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param enterpriseTeam the slug or id of the enterprise team name
-     * @param username the handle for the GitHub user account
-     * @throws IllegalArgumentException if {@code enterprise}, {@code enterpriseTeam}, or {@code username} is empty
+     * @param enterprise the enterprise
+     * @param enterpriseTeam the enterprise-team
+     * @param username the username
+     * @throws IllegalArgumentException if {@code enterprise}, {@code enterpriseTeam} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void removeMembership(final String enterprise, final String enterpriseTeam, final String username)
-            throws IOException {
+    public void remove(final String enterprise, final String enterpriseTeam, final String username) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(delete(TEAM_MEMBERSHIP, enterprise, enterpriseTeam, username));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(enterpriseTeam, PARAM_ENTERPRISETEAM);
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(delete(GET, enterprise, enterpriseTeam, username));
     }
 }

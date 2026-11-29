@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubGetTaskByIdResponseSessionUsageTest {
 
     @Test
-    void constructor_shouldThrow_whenTypeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGetTaskByIdResponseSessionUsageBuilder.builder(
-                        AgentTasksCatalogFixtures.getTaskByIdResponseSessionUsage())
-                .type(null)
-                .build());
+    void constructor_shouldRefuseNull_whenTypeIsNull() {
+        final GitHubGetTaskByIdResponseSessionUsageBuilder builder =
+                GitHubGetTaskByIdResponseSessionUsageBuilder.builder(
+                                AgentTasksCatalogFixtures.getTaskByIdResponseSessionUsage())
+                        .type(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
     }

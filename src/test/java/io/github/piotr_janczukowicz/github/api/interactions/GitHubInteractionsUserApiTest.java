@@ -5,135 +5,192 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 @UnitTest
 class GitHubInteractionsUserApiTest {
 
-    private static final String LIMITS_URI = "https://api.github.com/user/interaction-limits";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubInteractionsUserApi api() {
+        return new GitHubInteractionsUserApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubInteractionsUserApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getRestrictionsForAuthenticatedUser_shouldReturnRestrictions_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("interaction-limit-response.json")));
+    void getRestrictionsForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsUserApi otherFlavor =
+                new GitHubInteractionsUserApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForAuthenticatedUser();
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(otherFlavor::getRestrictionsForAuthenticatedUser);
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getRestrictionsForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsUserApi otherFlavor =
+                new GitHubInteractionsUserApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::getRestrictionsForAuthenticatedUser);
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getRestrictionsForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
+
+        final Optional<GitHubInteractionLimitResponse> result = api().getRestrictionsForAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(restrictions).contains(InteractionsCatalogFixtures.interactionLimitResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(LIMITS_URI);
+            softly.assertThat(result).contains(InteractionsCatalogFixtures.interactionLimitResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/interaction-limits");
         });
     }
 
     @Test
-    void getRestrictionsForAuthenticatedUser_shouldReturnEmpty_whenBodyIsEmptyObject() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "\t{}  "));
+    void getRestrictionsForAuthenticatedUser_shouldReturnEmpty_whenResponseIsTheEmptyObject() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "{}"));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForAuthenticatedUser();
+        final Optional<GitHubInteractionLimitResponse> result = api().getRestrictionsForAuthenticatedUser();
 
-        assertThat(restrictions).isEmpty();
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void getRestrictionsForAuthenticatedUser_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getRestrictionsForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForAuthenticatedUser();
+        final Throwable thrown = catchThrowable(() -> api().getRestrictionsForAuthenticatedUser());
 
-        assertThat(restrictions).isEmpty();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void getRestrictionsForAuthenticatedUser_shouldReturnEmpty_whenBodyAbsent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), null));
+    void setRestrictionsForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsUserApi otherFlavor =
+                new GitHubInteractionsUserApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForAuthenticatedUser();
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.setRestrictionsForAuthenticatedUser(InteractionsCatalogFixtures.interactionLimit()));
 
-        assertThat(restrictions).isEmpty();
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void setRestrictionsForAuthenticatedUser_shouldPutPayload_whenResponseIsOk() throws Exception {
+    void setRestrictionsForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsUserApi otherFlavor =
+                new GitHubInteractionsUserApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.setRestrictionsForAuthenticatedUser(InteractionsCatalogFixtures.interactionLimit()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setRestrictionsForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("interaction-limit-response.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
 
-        final GitHubInteractionLimitResponse restrictions =
+        final GitHubInteractionLimitResponse result =
                 api().setRestrictionsForAuthenticatedUser(InteractionsCatalogFixtures.interactionLimit());
-        final HttpRequest request = captureSingleRequest();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(restrictions).isEqualTo(InteractionsCatalogFixtures.interactionLimitResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString(LIMITS_URI);
+            softly.assertThat(result).isEqualTo(InteractionsCatalogFixtures.interactionLimitResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /user/interaction-limits");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"limit\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void removeRestrictionsForAuthenticatedUser_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void setRestrictionsForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().setRestrictionsForAuthenticatedUser(InteractionsCatalogFixtures.interactionLimit()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setRestrictionsForAuthenticatedUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubInteractionsUserApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setRestrictionsForAuthenticatedUser(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeRestrictionsForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsUserApi otherFlavor =
+                new GitHubInteractionsUserApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::removeRestrictionsForAuthenticatedUser);
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void removeRestrictionsForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsUserApi otherFlavor =
+                new GitHubInteractionsUserApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::removeRestrictionsForAuthenticatedUser);
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void removeRestrictionsForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
         api().removeRestrictionsForAuthenticatedUser();
-        final HttpRequest request = captureSingleRequest();
 
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString(LIMITS_URI);
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /user/interaction-limits");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void setRestrictionsForAuthenticatedUser_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubInteractionsUserApi userApi = new GitHubInteractionsUserApi(TestClients.caller(client));
+    void removeRestrictionsForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-            final Throwable thrown = catchThrowable(() -> userApi.setRestrictionsForAuthenticatedUser(null));
+        final Throwable thrown = catchThrowable(() -> api().removeRestrictionsForAuthenticatedUser());
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
-    }
-
-    private GitHubInteractionsUserApi api() {
-        return new GitHubInteractionsUserApi(TestClients.caller(transport));
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubInteractionsUserApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 }

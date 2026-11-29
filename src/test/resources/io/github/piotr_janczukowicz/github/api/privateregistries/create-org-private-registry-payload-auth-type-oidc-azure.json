@@ -1,0 +1,28 @@
+{
+  "registry_type": "maven_repository",
+  "url": "url",
+  "username": "username",
+  "replaces_base": true,
+  "encrypted_value": "AA==",
+  "key_id": "key_id",
+  "visibility": "all",
+  "selected_repository_ids": [
+    3000000000
+  ],
+  "auth_type": "oidc_azure",
+  "tenant_id": "tenant_id",
+  "client_id": "client_id",
+  "aws_region": "aws_region",
+  "account_id": "account_id",
+  "role_name": "role_name",
+  "domain": "domain",
+  "domain_owner": "domain_owner",
+  "jfrog_oidc_provider_name": "jfrog_oidc_provider_name",
+  "audience": "audience",
+  "identity_mapping_name": "identity_mapping_name",
+  "namespace": "namespace",
+  "service_slug": "service_slug",
+  "api_host": "api_host",
+  "workload_identity_provider": "workload_identity_provider",
+  "service_account": "service_account"
+}

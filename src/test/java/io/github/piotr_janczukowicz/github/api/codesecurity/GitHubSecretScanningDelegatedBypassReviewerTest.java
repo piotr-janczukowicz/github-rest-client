@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubSecretScanningDelegatedBypassReviewerTest {
 
     @Test
-    void constructor_shouldThrow_whenReviewerTypeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubSecretScanningDelegatedBypassReviewerBuilder.builder(
-                        CodeSecurityCatalogFixtures.secretScanningDelegatedBypassReviewer())
-                .reviewerType(null)
-                .build());
+    void constructor_shouldRefuseNull_whenReviewerTypeIsNull() {
+        final GitHubSecretScanningDelegatedBypassReviewerBuilder builder =
+                GitHubSecretScanningDelegatedBypassReviewerBuilder.builder(
+                                CodeSecurityCatalogFixtures.secretScanningDelegatedBypassReviewer())
+                        .reviewerType(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("reviewerType");
     }

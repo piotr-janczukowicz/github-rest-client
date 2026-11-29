@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListCacheInfoItemGitTest {
 
     @Test
-    void constructor_shouldThrow_whenSyncStatusNull() {
+    void constructor_shouldRefuseNull_whenSyncStatusIsNull() {
         final GitHubListCacheInfoItemGitBuilder builder = GitHubListCacheInfoItemGitBuilder.builder(
                         RepositoriesCatalogFixtures.listCacheInfoItemGit())
                 .syncStatus(null);
@@ -21,7 +21,7 @@ class GitHubListCacheInfoItemGitTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenLastSyncNull() {
+    void constructor_shouldRefuseNull_whenLastSyncIsNull() {
         final GitHubListCacheInfoItemGitBuilder builder = GitHubListCacheInfoItemGitBuilder.builder(
                         RepositoriesCatalogFixtures.listCacheInfoItemGit())
                 .lastSync(null);

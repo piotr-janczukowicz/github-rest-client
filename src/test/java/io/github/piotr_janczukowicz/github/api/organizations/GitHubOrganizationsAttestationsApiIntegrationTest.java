@@ -1,193 +1,195 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.http.HttpStatus.OK;
-import static io.github.piotr_janczukowicz.test.http.StubHttpServer.status;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.organizationsApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.users.GitHubAttestation;
-import io.github.piotr_janczukowicz.github.api.users.GitHubAttestations;
-import io.github.piotr_janczukowicz.github.api.users.GitHubAttestationsBulk;
-import io.github.piotr_janczukowicz.github.api.users.GitHubDeleteAttestationsBulkPayload;
-import io.github.piotr_janczukowicz.github.api.users.GitHubDeleteAttestationsBulkPayloadBuilder;
-import io.github.piotr_janczukowicz.github.api.users.GitHubListAttestationsBulkPayload;
-import io.github.piotr_janczukowicz.github.api.users.GitHubListAttestationsFilterBuilder;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAttestation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAttestations;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAttestationsBulk;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.util.Arrays;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubOrganizationsAttestationsApiIntegrationTest {
 
-    private static final String ORG = "github";
-    private static final String SUBJECT_DIGEST = "sha256:abc";
-    private static final String LIST_ATTESTATIONS_PATH = "/orgs/github/attestations/sha256:abc";
-    private static final String LIST_ATTESTATIONS_BULK_PATH = "/orgs/github/attestations/bulk-list";
-    private static final String DELETE_ATTESTATIONS_BULK_PATH = "/orgs/github/attestations/delete-request";
-    private static final String DELETE_BY_DIGEST_PATH = "/orgs/github/attestations/digest/sha256:abc";
-    private static final String LIST_REPOSITORIES_PATH = "/orgs/github/attestations/repositories";
-    private static final String DELETE_BY_ID_PATH = "/orgs/github/attestations/1";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listAttestations_shouldReturnAttestations_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, LIST_ATTESTATIONS_PATH, okJson(usersJson("list-attestations.json")));
-
-        final GitHubPage<GitHubAttestation> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().attestations().listAttestations(ORG, SUBJECT_DIGEST);
+    private static <R> R call(final IoFunction<GitHubOrganizationsAttestationsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubOrganizationsAttestationsApi(GitHubCaller.of(client)));
         }
-
-        assertThat(page.items()).isEqualTo(expectedAttestations());
-        HTTP.verifyRequested(GET, LIST_ATTESTATIONS_PATH);
     }
 
-    @Test
-    void listAttestations_shouldReturnAttestations_whenPredicateTypeProvided() throws Exception {
-        HTTP.stub(GET, LIST_ATTESTATIONS_PATH, okJson(usersJson("list-attestations.json")));
-
-        final GitHubPage<GitHubAttestation> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations
-                    .api()
-                    .attestations()
-                    .listAttestations(
-                            ORG,
-                            SUBJECT_DIGEST,
-                            GitHubListAttestationsFilterBuilder.builder()
-                                    .predicateType("provenance")
-                                    .build(),
-                            GitHubPageRequest.byCursor());
+    private static void run(final IoConsumer<GitHubOrganizationsAttestationsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubOrganizationsAttestationsApi(GitHubCaller.of(client)));
         }
-
-        assertThat(page.items()).isEqualTo(expectedAttestations());
-        HTTP.verifyRequested(GET, LIST_ATTESTATIONS_PATH);
-        HTTP.verifyQueryParam(GET, LIST_ATTESTATIONS_PATH, "predicate_type", "provenance");
     }
 
     @Test
-    void listAttestationsBulk_shouldReturnBulk_whenResponseIsOk() throws Exception {
-        HTTP.stub(POST, LIST_ATTESTATIONS_BULK_PATH, okJson(usersJson("list-attestations-bulk.json")));
-        final GitHubListAttestationsBulkPayload payload =
-                CODEC.decode(usersJson("list-attestations-bulk-request.json"), GitHubListAttestationsBulkPayload.class);
+    void listAttestationsBulk_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/orgs/org/attestations/bulk-list",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubAttestationsBulk.class, "attestations-bulk.json")));
 
-        final GitHubAttestationsBulk bulk;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            bulk = organizations.api().attestations().listAttestationsBulk(ORG, payload);
-        }
+        final GitHubAttestationsBulk result =
+                call(api -> api.listAttestationsBulk("org", CommonCatalogFixtures.listAttestationsBulkPayload()));
 
-        assertThat(bulk).isEqualTo(expectedAttestationsBulk());
-        HTTP.verifyHeader(POST, LIST_ATTESTATIONS_BULK_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyRequested(POST, LIST_ATTESTATIONS_BULK_PATH);
+        assertThat(result).isEqualTo(CommonCatalogFixtures.attestationsBulk());
+        HTTP.verifyRequested(POST, "/orgs/org/attestations/bulk-list");
+        HTTP.verifyNoQueryParam(POST, "/orgs/org/attestations/bulk-list", "per_page");
+        HTTP.verifyNoQueryParam(POST, "/orgs/org/attestations/bulk-list", "before");
+        HTTP.verifyNoQueryParam(POST, "/orgs/org/attestations/bulk-list", "after");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/attestations/bulk-list",
+                GitHubApiStubSupport.json(CommonCatalogFixtures.listAttestationsBulkPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/attestations/bulk-list", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteAttestationsBulk_shouldSucceed_whenResponseIsOk() throws Exception {
-        HTTP.stub(POST, DELETE_ATTESTATIONS_BULK_PATH, status(OK));
-        final GitHubDeleteAttestationsBulkPayload payload = GitHubDeleteAttestationsBulkPayloadBuilder.builder()
-                .subjectDigests(List.of(SUBJECT_DIGEST))
-                .build();
+    void listAttestationsBulk_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/attestations/bulk-list", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsAttestationsApi, Object> request =
+                api -> api.listAttestationsBulk("org", CommonCatalogFixtures.listAttestationsBulkPayload());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().attestations().deleteAttestationsBulk(ORG, payload);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyHeader(POST, DELETE_ATTESTATIONS_BULK_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyRequested(POST, DELETE_ATTESTATIONS_BULK_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/attestations/bulk-list");
     }
 
     @Test
-    void deleteAttestationsBySubjectDigest_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, DELETE_BY_DIGEST_PATH, noContent());
+    void deleteAttestationsBulk_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/orgs/org/attestations/delete-request", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().attestations().deleteAttestationsBySubjectDigest(ORG, SUBJECT_DIGEST);
-        }
+        run(api -> api.deleteAttestationsBulk("org", CommonCatalogFixtures.deleteAttestationsBulkPayload()));
 
-        HTTP.verifyRequested(DELETE, DELETE_BY_DIGEST_PATH);
+        HTTP.verifyRequested(POST, "/orgs/org/attestations/delete-request");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/attestations/delete-request",
+                GitHubApiStubSupport.json(CommonCatalogFixtures.deleteAttestationsBulkPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/attestations/delete-request", "Content-Type", "application/json");
     }
 
     @Test
-    void listAttestationRepositories_shouldReturnRepositories_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, LIST_REPOSITORIES_PATH, okJson(orgJson("list-attestation-repositories.json")));
+    void deleteAttestationsBulk_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/attestations/delete-request", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsAttestationsApi> request =
+                api -> api.deleteAttestationsBulk("org", CommonCatalogFixtures.deleteAttestationsBulkPayload());
 
-        final GitHubPage<GitHubAttestationRepository> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().attestations().listAttestationRepositories(ORG);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedRepositories());
-        HTTP.verifyRequested(GET, LIST_REPOSITORIES_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/attestations/delete-request");
     }
 
     @Test
-    void listAttestationRepositories_shouldSendPredicateType_whenProvided() throws Exception {
-        HTTP.stub(GET, LIST_REPOSITORIES_PATH, okJson(orgJson("list-attestation-repositories.json")));
+    void deleteAttestationsBySubjectDigest_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/attestations/digest/subject_digest", GitHubApiStubSupport.noContent());
 
-        final GitHubPage<GitHubAttestationRepository> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations
-                    .api()
-                    .attestations()
-                    .listAttestationRepositories(
-                            ORG,
-                            GitHubListAttestationsFilterBuilder.builder()
-                                    .predicateType("provenance")
-                                    .build(),
-                            GitHubPageRequest.byCursor());
-        }
+        run(api -> api.deleteAttestationsBySubjectDigest("org", "subject_digest"));
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedRepositories());
-        HTTP.verifyRequested(GET, LIST_REPOSITORIES_PATH);
-        HTTP.verifyQueryParam(GET, LIST_REPOSITORIES_PATH, "predicate_type", "provenance");
+        HTTP.verifyRequested(DELETE, "/orgs/org/attestations/digest/subject_digest");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/attestations/digest/subject_digest");
     }
 
     @Test
-    void deleteAttestationsById_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, DELETE_BY_ID_PATH, noContent());
+    void deleteAttestationsBySubjectDigest_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/attestations/digest/subject_digest", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsAttestationsApi> request =
+                api -> api.deleteAttestationsBySubjectDigest("org", "subject_digest");
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().attestations().deleteAttestationsById(ORG, 1L);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(DELETE, DELETE_BY_ID_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/attestations/digest/subject_digest");
     }
 
-    private static byte[] usersJson(final String fileName) {
-        return jsonBytes(GitHubAttestation.class, fileName);
+    @Test
+    void listAttestationRepositories_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/attestations/repositories",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubAttestationRepository.class, "attestation-repository.json")
+                                + "]")
+                        .header("Link", "<" + base + "/orgs/org/attestations/repositories?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubAttestationRepository.class, "attestation-repository.json")
+                                + "]"));
+
+        final List<GitHubAttestationRepository> items =
+                call(api -> api.listAttestationRepositories("org").all());
+
+        assertThat(items)
+                .containsExactly(
+                        OrganizationsCatalogFixtures.attestationRepository(),
+                        OrganizationsCatalogFixtures.attestationRepository());
+        HTTP.verifyRequested(GET, "/orgs/org/attestations/repositories", 2);
     }
 
-    private static byte[] orgJson(final String fileName) {
-        return jsonBytes(GitHubOrganizationsAttestationsApiIntegrationTest.class, fileName);
+    @Test
+    void deleteAttestationsById_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/attestations/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteAttestationsById("org", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/attestations/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/attestations/3000000000");
     }
 
-    private static List<GitHubAttestation> expectedAttestations() {
-        return CODEC.decode(usersJson("list-attestations.json"), GitHubAttestations.class)
-                .attestations();
+    @Test
+    void deleteAttestationsById_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/attestations/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsAttestationsApi> request =
+                api -> api.deleteAttestationsById("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/attestations/3000000000");
     }
 
-    private static GitHubAttestationsBulk expectedAttestationsBulk() {
-        return CODEC.decode(usersJson("list-attestations-bulk.json"), GitHubAttestationsBulk.class);
-    }
+    @Test
+    void listAttestations_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/attestations/subject_digest",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubAttestations.class, "attestations.json"))
+                        .header("Link", "<" + base + "/orgs/org/attestations/subject_digest?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubAttestations.class, "attestations.json")));
 
-    private static List<GitHubAttestationRepository> expectedRepositories() {
-        return Arrays.asList(
-                CODEC.decode(orgJson("list-attestation-repositories.json"), GitHubAttestationRepository[].class));
+        final List<GitHubAttestation> items =
+                call(api -> api.listAttestations("org", "subject_digest").all());
+
+        final List<GitHubAttestation> once =
+                CommonCatalogFixtures.attestations().attestations();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/attestations/subject_digest", 2);
     }
 }

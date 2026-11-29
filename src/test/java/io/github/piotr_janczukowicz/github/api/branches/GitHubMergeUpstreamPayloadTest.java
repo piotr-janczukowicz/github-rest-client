@@ -10,8 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubMergeUpstreamPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenBranchNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubMergeUpstreamPayload(null));
+    void constructor_shouldRefuseNull_whenBranchIsNull() {
+        final GitHubMergeUpstreamPayloadBuilder builder = GitHubMergeUpstreamPayloadBuilder.builder(
+                        BranchesCatalogFixtures.mergeUpstreamPayload())
+                .branch(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("branch");
     }

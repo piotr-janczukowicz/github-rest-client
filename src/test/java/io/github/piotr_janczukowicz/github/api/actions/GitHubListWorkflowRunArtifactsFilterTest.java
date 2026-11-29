@@ -2,7 +2,7 @@ package io.github.piotr_janczukowicz.github.api.actions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -11,21 +11,34 @@ import org.junit.jupiter.api.Test;
 class GitHubListWorkflowRunArtifactsFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubListWorkflowRunArtifactsFilter sut = GitHubListWorkflowRunArtifactsFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListWorkflowRunArtifactsFilter filter = GitHubListWorkflowRunArtifactsFilterBuilder.builder()
+                .name("name")
+                .direction(GitHubDirection.ASC)
+                .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).isEmpty();
+        assertThat(query).containsExactly(Map.entry("name", "name"), Map.entry("direction", "asc"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeNameAndDirection_whenSet() {
-        final GitHubListWorkflowRunArtifactsFilter sut =
-                new GitHubListWorkflowRunArtifactsFilter("artifact-1", GitHubDirection.ASC);
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListWorkflowRunArtifactsFilter filter = GitHubListWorkflowRunArtifactsFilterBuilder.builder()
+                .name("name")
+                .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactlyInAnyOrderEntriesOf(Map.of("name", "artifact-1", "direction", "asc"));
+        assertThat(query).containsExactly(Map.entry("name", "name"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListWorkflowRunArtifactsFilter filter = GitHubListWorkflowRunArtifactsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

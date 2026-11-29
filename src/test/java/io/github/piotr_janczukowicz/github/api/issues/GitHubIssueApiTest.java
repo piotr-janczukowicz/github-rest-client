@@ -5,536 +5,1230 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssue;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.pagination.GitHubSinceRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.json.OptionalNull;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.nio.charset.StandardCharsets;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubIssueApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String ORG = "github";
-    private static final int ISSUE_NUMBER = 1309;
-    private static final long SUGGESTION_ID = 12L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubIssueApi api() {
+        return new GitHubIssueApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubIssueApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void list_shouldReturnIssues_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
+    void list_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
 
         final GitHubPage<GitHubIssue> page = api().list();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issue());
-            softly.assertThat(page.totalCount()).isNull();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void list_shouldReturnIssues_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
+    void list_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
 
-        final GitHubPage<GitHubIssue> page = api().list(GitHubPageRequest.byPage());
+        final GitHubPage<GitHubIssue> page = api().list(IssuesCatalogFixtures.listFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issue());
-            softly.assertThat(page.totalCount()).isNull();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("filter", "assigned");
         });
     }
 
     @Test
-    void list_shouldIncludeFilters_whenFilterSet() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
-        final GitHubListFilter filter = GitHubListFilterBuilder.builder()
-                .filter(GitHubListIssuesFilterKind.ASSIGNED)
-                .state(GitHubListIssuesState.OPEN)
-                .sort(GitHubListIssuesSort.CREATED)
-                .direction(GitHubDirection.DESC)
-                .build();
+    void list_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
 
-        api().list(filter, GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubIssue> page = api().list(GitHubSinceRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/issues");
-            softly.assertThat(request.uri().getQuery())
-                    .contains("filter=assigned")
-                    .contains("state=open")
-                    .contains("sort=created")
-                    .contains("direction=desc");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("since", "2");
         });
     }
 
     @Test
-    void listForOrg_shouldReturnIssues_whenOrgProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
+    void list_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
 
-        final GitHubPage<GitHubIssue> page = api().listForOrg(ORG);
+        final GitHubPage<GitHubIssue> page = api().list(IssuesCatalogFixtures.listFilter(), GitHubSinceRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issue());
-            softly.assertThat(page.totalCount()).isNull();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("filter", "assigned");
         });
     }
 
     @Test
-    void listForOrg_shouldReturnIssues_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
+    void list_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubIssueApi api = api();
 
-        final GitHubPage<GitHubIssue> page = api().listForOrg(ORG, GitHubPageRequest.byPage());
+        final Throwable thrown = catchThrowable(() -> api.list((GitHubListFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void list_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.list((GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void list_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssueApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.list(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
+
+        final GitHubPage<GitHubIssue> page = api().listForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issue());
-            softly.assertThat(page.totalCount()).isNull();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listForOrg_shouldIncludeFilters_whenFilterSet() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
-        final GitHubListForOrgFilter filter = GitHubListForOrgFilterBuilder.builder()
-                .filter(GitHubListIssuesFilterKind.CREATED)
-                .state(GitHubListIssuesState.OPEN)
-                .type("bug")
-                .sort(GitHubListIssuesSort.UPDATED)
-                .direction(GitHubDirection.ASC)
-                .build();
+    void listForOrg_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
 
-        api().listForOrg(ORG, filter, GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubIssue> page = api().listForOrg("org", IssuesCatalogFixtures.listForOrgFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/orgs/github/issues");
-            softly.assertThat(request.uri().getQuery())
-                    .contains("filter=created")
-                    .contains("state=open")
-                    .contains("type=bug")
-                    .contains("sort=updated")
-                    .contains("direction=asc");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("filter", "assigned");
         });
     }
 
     @Test
-    void listForRepo_shouldReturnIssues_whenOwnerAndRepoProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
+    void listForOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
 
-        final GitHubPage<GitHubIssue> page = api().listForRepo(OWNER, REPO);
+        final GitHubPage<GitHubIssue> page = api().listForOrg("org", GitHubSinceRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issue());
-            softly.assertThat(page.totalCount()).isNull();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("since", "2");
         });
     }
 
     @Test
-    void listForRepo_shouldReturnIssues_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
+    void listForOrg_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
 
-        final GitHubPage<GitHubIssue> page = api().listForRepo(OWNER, REPO, GitHubPageRequest.byPage());
+        final GitHubPage<GitHubIssue> page =
+                api().listForOrg("org", IssuesCatalogFixtures.listForOrgFilter(), GitHubSinceRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issue());
-            softly.assertThat(page.totalCount()).isNull();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("filter", "assigned");
         });
     }
 
     @Test
-    void listForRepo_shouldIncludeFilters_whenFilterSet() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
-        final GitHubListForRepoFilter filter = GitHubListForRepoFilterBuilder.builder()
-                .state(GitHubListIssuesState.OPEN)
-                .assignee("octocat")
-                .sort(GitHubListIssuesSort.CREATED)
-                .direction(GitHubDirection.DESC)
-                .build();
+    void listForOrg_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubIssueApi api = api();
 
-        api().listForRepo(OWNER, REPO, filter, GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", (GitHubListForOrgFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssueApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForRepo_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
+
+        final GitHubPage<GitHubIssue> page = api().listForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues");
-            softly.assertThat(request.uri().getQuery())
-                    .contains("state=open")
-                    .contains("assignee=octocat")
-                    .contains("sort=created")
-                    .contains("direction=desc");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listForAuthenticatedUser_shouldReturnIssues_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
+    void listForRepo_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
 
-        final GitHubPage<GitHubIssue> page = api().listForAuthenticatedUser();
+        final GitHubPage<GitHubIssue> page =
+                api().listForRepo("owner", "repo", IssuesCatalogFixtures.listForRepoFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issue());
-            softly.assertThat(page.totalCount()).isNull();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("milestone", "milestone");
         });
     }
 
     @Test
-    void listForAuthenticatedUser_shouldReturnIssues_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
+    void listForRepo_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
 
-        final GitHubPage<GitHubIssue> page = api().listForAuthenticatedUser(GitHubPageRequest.byPage());
+        final GitHubPage<GitHubIssue> page = api().listForRepo("owner", "repo", GitHubSinceRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issue());
-            softly.assertThat(page.totalCount()).isNull();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("since", "2");
         });
     }
 
     @Test
-    void listForAuthenticatedUser_shouldIncludeFilters_whenFilterSet() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
-        final GitHubListForAuthenticatedUserFilter filter = GitHubListForAuthenticatedUserFilterBuilder.builder()
-                .filter(GitHubListIssuesFilterKind.MENTIONED)
-                .state(GitHubListIssuesState.CLOSED)
-                .sort(GitHubListIssuesSort.COMMENTS)
-                .direction(GitHubDirection.DESC)
-                .build();
+    void listForRepo_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
 
-        api().listForAuthenticatedUser(filter, GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubIssue> page =
+                api().listForRepo("owner", "repo", IssuesCatalogFixtures.listForRepoFilter(), GitHubSinceRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/user/issues");
-            softly.assertThat(request.uri().getQuery())
-                    .contains("filter=mentioned")
-                    .contains("state=closed")
-                    .contains("sort=comments")
-                    .contains("direction=desc");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("milestone", "milestone");
         });
     }
 
     @Test
-    void create_shouldPostPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("issue.json")));
-        final GitHubCreatePayload payload = GitHubCreatePayloadBuilder.builder(IssuesCatalogFixtures.createPayload())
-                .title("Found a bug")
-                .build();
+    void listForRepo_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubIssueApi api = api();
 
-        final GitHubIssue issue = api().create(OWNER, REPO, payload);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listForRepo("owner", "repo", (GitHubListForRepoFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForRepo_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForRepo("owner", "repo", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForRepo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssueApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listForRepo("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void create_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, FileUtils.readString(GitHubIssue.class, "issue.json")));
+
+        final GitHubIssue result = api().create("owner", "repo", IssuesCatalogFixtures.createPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(issue).isEqualTo(IssuesCatalogFixtures.issue());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("\"title\":\"Found a bug\"");
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /repos/owner/repo/issues");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"title\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void get_shouldReturnIssue_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("issue.json")));
+    void create_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubIssue> issue = api().get(OWNER, REPO, ISSUE_NUMBER);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> api().create("owner", "repo", IssuesCatalogFixtures.createPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void create_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.create("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void create_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+        final GitHubCreatePayload payload = IssuesCatalogFixtures.createPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.create(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void get_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, FileUtils.readString(GitHubIssue.class, "issue.json")));
+
+        final Optional<GitHubIssue> result = api().get("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(issue).contains(IssuesCatalogFixtures.issue());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309");
+            softly.assertThat(result).contains(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/issues/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubIssue> issue = api().get(OWNER, REPO, ISSUE_NUMBER);
+        final Optional<GitHubIssue> result = api().get("owner", "repo", 3_000_000_000L);
 
-        assertThat(issue).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void get_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.get(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void update_shouldPatchWithoutBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("issue-update.json")));
+    void update_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubIssueUpdate.class, "issue-update.json")));
 
-        api().update(OWNER, REPO, ISSUE_NUMBER, null);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubIssueUpdate result =
+                api().update("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.updatePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309");
-            softly.assertThat(request.body().isAbsent()).isTrue();
+            softly.assertThat(result).isEqualTo(IssuesCatalogFixtures.issueUpdate());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/issues/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"title\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void update_shouldPatchWithBody_whenPayloadPresent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("issue-update.json")));
-        final GitHubUpdatePayload payload = GitHubUpdatePayloadBuilder.builder(IssuesCatalogFixtures.updatePayload())
-                .title(OptionalNull.of("new title"))
-                .build();
+    void update_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubIssueUpdate updated = api().update(OWNER, REPO, ISSUE_NUMBER, payload);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(
+                () -> api().update("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.updatePayload()));
 
-        assertSoftly(softly -> {
-            softly.assertThat(updated).isEqualTo(IssuesCatalogFixtures.issueUpdate());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("\"title\":\"new title\"");
-        });
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void lock_shouldPutWithoutBody_whenNoPayloadOverloadCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void update_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubIssueApi api = api();
 
-        api().lock(OWNER, REPO, ISSUE_NUMBER);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309/lock");
-            softly.assertThat(request.body().isAbsent()).isTrue();
-        });
-    }
-
-    @Test
-    void lock_shouldPutWithoutBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().lock(OWNER, REPO, ISSUE_NUMBER, null);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309/lock");
-            softly.assertThat(request.body().isAbsent()).isTrue();
-        });
-    }
-
-    @Test
-    void lock_shouldPutWithBody_whenPayloadPresent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-        final GitHubLockPayload payload = GitHubLockPayloadBuilder.builder(IssuesCatalogFixtures.lockPayload())
-                .lockReason(GitHubIssueLockReason.SPAM)
-                .build();
-
-        api().lock(OWNER, REPO, ISSUE_NUMBER, payload);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309/lock");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("\"lock_reason\":\"spam\"");
-        });
-    }
-
-    @Test
-    void unlock_shouldDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().unlock(OWNER, REPO, ISSUE_NUMBER);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309/lock");
-        });
-    }
-
-    @Test
-    void listSuggestions_shouldReturnSuggestions_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), suggestionItems()));
-
-        final GitHubPage<GitHubIssueSuggestion> page = api().listSuggestions(OWNER, REPO, ISSUE_NUMBER);
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueSuggestion());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-    }
-
-    @Test
-    void listSuggestions_shouldReturnSuggestions_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), suggestionItems()));
-
-        final GitHubPage<GitHubIssueSuggestion> page =
-                api().listSuggestions(OWNER, REPO, ISSUE_NUMBER, GitHubPageRequest.byPage());
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueSuggestion());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-    }
-
-    @Test
-    void listSuggestions_shouldIncludeFilters_whenFilterSet() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), suggestionItems()));
-        final GitHubListSuggestionsFilter filter = GitHubListSuggestionsFilterBuilder.builder()
-                .state(GitHubListIssueSuggestionsState.PENDING)
-                .action(GitHubIssueSuggestionAction.ADD_LABEL)
-                .build();
-
-        final GitHubPage<GitHubIssueSuggestion> page =
-                api().listSuggestions(OWNER, REPO, ISSUE_NUMBER, filter, GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueSuggestion());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309/suggestions");
-            softly.assertThat(request.uri().getQuery())
-                    .contains("state=pending")
-                    .contains("action=add_label");
-        });
-    }
-
-    @Test
-    void approveSuggestion_shouldPost_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("issue-suggestion.json")));
-
-        final GitHubIssueSuggestion suggestion = api().approveSuggestion(OWNER, REPO, ISSUE_NUMBER, SUGGESTION_ID);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(suggestion).isEqualTo(IssuesCatalogFixtures.issueSuggestion());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath())
-                    .isEqualTo("/repos/octocat/Hello-World/issues/1309/suggestions/12/approve");
-        });
-    }
-
-    @Test
-    void dismissSuggestion_shouldPost_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("issue-suggestion.json")));
-
-        final GitHubIssueSuggestion suggestion = api().dismissSuggestion(OWNER, REPO, ISSUE_NUMBER, SUGGESTION_ID);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(suggestion).isEqualTo(IssuesCatalogFixtures.issueSuggestion());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath())
-                    .isEqualTo("/repos/octocat/Hello-World/issues/1309/suggestions/12/dismiss");
-        });
-    }
-
-    @Test
-    void listRelatesTo_shouldReturnIssues_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), issueItems()));
-
-        final GitHubPage<GitHubIssue> page = api().listRelatesTo(OWNER, REPO, ISSUE_NUMBER);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issue());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309/relates_to");
-        });
-    }
-
-    @Test
-    void listRelatesTo_shouldThrow_whenRequestNull() {
-        final Throwable thrown = catchThrowable(() -> api().listRelatesTo(OWNER, REPO, ISSUE_NUMBER, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-    }
-
-    @Test
-    void addRelatesTo_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("issue.json")));
-
-        final GitHubIssue issue =
-                api().addRelatesTo(OWNER, REPO, ISSUE_NUMBER, IssuesCatalogFixtures.addRelatesToPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(issue).isEqualTo(IssuesCatalogFixtures.issue());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309/relates_to");
-        });
-    }
-
-    @Test
-    void addRelatesTo_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(() -> api().addRelatesTo(OWNER, REPO, ISSUE_NUMBER, null));
+        final Throwable thrown = catchThrowable(() -> api.update("owner", "repo", 3_000_000_000L, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void update_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+        final GitHubUpdatePayload payload = IssuesCatalogFixtures.updatePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.update(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void removeRelatesTo_shouldDelete_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("issue.json")));
+    void updateWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubIssueUpdate.class, "issue-update.json")));
 
-        final GitHubIssue issue = api().removeRelatesTo(OWNER, REPO, ISSUE_NUMBER, 99L);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubIssueUpdate result = api().update("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(issue).isEqualTo(IssuesCatalogFixtures.issue());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri().getPath())
-                    .isEqualTo("/repos/octocat/Hello-World/issues/1309/relates_to/99");
+            softly.assertThat(result).isEqualTo(IssuesCatalogFixtures.issueUpdate());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/issues/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
-    private GitHubIssueApi api() {
-        return new GitHubIssueApi(TestClients.caller(transport));
+    @Test
+    void updateWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().update("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubIssueApiTest.class, fileName);
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.update(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String issueItems() {
-        return "[" + json("issue.json") + "]";
+    @Test
+    void lock_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().lock("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.lockPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/issues/3000000000/lock");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"lock_reason\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    private static String suggestionItems() {
-        return "[" + json("issue-suggestion.json") + "]";
+    @Test
+    void lock_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().lock("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.lockPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void lock_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.lock("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void lock_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+        final GitHubLockPayload payload = IssuesCatalogFixtures.lockPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.lock(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void lockWithoutBody_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().lock("owner", "repo", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/issues/3000000000/lock");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void lockWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().lock("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void lockWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.lock(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void unlock_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().unlock("owner", "repo", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/issues/3000000000/lock");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void unlock_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().unlock("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void unlock_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.unlock(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRelatesTo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listRelatesTo("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listRelatesTo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listRelatesTo("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listRelatesTo_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
+
+        final GitHubPage<GitHubIssue> page = api().listRelatesTo("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/relates_to");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listRelatesTo_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
+
+        final GitHubPage<GitHubIssue> page =
+                api().listRelatesTo("owner", "repo", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/relates_to");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listRelatesTo_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRelatesTo("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRelatesTo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssueApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listRelatesTo("owner", "repo", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listRelatesTo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRelatesTo(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addRelatesTo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.addRelatesTo("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.addRelatesToPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void addRelatesTo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.addRelatesTo("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.addRelatesToPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void addRelatesTo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, FileUtils.readString(GitHubIssue.class, "issue.json")));
+
+        final GitHubIssue result =
+                api().addRelatesTo("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.addRelatesToPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/issues/3000000000/relates_to");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"issue_id\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void addRelatesTo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().addRelatesTo("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.addRelatesToPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void addRelatesTo_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.addRelatesTo("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addRelatesTo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+        final GitHubAddRelatesToPayload payload = IssuesCatalogFixtures.addRelatesToPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.addRelatesTo(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeRelatesTo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.removeRelatesTo("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void removeRelatesTo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.removeRelatesTo("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void removeRelatesTo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, FileUtils.readString(GitHubIssue.class, "issue.json")));
+
+        final GitHubIssue result = api().removeRelatesTo("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/issues/3000000000/relates_to/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void removeRelatesTo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().removeRelatesTo("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeRelatesTo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.removeRelatesTo(value, "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSuggestions_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listSuggestions("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listSuggestions_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listSuggestions("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listSuggestions_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubIssueSuggestion.class, "issue-suggestion.json") + "]"));
+
+        final GitHubPage<GitHubIssueSuggestion> page = api().listSuggestions("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueSuggestion());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/suggestions");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listSuggestions_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubIssueSuggestion.class, "issue-suggestion.json") + "]"));
+
+        final GitHubPage<GitHubIssueSuggestion> page =
+                api().listSuggestions("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.listSuggestionsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueSuggestion());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/suggestions");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("state", "pending");
+        });
+    }
+
+    @Test
+    void listSuggestions_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubIssueSuggestion.class, "issue-suggestion.json") + "]"));
+
+        final GitHubPage<GitHubIssueSuggestion> page =
+                api().listSuggestions("owner", "repo", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueSuggestion());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/suggestions");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listSuggestions_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubIssueSuggestion.class, "issue-suggestion.json") + "]"));
+
+        final GitHubPage<GitHubIssueSuggestion> page = api().listSuggestions(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        IssuesCatalogFixtures.listSuggestionsFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueSuggestion());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/suggestions");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("state", "pending");
+        });
+    }
+
+    @Test
+    void listSuggestions_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listSuggestions("owner", "repo", 3_000_000_000L, (GitHubListSuggestionsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSuggestions_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listSuggestions("owner", "repo", 3_000_000_000L, (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSuggestions_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssueApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listSuggestions("owner", "repo", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listSuggestions_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listSuggestions(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void approveSuggestion_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.approveSuggestion("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void approveSuggestion_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.approveSuggestion("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void approveSuggestion_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubIssueSuggestion.class, "issue-suggestion.json")));
+
+        final GitHubIssueSuggestion result = api().approveSuggestion("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(IssuesCatalogFixtures.issueSuggestion());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/issues/3000000000/suggestions/3000000000/approve");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void approveSuggestion_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().approveSuggestion("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void approveSuggestion_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.approveSuggestion(value, "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void dismissSuggestion_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.dismissSuggestion("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void dismissSuggestion_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubIssueApi otherFlavor =
+                new GitHubIssueApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.dismissSuggestion("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void dismissSuggestion_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubIssueSuggestion.class, "issue-suggestion.json")));
+
+        final GitHubIssueSuggestion result = api().dismissSuggestion("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(IssuesCatalogFixtures.issueSuggestion());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/issues/3000000000/suggestions/3000000000/dismiss");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void dismissSuggestion_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().dismissSuggestion("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void dismissSuggestion_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.dismissSuggestion(value, "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
+
+        final GitHubPage<GitHubIssue> page = api().listForAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
+
+        final GitHubPage<GitHubIssue> page =
+                api().listForAuthenticatedUser(IssuesCatalogFixtures.listForAuthenticatedUserFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("filter", "assigned");
+        });
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
+
+        final GitHubPage<GitHubIssue> page = api().listForAuthenticatedUser(GitHubSinceRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("since", "2");
+        });
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubIssue.class, "issue.json") + "]"));
+
+        final GitHubPage<GitHubIssue> page = api().listForAuthenticatedUser(
+                        IssuesCatalogFixtures.listForAuthenticatedUserFilter(), GitHubSinceRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/issues");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("filter", "assigned");
+        });
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listForAuthenticatedUser((GitHubListForAuthenticatedUserFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubIssueApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForAuthenticatedUser((GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssueApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listForAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

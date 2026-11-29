@@ -1,4 +1,3 @@
 {
-  "pr_scan": "enabled",
-  "repository_scan": "enabled"
+  "pr_scan": "enabled"
 }

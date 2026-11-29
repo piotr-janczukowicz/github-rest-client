@@ -1,12 +1,14 @@
 {
-  "id": 80,
+  "id": 3000000000,
   "node_id": "MDE3OlB1bGxSZXF1ZXN0UmV2aWV3ODA=",
   "user": {
+    "name": "name",
+    "email": "email",
     "login": "octocat",
-    "id": 1,
+    "id": 3000000000,
     "node_id": "MDQ6VXNlcjE=",
     "avatar_url": "https://github.com/images/error/octocat_happy.gif",
-    "gravatar_id": "",
+    "gravatar_id": "41d064eb2195891e12d0413f63227ea7",
     "url": "https://api.github.com/users/octocat",
     "html_url": "https://github.com/octocat",
     "followers_url": "https://api.github.com/users/octocat/followers",
@@ -19,29 +21,27 @@
     "events_url": "https://api.github.com/users/octocat/events{/privacy}",
     "received_events_url": "https://api.github.com/users/octocat/received_events",
     "type": "User",
-    "site_admin": false,
-    "name": "monalisa octocat",
-    "email": "octocat@github.com",
-    "starred_at": "2020-11-02T16:12:33Z",
+    "site_admin": true,
+    "starred_at": "2026-01-01T00:00:00Z",
     "user_view_type": "public"
   },
   "body": "This looks great.",
-  "state": "APPROVED",
+  "state": "CHANGES_REQUESTED",
+  "is_copilot_code_review": true,
+  "copilot_code_review_effort": "copilot_code_review_effort",
   "html_url": "https://github.com/octocat/Hello-World/pull/12#pullrequestreview-80",
   "pull_request_url": "https://api.github.com/repos/octocat/Hello-World/pulls/12",
   "_links": {
     "html": {
-      "href": "https://github.com/octocat/Hello-World/pull/12#pullrequestreview-80"
+      "href": "href"
     },
     "pull_request": {
-      "href": "https://api.github.com/repos/octocat/Hello-World/pulls/12"
+      "href": "href"
     }
   },
-  "submitted_at": "2019-03-21T01:03:24Z",
+  "submitted_at": "2026-01-01T00:00:00Z",
   "commit_id": "54bb654c9e6025347f57900a4a5c2313a96b8035",
-  "author_association": "OWNER",
-  "body_html": "<p>This looks great.</p>",
-  "body_text": "This looks great.",
-  "copilot_code_review_effort": "balanced",
-  "is_copilot_code_review": true
+  "body_html": "body_html",
+  "body_text": "body_text",
+  "author_association": "COLLABORATOR"
 }

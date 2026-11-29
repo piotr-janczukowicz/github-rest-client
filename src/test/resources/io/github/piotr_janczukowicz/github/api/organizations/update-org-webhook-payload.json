@@ -1,13 +1,13 @@
 {
   "config": {
     "url": "https://example.com/webhook",
-    "content_type": "json",
-    "secret": "very-secret",
-    "insecure_ssl": "0"
+    "content_type": "\"json\"",
+    "secret": "\"********\"",
+    "insecure_ssl": "text"
   },
   "events": [
-    "push"
+    "event"
   ],
   "active": true,
-  "name": "web"
+  "name": "\"web\""
 }

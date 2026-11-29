@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubManageSetSshPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenKeyNull() {
+    void constructor_shouldRefuseNull_whenKeyIsNull() {
         final GitHubManageSetSshPayloadBuilder builder = GitHubManageSetSshPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.manageSetSshPayload())
                 .key(null);

@@ -1,10 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
-import io.github.piotr_janczukowicz.github.api.agents.GitHubActionsVariable;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubOrganizationActionsVariable;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubActionsVariable;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationActionsVariable;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
@@ -17,62 +18,57 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub Actions variables REST resource for API version {@code 2026-03-10}. */
 public final class GitHubActionsVariablesApi extends GitHubResourceApi {
-
-    private static final PathTemplate ORG_VARIABLES = PathTemplate.of("/orgs/{org}/actions/variables");
-    private static final PathTemplate ORG_VARIABLE = PathTemplate.of("/orgs/{org}/actions/variables/{name}");
-    private static final PathTemplate ORG_VARIABLE_REPOSITORIES =
+    private static final String PARAM_ENVIRONMENTNAME = "environmentName";
+    private static final String PARAM_NAME = "name";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST_ORG_VARIABLES = PathTemplate.of("/orgs/{org}/actions/variables");
+    private static final PathTemplate GET_ORG_VARIABLE = PathTemplate.of("/orgs/{org}/actions/variables/{name}");
+    private static final PathTemplate LIST_SELECTED_REPOS_FOR_ORG_VARIABLE =
             PathTemplate.of("/orgs/{org}/actions/variables/{name}/repositories");
-    private static final PathTemplate ORG_VARIABLE_REPOSITORY =
+    private static final PathTemplate ADD_SELECTED_REPO_TO_ORG_VARIABLE =
             PathTemplate.of("/orgs/{org}/actions/variables/{name}/repositories/{repository_id}");
-    private static final PathTemplate REPO_ORGANIZATION_VARIABLES =
+    private static final PathTemplate LIST_REPO_ORGANIZATION_VARIABLES =
             PathTemplate.of("/repos/{owner}/{repo}/actions/organization-variables");
-    private static final PathTemplate REPO_VARIABLES = PathTemplate.of("/repos/{owner}/{repo}/actions/variables");
-    private static final PathTemplate REPO_VARIABLE = PathTemplate.of("/repos/{owner}/{repo}/actions/variables/{name}");
-    private static final PathTemplate ENVIRONMENT_VARIABLES =
+    private static final PathTemplate LIST_REPO_VARIABLES = PathTemplate.of("/repos/{owner}/{repo}/actions/variables");
+    private static final PathTemplate GET_REPO_VARIABLE =
+            PathTemplate.of("/repos/{owner}/{repo}/actions/variables/{name}");
+    private static final PathTemplate LIST_ENVIRONMENT_VARIABLES =
             PathTemplate.of("/repos/{owner}/{repo}/environments/{environment_name}/variables");
-    private static final PathTemplate ENVIRONMENT_VARIABLE =
+    private static final PathTemplate GET_ENVIRONMENT_VARIABLE =
             PathTemplate.of("/repos/{owner}/{repo}/environments/{environment_name}/variables/{name}");
-
-    /** Endpoint maximum for {@code per_page} on the variable lists. */
-    private static final int VARIABLES_MAX_PER_PAGE = 30;
-
-    private static final GitHubListSpec<GitHubOrganizationActionsVariable> ORG_VARIABLES_SPEC = GitHubListSpec.wrapper(
-            GitHubPageRequestKindValidators.PAGE,
-            GitHubOrganizationActionsVariables.class,
-            GitHubOrganizationActionsVariables::variables,
-            GitHubOrganizationActionsVariables::totalCount,
-            VARIABLES_MAX_PER_PAGE);
-    private static final GitHubListSpec<GitHubMinimalRepository> SELECTED_REPOSITORIES_SPEC = GitHubListSpec.wrapper(
+    private static final GitHubListSpec<GitHubOrganizationActionsVariable> ORGANIZATION_ACTIONS_VARIABLES_MAX_30_SPEC =
+            GitHubListSpec.wrapped(
+                            GitHubPageRequestKindValidators.PAGE,
+                            GitHubOrganizationActionsVariables.class,
+                            GitHubOrganizationActionsVariables::variables,
+                            GitHubOrganizationActionsVariables::totalCount)
+                    .withMaxPerPage(30);
+    private static final GitHubListSpec<GitHubMinimalRepository> SELECTED_REPOSITORIES_SPEC = GitHubListSpec.wrapped(
             GitHubPageRequestKindValidators.PAGE,
             GitHubSelectedRepositories.class,
             GitHubSelectedRepositories::repositories,
             GitHubSelectedRepositories::totalCount);
-    private static final GitHubListSpec<GitHubActionsVariable> REPO_VARIABLES_SPEC = GitHubListSpec.wrapper(
-            GitHubPageRequestKindValidators.PAGE,
-            GitHubActionsVariables.class,
-            GitHubActionsVariables::variables,
-            GitHubActionsVariables::totalCount,
-            VARIABLES_MAX_PER_PAGE);
+    private static final GitHubListSpec<GitHubActionsVariable> ACTIONS_VARIABLES_MAX_30_SPEC = GitHubListSpec.wrapped(
+                    GitHubPageRequestKindValidators.PAGE,
+                    GitHubActionsVariables.class,
+                    GitHubActionsVariables::variables,
+                    GitHubActionsVariables::totalCount)
+            .withMaxPerPage(30);
 
-    /**
-     * Variables resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubActionsVariablesApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List organization variables ({@code GET /orgs/{org}/actions/variables}).
+     * List org variables ({@code GET /orgs/{org}/actions/variables}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param org organization name
-     * @return first HTTP page of organization variables
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -82,62 +78,62 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
     }
 
     /**
-     * List organization variables ({@code GET /orgs/{org}/actions/variables}).
+     * List org variables ({@code GET /orgs/{org}/actions/variables}).
      *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of organization variables
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubOrganizationActionsVariable> listOrgVariables(
             final String org, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(ORG_VARIABLES, Map.of(), request, ORG_VARIABLES_SPEC, org);
+        return pageList(LIST_ORG_VARIABLES, Map.of(), request, ORGANIZATION_ACTIONS_VARIABLES_MAX_30_SPEC, org);
     }
 
     /**
-     * Create an organization variable ({@code POST /orgs/{org}/actions/variables}).
+     * Create org variable ({@code POST /orgs/{org}/actions/variables}).
      *
-     * <p>GitHub answers HTTP 201 with an empty object, so no body is returned.
-     *
-     * @param org organization name
-     * @param payload variable name, value and visibility
+     * @param org the org
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void createOrgVariable(final String org, final GitHubCreateOrgVariablePayload payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(post(ORG_VARIABLES, org), payload));
+        caller.send(caller.json(post(LIST_ORG_VARIABLES, org), payload));
     }
 
     /**
-     * Get an organization variable ({@code GET /orgs/{org}/actions/variables/{name}}).
+     * Get org variable ({@code GET /orgs/{org}/actions/variables/{name}}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @return organization variable, or empty on HTTP 404
+     * @param org the org
+     * @param name the name
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubOrganizationActionsVariable> getOrgVariable(final String org, final String name)
             throws IOException {
-        return caller.fetchOrEmpty(get(ORG_VARIABLE, org, name), GitHubOrganizationActionsVariable.class);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
+        return caller.find(get(GET_ORG_VARIABLE, org, name), GitHubOrganizationActionsVariable.class);
     }
 
     /**
-     * Update an organization variable ({@code PATCH /orgs/{org}/actions/variables/{name}}).
+     * Update org variable ({@code PATCH /orgs/{org}/actions/variables/{name}}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @param payload changed name, value, or visibility
+     * @param org the org
+     * @param name the name
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -145,33 +141,33 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
      */
     public void updateOrgVariable(final String org, final String name, final GitHubUpdateOrgVariablePayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(patch(ORG_VARIABLE, org, name), payload));
+        caller.send(caller.json(patch(GET_ORG_VARIABLE, org, name), payload));
     }
 
     /**
-     * Delete an organization variable ({@code DELETE /orgs/{org}/actions/variables/{name}}).
+     * Delete org variable ({@code DELETE /orgs/{org}/actions/variables/{name}}).
      *
-     * @param org organization name
-     * @param name variable name
+     * @param org the org
+     * @param name the name
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteOrgVariable(final String org, final String name) throws IOException {
-        caller.send(delete(ORG_VARIABLE, org, name));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
+        caller.send(delete(GET_ORG_VARIABLE, org, name));
     }
 
     /**
-     * List repositories with access to an organization variable ({@code GET
-     * /orgs/{org}/actions/variables/{name}/repositories}).
+     * List selected repos for org variable ({@code GET /orgs/{org}/actions/variables/{name}/repositories}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param org organization name
-     * @param name variable name
-     * @return first HTTP page of repositories
+     * @param org the org
+     * @param name the name
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -182,32 +178,31 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
     }
 
     /**
-     * List repositories with access to an organization variable ({@code GET
-     * /orgs/{org}/actions/variables/{name}/repositories}).
+     * List selected repos for org variable ({@code GET /orgs/{org}/actions/variables/{name}/repositories}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @param request pagination token
-     * @return first HTTP page of repositories
-     * @throws IllegalArgumentException if {@code org} or {@code name} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param name the name
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMinimalRepository> listSelectedReposForOrgVariable(
             final String org, final String name, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(ORG_VARIABLE_REPOSITORIES, Map.of(), request, SELECTED_REPOSITORIES_SPEC, org, name);
+        return pageList(LIST_SELECTED_REPOS_FOR_ORG_VARIABLE, Map.of(), request, SELECTED_REPOSITORIES_SPEC, org, name);
     }
 
     /**
-     * Set repositories with access to an organization variable ({@code PUT
-     * /orgs/{org}/actions/variables/{name}/repositories}).
+     * Set selected repos for org variable ({@code PUT /orgs/{org}/actions/variables/{name}/repositories}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @param payload repository IDs
+     * @param org the org
+     * @param name the name
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -216,52 +211,54 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
     public void setSelectedReposForOrgVariable(
             final String org, final String name, final GitHubSetSelectedReposForOrgVariablePayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_VARIABLE_REPOSITORIES, org, name), payload));
+        caller.send(caller.json(put(LIST_SELECTED_REPOS_FOR_ORG_VARIABLE, org, name), payload));
     }
 
     /**
-     * Add a repository to an organization variable ({@code PUT
+     * Add selected repo to org variable ({@code PUT
      * /orgs/{org}/actions/variables/{name}/repositories/{repository_id}}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @param repositoryId repository ID
+     * @param org the org
+     * @param name the name
+     * @param repositoryId the repository_id
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void addSelectedRepoToOrgVariable(final String org, final String name, final long repositoryId)
             throws IOException {
-        caller.send(put(ORG_VARIABLE_REPOSITORY, org, name, repositoryId));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
+        caller.send(put(ADD_SELECTED_REPO_TO_ORG_VARIABLE, org, name, repositoryId));
     }
 
     /**
-     * Remove a repository from an organization variable ({@code DELETE
+     * Remove selected repo from org variable ({@code DELETE
      * /orgs/{org}/actions/variables/{name}/repositories/{repository_id}}).
      *
-     * @param org organization name
-     * @param name variable name
-     * @param repositoryId repository ID
+     * @param org the org
+     * @param name the name
+     * @param repositoryId the repository_id
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void removeSelectedRepoFromOrgVariable(final String org, final String name, final long repositoryId)
             throws IOException {
-        caller.send(delete(ORG_VARIABLE_REPOSITORY, org, name, repositoryId));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(name, PARAM_NAME);
+        caller.send(delete(ADD_SELECTED_REPO_TO_ORG_VARIABLE, org, name, repositoryId));
     }
 
     /**
-     * List organization variables visible to a repository ({@code GET
-     * /repos/{owner}/{repo}/actions/organization-variables}).
+     * List repo organization variables ({@code GET /repos/{owner}/{repo}/actions/organization-variables}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of organization variables
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -272,33 +269,32 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
     }
 
     /**
-     * List organization variables visible to a repository ({@code GET
-     * /repos/{owner}/{repo}/actions/organization-variables}).
+     * List repo organization variables ({@code GET /repos/{owner}/{repo}/actions/organization-variables}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of organization variables
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubActionsVariable> listRepoOrganizationVariables(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(REPO_ORGANIZATION_VARIABLES, Map.of(), request, REPO_VARIABLES_SPEC, owner, repo);
+        return pageList(
+                LIST_REPO_ORGANIZATION_VARIABLES, Map.of(), request, ACTIONS_VARIABLES_MAX_30_SPEC, owner, repo);
     }
 
     /**
-     * List repository variables ({@code GET /repos/{owner}/{repo}/actions/variables}).
+     * List repo variables ({@code GET /repos/{owner}/{repo}/actions/variables}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of repository variables
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -309,32 +305,31 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
     }
 
     /**
-     * List repository variables ({@code GET /repos/{owner}/{repo}/actions/variables}).
+     * List repo variables ({@code GET /repos/{owner}/{repo}/actions/variables}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of repository variables
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubActionsVariable> listRepoVariables(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(REPO_VARIABLES, Map.of(), request, REPO_VARIABLES_SPEC, owner, repo);
+        return pageList(LIST_REPO_VARIABLES, Map.of(), request, ACTIONS_VARIABLES_MAX_30_SPEC, owner, repo);
     }
 
     /**
-     * Create a repository variable ({@code POST /repos/{owner}/{repo}/actions/variables}).
+     * Create repo variable ({@code POST /repos/{owner}/{repo}/actions/variables}).
      *
-     * <p>GitHub answers HTTP 201 with an empty object, so no body is returned.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload variable name and value
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -342,35 +337,39 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
      */
     public void createRepoVariable(final String owner, final String repo, final GitHubCreateRepoVariablePayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(post(REPO_VARIABLES, owner, repo), payload));
+        caller.send(caller.json(post(LIST_REPO_VARIABLES, owner, repo), payload));
     }
 
     /**
-     * Get a repository variable ({@code GET /repos/{owner}/{repo}/actions/variables/{name}}).
+     * Get repo variable ({@code GET /repos/{owner}/{repo}/actions/variables/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param name variable name
-     * @return repository variable, or empty on HTTP 404
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param name the name
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubActionsVariable> getRepoVariable(final String owner, final String repo, final String name)
             throws IOException {
-        return caller.fetchOrEmpty(get(REPO_VARIABLE, owner, repo, name), GitHubActionsVariable.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(name, PARAM_NAME);
+        return caller.find(get(GET_REPO_VARIABLE, owner, repo, name), GitHubActionsVariable.class);
     }
 
     /**
-     * Update a repository variable ({@code PATCH /repos/{owner}/{repo}/actions/variables/{name}}).
+     * Update repo variable ({@code PATCH /repos/{owner}/{repo}/actions/variables/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param name variable name
-     * @param payload changed name or value
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param name the name
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -378,35 +377,38 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
     public void updateRepoVariable(
             final String owner, final String repo, final String name, final GitHubUpdateRepoVariablePayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(name, PARAM_NAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(patch(REPO_VARIABLE, owner, repo, name), payload));
+        caller.send(caller.json(patch(GET_REPO_VARIABLE, owner, repo, name), payload));
     }
 
     /**
-     * Delete a repository variable ({@code DELETE /repos/{owner}/{repo}/actions/variables/{name}}).
+     * Delete repo variable ({@code DELETE /repos/{owner}/{repo}/actions/variables/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param name variable name
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param name the name
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteRepoVariable(final String owner, final String repo, final String name) throws IOException {
-        caller.send(delete(REPO_VARIABLE, owner, repo, name));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(name, PARAM_NAME);
+        caller.send(delete(GET_REPO_VARIABLE, owner, repo, name));
     }
 
     /**
      * List environment variables ({@code GET /repos/{owner}/{repo}/environments/{environment_name}/variables}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @return first HTTP page of environment variables
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -418,12 +420,12 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
     /**
      * List environment variables ({@code GET /repos/{owner}/{repo}/environments/{environment_name}/variables}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @param request pagination token
-     * @return first HTTP page of environment variables
-     * @throws IllegalArgumentException if any argument is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -431,21 +433,28 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
     public GitHubPage<GitHubActionsVariable> listEnvironmentVariables(
             final String owner, final String repo, final String environmentName, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(ENVIRONMENT_VARIABLES, Map.of(), request, REPO_VARIABLES_SPEC, owner, repo, environmentName);
+        return pageList(
+                LIST_ENVIRONMENT_VARIABLES,
+                Map.of(),
+                request,
+                ACTIONS_VARIABLES_MAX_30_SPEC,
+                owner,
+                repo,
+                environmentName);
     }
 
     /**
-     * Create an environment variable ({@code POST /repos/{owner}/{repo}/environments/{environment_name}/variables}).
+     * Create environment variable ({@code POST /repos/{owner}/{repo}/environments/{environment_name}/variables}).
      *
-     * <p>GitHub answers HTTP 201 with an empty object, so no body is returned.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @param payload variable name and value
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -456,39 +465,45 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
             final String environmentName,
             final GitHubCreateEnvironmentVariablePayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(post(ENVIRONMENT_VARIABLES, owner, repo, environmentName), payload));
+        caller.send(caller.json(post(LIST_ENVIRONMENT_VARIABLES, owner, repo, environmentName), payload));
     }
 
     /**
-     * Get an environment variable ({@code GET /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}}).
+     * Get environment variable ({@code GET /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @param name variable name
-     * @return environment variable, or empty on HTTP 404
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @param name the name
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code owner}, {@code repo}, {@code environmentName} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubActionsVariable> getEnvironmentVariable(
             final String owner, final String repo, final String environmentName, final String name) throws IOException {
-        return caller.fetchOrEmpty(
-                get(ENVIRONMENT_VARIABLE, owner, repo, environmentName, name), GitHubActionsVariable.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
+        requireNotBlank(name, PARAM_NAME);
+        return caller.find(
+                get(GET_ENVIRONMENT_VARIABLE, owner, repo, environmentName, name), GitHubActionsVariable.class);
     }
 
     /**
-     * Update an environment variable ({@code PATCH
+     * Update environment variable ({@code PATCH
      * /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @param name variable name
-     * @param payload changed name or value
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @param name the name
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner}, {@code repo}, {@code environmentName} or {@code name} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -500,25 +515,32 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
             final String name,
             final GitHubUpdateEnvironmentVariablePayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
+        requireNotBlank(name, PARAM_NAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(patch(ENVIRONMENT_VARIABLE, owner, repo, environmentName, name), payload));
+        caller.send(caller.json(patch(GET_ENVIRONMENT_VARIABLE, owner, repo, environmentName, name), payload));
     }
 
     /**
-     * Delete an environment variable ({@code DELETE
+     * Delete environment variable ({@code DELETE
      * /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @param name variable name
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @param name the name
+     * @throws IllegalArgumentException if {@code owner}, {@code repo}, {@code environmentName} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteEnvironmentVariable(
             final String owner, final String repo, final String environmentName, final String name) throws IOException {
-        caller.send(delete(ENVIRONMENT_VARIABLE, owner, repo, environmentName, name));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
+        requireNotBlank(name, PARAM_NAME);
+        caller.send(delete(GET_ENVIRONMENT_VARIABLE, owner, repo, environmentName, name));
     }
 }

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCommitCommentEventTest {
 
     @Test
-    void constructor_shouldThrow_whenCommentNull() {
+    void constructor_shouldRefuseNull_whenCommentIsNull() {
         final GitHubCommitCommentEventBuilder builder = GitHubCommitCommentEventBuilder.builder(
                         ActivityCatalogFixtures.commitCommentEvent())
                 .comment(null);

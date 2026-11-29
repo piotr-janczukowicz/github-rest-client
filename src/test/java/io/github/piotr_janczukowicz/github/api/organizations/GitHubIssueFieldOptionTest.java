@@ -10,9 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubIssueFieldOptionTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubIssueFieldOption(1, null, null, null, null, null, null));
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubIssueFieldOptionBuilder builder = GitHubIssueFieldOptionBuilder.builder(
+                        OrganizationsCatalogFixtures.issueFieldOption())
+                .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }

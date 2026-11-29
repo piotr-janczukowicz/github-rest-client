@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1users~1{username}~1copilot-spaces~1{space_number}~1collaborators/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "actor_type": "User",
+        "actor_identifier": "octocat",
+        "role": "writer"
+      }
+    }
+  ]
+}

@@ -11,33 +11,40 @@ import org.junit.jupiter.api.Test;
 class GitHubCreatePagesDeploymentPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenPagesBuildVersionNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubCreatePagesDeploymentPayload(null, null, null, null, "token"));
+    void constructor_shouldRefuseNull_whenPagesBuildVersionIsNull() {
+        final GitHubCreatePagesDeploymentPayloadBuilder builder = GitHubCreatePagesDeploymentPayloadBuilder.builder(
+                        PagesCatalogFixtures.createPagesDeploymentPayload())
+                .pagesBuildVersion(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("pagesBuildVersion");
     }
 
     @Test
-    void constructor_shouldThrow_whenOidcTokenNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubCreatePagesDeploymentPayload(null, null, null, "sha", null));
+    void constructor_shouldRefuseNull_whenOidcTokenIsNull() {
+        final GitHubCreatePagesDeploymentPayloadBuilder builder = GitHubCreatePagesDeploymentPayloadBuilder.builder(
+                        PagesCatalogFixtures.createPagesDeploymentPayload())
+                .oidcToken(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("oidcToken");
     }
 
     @Test
-    void toString_shouldRedactSecret_whenPopulated() {
-        final GitHubCreatePagesDeploymentPayload subject = GitHubCreatePagesDeploymentPayloadBuilder.builder(
+    void toString_shouldMaskTheValue_whenOidcTokenIsACredential() {
+        final GitHubCreatePagesDeploymentPayload value = GitHubCreatePagesDeploymentPayloadBuilder.builder(
                         PagesCatalogFixtures.createPagesDeploymentPayload())
-                .oidcToken("eyJ-oidc-secret-value")
+                .oidcToken("s3cr3t-pr0be")
                 .build();
 
-        final String text = subject.toString();
+        final String text = value.toString();
 
         assertSoftly(softly -> {
-            softly.assertThat(text).contains("<redacted>");
-            softly.assertThat(text).doesNotContain("eyJ-oidc-secret-value");
+            softly.assertThat(text).contains("oidcToken=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.oidcToken()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

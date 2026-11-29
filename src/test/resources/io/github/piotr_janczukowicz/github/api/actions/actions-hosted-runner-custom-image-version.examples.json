@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/actions-hosted-runner-custom-image-version/value",
+      "json": {
+        "version": "1.0.0",
+        "size_gb": 75,
+        "state": "Ready",
+        "created_on": "2024-11-08T20:39:01Z"
+      },
+      "refused": "required missing at /state_details"
+    }
+  ]
+}

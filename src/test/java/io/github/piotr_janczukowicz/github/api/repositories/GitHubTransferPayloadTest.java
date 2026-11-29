@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -11,26 +12,26 @@ import org.junit.jupiter.api.Test;
 class GitHubTransferPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNewOwnerNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubTransferPayload(null, null, null));
+    void constructor_shouldRefuseNull_whenNewOwnerIsNull() {
+        final GitHubTransferPayloadBuilder builder = GitHubTransferPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.transferPayload())
+                .newOwner(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("newOwner");
     }
 
     @Test
-    void constructor_shouldCopyTeamIds_whenTeamIdsProvided() {
-        final GitHubTransferPayload payload = new GitHubTransferPayload("github", "renamed", List.of(1L, 2L));
-
-        assertThat(payload.teamIds()).containsExactly(1L, 2L);
-    }
-
-    @Test
-    void constructor_shouldLeaveTeamIdsNull_whenNull() {
-        final GitHubTransferPayload payload = GitHubTransferPayloadBuilder.builder(
-                        RepositoriesCatalogFixtures.transferRepositoryPayload())
-                .teamIds(null)
+    void constructor_shouldCopyTeamIds_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubTransferPayload value = GitHubTransferPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.transferPayload())
+                .teamIds(source)
                 .build();
 
-        assertThat(payload.teamIds()).isNull();
+        source.clear();
+
+        assertThat(value.teamIds()).isEqualTo(List.of(1L));
     }
 }

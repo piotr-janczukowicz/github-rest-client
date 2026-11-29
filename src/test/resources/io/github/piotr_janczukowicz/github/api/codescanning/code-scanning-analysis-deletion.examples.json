@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/code-scanning-analysis-deletion/value",
+      "json": {
+        "next_analysis_url": "https://api.github.com/repos/octocat/hello-world/code-scanning/analyses/41",
+        "confirm_delete_url": "https://api.github.com/repos/octocat/hello-world/code-scanning/analyses/41?confirm_delete"
+      }
+    }
+  ]
+}

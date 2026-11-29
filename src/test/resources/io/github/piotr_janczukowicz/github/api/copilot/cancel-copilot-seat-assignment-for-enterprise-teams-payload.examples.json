@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1billing~1selected_enterprise_teams/delete/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "selected_enterprise_teams": [
+          "engteam1",
+          "engteam2",
+          "engteam3"
+        ]
+      }
+    }
+  ]
+}

@@ -4,6 +4,9 @@ module io.github.piotr_janczukowicz.githubrestclient {
     requires static io.soabase.recordbuilder.core;
     requires static java.compiler;
 
+    exports io.github.piotr_janczukowicz.github.api.generic;
+
+    // generated:exports begin
     exports io.github.piotr_janczukowicz.github.api;
     exports io.github.piotr_janczukowicz.github.api.actions;
     exports io.github.piotr_janczukowicz.github.api.activity;
@@ -24,6 +27,7 @@ module io.github.piotr_janczukowicz.githubrestclient {
     exports io.github.piotr_janczukowicz.github.api.codespaces;
     exports io.github.piotr_janczukowicz.github.api.collaborators;
     exports io.github.piotr_janczukowicz.github.api.commits;
+    exports io.github.piotr_janczukowicz.github.api.common;
     exports io.github.piotr_janczukowicz.github.api.copilot;
     exports io.github.piotr_janczukowicz.github.api.copilotspaces;
     exports io.github.piotr_janczukowicz.github.api.credentials;
@@ -34,7 +38,6 @@ module io.github.piotr_janczukowicz.githubrestclient {
     exports io.github.piotr_janczukowicz.github.api.emojis;
     exports io.github.piotr_janczukowicz.github.api.enterpriseadmin;
     exports io.github.piotr_janczukowicz.github.api.enterpriseteams;
-    exports io.github.piotr_janczukowicz.github.api.generic;
     exports io.github.piotr_janczukowicz.github.api.gists;
     exports io.github.piotr_janczukowicz.github.api.gitdatabase;
     exports io.github.piotr_janczukowicz.github.api.gitignore;
@@ -62,11 +65,7 @@ module io.github.piotr_janczukowicz.githubrestclient {
     exports io.github.piotr_janczukowicz.github.api.securityadvisories;
     exports io.github.piotr_janczukowicz.github.api.teams;
     exports io.github.piotr_janczukowicz.github.api.users;
-    exports io.github.piotr_janczukowicz.github.rest.json;
 
-    opens io.github.piotr_janczukowicz.github.api to
-            tools.jackson.databind,
-            common.core;
     opens io.github.piotr_janczukowicz.github.api.actions to
             tools.jackson.databind,
             common.core;
@@ -100,9 +99,6 @@ module io.github.piotr_janczukowicz.githubrestclient {
     opens io.github.piotr_janczukowicz.github.api.checks to
             tools.jackson.databind,
             common.core;
-    opens io.github.piotr_janczukowicz.github.api.classroom to
-            tools.jackson.databind,
-            common.core;
     opens io.github.piotr_janczukowicz.github.api.codequality to
             tools.jackson.databind,
             common.core;
@@ -112,9 +108,6 @@ module io.github.piotr_janczukowicz.githubrestclient {
     opens io.github.piotr_janczukowicz.github.api.codesecurity to
             tools.jackson.databind,
             common.core;
-    opens io.github.piotr_janczukowicz.github.api.codesofconduct to
-            tools.jackson.databind,
-            common.core;
     opens io.github.piotr_janczukowicz.github.api.codespaces to
             tools.jackson.databind,
             common.core;
@@ -122,6 +115,9 @@ module io.github.piotr_janczukowicz.githubrestclient {
             tools.jackson.databind,
             common.core;
     opens io.github.piotr_janczukowicz.github.api.commits to
+            tools.jackson.databind,
+            common.core;
+    opens io.github.piotr_janczukowicz.github.api.common to
             tools.jackson.databind,
             common.core;
     opens io.github.piotr_janczukowicz.github.api.copilot to
@@ -143,9 +139,6 @@ module io.github.piotr_janczukowicz.githubrestclient {
             tools.jackson.databind,
             common.core;
     opens io.github.piotr_janczukowicz.github.api.deployments to
-            tools.jackson.databind,
-            common.core;
-    opens io.github.piotr_janczukowicz.github.api.emojis to
             tools.jackson.databind,
             common.core;
     opens io.github.piotr_janczukowicz.github.api.enterpriseadmin to
@@ -235,12 +228,5 @@ module io.github.piotr_janczukowicz.githubrestclient {
     opens io.github.piotr_janczukowicz.github.api.users to
             tools.jackson.databind,
             common.core;
-    opens io.github.piotr_janczukowicz.github.rest.json to
-            tools.jackson.databind,
-            common.core;
-
-    uses io.github.piotr_janczukowicz.github.json.GitHubJsonModule;
-
-    provides io.github.piotr_janczukowicz.github.json.GitHubJsonModule with
-            io.github.piotr_janczukowicz.github.rest.json.GitHubRestJsonModule;
+// generated:exports end
 }

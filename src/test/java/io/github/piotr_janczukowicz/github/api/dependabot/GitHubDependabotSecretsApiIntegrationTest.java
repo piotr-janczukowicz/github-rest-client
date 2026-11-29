@@ -1,340 +1,434 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.dependabotApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
+import io.github.piotr_janczukowicz.http.HttpUpsertOutcome;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubDependabotSecretsApiIntegrationTest {
 
-    private static final String ORG = "octo-org";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final String SECRET = "NPM_TOKEN";
-    private static final long REPOSITORY_ID = 64_780_797L;
-
-    private static final String ORG_SECRETS_PATH = "/orgs/octo-org/dependabot/secrets";
-    private static final String ORG_PUBLIC_KEY_PATH = ORG_SECRETS_PATH + "/public-key";
-    private static final String ORG_SECRET_PATH = ORG_SECRETS_PATH + "/NPM_TOKEN";
-    private static final String ORG_SECRET_REPOSITORIES_PATH = ORG_SECRET_PATH + "/repositories";
-    private static final String ORG_SECRET_REPOSITORY_PATH = ORG_SECRET_REPOSITORIES_PATH + "/64780797";
-    private static final String REPO_SECRETS_PATH = "/repos/octocat/hello-world/dependabot/secrets";
-    private static final String REPO_PUBLIC_KEY_PATH = REPO_SECRETS_PATH + "/public-key";
-    private static final String REPO_SECRET_PATH = REPO_SECRETS_PATH + "/NPM_TOKEN";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubDependabotSecretsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubDependabotSecretsApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubDependabotSecretsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubDependabotSecretsApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listOrgSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
+    void listOrgSecrets_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                ORG_SECRETS_PATH,
-                okJson(jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "org-dependabot-secrets-page.json")));
+                "/orgs/org/dependabot/secrets",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubOrgDependabotSecretsPage.class, "org-dependabot-secrets-page.json"))
+                        .header("Link", "<" + base + "/orgs/org/dependabot/secrets?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrgDependabotSecretsPage.class, "org-dependabot-secrets-page.json")));
 
-        final GitHubPage<GitHubOrgDependabotSecret> page;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            page = dependabot.api().secrets().listOrgSecrets(ORG);
-        }
+        final List<GitHubOrgDependabotSecret> items =
+                call(api -> api.listOrgSecrets("org").all());
 
-        final GitHubOrgDependabotSecretsPage expected = CODEC.decode(
-                jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "org-dependabot-secrets-page.json"),
-                GitHubOrgDependabotSecretsPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.secrets());
-        HTTP.verifyRequested(GET, ORG_SECRETS_PATH);
-        HTTP.verifyQueryParam(GET, ORG_SECRETS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, ORG_SECRETS_PATH, "per_page", "100");
+        final List<GitHubOrgDependabotSecret> once =
+                DependabotCatalogFixtures.orgDependabotSecretsPage().secrets();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/dependabot/secrets", 2);
     }
 
     @Test
-    void getOrgPublicKey_shouldReturnKey_whenResponseIsOk() throws Exception {
+    void getOrgPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ORG_PUBLIC_KEY_PATH,
-                okJson(jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "dependabot-public-key.json")));
+                "/orgs/org/dependabot/secrets/public-key",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubDependabotPublicKey.class, "dependabot-public-key.json")));
 
-        final GitHubDependabotPublicKey key;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            key = dependabot.api().secrets().getOrgPublicKey(ORG);
-        }
+        final GitHubDependabotPublicKey result = call(api -> api.getOrgPublicKey("org"));
 
-        final GitHubDependabotPublicKey expected = CODEC.decode(
-                jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "dependabot-public-key.json"),
-                GitHubDependabotPublicKey.class);
-
-        assertThat(key).isEqualTo(expected);
-        HTTP.verifyRequested(GET, ORG_PUBLIC_KEY_PATH);
+        assertThat(result).isEqualTo(DependabotCatalogFixtures.dependabotPublicKey());
+        HTTP.verifyRequested(GET, "/orgs/org/dependabot/secrets/public-key");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/dependabot/secrets/public-key");
     }
 
     @Test
-    void getOrgPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ORG_PUBLIC_KEY_PATH, notFound());
+    void getOrgPublicKey_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/dependabot/secrets/public-key", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubDependabotSecretsApi, Object> request = api -> api.getOrgPublicKey("org");
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            final GitHubDependabotSecretsApi secrets = dependabot.api().secrets();
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-            thrown = catchThrowable(() -> secrets.getOrgPublicKey(ORG));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/dependabot/secrets/public-key");
     }
 
     @Test
-    void getOrgSecret_shouldReturnSecret_whenResponseIsOk() throws Exception {
+    void getOrgSecret_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ORG_SECRET_PATH,
-                okJson(jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "org-dependabot-secret.json")));
+                "/orgs/org/dependabot/secrets/secret_name",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrgDependabotSecret.class, "org-dependabot-secret.json")));
 
-        final GitHubOrgDependabotSecret secret;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            secret = dependabot.api().secrets().getOrgSecret(ORG, SECRET).orElseThrow();
-        }
+        final Optional<GitHubOrgDependabotSecret> result = call(api -> api.getOrgSecret("org", "secret_name"));
 
-        final GitHubOrgDependabotSecret expected = CODEC.decode(
-                jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "org-dependabot-secret.json"),
-                GitHubOrgDependabotSecret.class);
-
-        assertThat(secret).isEqualTo(expected);
-        HTTP.verifyRequested(GET, ORG_SECRET_PATH);
+        assertThat(result).contains(DependabotCatalogFixtures.orgDependabotSecret());
+        HTTP.verifyRequested(GET, "/orgs/org/dependabot/secrets/secret_name");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/dependabot/secrets/secret_name");
     }
 
     @Test
-    void getOrgSecret_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ORG_SECRET_PATH, notFound());
+    void getOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/dependabot/secrets/secret_name", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubOrgDependabotSecret> secret;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            secret = dependabot.api().secrets().getOrgSecret(ORG, SECRET);
-        }
+        final Optional<GitHubOrgDependabotSecret> result = call(api -> api.getOrgSecret("org", "secret_name"));
 
-        assertThat(secret).isEmpty();
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/dependabot/secrets/secret_name");
     }
 
     @Test
-    void createOrUpdateOrgSecret_shouldSendPayload_whenResponseIsCreated() throws Exception {
-        HTTP.stub(PUT, ORG_SECRET_PATH, createdJson("{}".getBytes(StandardCharsets.UTF_8)));
-        final GitHubCreateOrUpdateOrgSecretPayload payload = DependabotCatalogFixtures.createOrUpdateOrgSecretPayload();
+    void createOrUpdateOrgSecret_shouldReturnCreated_whenResponseIsCreated() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/dependabot/secrets/secret_name", StubHttpServer.status(201));
 
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            dependabot.api().secrets().createOrUpdateOrgSecret(ORG, SECRET, payload);
-        }
+        final HttpUpsertOutcome outcome = call(api -> api.createOrUpdateOrgSecret(
+                "org", "secret_name", DependabotCatalogFixtures.createOrUpdateOrgSecretPayload()));
 
-        HTTP.verifyRequested(PUT, ORG_SECRET_PATH);
-        HTTP.verifyHeader(PUT, ORG_SECRET_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, ORG_SECRET_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(outcome).isEqualTo(HttpUpsertOutcome.CREATED);
+        HTTP.verifyRequested(PUT, "/orgs/org/dependabot/secrets/secret_name");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/dependabot/secrets/secret_name",
+                GitHubApiStubSupport.json(DependabotCatalogFixtures.createOrUpdateOrgSecretPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/dependabot/secrets/secret_name", "Content-Type", "application/json");
     }
 
     @Test
-    void createOrUpdateOrgSecret_shouldSendPayload_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, ORG_SECRET_PATH, noContent());
+    void createOrUpdateOrgSecret_shouldReturnUpdated_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/dependabot/secrets/secret_name", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            dependabot
-                    .api()
-                    .secrets()
-                    .createOrUpdateOrgSecret(ORG, SECRET, DependabotCatalogFixtures.createOrUpdateOrgSecretPayload());
-        }
+        final HttpUpsertOutcome outcome = call(api -> api.createOrUpdateOrgSecret(
+                "org", "secret_name", DependabotCatalogFixtures.createOrUpdateOrgSecretPayload()));
 
-        HTTP.verifyRequested(PUT, ORG_SECRET_PATH);
+        assertThat(outcome).isEqualTo(HttpUpsertOutcome.UPDATED);
+        HTTP.verifyRequested(PUT, "/orgs/org/dependabot/secrets/secret_name");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/dependabot/secrets/secret_name",
+                GitHubApiStubSupport.json(DependabotCatalogFixtures.createOrUpdateOrgSecretPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/dependabot/secrets/secret_name", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteOrgSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ORG_SECRET_PATH, noContent());
+    void createOrUpdateOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/dependabot/secrets/secret_name", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubDependabotSecretsApi, Object> request = api -> api.createOrUpdateOrgSecret(
+                "org", "secret_name", DependabotCatalogFixtures.createOrUpdateOrgSecretPayload());
 
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            dependabot.api().secrets().deleteOrgSecret(ORG, SECRET);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, ORG_SECRET_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/dependabot/secrets/secret_name");
     }
 
     @Test
-    void listSelectedReposForOrgSecret_shouldReturnRepositories_whenResponseIsOk() throws Exception {
+    void deleteOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/dependabot/secrets/secret_name", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteOrgSecret("org", "secret_name"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/dependabot/secrets/secret_name");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/dependabot/secrets/secret_name");
+    }
+
+    @Test
+    void deleteOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/dependabot/secrets/secret_name", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubDependabotSecretsApi> request = api -> api.deleteOrgSecret("org", "secret_name");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/dependabot/secrets/secret_name");
+    }
+
+    @Test
+    void listSelectedReposForOrgSecret_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                ORG_SECRET_REPOSITORIES_PATH,
-                okJson(jsonBytes(
-                        GitHubDependabotSecretsApiIntegrationTest.class,
-                        "dependabot-selected-repositories-page.json")));
+                "/orgs/org/dependabot/secrets/secret_name/repositories",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubDependabotSelectedRepositoriesPage.class,
+                                "dependabot-selected-repositories-page.json"))
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/orgs/org/dependabot/secrets/secret_name/repositories?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubDependabotSelectedRepositoriesPage.class, "dependabot-selected-repositories-page.json")));
 
-        final GitHubPage<GitHubMinimalRepository> page;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            page = dependabot.api().secrets().listSelectedReposForOrgSecret(ORG, SECRET);
-        }
+        final List<GitHubMinimalRepository> items = call(
+                api -> api.listSelectedReposForOrgSecret("org", "secret_name").all());
 
-        final GitHubDependabotSelectedRepositoriesPage expected = CODEC.decode(
-                jsonBytes(
-                        GitHubDependabotSecretsApiIntegrationTest.class, "dependabot-selected-repositories-page.json"),
-                GitHubDependabotSelectedRepositoriesPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.repositories());
-        HTTP.verifyRequested(GET, ORG_SECRET_REPOSITORIES_PATH);
-        HTTP.verifyQueryParam(GET, ORG_SECRET_REPOSITORIES_PATH, "page", "1");
+        final List<GitHubMinimalRepository> once =
+                DependabotCatalogFixtures.dependabotSelectedRepositoriesPage().repositories();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/dependabot/secrets/secret_name/repositories", 2);
     }
 
     @Test
-    void setSelectedReposForOrgSecret_shouldSendPayload_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, ORG_SECRET_REPOSITORIES_PATH, noContent());
-        final GitHubSetSelectedReposForOrgSecretPayload payload =
-                DependabotCatalogFixtures.setSelectedReposForOrgSecretPayload();
+    void setSelectedReposForOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/dependabot/secrets/secret_name/repositories", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            dependabot.api().secrets().setSelectedReposForOrgSecret(ORG, SECRET, payload);
-        }
+        run(api -> api.setSelectedReposForOrgSecret(
+                "org", "secret_name", DependabotCatalogFixtures.setSelectedReposForOrgSecretPayload()));
 
-        HTTP.verifyRequested(PUT, ORG_SECRET_REPOSITORIES_PATH);
-        HTTP.verifyBody(PUT, ORG_SECRET_REPOSITORIES_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        HTTP.verifyRequested(PUT, "/orgs/org/dependabot/secrets/secret_name/repositories");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/dependabot/secrets/secret_name/repositories",
+                GitHubApiStubSupport.json(DependabotCatalogFixtures.setSelectedReposForOrgSecretPayload()));
+        HTTP.verifyHeader(
+                PUT, "/orgs/org/dependabot/secrets/secret_name/repositories", "Content-Type", "application/json");
     }
 
     @Test
-    void addSelectedRepoToOrgSecret_shouldPut_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, ORG_SECRET_REPOSITORY_PATH, noContent());
+    void setSelectedReposForOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/dependabot/secrets/secret_name/repositories", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubDependabotSecretsApi> request = api -> api.setSelectedReposForOrgSecret(
+                "org", "secret_name", DependabotCatalogFixtures.setSelectedReposForOrgSecretPayload());
 
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            dependabot.api().secrets().addSelectedRepoToOrgSecret(ORG, SECRET, REPOSITORY_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(PUT, ORG_SECRET_REPOSITORY_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/dependabot/secrets/secret_name/repositories");
     }
 
     @Test
-    void removeSelectedRepoFromOrgSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ORG_SECRET_REPOSITORY_PATH, noContent());
+    void addSelectedRepoToOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/orgs/org/dependabot/secrets/secret_name/repositories/3000000000",
+                GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            dependabot.api().secrets().removeSelectedRepoFromOrgSecret(ORG, SECRET, REPOSITORY_ID);
-        }
+        run(api -> api.addSelectedRepoToOrgSecret("org", "secret_name", 3_000_000_000L));
 
-        HTTP.verifyRequested(DELETE, ORG_SECRET_REPOSITORY_PATH);
+        HTTP.verifyRequested(PUT, "/orgs/org/dependabot/secrets/secret_name/repositories/3000000000");
+        HTTP.verifyAbsentBody(PUT, "/orgs/org/dependabot/secrets/secret_name/repositories/3000000000");
     }
 
     @Test
-    void listRepoSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
+    void addSelectedRepoToOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PUT,
+                "/orgs/org/dependabot/secrets/secret_name/repositories/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubDependabotSecretsApi> request =
+                api -> api.addSelectedRepoToOrgSecret("org", "secret_name", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/dependabot/secrets/secret_name/repositories/3000000000");
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/orgs/org/dependabot/secrets/secret_name/repositories/3000000000",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeSelectedRepoFromOrgSecret("org", "secret_name", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/dependabot/secrets/secret_name/repositories/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/dependabot/secrets/secret_name/repositories/3000000000");
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/orgs/org/dependabot/secrets/secret_name/repositories/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubDependabotSecretsApi> request =
+                api -> api.removeSelectedRepoFromOrgSecret("org", "secret_name", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/dependabot/secrets/secret_name/repositories/3000000000");
+    }
+
+    @Test
+    void listRepoSecrets_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                REPO_SECRETS_PATH,
-                okJson(jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "dependabot-secrets-page.json")));
+                "/repos/owner/repo/dependabot/secrets",
+                GitHubApiStubSupport.okJson(
+                                FileUtils.readString(GitHubDependabotSecretsPage.class, "dependabot-secrets-page.json"))
+                        .header("Link", "<" + base + "/repos/owner/repo/dependabot/secrets?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubDependabotSecretsPage.class, "dependabot-secrets-page.json")));
 
-        final GitHubPage<GitHubDependabotSecret> page;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            page = dependabot.api().secrets().listRepoSecrets(OWNER, REPO);
-        }
+        final List<GitHubDependabotSecret> items =
+                call(api -> api.listRepoSecrets("owner", "repo").all());
 
-        final GitHubDependabotSecretsPage expected = CODEC.decode(
-                jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "dependabot-secrets-page.json"),
-                GitHubDependabotSecretsPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.secrets());
-        HTTP.verifyRequested(GET, REPO_SECRETS_PATH);
-        HTTP.verifyQueryParam(GET, REPO_SECRETS_PATH, "page", "1");
+        final List<GitHubDependabotSecret> once =
+                DependabotCatalogFixtures.dependabotSecretsPage().secrets();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependabot/secrets", 2);
     }
 
     @Test
-    void getRepoPublicKey_shouldReturnKey_whenResponseIsOk() throws Exception {
+    void getRepoPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                REPO_PUBLIC_KEY_PATH,
-                okJson(jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "dependabot-public-key.json")));
+                "/repos/owner/repo/dependabot/secrets/public-key",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubDependabotPublicKey.class, "dependabot-public-key.json")));
 
-        final GitHubDependabotPublicKey key;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            key = dependabot.api().secrets().getRepoPublicKey(OWNER, REPO);
-        }
+        final GitHubDependabotPublicKey result = call(api -> api.getRepoPublicKey("owner", "repo"));
 
-        final GitHubDependabotPublicKey expected = CODEC.decode(
-                jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "dependabot-public-key.json"),
-                GitHubDependabotPublicKey.class);
-
-        assertThat(key).isEqualTo(expected);
-        HTTP.verifyRequested(GET, REPO_PUBLIC_KEY_PATH);
+        assertThat(result).isEqualTo(DependabotCatalogFixtures.dependabotPublicKey());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependabot/secrets/public-key");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/dependabot/secrets/public-key");
     }
 
     @Test
-    void getRepoPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, REPO_PUBLIC_KEY_PATH, notFound());
+    void getRepoPublicKey_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/dependabot/secrets/public-key", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubDependabotSecretsApi, Object> request = api -> api.getRepoPublicKey("owner", "repo");
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            final GitHubDependabotSecretsApi secrets = dependabot.api().secrets();
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-            thrown = catchThrowable(() -> secrets.getRepoPublicKey(OWNER, REPO));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependabot/secrets/public-key");
     }
 
     @Test
-    void getRepoSecret_shouldReturnSecret_whenResponseIsOk() throws Exception {
+    void getRepoSecret_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                REPO_SECRET_PATH,
-                okJson(jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "dependabot-secret.json")));
+                "/repos/owner/repo/dependabot/secrets/secret_name",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubDependabotSecret.class, "dependabot-secret.json")));
 
-        final GitHubDependabotSecret secret;
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            secret = dependabot
-                    .api()
-                    .secrets()
-                    .getRepoSecret(OWNER, REPO, SECRET)
-                    .orElseThrow();
-        }
+        final Optional<GitHubDependabotSecret> result = call(api -> api.getRepoSecret("owner", "repo", "secret_name"));
 
-        final GitHubDependabotSecret expected = CODEC.decode(
-                jsonBytes(GitHubDependabotSecretsApiIntegrationTest.class, "dependabot-secret.json"),
-                GitHubDependabotSecret.class);
-
-        assertThat(secret).isEqualTo(expected);
-        HTTP.verifyRequested(GET, REPO_SECRET_PATH);
+        assertThat(result).contains(DependabotCatalogFixtures.dependabotSecret());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependabot/secrets/secret_name");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/dependabot/secrets/secret_name");
     }
 
     @Test
-    void createOrUpdateRepoSecret_shouldSendPayload_whenResponseIsCreated() throws Exception {
-        HTTP.stub(PUT, REPO_SECRET_PATH, createdJson("{}".getBytes(StandardCharsets.UTF_8)));
-        final GitHubCreateOrUpdateRepoSecretPayload payload =
-                DependabotCatalogFixtures.createOrUpdateRepoSecretPayload();
+    void getRepoSecret_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/dependabot/secrets/secret_name", GitHubApiStubSupport.notFound());
 
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            dependabot.api().secrets().createOrUpdateRepoSecret(OWNER, REPO, SECRET, payload);
-        }
+        final Optional<GitHubDependabotSecret> result = call(api -> api.getRepoSecret("owner", "repo", "secret_name"));
 
-        HTTP.verifyRequested(PUT, REPO_SECRET_PATH);
-        HTTP.verifyHeader(PUT, REPO_SECRET_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, REPO_SECRET_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependabot/secrets/secret_name");
     }
 
     @Test
-    void deleteRepoSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, REPO_SECRET_PATH, noContent());
+    void createOrUpdateRepoSecret_shouldReturnCreated_whenResponseIsCreated() throws Exception {
+        HTTP.stub(PUT, "/repos/owner/repo/dependabot/secrets/secret_name", StubHttpServer.status(201));
 
-        try (final GitHubApiWireMockSupport.DependabotApiClient dependabot = dependabotApi(HTTP)) {
-            dependabot.api().secrets().deleteRepoSecret(OWNER, REPO, SECRET);
-        }
+        final HttpUpsertOutcome outcome = call(api -> api.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", DependabotCatalogFixtures.createOrUpdateRepoSecretPayload()));
 
-        HTTP.verifyRequested(DELETE, REPO_SECRET_PATH);
+        assertThat(outcome).isEqualTo(HttpUpsertOutcome.CREATED);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/dependabot/secrets/secret_name");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/dependabot/secrets/secret_name",
+                GitHubApiStubSupport.json(DependabotCatalogFixtures.createOrUpdateRepoSecretPayload()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/dependabot/secrets/secret_name", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createOrUpdateRepoSecret_shouldReturnUpdated_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/repos/owner/repo/dependabot/secrets/secret_name", GitHubApiStubSupport.noContent());
+
+        final HttpUpsertOutcome outcome = call(api -> api.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", DependabotCatalogFixtures.createOrUpdateRepoSecretPayload()));
+
+        assertThat(outcome).isEqualTo(HttpUpsertOutcome.UPDATED);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/dependabot/secrets/secret_name");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/dependabot/secrets/secret_name",
+                GitHubApiStubSupport.json(DependabotCatalogFixtures.createOrUpdateRepoSecretPayload()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/dependabot/secrets/secret_name", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createOrUpdateRepoSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/repos/owner/repo/dependabot/secrets/secret_name", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubDependabotSecretsApi, Object> request = api -> api.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", DependabotCatalogFixtures.createOrUpdateRepoSecretPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/dependabot/secrets/secret_name");
+    }
+
+    @Test
+    void deleteRepoSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/dependabot/secrets/secret_name", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteRepoSecret("owner", "repo", "secret_name"));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/dependabot/secrets/secret_name");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/dependabot/secrets/secret_name");
+    }
+
+    @Test
+    void deleteRepoSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/dependabot/secrets/secret_name", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubDependabotSecretsApi> request =
+                api -> api.deleteRepoSecret("owner", "repo", "secret_name");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/dependabot/secrets/secret_name");
     }
 }

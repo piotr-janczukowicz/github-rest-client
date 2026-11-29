@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListRepoAutomationTasksTaskClientTest {
 
     @Test
-    void constructor_shouldThrow_whenIntegrationIdNull() {
+    void constructor_shouldRefuseNull_whenIntegrationIdIsNull() {
         final GitHubListRepoAutomationTasksTaskClientBuilder builder =
                 GitHubListRepoAutomationTasksTaskClientBuilder.builder(
                                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskClient())
@@ -22,7 +22,7 @@ class GitHubListRepoAutomationTasksTaskClientTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenSlugNull() {
+    void constructor_shouldRefuseNull_whenSlugIsNull() {
         final GitHubListRepoAutomationTasksTaskClientBuilder builder =
                 GitHubListRepoAutomationTasksTaskClientBuilder.builder(
                                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskClient())

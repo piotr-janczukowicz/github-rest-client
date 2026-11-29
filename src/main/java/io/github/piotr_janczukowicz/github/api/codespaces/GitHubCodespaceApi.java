@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.codespaces;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -16,44 +17,56 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub Codespaces REST resource for API version {@code 2026-03-10}. */
 public final class GitHubCodespaceApi extends GitHubResourceApi {
-
-    private static final PathTemplate REPO_CODESPACES = PathTemplate.of("/repos/{owner}/{repo}/codespaces");
-    private static final PathTemplate REPO_CODESPACES_DEVCONTAINERS =
+    private static final String PARAM_CODESPACENAME = "codespaceName";
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST_IN_REPOSITORY_FOR_AUTHENTICATED_USE =
+            PathTemplate.of("/repos/{owner}/{repo}/codespaces");
+    private static final PathTemplate LIST_DEVCONTAINERS_IN_REPOSITORY_FOR_AUT =
             PathTemplate.of("/repos/{owner}/{repo}/codespaces/devcontainers");
-    private static final PathTemplate REPO_CODESPACES_NEW = PathTemplate.of("/repos/{owner}/{repo}/codespaces/new");
-    private static final PathTemplate REPO_CODESPACES_PERMISSIONS_CHECK =
+    private static final PathTemplate PRE_FLIGHT_WITH_REPO_FOR_AUTHENTICATED_U =
+            PathTemplate.of("/repos/{owner}/{repo}/codespaces/new");
+    private static final PathTemplate CHECK_PERMISSIONS_FOR_DEVCONTAINER =
             PathTemplate.of("/repos/{owner}/{repo}/codespaces/permissions_check");
-    private static final PathTemplate REPO_PULL_CODESPACES =
+    private static final PathTemplate CREATE_WITH_PR_FOR_AUTHENTICATED_USER =
             PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/codespaces");
-    private static final PathTemplate USER_CODESPACES = PathTemplate.of("/user/codespaces");
-    private static final PathTemplate USER_CODESPACE = PathTemplate.of("/user/codespaces/{codespace_name}");
-    private static final PathTemplate USER_CODESPACE_EXPORTS =
+    private static final PathTemplate LIST_FOR_AUTHENTICATED_USER = PathTemplate.of("/user/codespaces");
+    private static final PathTemplate GET_FOR_AUTHENTICATED_USER = PathTemplate.of("/user/codespaces/{codespace_name}");
+    private static final PathTemplate EXPORT_FOR_AUTHENTICATED_USER =
             PathTemplate.of("/user/codespaces/{codespace_name}/exports");
-    private static final PathTemplate USER_CODESPACE_EXPORT =
+    private static final PathTemplate GET_EXPORT_DETAILS_FOR_AUTHENTICATED_USE =
             PathTemplate.of("/user/codespaces/{codespace_name}/exports/{export_id}");
-    private static final PathTemplate USER_CODESPACE_PUBLISH =
+    private static final PathTemplate PUBLISH_FOR_AUTHENTICATED_USER =
             PathTemplate.of("/user/codespaces/{codespace_name}/publish");
-    private static final PathTemplate USER_CODESPACE_START = PathTemplate.of("/user/codespaces/{codespace_name}/start");
-    private static final PathTemplate USER_CODESPACE_STOP = PathTemplate.of("/user/codespaces/{codespace_name}/stop");
+    private static final PathTemplate START_FOR_AUTHENTICATED_USER =
+            PathTemplate.of("/user/codespaces/{codespace_name}/start");
+    private static final PathTemplate STOP_FOR_AUTHENTICATED_USER =
+            PathTemplate.of("/user/codespaces/{codespace_name}/stop");
+    private static final GitHubListSpec<GitHubCodespace> CODESPACES_PAGE_SPEC = GitHubListSpec.wrapped(
+            GitHubPageRequestKindValidators.PAGE,
+            GitHubCodespacesPage.class,
+            GitHubCodespacesPage::codespaces,
+            GitHubCodespacesPage::totalCount);
+    private static final GitHubListSpec<GitHubDevcontainer> DEVCONTAINERS_PAGE_SPEC = GitHubListSpec.wrapped(
+            GitHubPageRequestKindValidators.PAGE,
+            GitHubDevcontainersPage.class,
+            GitHubDevcontainersPage::devcontainers,
+            GitHubDevcontainersPage::totalCount);
 
-    /**
-     * Codespaces resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubCodespaceApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List codespaces in a repository for the authenticated user ({@code GET /repos/{owner}/{repo}/codespaces}).
+     * List in repository for authenticated user ({@code GET /repos/{owner}/{repo}/codespaces}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of codespaces
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -61,18 +74,19 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubCodespace> listInRepository(final String owner, final String repo) throws IOException {
-        return listInRepository(owner, repo, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubCodespace> listInRepositoryForAuthenticatedUser(final String owner, final String repo)
+            throws IOException {
+        return listInRepositoryForAuthenticatedUser(owner, repo, GitHubPageRequest.byPage());
     }
 
     /**
-     * List codespaces in a repository for the authenticated user ({@code GET /repos/{owner}/{repo}/codespaces}).
+     * List in repository for authenticated user ({@code GET /repos/{owner}/{repo}/codespaces}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of codespaces
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -80,31 +94,22 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubCodespace> listInRepository(
+    public GitHubPage<GitHubCodespace> listInRepositoryForAuthenticatedUser(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                REPO_CODESPACES,
-                Map.of(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubCodespacesPage.class,
-                        GitHubCodespacesPage::codespaces,
-                        GitHubCodespacesPage::totalCount),
-                owner,
-                repo);
+        return pageList(LIST_IN_REPOSITORY_FOR_AUTHENTICATED_USE, Map.of(), request, CODESPACES_PAGE_SPEC, owner, repo);
     }
 
     /**
-     * Create a codespace in a repository ({@code POST /repos/{owner}/{repo}/codespaces}).
+     * Create with repo for authenticated user ({@code POST /repos/{owner}/{repo}/codespaces}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload codespace attributes
-     * @return created codespace
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -113,22 +118,25 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCodespace createWithRepo(
+    public GitHubCodespace createWithRepoForAuthenticatedUser(
             final String owner, final String repo, final GitHubCreateWithRepoForAuthenticatedUserPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(REPO_CODESPACES, owner, repo), payload), GitHubCodespace.class);
+        return caller.fetch(
+                caller.json(post(LIST_IN_REPOSITORY_FOR_AUTHENTICATED_USE, owner, repo), payload),
+                GitHubCodespace.class);
     }
 
     /**
-     * List devcontainer configurations in a repository for the authenticated user ({@code GET
+     * List devcontainers in repository for authenticated user ({@code GET
      * /repos/{owner}/{repo}/codespaces/devcontainers}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of devcontainer configurations
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -136,20 +144,20 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubDevcontainer> listDevcontainersInRepository(final String owner, final String repo)
-            throws IOException {
-        return listDevcontainersInRepository(owner, repo, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubDevcontainer> listDevcontainersInRepositoryForAuthenticatedUser(
+            final String owner, final String repo) throws IOException {
+        return listDevcontainersInRepositoryForAuthenticatedUser(owner, repo, GitHubPageRequest.byPage());
     }
 
     /**
-     * List devcontainer configurations in a repository for the authenticated user ({@code GET
+     * List devcontainers in repository for authenticated user ({@code GET
      * /repos/{owner}/{repo}/codespaces/devcontainers}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of devcontainer configurations
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -157,30 +165,22 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubDevcontainer> listDevcontainersInRepository(
+    public GitHubPage<GitHubDevcontainer> listDevcontainersInRepositoryForAuthenticatedUser(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                REPO_CODESPACES_DEVCONTAINERS,
-                Map.of(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubDevcontainersPage.class,
-                        GitHubDevcontainersPage::devcontainers,
-                        GitHubDevcontainersPage::totalCount),
-                owner,
-                repo);
+        return pageList(
+                LIST_DEVCONTAINERS_IN_REPOSITORY_FOR_AUT, Map.of(), request, DEVCONTAINERS_PAGE_SPEC, owner, repo);
     }
 
     /**
-     * Get default attributes for a codespace ({@code GET /repos/{owner}/{repo}/codespaces/new}).
+     * Pre flight with repo for authenticated user ({@code GET /repos/{owner}/{repo}/codespaces/new}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return billable owner and default codespace attributes
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -188,18 +188,19 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPreFlightWithRepoForAuthenticatedUserResponse preFlightWithRepo(final String owner, final String repo)
-            throws IOException {
-        return preFlightWithRepo(owner, repo, GitHubPreFlightWithRepoForAuthenticatedUserFilter.empty());
+    public GitHubPreFlightWithRepoForAuthenticatedUserResponse preFlightWithRepoForAuthenticatedUser(
+            final String owner, final String repo) throws IOException {
+        return preFlightWithRepoForAuthenticatedUser(
+                owner, repo, GitHubPreFlightWithRepoForAuthenticatedUserFilter.empty());
     }
 
     /**
-     * Get default attributes for a codespace ({@code GET /repos/{owner}/{repo}/codespaces/new}).
+     * Pre flight with repo for authenticated user ({@code GET /repos/{owner}/{repo}/codespaces/new}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters ({@code ref}, {@code client_ip})
-     * @return billable owner and default codespace attributes
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -208,25 +209,25 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPreFlightWithRepoForAuthenticatedUserResponse preFlightWithRepo(
+    public GitHubPreFlightWithRepoForAuthenticatedUserResponse preFlightWithRepoForAuthenticatedUser(
             final String owner, final String repo, final GitHubPreFlightWithRepoForAuthenticatedUserFilter filter)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
-
         return caller.fetch(
-                get(REPO_CODESPACES_NEW, owner, repo).withQuery(filter.toQueryParameters()),
+                get(PRE_FLIGHT_WITH_REPO_FOR_AUTHENTICATED_U, owner, repo).withQuery(filter.toQueryParameters()),
                 GitHubPreFlightWithRepoForAuthenticatedUserResponse.class);
     }
 
     /**
-     * Check whether the permissions defined by a devcontainer have been accepted by the authenticated user ({@code GET
-     * /repos/{owner}/{repo}/codespaces/permissions_check}).
+     * Check permissions for devcontainer ({@code GET /repos/{owner}/{repo}/codespaces/permissions_check}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters ({@code ref}, {@code devcontainer_path})
-     * @return permission check result
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the query parameters
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -239,21 +240,22 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
             final String owner, final String repo, final GitHubCheckPermissionsForDevcontainerFilter filter)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
-
         return caller.fetch(
-                get(REPO_CODESPACES_PERMISSIONS_CHECK, owner, repo).withQuery(filter.toQueryParameters()),
+                get(CHECK_PERMISSIONS_FOR_DEVCONTAINER, owner, repo).withQuery(filter.toQueryParameters()),
                 GitHubCodespacesPermissionsCheckForDevcontainer.class);
     }
 
     /**
-     * Create a codespace from a pull request ({@code POST /repos/{owner}/{repo}/pulls/{pull_number}/codespaces}).
+     * Create with pr for authenticated user ({@code POST /repos/{owner}/{repo}/pulls/{pull_number}/codespaces}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param payload codespace attributes
-     * @return created codespace
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -262,23 +264,25 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCodespace createWithPullRequest(
+    public GitHubCodespace createWithPrForAuthenticatedUser(
             final String owner,
             final String repo,
-            final int pullNumber,
+            final long pullNumber,
             final GitHubCreateWithPrForAuthenticatedUserPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(REPO_PULL_CODESPACES, owner, repo, pullNumber), payload), GitHubCodespace.class);
+                caller.json(post(CREATE_WITH_PR_FOR_AUTHENTICATED_USER, owner, repo, pullNumber), payload),
+                GitHubCodespace.class);
     }
 
     /**
-     * List codespaces for the authenticated user ({@code GET /user/codespaces}).
+     * List for authenticated user ({@code GET /user/codespaces}).
      *
-     * @return first HTTP page of codespaces
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -290,10 +294,26 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     }
 
     /**
-     * List codespaces for the authenticated user ({@code GET /user/codespaces}).
+     * List for authenticated user ({@code GET /user/codespaces}).
      *
-     * @param filter query filters ({@code repository_id})
-     * @return first HTTP page of codespaces
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubPage<GitHubCodespace> listForAuthenticatedUser(final GitHubPageRequest request) throws IOException {
+        return listForAuthenticatedUser(GitHubListForAuthenticatedUserFilter.empty(), request);
+    }
+
+    /**
+     * List for authenticated user ({@code GET /user/codespaces}).
+     *
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -307,12 +327,11 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     }
 
     /**
-     * List codespaces for the authenticated user ({@code GET /user/codespaces}).
+     * List for authenticated user ({@code GET /user/codespaces}).
      *
-     * @param filter query filters ({@code repository_id})
-     * @param request pagination token
-     * @return first HTTP page of codespaces
-     * @throws IllegalArgumentException if {@code request} is invalid
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -325,23 +344,14 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                USER_CODESPACES,
-                filter.toQueryParameters(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubCodespacesPage.class,
-                        GitHubCodespacesPage::codespaces,
-                        GitHubCodespacesPage::totalCount));
+        return pageList(LIST_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, CODESPACES_PAGE_SPEC);
     }
 
     /**
-     * Create a codespace for the authenticated user ({@code POST /user/codespaces}).
+     * Create for authenticated user ({@code POST /user/codespaces}).
      *
-     * @param payload codespace attributes
-     * @return created codespace
+     * @param payload the request body
+     * @return the resource
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -353,33 +363,33 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(USER_CODESPACES), payload), GitHubCodespace.class);
+        return caller.fetch(caller.json(post(LIST_FOR_AUTHENTICATED_USER), payload), GitHubCodespace.class);
     }
 
     /**
-     * Get a codespace for the authenticated user ({@code GET /user/codespaces/{codespace_name}}).
+     * Get for authenticated user ({@code GET /user/codespaces/{codespace_name}}).
      *
-     * @param codespaceName codespace name
-     * @return codespace, or empty on HTTP 404
+     * @param codespaceName the codespace_name
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubCodespace> getForAuthenticatedUser(final String codespaceName) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(get(USER_CODESPACE, codespaceName), GitHubCodespace.class);
+        requireNotBlank(codespaceName, PARAM_CODESPACENAME);
+        return caller.find(get(GET_FOR_AUTHENTICATED_USER, codespaceName), GitHubCodespace.class);
     }
 
     /**
-     * Update a codespace for the authenticated user ({@code PATCH /user/codespaces/{codespace_name}}).
+     * Update for authenticated user ({@code PATCH /user/codespaces/{codespace_name}}).
      *
-     * @param codespaceName codespace name
-     * @param payload attributes to update
-     * @return updated codespace
+     * @param codespaceName the codespace_name
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -391,15 +401,34 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     public GitHubCodespace updateForAuthenticatedUser(
             final String codespaceName, final GitHubUpdateForAuthenticatedUserPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(codespaceName, PARAM_CODESPACENAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(patch(USER_CODESPACE, codespaceName), payload), GitHubCodespace.class);
+        return caller.fetch(
+                caller.json(patch(GET_FOR_AUTHENTICATED_USER, codespaceName), payload), GitHubCodespace.class);
     }
 
     /**
-     * Delete a codespace for the authenticated user ({@code DELETE /user/codespaces/{codespace_name}}).
+     * Update for authenticated user ({@code PATCH /user/codespaces/{codespace_name}}).
      *
-     * @param codespaceName codespace name
+     * @param codespaceName the codespace_name
+     * @return the resource
+     * @throws IllegalArgumentException if {@code codespaceName} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubCodespace updateForAuthenticatedUser(final String codespaceName) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(codespaceName, PARAM_CODESPACENAME);
+        return caller.fetch(patch(GET_FOR_AUTHENTICATED_USER, codespaceName), GitHubCodespace.class);
+    }
+
+    /**
+     * Delete for authenticated user ({@code DELETE /user/codespaces/{codespace_name}}).
+     *
+     * @param codespaceName the codespace_name
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -409,14 +438,15 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteForAuthenticatedUser(final String codespaceName) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(USER_CODESPACE, codespaceName));
+        requireNotBlank(codespaceName, PARAM_CODESPACENAME);
+        caller.send(delete(GET_FOR_AUTHENTICATED_USER, codespaceName));
     }
 
     /**
-     * Export a codespace for the authenticated user ({@code POST /user/codespaces/{codespace_name}/exports}).
+     * Export for authenticated user ({@code POST /user/codespaces/{codespace_name}/exports}).
      *
-     * @param codespaceName codespace name
-     * @return export details with the ID to monitor
+     * @param codespaceName the codespace_name
+     * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -426,18 +456,19 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespaceExportDetails exportForAuthenticatedUser(final String codespaceName) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(post(USER_CODESPACE_EXPORTS, codespaceName), GitHubCodespaceExportDetails.class);
+        requireNotBlank(codespaceName, PARAM_CODESPACENAME);
+        return caller.fetch(post(EXPORT_FOR_AUTHENTICATED_USER, codespaceName), GitHubCodespaceExportDetails.class);
     }
 
     /**
-     * Get details about a codespace export ({@code GET /user/codespaces/{codespace_name}/exports/{export_id}}).
+     * Get export details for authenticated user ({@code GET /user/codespaces/{codespace_name}/exports/{export_id}}).
      *
-     * @param codespaceName codespace name
-     * @param exportId export ID
-     * @return export details, or empty on HTTP 404
+     * @param codespaceName the codespace_name
+     * @param exportId the export_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code codespaceName} or {@code exportId} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
@@ -445,16 +476,19 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     public Optional<GitHubCodespaceExportDetails> getExportDetailsForAuthenticatedUser(
             final String codespaceName, final String exportId) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(
-                get(USER_CODESPACE_EXPORT, codespaceName, exportId), GitHubCodespaceExportDetails.class);
+        requireNotBlank(codespaceName, PARAM_CODESPACENAME);
+        requireNotBlank(exportId, "exportId");
+        return caller.find(
+                get(GET_EXPORT_DETAILS_FOR_AUTHENTICATED_USE, codespaceName, exportId),
+                GitHubCodespaceExportDetails.class);
     }
 
     /**
-     * Create a repository from an unpublished codespace ({@code POST /user/codespaces/{codespace_name}/publish}).
+     * Publish for authenticated user ({@code POST /user/codespaces/{codespace_name}/publish}).
      *
-     * @param codespaceName codespace name
-     * @param payload repository name, visibility and default branch
-     * @return codespace with its full repository
+     * @param codespaceName the codespace_name
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -466,18 +500,18 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     public GitHubCodespaceWithFullRepository publishForAuthenticatedUser(
             final String codespaceName, final GitHubPublishForAuthenticatedUserPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(codespaceName, PARAM_CODESPACENAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(USER_CODESPACE_PUBLISH, codespaceName), payload),
+                caller.json(post(PUBLISH_FOR_AUTHENTICATED_USER, codespaceName), payload),
                 GitHubCodespaceWithFullRepository.class);
     }
 
     /**
-     * Start a codespace for the authenticated user ({@code POST /user/codespaces/{codespace_name}/start}).
+     * Start for authenticated user ({@code POST /user/codespaces/{codespace_name}/start}).
      *
-     * @param codespaceName codespace name
-     * @return started codespace
+     * @param codespaceName the codespace_name
+     * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -487,14 +521,15 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespace startForAuthenticatedUser(final String codespaceName) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(post(USER_CODESPACE_START, codespaceName), GitHubCodespace.class);
+        requireNotBlank(codespaceName, PARAM_CODESPACENAME);
+        return caller.fetch(post(START_FOR_AUTHENTICATED_USER, codespaceName), GitHubCodespace.class);
     }
 
     /**
-     * Stop a codespace for the authenticated user ({@code POST /user/codespaces/{codespace_name}/stop}).
+     * Stop for authenticated user ({@code POST /user/codespaces/{codespace_name}/stop}).
      *
-     * @param codespaceName codespace name
-     * @return stopped codespace
+     * @param codespaceName the codespace_name
+     * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -504,6 +539,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespace stopForAuthenticatedUser(final String codespaceName) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(post(USER_CODESPACE_STOP, codespaceName), GitHubCodespace.class);
+        requireNotBlank(codespaceName, PARAM_CODESPACENAME);
+        return caller.fetch(post(STOP_FOR_AUTHENTICATED_USER, codespaceName), GitHubCodespace.class);
     }
 }

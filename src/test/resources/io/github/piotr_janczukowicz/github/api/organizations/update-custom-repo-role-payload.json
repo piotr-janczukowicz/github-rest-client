@@ -1,8 +1,8 @@
 {
-  "name": "Reviewer",
-  "description": "Reviews and pushes",
-  "base_role": "write",
+  "name": "name",
+  "description": "description",
+  "base_role": "read",
   "permissions": [
-    "push"
+    "permission"
   ]
 }

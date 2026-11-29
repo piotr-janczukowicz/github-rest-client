@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubLiveMigrationDetailsMessageTest {
 
     @Test
-    void constructor_shouldThrow_whenMessageTypeNull() {
+    void constructor_shouldRefuseNull_whenMessageTypeIsNull() {
         final GitHubLiveMigrationDetailsMessageBuilder builder = GitHubLiveMigrationDetailsMessageBuilder.builder(
                         EnterpriseAdminCatalogFixtures.liveMigrationDetailsMessage())
                 .messageType(null);
@@ -21,7 +21,7 @@ class GitHubLiveMigrationDetailsMessageTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenMessageNull() {
+    void constructor_shouldRefuseNull_whenMessageIsNull() {
         final GitHubLiveMigrationDetailsMessageBuilder builder = GitHubLiveMigrationDetailsMessageBuilder.builder(
                         EnterpriseAdminCatalogFixtures.liveMigrationDetailsMessage())
                 .message(null);

@@ -2,18 +2,21 @@ package io.github.piotr_janczukowicz.github.api.billing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.Assertions.entry;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubGetCostCenterMembershipFilterTest {
 
     @Test
-    void constructor_shouldThrow_whenResourceTypeNull() {
+    void constructor_shouldRefuseNull_whenResourceTypeIsNull() {
         final GitHubGetCostCenterMembershipFilterBuilder builder = GitHubGetCostCenterMembershipFilterBuilder.builder(
-                        BillingCatalogFixtures.getCostCenterMembershipFilter())
+                        GitHubGetCostCenterMembershipFilterBuilder.builder()
+                                .resourceType(GitHubGetCostCenterMembershipResourceType.USER)
+                                .name("name")
+                                .build())
                 .resourceType(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -22,9 +25,12 @@ class GitHubGetCostCenterMembershipFilterTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubGetCostCenterMembershipFilterBuilder builder = GitHubGetCostCenterMembershipFilterBuilder.builder(
-                        BillingCatalogFixtures.getCostCenterMembershipFilter())
+                        GitHubGetCostCenterMembershipFilterBuilder.builder()
+                                .resourceType(GitHubGetCostCenterMembershipResourceType.USER)
+                                .name("name")
+                                .build())
                 .name(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -33,18 +39,38 @@ class GitHubGetCostCenterMembershipFilterTest {
     }
 
     @Test
-    void of_shouldSetFields_whenCalled() {
-        final GitHubGetCostCenterMembershipFilter filter = GitHubGetCostCenterMembershipFilter.of(
-                GitHubGetCostCenterMembershipResourceType.TEAM, "justice-league");
+    void constructor_shouldRefuseBlank_whenNameIsBlank() {
+        final GitHubGetCostCenterMembershipFilterBuilder builder = GitHubGetCostCenterMembershipFilterBuilder.builder(
+                        GitHubGetCostCenterMembershipFilterBuilder.builder()
+                                .resourceType(GitHubGetCostCenterMembershipResourceType.USER)
+                                .name("name")
+                                .build())
+                .name(" ");
 
-        assertThat(filter.resourceType()).isEqualTo(GitHubGetCostCenterMembershipResourceType.TEAM);
-        assertThat(filter.name()).isEqualTo("justice-league");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("name");
     }
 
     @Test
-    void toQueryParameters_shouldIncludeBothParameters_whenFilterSet() {
-        final GitHubGetCostCenterMembershipFilter filter = BillingCatalogFixtures.getCostCenterMembershipFilter();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetCostCenterMembershipFilter filter = GitHubGetCostCenterMembershipFilterBuilder.builder()
+                .resourceType(GitHubGetCostCenterMembershipResourceType.USER)
+                .name("name")
+                .build();
 
-        assertThat(filter.toQueryParameters()).containsOnly(entry("resource_type", "user"), entry("name", "name"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("resource_type", "user"), Map.entry("name", "name"));
+    }
+
+    @Test
+    void toQueryParameters_shouldHoldOnlyTheRequiredParameters_whenBuiltWithOf() {
+        final GitHubGetCostCenterMembershipFilter filter =
+                GitHubGetCostCenterMembershipFilter.of(GitHubGetCostCenterMembershipResourceType.USER, "name");
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("resource_type", "user"), Map.entry("name", "name"));
     }
 }

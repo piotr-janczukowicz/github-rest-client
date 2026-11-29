@@ -1,8 +1,8 @@
 {
-  "merge_method": "squash",
-  "commit_title": "Amazing pull request",
-  "commit_message": "Merge pull request",
-  "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
-  "merge_action": "direct_merge",
+  "commit_title": "commit_title",
+  "commit_message": "commit_message",
+  "sha": "sha",
+  "merge_method": "merge",
+  "merge_action": "default",
   "bypass_rules": true
 }

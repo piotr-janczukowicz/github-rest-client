@@ -1,0 +1,8 @@
+{
+  "name": "name",
+  "description": "description",
+  "privacy": "secret",
+  "notification_setting": "notifications_enabled",
+  "permission": "pull",
+  "parent_team_id": 3000000000
+}

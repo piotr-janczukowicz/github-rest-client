@@ -1,20 +1,19 @@
 package io.github.piotr_janczukowicz.github.api.gitdatabase;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.gitDatabaseApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -22,72 +21,68 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubGitTreesApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String TREE_SHA = "9fb037999f264ba9a7fc6274d15fa3ae2ab98312";
-    private static final String COLLECTION_PATH = "/repos/octocat/Hello-World/git/trees";
-    private static final String ITEM_PATH = COLLECTION_PATH + "/" + TREE_SHA;
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubGitTreesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubGitTreesApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void createTree_shouldReturnTree_whenResponseIsCreated() throws Exception {
+    void createTree_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
-                POST, COLLECTION_PATH, createdJson(jsonBytes(GitHubGitTreesApiIntegrationTest.class, "git-tree.json")));
-        final GitHubCreateTreePayload payload = GitDatabaseCatalogFixtures.createTreePayload();
+                POST,
+                "/repos/owner/repo/git/trees",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGitTree.class, "git-tree.json")));
 
-        final GitHubGitTree tree;
-        try (final GitHubApiWireMockSupport.GitDatabaseApiClient api = gitDatabaseApi(HTTP)) {
-            tree = api.api().trees().createTree(OWNER, REPO, payload);
-        }
+        final GitHubGitTree result =
+                call(api -> api.createTree("owner", "repo", GitDatabaseCatalogFixtures.createTreePayload()));
 
-        final GitHubGitTree expected =
-                CODEC.decode(jsonBytes(GitHubGitTreesApiIntegrationTest.class, "git-tree.json"), GitHubGitTree.class);
-
-        assertThat(tree).isEqualTo(expected);
-        HTTP.verifyRequested(POST, COLLECTION_PATH);
-        HTTP.verifyHeader(POST, COLLECTION_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, COLLECTION_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(GitDatabaseCatalogFixtures.gitTree());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/git/trees");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/git/trees",
+                GitHubApiStubSupport.json(GitDatabaseCatalogFixtures.createTreePayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/git/trees", "Content-Type", "application/json");
     }
 
     @Test
-    void getTree_shouldReturnTree_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, okJson(jsonBytes(GitHubGitTreesApiIntegrationTest.class, "git-tree.json")));
+    void createTree_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/git/trees", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubGitTreesApi, Object> request =
+                api -> api.createTree("owner", "repo", GitDatabaseCatalogFixtures.createTreePayload());
 
-        final Optional<GitHubGitTree> tree;
-        try (final GitHubApiWireMockSupport.GitDatabaseApiClient api = gitDatabaseApi(HTTP)) {
-            tree = api.api().trees().getTree(OWNER, REPO, TREE_SHA);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        final GitHubGitTree expected =
-                CODEC.decode(jsonBytes(GitHubGitTreesApiIntegrationTest.class, "git-tree.json"), GitHubGitTree.class);
-
-        assertThat(tree).contains(expected);
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/git/trees");
     }
 
     @Test
-    void getTree_shouldSendRecursiveQuery_whenFilterProvided() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, okJson(jsonBytes(GitHubGitTreesApiIntegrationTest.class, "git-tree.json")));
+    void getTree_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/git/trees/tree_sha",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGitTree.class, "git-tree.json")));
 
-        try (final GitHubApiWireMockSupport.GitDatabaseApiClient api = gitDatabaseApi(HTTP)) {
-            api.api().trees().getTree(OWNER, REPO, TREE_SHA, GitDatabaseCatalogFixtures.getTreeFilter());
-        }
+        final Optional<GitHubGitTree> result = call(api -> api.getTree("owner", "repo", "tree_sha"));
 
-        HTTP.verifyQueryParam(GET, ITEM_PATH, "recursive", "1");
+        assertThat(result).contains(GitDatabaseCatalogFixtures.gitTree());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/git/trees/tree_sha");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/git/trees/tree_sha", "recursive");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/git/trees/tree_sha");
     }
 
     @Test
-    void getTree_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, notFound());
+    void getTree_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/git/trees/tree_sha", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubGitTree> tree;
-        try (final GitHubApiWireMockSupport.GitDatabaseApiClient api = gitDatabaseApi(HTTP)) {
-            tree = api.api().trees().getTree(OWNER, REPO, TREE_SHA);
-        }
+        final Optional<GitHubGitTree> result = call(api -> api.getTree("owner", "repo", "tree_sha"));
 
-        assertThat(tree).isEmpty();
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/git/trees/tree_sha");
     }
 }

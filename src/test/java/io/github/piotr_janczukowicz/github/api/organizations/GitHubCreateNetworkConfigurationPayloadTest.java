@@ -4,91 +4,154 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCreateNetworkConfigurationPayloadTest {
 
     @Test
-    void constructor_shouldAcceptPayload_whenRequiredFieldsPresent() {
-        final GitHubCreateNetworkConfigurationPayload payload =
-                validPayloadBuilder().build();
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateNetworkConfigurationPayloadBuilder builder =
+                GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                        .name(null);
 
-        assertThat(payload.networkSettingsIds()).containsExactly("23456789ABDCEF1");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldAcceptOptionalFields_whenPresent() {
-        final GitHubCreateNetworkConfigurationPayload payload = validPayloadBuilder()
-                .computeService(GitHubCreateNetworkConfigurationComputeService.ACTIONS)
-                .failoverNetworkSettingsIds(List.of("3456789ABDCEF12"))
-                .failoverNetworkEnabled(true)
+    void constructor_shouldRefuse_whenNameIsTooShort() {
+        final GitHubCreateNetworkConfigurationPayloadBuilder builder =
+                GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                        .name("");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenNameHasTheMinimumLength() {
+        final GitHubCreateNetworkConfigurationPayloadBuilder builder =
+                GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                        .name("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenNameIsTooLong() {
+        final GitHubCreateNetworkConfigurationPayloadBuilder builder =
+                GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                        .name("x".repeat(101));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenNameHasTheMaximumLength() {
+        final GitHubCreateNetworkConfigurationPayloadBuilder builder =
+                GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                        .name("x".repeat(100));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenNetworkSettingsIdsIsNull() {
+        final GitHubCreateNetworkConfigurationPayloadBuilder builder =
+                GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                        .networkSettingsIds(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("networkSettingsIds");
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenNetworkSettingsIdsHasTooFewItems() {
+        final GitHubCreateNetworkConfigurationPayloadBuilder builder =
+                GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                        .networkSettingsIds(List.of());
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenNetworkSettingsIdsHasTooManyItems() {
+        final GitHubCreateNetworkConfigurationPayloadBuilder builder =
+                GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                        .networkSettingsIds(List.of("item-0", "item-1"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldCopyNetworkSettingsIds_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubCreateNetworkConfigurationPayload value = GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                .networkSettingsIds(source)
                 .build();
 
-        assertThat(payload.computeService()).isEqualTo(GitHubCreateNetworkConfigurationComputeService.ACTIONS);
+        source.clear();
+
+        assertThat(value.networkSettingsIds()).isEqualTo(List.of("item-0"));
     }
 
-    @ParameterizedTest
-    @MethodSource("invalidConstructors")
-    void constructor_shouldThrow_whenInvalid(
-            final ConstructorCall call, final Class<? extends Throwable> type, final String message) {
-        final Throwable thrown = catchThrowable(call::run);
+    @Test
+    void constructor_shouldRefuse_whenFailoverNetworkSettingsIdsHasTooManyItems() {
+        final GitHubCreateNetworkConfigurationPayloadBuilder builder =
+                GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                        .failoverNetworkSettingsIds(List.of("item-0", "item-1"));
 
-        assertThat(thrown).isInstanceOf(type).hasMessageContaining(message);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
-    private static Stream<Arguments> invalidConstructors() {
-        return Stream.of(
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubCreateNetworkConfigurationPayloadBuilder.builder()
-                                .networkSettingsIds(List.of("23456789ABDCEF1"))
-                                .build(),
-                        NullPointerException.class,
-                        "name"),
-                Arguments.of(
-                        (ConstructorCall) () ->
-                                validPayloadBuilder().name("n".repeat(101)).build(),
-                        IllegalArgumentException.class,
-                        "name"),
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubCreateNetworkConfigurationPayloadBuilder.builder()
-                                .name("my-network-configuration")
-                                .build(),
-                        NullPointerException.class,
-                        "networkSettingsIds"),
-                Arguments.of(
-                        (ConstructorCall) () -> validPayloadBuilder()
-                                .networkSettingsIds(List.of())
-                                .build(),
-                        IllegalArgumentException.class,
-                        "networkSettingsIds"),
-                Arguments.of(
-                        (ConstructorCall) () -> validPayloadBuilder()
-                                .networkSettingsIds(List.of("id-1", "id-2"))
-                                .build(),
-                        IllegalArgumentException.class,
-                        "networkSettingsIds"),
-                Arguments.of(
-                        (ConstructorCall) () -> validPayloadBuilder()
-                                .failoverNetworkSettingsIds(List.of("id-1", "id-2"))
-                                .build(),
-                        IllegalArgumentException.class,
-                        "failoverNetworkSettingsIds"));
+    @Test
+    void constructor_shouldLeaveFailoverNetworkSettingsIdsNull_whenFailoverNetworkSettingsIdsIsNull() {
+        final GitHubCreateNetworkConfigurationPayload value = GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                .failoverNetworkSettingsIds(null)
+                .build();
+
+        assertThat(value.failoverNetworkSettingsIds()).isNull();
     }
 
-    private static GitHubCreateNetworkConfigurationPayloadBuilder validPayloadBuilder() {
-        return GitHubCreateNetworkConfigurationPayloadBuilder.builder()
-                .name("my-network-configuration")
-                .networkSettingsIds(List.of("23456789ABDCEF1"));
-    }
+    @Test
+    void constructor_shouldCopyFailoverNetworkSettingsIds_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubCreateNetworkConfigurationPayload value = GitHubCreateNetworkConfigurationPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.createNetworkConfigurationPayload())
+                .failoverNetworkSettingsIds(source)
+                .build();
 
-    @FunctionalInterface
-    interface ConstructorCall {
-        void run();
+        source.clear();
+
+        assertThat(value.failoverNetworkSettingsIds()).isEqualTo(List.of("item-0"));
     }
 }

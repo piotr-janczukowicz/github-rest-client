@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubOrganizationActionsVariablesTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenVariablesNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenVariablesIsNull() {
+        final GitHubOrganizationActionsVariablesBuilder builder = GitHubOrganizationActionsVariablesBuilder.builder(
+                        ActionsCatalogFixtures.organizationActionsVariables())
+                .variables(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubOrganizationActionsVariables(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("variables");
     }

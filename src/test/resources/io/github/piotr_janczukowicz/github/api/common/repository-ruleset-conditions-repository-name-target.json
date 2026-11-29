@@ -1,0 +1,11 @@
+{
+  "repository_name": {
+    "include": [
+      "include"
+    ],
+    "exclude": [
+      "exclude"
+    ],
+    "protected": true
+  }
+}

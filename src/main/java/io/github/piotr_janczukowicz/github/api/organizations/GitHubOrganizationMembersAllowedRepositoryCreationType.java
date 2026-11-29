@@ -1,55 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Members allowed repository creation type. */
-@CatalogSchema("operations/orgs/update/requestBody/properties/members_allowed_repository_creation_type")
 public enum GitHubOrganizationMembersAllowedRepositoryCreationType {
     ALL("all"),
     PRIVATE("private"),
     NONE("none");
 
-    private static final EnumUtils.WireIndex<GitHubOrganizationMembersAllowedRepositoryCreationType> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubOrganizationMembersAllowedRepositoryCreationType> VALUE_INDEX =
             EnumUtils.index(
                     GitHubOrganizationMembersAllowedRepositoryCreationType.class,
-                    GitHubOrganizationMembersAllowedRepositoryCreationType::wireValue);
+                    GitHubOrganizationMembersAllowedRepositoryCreationType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrganizationMembersAllowedRepositoryCreationType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrganizationMembersAllowedRepositoryCreationType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Repository creation type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching creation type
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known creation type
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrganizationMembersAllowedRepositoryCreationType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub organization members allowed repository creation type: " + value));
+    public static GitHubOrganizationMembersAllowedRepositoryCreationType of(final String value) {
+        return VALUE_INDEX.require(value, "organization members allowed repository creation type");
     }
 }

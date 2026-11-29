@@ -1,5 +1,5 @@
 {
-  "name": "Option",
+  "name": "name",
   "color": "BLUE",
-  "description": "Option description"
+  "description": "description"
 }

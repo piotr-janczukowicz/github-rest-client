@@ -1,65 +1,92 @@
 package io.github.piotr_janczukowicz.github.api.projects;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.projectsApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubProjectsViewsApiIntegrationTest {
 
-    private static final String ORG = "octocat";
-    private static final String USER_ID = "2";
-    private static final long PROJECT_NUMBER = 1L;
-    private static final String ORG_PATH = "/orgs/octocat/projectsV2/1/views";
-    private static final String USER_PATH = "/users/2/projectsV2/1/views";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void createForOrg_shouldReturnView_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, ORG_PATH, createdJson(jsonBytes(GitHubProjectsViewsApiIntegrationTest.class, "view.json")));
-        final GitHubCreateProjectViewPayload payload = ProjectsCatalogFixtures.createProjectViewPayload();
-
-        final GitHubProjectView view;
-        try (final GitHubApiWireMockSupport.ProjectsApiClient api = projectsApi(HTTP)) {
-            view = api.api().views().createForOrg(ORG, PROJECT_NUMBER, payload);
+    private static <R> R call(final IoFunction<GitHubProjectsViewsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubProjectsViewsApi(GitHubCaller.of(client)));
         }
-
-        assertThat(view).isEqualTo(expectedView());
-        HTTP.verifyRequested(POST, ORG_PATH);
-        HTTP.verifyHeader(POST, ORG_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, ORG_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
     }
 
     @Test
-    void createForUser_shouldReturnView_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, USER_PATH, createdJson(jsonBytes(GitHubProjectsViewsApiIntegrationTest.class, "view.json")));
-        final GitHubCreateProjectViewPayload payload = ProjectsCatalogFixtures.createProjectViewPayload();
+    void createViewForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/orgs/org/projectsV2/3000000000/views",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubProjectView.class, "project-view.json")));
 
-        final GitHubProjectView view;
-        try (final GitHubApiWireMockSupport.ProjectsApiClient api = projectsApi(HTTP)) {
-            view = api.api().views().createForUser(USER_ID, PROJECT_NUMBER, payload);
-        }
+        final GitHubProjectView result = call(
+                api -> api.createViewForOrg("org", 3_000_000_000L, ProjectsCatalogFixtures.createProjectViewPayload()));
 
-        assertThat(view).isEqualTo(expectedView());
-        HTTP.verifyRequested(POST, USER_PATH);
-        HTTP.verifyBody(POST, USER_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(ProjectsCatalogFixtures.projectView());
+        HTTP.verifyRequested(POST, "/orgs/org/projectsV2/3000000000/views");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/projectsV2/3000000000/views",
+                GitHubApiStubSupport.json(ProjectsCatalogFixtures.createProjectViewPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/projectsV2/3000000000/views", "Content-Type", "application/json");
     }
 
-    private static GitHubProjectView expectedView() {
-        return CODEC.decode(
-                jsonBytes(GitHubProjectsViewsApiIntegrationTest.class, "view.json"), GitHubProjectView.class);
+    @Test
+    void createViewForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/projectsV2/3000000000/views", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubProjectsViewsApi, Object> request =
+                api -> api.createViewForOrg("org", 3_000_000_000L, ProjectsCatalogFixtures.createProjectViewPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/projectsV2/3000000000/views");
+    }
+
+    @Test
+    void createViewForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/users/user_id/projectsV2/3000000000/views",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubProjectView.class, "project-view.json")));
+
+        final GitHubProjectView result = call(api ->
+                api.createViewForUser("user_id", 3_000_000_000L, ProjectsCatalogFixtures.createProjectViewPayload()));
+
+        assertThat(result).isEqualTo(ProjectsCatalogFixtures.projectView());
+        HTTP.verifyRequested(POST, "/users/user_id/projectsV2/3000000000/views");
+        HTTP.verifyBody(
+                POST,
+                "/users/user_id/projectsV2/3000000000/views",
+                GitHubApiStubSupport.json(ProjectsCatalogFixtures.createProjectViewPayload()));
+        HTTP.verifyHeader(POST, "/users/user_id/projectsV2/3000000000/views", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createViewForUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/users/user_id/projectsV2/3000000000/views", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubProjectsViewsApi, Object> request = api ->
+                api.createViewForUser("user_id", 3_000_000_000L, ProjectsCatalogFixtures.createProjectViewPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/users/user_id/projectsV2/3000000000/views");
     }
 }

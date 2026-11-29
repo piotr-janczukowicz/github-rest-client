@@ -1,8 +1,8 @@
 {
-  "name": "name-sample",
-  "value": "value-sample",
+  "name": "name",
+  "value": "value",
   "visibility": "all",
   "selected_repository_ids": [
-    1
+    3000000000
   ]
 }

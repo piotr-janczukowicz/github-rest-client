@@ -1,17 +1,16 @@
 package io.github.piotr_janczukowicz.github.api.dependencygraph;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.dependencyGraphApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -19,58 +18,30 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubDependencyGraphDependencyReviewApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String BASEHEAD = "main...feature";
-    private static final String COMPARE_PATH = "/repos/octocat/Hello-World/dependency-graph/compare/main...feature";
-
-    private static final JsonType<List<GitHubDependencyGraphDiffEntry>> DIFF_TYPE =
-            JsonTypes.listOf(GitHubDependencyGraphDiffEntry.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void diffRange_shouldReturnEntries_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                COMPARE_PATH,
-                okJson(listJsonBytes(
-                        GitHubDependencyGraphDependencyReviewApiIntegrationTest.class,
-                        "dependency-graph-diff-entry.json")));
-
-        final List<GitHubDependencyGraphDiffEntry> entries;
-        try (final GitHubApiWireMockSupport.DependencyGraphApiClient api = dependencyGraphApi(HTTP)) {
-            entries = api.api().dependencyReview().diffRange(OWNER, REPO, BASEHEAD);
+    private static <R> R call(final IoFunction<GitHubDependencyGraphDependencyReviewApi, R> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubDependencyGraphDependencyReviewApi(GitHubCaller.of(client)));
         }
-
-        assertThat(entries).containsExactlyElementsOf(expectedEntries());
-        HTTP.verifyRequested(GET, COMPARE_PATH);
     }
 
     @Test
-    void diffRange_shouldSendNameQuery_whenFilterHasName() throws Exception {
+    void diffRange_shouldReturnTheItems_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                COMPARE_PATH,
-                okJson(listJsonBytes(
-                        GitHubDependencyGraphDependencyReviewApiIntegrationTest.class,
-                        "dependency-graph-diff-entry.json")));
+                "/repos/owner/repo/dependency-graph/compare/basehead",
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubDependencyGraphDiffEntry.class, "dependency-graph-diff-entry.json")
+                        + "]"));
 
-        try (final GitHubApiWireMockSupport.DependencyGraphApiClient api = dependencyGraphApi(HTTP)) {
-            api.api()
-                    .dependencyReview()
-                    .diffRange(OWNER, REPO, BASEHEAD, DependencyGraphCatalogFixtures.diffRangeFilter());
-        }
+        final List<GitHubDependencyGraphDiffEntry> result = call(api -> api.diffRange("owner", "repo", "basehead"));
 
-        HTTP.verifyQueryParam(GET, COMPARE_PATH, "name", "package.json");
-    }
-
-    private static List<GitHubDependencyGraphDiffEntry> expectedEntries() {
-        return CODEC.decode(
-                listJsonBytes(
-                        GitHubDependencyGraphDependencyReviewApiIntegrationTest.class,
-                        "dependency-graph-diff-entry.json"),
-                DIFF_TYPE);
+        assertThat(result).containsExactly(DependencyGraphCatalogFixtures.dependencyGraphDiffEntry());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependency-graph/compare/basehead");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/dependency-graph/compare/basehead", "name");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/dependency-graph/compare/basehead");
     }
 }

@@ -1,8 +1,8 @@
 {
-  "name": "name-sample",
-  "runner_group_id": 1,
+  "name": "name",
+  "runner_group_id": 3000000000,
   "labels": [
-    "labels-sample"
+    "label"
   ],
-  "work_folder": "workFolder-sample"
+  "work_folder": "work_folder"
 }

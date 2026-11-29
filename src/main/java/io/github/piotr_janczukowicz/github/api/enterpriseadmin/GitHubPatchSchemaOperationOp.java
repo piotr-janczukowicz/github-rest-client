@@ -1,58 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** SCIM patch operation name. */
-@CatalogSchema("components/schemas/patch-schema/properties/Operations/items/properties/op")
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
 public enum GitHubPatchSchemaOperationOp {
-    /** Add. */
     ADD("add"),
-    /** Replace. */
     REPLACE("replace"),
-    /** Remove. */
     REMOVE("remove");
 
-    private static final EnumUtils.WireIndex<GitHubPatchSchemaOperationOp> WIRE_INDEX =
-            EnumUtils.index(GitHubPatchSchemaOperationOp.class, GitHubPatchSchemaOperationOp::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubPatchSchemaOperationOp> VALUE_INDEX =
+            EnumUtils.index(GitHubPatchSchemaOperationOp.class, GitHubPatchSchemaOperationOp::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubPatchSchemaOperationOp(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubPatchSchemaOperationOp(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Patch schema operation op from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubPatchSchemaOperationOp fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub patch schema operation op: " + value));
+    public static GitHubPatchSchemaOperationOp of(final String value) {
+        return VALUE_INDEX.require(value, "patch schema operation op");
     }
 }

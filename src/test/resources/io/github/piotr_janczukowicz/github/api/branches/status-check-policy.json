@@ -1,14 +1,14 @@
 {
-  "url": "https://api.github.com/repos/octocat/Hello-World/branches/main/protection/required_status_checks",
+  "url": "https://api.github.com/repos/octocat/Hello-World/branches/master/protection/required_status_checks",
   "strict": true,
   "contexts": [
-    "continuous-integration/travis-ci"
+    "context"
   ],
   "checks": [
     {
       "context": "continuous-integration/travis-ci",
-      "app_id": 1
+      "app_id": 3000000000
     }
   ],
-  "contexts_url": "https://api.github.com/repos/octocat/Hello-World/branches/main/protection/required_status_checks/contexts"
+  "contexts_url": "https://api.github.com/repos/octocat/Hello-World/branches/master/protection/required_status_checks/contexts"
 }

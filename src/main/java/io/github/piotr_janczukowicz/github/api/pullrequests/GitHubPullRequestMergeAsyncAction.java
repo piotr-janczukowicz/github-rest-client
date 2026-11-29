@@ -1,59 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Pull request asynchronous merge action. */
-@CatalogSchema({
-    "operations/pulls/merge-async/requestBody/properties/merge_action",
-    "components/schemas/pull-request-merge-async-result/properties/details/anyOf/0/properties/merge_action"
-})
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubPullRequestMergeAsyncAction {
     DEFAULT("default"),
     DIRECT_MERGE("direct_merge"),
-    MERGE_QUEUE("merge_queue");
+    MERGE_QUEUE("merge_queue"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubPullRequestMergeAsyncAction> WIRE_INDEX =
-            EnumUtils.index(GitHubPullRequestMergeAsyncAction.class, GitHubPullRequestMergeAsyncAction::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubPullRequestMergeAsyncAction> VALUE_INDEX =
+            EnumUtils.index(GitHubPullRequestMergeAsyncAction.class, GitHubPullRequestMergeAsyncAction::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubPullRequestMergeAsyncAction(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubPullRequestMergeAsyncAction(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Asynchronous merge action from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching action
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known action
      */
     @JsonCreator
-    public static GitHubPullRequestMergeAsyncAction fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub pull request merge async action: " + value));
+    public static GitHubPullRequestMergeAsyncAction of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

@@ -1,51 +1,36 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Sort field for organization personal access token list queries. */
-@CatalogSchema("components/parameters/personal-access-token-sort/schema")
 public enum GitHubOrganizationPersonalAccessTokenSort {
     CREATED_AT("created_at");
 
-    private static final EnumUtils.WireIndex<GitHubOrganizationPersonalAccessTokenSort> WIRE_INDEX = EnumUtils.index(
-            GitHubOrganizationPersonalAccessTokenSort.class, GitHubOrganizationPersonalAccessTokenSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubOrganizationPersonalAccessTokenSort> VALUE_INDEX = EnumUtils.index(
+            GitHubOrganizationPersonalAccessTokenSort.class, GitHubOrganizationPersonalAccessTokenSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrganizationPersonalAccessTokenSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrganizationPersonalAccessTokenSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Sort field from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching sort field
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known sort field
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrganizationPersonalAccessTokenSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub organization personal access token sort: " + value));
+    public static GitHubOrganizationPersonalAccessTokenSort of(final String value) {
+        return VALUE_INDEX.require(value, "organization personal access token sort");
     }
 }

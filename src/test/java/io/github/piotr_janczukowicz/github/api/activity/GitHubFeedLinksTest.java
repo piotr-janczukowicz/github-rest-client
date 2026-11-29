@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubFeedLinksTest {
 
     @Test
-    void constructor_shouldThrow_whenTimelineNull() {
+    void constructor_shouldRefuseNull_whenTimelineIsNull() {
         final GitHubFeedLinksBuilder builder = GitHubFeedLinksBuilder.builder(ActivityCatalogFixtures.feedLinks())
                 .timeline(null);
 
@@ -20,11 +20,12 @@ class GitHubFeedLinksTest {
     }
 
     @Test
-    void constructor_shouldLeaveCurrentUserOrganizationsNull_whenNull() {
-        final GitHubFeedLinks links = GitHubFeedLinksBuilder.builder(ActivityCatalogFixtures.feedLinks())
-                .currentUserOrganizations(null)
-                .build();
+    void constructor_shouldRefuseNull_whenUserIsNull() {
+        final GitHubFeedLinksBuilder builder = GitHubFeedLinksBuilder.builder(ActivityCatalogFixtures.feedLinks())
+                .user(null);
 
-        assertThat(links.currentUserOrganizations()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("user");
     }
 }

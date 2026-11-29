@@ -1,0 +1,19 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/examples/visual-studio-subscription-assignment-paginated/value",
+      "json": {
+        "total_count": 1,
+        "visual_studio_subscription_assignments": [
+          {
+            "email": "test@example.com",
+            "subscriptionId": "00000000-0000-0000-0000-000000000000",
+            "username": "gh-user",
+            "manual_match": true
+          }
+        ]
+      },
+      "refused": "required missing at /visual_studio_subscriptions"
+    }
+  ]
+}

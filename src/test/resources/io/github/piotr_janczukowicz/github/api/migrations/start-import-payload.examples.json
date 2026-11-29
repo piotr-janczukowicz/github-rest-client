@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1import/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "vcs": "subversion",
+        "vcs_url": "http://svn.example.com/svn/myproject",
+        "vcs_username": "octocat",
+        "vcs_password": "secret"
+      }
+    }
+  ]
+}

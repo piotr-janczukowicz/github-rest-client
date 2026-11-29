@@ -1,51 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Filters jobs by their completed_at timestamp. */
-@CatalogSchema("operations/actions/list-jobs-for-workflow-run/parameters/3")
 public enum GitHubJobFilterMode {
     LATEST("latest"),
     ALL("all");
 
-    private static final EnumUtils.WireIndex<GitHubJobFilterMode> WIRE_INDEX =
-            EnumUtils.index(GitHubJobFilterMode.class, GitHubJobFilterMode::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubJobFilterMode> VALUE_INDEX =
+            EnumUtils.index(GitHubJobFilterMode.class, GitHubJobFilterMode::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubJobFilterMode(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubJobFilterMode(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubJobFilterMode fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHubJobFilterMode value: " + value));
+    public static GitHubJobFilterMode of(final String value) {
+        return VALUE_INDEX.require(value, "job filter mode");
     }
 }

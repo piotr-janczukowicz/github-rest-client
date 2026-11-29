@@ -1,27 +1,31 @@
 package io.github.piotr_janczukowicz.github.api.teams;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.entry;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubListTeamsFilterTest {
 
     @Test
-    void empty_shouldOmitAllQueryParameters() {
-        final GitHubListTeamsFilter filter = GitHubListTeamsFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListTeamsFilter filter = GitHubListTeamsFilterBuilder.builder()
+                .teamType(GitHubTeamListType.ALL)
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("team_type", "all"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeTeamType_whenSet() {
-        final GitHubListTeamsFilter filter = GitHubListTeamsFilterBuilder.builder()
-                .teamType(GitHubTeamListType.ENTERPRISE)
-                .build();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListTeamsFilter filter = GitHubListTeamsFilter.empty();
 
-        assertThat(filter.toQueryParameters()).containsExactly(entry("team_type", "enterprise"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

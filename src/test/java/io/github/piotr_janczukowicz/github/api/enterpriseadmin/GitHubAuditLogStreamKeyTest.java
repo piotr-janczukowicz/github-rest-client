@@ -10,19 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubAuditLogStreamKeyTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubAuditLogStreamKey value = EnterpriseAdminCatalogFixtures.auditLogStreamKey();
+    void constructor_shouldRefuseNull_whenKeyIdIsNull() {
+        final GitHubAuditLogStreamKeyBuilder builder = GitHubAuditLogStreamKeyBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.auditLogStreamKey())
+                .keyId(null);
 
-        assertThat(GitHubAuditLogStreamKeyBuilder.builder(value).build()).isEqualTo(value);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("keyId");
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenKeyIdNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubAuditLogStreamKeyBuilder.builder(EnterpriseAdminCatalogFixtures.auditLogStreamKey())
-                        .keyId(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenKeyIsNull() {
+        final GitHubAuditLogStreamKeyBuilder builder = GitHubAuditLogStreamKeyBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.auditLogStreamKey())
+                .key(null);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("key");
     }
 }

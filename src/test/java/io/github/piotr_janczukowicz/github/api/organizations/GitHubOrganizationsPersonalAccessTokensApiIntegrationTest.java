@@ -2,23 +2,21 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.acceptedJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.organizationsApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -26,151 +24,221 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubOrganizationsPersonalAccessTokensApiIntegrationTest {
 
-    private static final JsonType<List<GitHubOrganizationPatGrantRequest>> PAT_GRANT_REQUESTS_TYPE =
-            JsonTypes.listOf(GitHubOrganizationPatGrantRequest.class);
-    private static final JsonType<List<GitHubOrganizationPatGrant>> PAT_GRANTS_TYPE =
-            JsonTypes.listOf(GitHubOrganizationPatGrant.class);
-    private static final JsonType<List<GitHubMinimalRepository>> MINIMAL_REPOSITORIES_TYPE =
-            JsonTypes.listOf(GitHubMinimalRepository.class);
-
-    private static final String ORG = "github";
-    private static final long PAT_REQUEST_ID = 25_381L;
-    private static final long PAT_ID = 25_381L;
-    private static final String PAT_GRANT_REQUESTS_PATH = "/orgs/github/personal-access-token-requests";
-    private static final String PAT_GRANT_REQUEST_PATH = "/orgs/github/personal-access-token-requests/25381";
-    private static final String PAT_GRANT_REQUEST_REPOSITORIES_PATH =
-            "/orgs/github/personal-access-token-requests/25381/repositories";
-    private static final String PAT_GRANTS_PATH = "/orgs/github/personal-access-tokens";
-    private static final String PAT_GRANT_PATH = "/orgs/github/personal-access-tokens/25381";
-    private static final String PAT_GRANT_REPOSITORIES_PATH = "/orgs/github/personal-access-tokens/25381/repositories";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listPatGrantRequests_shouldReturnGrantRequests_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, PAT_GRANT_REQUESTS_PATH, okJson(patGrantRequestItemsJson()));
-
-        final GitHubPage<GitHubOrganizationPatGrantRequest> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().personalAccessTokens().listPatGrantRequests(ORG);
+    private static <R> R call(final IoFunction<GitHubOrganizationsPersonalAccessTokensApi, R> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubOrganizationsPersonalAccessTokensApi(GitHubCaller.of(client)));
         }
+    }
 
-        final List<GitHubOrganizationPatGrantRequest> expected =
-                CODEC.decode(patGrantRequestItemsJson(), PAT_GRANT_REQUESTS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, PAT_GRANT_REQUESTS_PATH);
+    private static void run(final IoConsumer<GitHubOrganizationsPersonalAccessTokensApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubOrganizationsPersonalAccessTokensApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void reviewPatGrantRequestsInBulk_shouldSucceed_whenResponseIsAccepted() throws Exception {
-        HTTP.stub(POST, PAT_GRANT_REQUESTS_PATH, acceptedJson("{}".getBytes(StandardCharsets.UTF_8)));
-        final GitHubReviewPatGrantRequestsInBulkPayload payload =
-                OrganizationsCatalogFixtures.reviewPatGrantRequestsInBulkPayload();
-
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().personalAccessTokens().reviewPatGrantRequestsInBulk(ORG, payload);
-        }
-
-        HTTP.verifyBody(POST, PAT_GRANT_REQUESTS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void reviewPatGrantRequest_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(POST, PAT_GRANT_REQUEST_PATH, noContent());
-        final GitHubReviewPatGrantRequestPayload payload = OrganizationsCatalogFixtures.reviewPatGrantRequestPayload();
-
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().personalAccessTokens().reviewPatGrantRequest(ORG, PAT_REQUEST_ID, payload);
-        }
-
-        HTTP.verifyBody(POST, PAT_GRANT_REQUEST_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void listPatGrantRequestRepositories_shouldReturnRepositories_whenResponseIsOk() throws Exception {
+    void listPatGrantRequests_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                PAT_GRANT_REQUEST_REPOSITORIES_PATH,
-                okJson(listJsonBytes(GitHubMinimalRepository.class, "minimal-repository.json")));
+                "/orgs/org/personal-access-token-requests",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubOrganizationPatGrantRequest.class, "organization-pat-grant-request.json")
+                                + "]")
+                        .header("Link", "<" + base + "/orgs/org/personal-access-token-requests?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(
+                                GitHubOrganizationPatGrantRequest.class, "organization-pat-grant-request.json")
+                        + "]"));
 
-        final GitHubPage<GitHubMinimalRepository> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().personalAccessTokens().listPatGrantRequestRepositories(ORG, PAT_REQUEST_ID);
-        }
+        final List<GitHubOrganizationPatGrantRequest> items =
+                call(api -> api.listPatGrantRequests("org").all());
 
-        final List<GitHubMinimalRepository> expected = CODEC.decode(
-                listJsonBytes(GitHubMinimalRepository.class, "minimal-repository.json"), MINIMAL_REPOSITORIES_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, PAT_GRANT_REQUEST_REPOSITORIES_PATH);
+        assertThat(items)
+                .containsExactly(
+                        OrganizationsCatalogFixtures.organizationPatGrantRequest(),
+                        OrganizationsCatalogFixtures.organizationPatGrantRequest());
+        HTTP.verifyRequested(GET, "/orgs/org/personal-access-token-requests", 2);
     }
 
     @Test
-    void listPatGrants_shouldReturnGrants_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, PAT_GRANTS_PATH, okJson(patGrantItemsJson()));
+    void reviewPatGrantRequestsInBulk_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/orgs/org/personal-access-token-requests", GitHubApiStubSupport.noContent());
 
-        final GitHubPage<GitHubOrganizationPatGrant> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().personalAccessTokens().listPatGrants(ORG);
-        }
+        run(api -> api.reviewPatGrantRequestsInBulk(
+                "org", OrganizationsCatalogFixtures.reviewPatGrantRequestsInBulkPayload()));
 
-        final List<GitHubOrganizationPatGrant> expected = CODEC.decode(patGrantItemsJson(), PAT_GRANTS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, PAT_GRANTS_PATH);
+        HTTP.verifyRequested(POST, "/orgs/org/personal-access-token-requests");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/personal-access-token-requests",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.reviewPatGrantRequestsInBulkPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/personal-access-token-requests", "Content-Type", "application/json");
     }
 
     @Test
-    void updatePatAccesses_shouldSucceed_whenResponseIsAccepted() throws Exception {
-        HTTP.stub(POST, PAT_GRANTS_PATH, acceptedJson("{}".getBytes(StandardCharsets.UTF_8)));
-        final GitHubUpdatePatAccessesPayload payload = OrganizationsCatalogFixtures.updatePatAccessesPayload();
+    void reviewPatGrantRequestsInBulk_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/personal-access-token-requests", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsPersonalAccessTokensApi> request = api -> api.reviewPatGrantRequestsInBulk(
+                "org", OrganizationsCatalogFixtures.reviewPatGrantRequestsInBulkPayload());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().personalAccessTokens().updatePatAccesses(ORG, payload);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyBody(POST, PAT_GRANTS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/personal-access-token-requests");
     }
 
     @Test
-    void updatePatAccess_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(POST, PAT_GRANT_PATH, noContent());
-        final GitHubUpdatePatAccessPayload payload = OrganizationsCatalogFixtures.updatePatAccessPayload();
+    void reviewPatGrantRequest_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/orgs/org/personal-access-token-requests/3000000000", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().personalAccessTokens().updatePatAccess(ORG, PAT_ID, payload);
-        }
+        run(api -> api.reviewPatGrantRequest(
+                "org", 3_000_000_000L, OrganizationsCatalogFixtures.reviewPatGrantRequestPayload()));
 
-        HTTP.verifyBody(POST, PAT_GRANT_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        HTTP.verifyRequested(POST, "/orgs/org/personal-access-token-requests/3000000000");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/personal-access-token-requests/3000000000",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.reviewPatGrantRequestPayload()));
+        HTTP.verifyHeader(
+                POST, "/orgs/org/personal-access-token-requests/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void listPatGrantRepositories_shouldReturnRepositories_whenResponseIsOk() throws Exception {
+    void reviewPatGrantRequest_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/personal-access-token-requests/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsPersonalAccessTokensApi> request = api -> api.reviewPatGrantRequest(
+                "org", 3_000_000_000L, OrganizationsCatalogFixtures.reviewPatGrantRequestPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/personal-access-token-requests/3000000000");
+    }
+
+    @Test
+    void listPatGrantRequestRepositories_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                PAT_GRANT_REPOSITORIES_PATH,
-                okJson(listJsonBytes(GitHubMinimalRepository.class, "minimal-repository.json")));
+                "/orgs/org/personal-access-token-requests/3000000000/repositories",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/orgs/org/personal-access-token-requests/3000000000/repositories?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
 
-        final GitHubPage<GitHubMinimalRepository> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().personalAccessTokens().listPatGrantRepositories(ORG, PAT_ID);
-        }
+        final List<GitHubMinimalRepository> items = call(api ->
+                api.listPatGrantRequestRepositories("org", 3_000_000_000L).all());
 
-        final List<GitHubMinimalRepository> expected = CODEC.decode(
-                listJsonBytes(GitHubMinimalRepository.class, "minimal-repository.json"), MINIMAL_REPOSITORIES_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, PAT_GRANT_REPOSITORIES_PATH);
+        assertThat(items)
+                .containsExactly(CommonCatalogFixtures.minimalRepository(), CommonCatalogFixtures.minimalRepository());
+        HTTP.verifyRequested(GET, "/orgs/org/personal-access-token-requests/3000000000/repositories", 2);
     }
 
-    private static byte[] patGrantRequestItemsJson() {
-        return jsonBytes(
-                GitHubOrganizationsPersonalAccessTokensApiIntegrationTest.class, "org-pat-grant-request-items.json");
+    @Test
+    void listPatGrants_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/personal-access-tokens",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubOrganizationPatGrant.class, "organization-pat-grant.json")
+                                + "]")
+                        .header("Link", "<" + base + "/orgs/org/personal-access-tokens?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubOrganizationPatGrant.class, "organization-pat-grant.json") + "]"));
+
+        final List<GitHubOrganizationPatGrant> items =
+                call(api -> api.listPatGrants("org").all());
+
+        assertThat(items)
+                .containsExactly(
+                        OrganizationsCatalogFixtures.organizationPatGrant(),
+                        OrganizationsCatalogFixtures.organizationPatGrant());
+        HTTP.verifyRequested(GET, "/orgs/org/personal-access-tokens", 2);
     }
 
-    private static byte[] patGrantItemsJson() {
-        return jsonBytes(GitHubOrganizationsPersonalAccessTokensApiIntegrationTest.class, "org-pat-grant-items.json");
+    @Test
+    void updatePatAccesses_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/orgs/org/personal-access-tokens", GitHubApiStubSupport.noContent());
+
+        run(api -> api.updatePatAccesses("org", OrganizationsCatalogFixtures.updatePatAccessesPayload()));
+
+        HTTP.verifyRequested(POST, "/orgs/org/personal-access-tokens");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/personal-access-tokens",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.updatePatAccessesPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/personal-access-tokens", "Content-Type", "application/json");
+    }
+
+    @Test
+    void updatePatAccesses_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/personal-access-tokens", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsPersonalAccessTokensApi> request =
+                api -> api.updatePatAccesses("org", OrganizationsCatalogFixtures.updatePatAccessesPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/personal-access-tokens");
+    }
+
+    @Test
+    void updatePatAccess_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/orgs/org/personal-access-tokens/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.updatePatAccess("org", 3_000_000_000L, OrganizationsCatalogFixtures.updatePatAccessPayload()));
+
+        HTTP.verifyRequested(POST, "/orgs/org/personal-access-tokens/3000000000");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/personal-access-tokens/3000000000",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.updatePatAccessPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/personal-access-tokens/3000000000", "Content-Type", "application/json");
+    }
+
+    @Test
+    void updatePatAccess_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/personal-access-tokens/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsPersonalAccessTokensApi> request = api ->
+                api.updatePatAccess("org", 3_000_000_000L, OrganizationsCatalogFixtures.updatePatAccessPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/personal-access-tokens/3000000000");
+    }
+
+    @Test
+    void listPatGrantRepositories_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/personal-access-tokens/3000000000/repositories",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/orgs/org/personal-access-tokens/3000000000/repositories?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
+
+        final List<GitHubMinimalRepository> items =
+                call(api -> api.listPatGrantRepositories("org", 3_000_000_000L).all());
+
+        assertThat(items)
+                .containsExactly(CommonCatalogFixtures.minimalRepository(), CommonCatalogFixtures.minimalRepository());
+        HTTP.verifyRequested(GET, "/orgs/org/personal-access-tokens/3000000000/repositories", 2);
     }
 }

@@ -1,0 +1,22 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1apps~1organizations~1{org}~1installations/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "client_id": "Iv2abc123aabbcc",
+        "repository_selection": "all"
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1apps~1organizations~1{org}~1installations/post/requestBody/content/application~1json/examples/repository_selection_selected/value",
+      "json": {
+        "client_id": "Iv2abc123aabbcc",
+        "repository_selection": "selected",
+        "repositories": [
+          "hello-world",
+          "hello-world-2"
+        ]
+      }
+    }
+  ]
+}

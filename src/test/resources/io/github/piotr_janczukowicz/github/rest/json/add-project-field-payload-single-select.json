@@ -1,0 +1,9 @@
+{
+  "data_type": "single_select",
+  "name": "Status",
+  "single_select_options": [
+    {
+      "name": "Todo"
+    }
+  ]
+}

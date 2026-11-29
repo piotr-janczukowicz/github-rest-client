@@ -1,34 +1,34 @@
 {
   "website": [
-    "*.example.com"
+    "example.com"
   ],
   "codespaces": [
-    "*.example.com"
+    "example.com"
   ],
   "copilot": [
-    "*.example.com"
+    "example.com"
   ],
   "packages": [
-    "*.example.com"
+    "example.com"
   ],
   "storage": [
-    "*.example.com"
+    "example.com"
   ],
   "actions": [
-    "*.example.com"
+    "example.com"
   ],
   "actions_inbound": {
     "full_domains": [
-      "actions.example.com"
+      "example.com"
     ],
     "wildcard_domains": [
-      "*.actions.example.com"
+      "example.com"
     ]
   },
   "artifact_attestations": {
     "trust_domain": "example",
     "services": [
-      "attestations.example.com"
+      "example.com"
     ]
   }
 }

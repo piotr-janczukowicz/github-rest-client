@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot~1code-review~1runner/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "runner_type": "labeled",
+        "runner_labels": [
+          "copilot-review"
+        ],
+        "runner_group_name": "copilot-runners",
+        "allow_repository_customization": false
+      }
+    }
+  ]
+}

@@ -10,9 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateCommitCommentPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenBodyNull() {
-        final Throwable thrown = catchThrowable(() ->
-                GitHubCreateCommitCommentPayloadBuilder.builder().body(null).build());
+    void constructor_shouldRefuseNull_whenBodyIsNull() {
+        final GitHubCreateCommitCommentPayloadBuilder builder = GitHubCreateCommitCommentPayloadBuilder.builder(
+                        CommitsCatalogFixtures.createCommitCommentPayload())
+                .body(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("body");
     }

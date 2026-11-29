@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -16,37 +17,36 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
-/** GitHub Dependabot alerts REST resource for API version {@code 2026-03-10}. */
 public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ENTERPRISE_DEPENDABOT_ALERTS =
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST_ALERTS_FOR_ENTERPRISE =
             PathTemplate.of("/enterprises/{enterprise}/dependabot/alerts");
-    private static final PathTemplate ORG_DEPENDABOT_ALERTS = PathTemplate.of("/orgs/{org}/dependabot/alerts");
-    private static final PathTemplate REPO_DEPENDABOT_ALERTS =
-            PathTemplate.of("/repos/{owner}/{repo}/dependabot/alerts");
-    private static final PathTemplate DEPENDABOT_ALERT =
+    private static final PathTemplate LIST_ALERTS_FOR_ORG = PathTemplate.of("/orgs/{org}/dependabot/alerts");
+    private static final PathTemplate LIST_ALERTS_FOR_REPO = PathTemplate.of("/repos/{owner}/{repo}/dependabot/alerts");
+    private static final PathTemplate GET_ALERT =
             PathTemplate.of("/repos/{owner}/{repo}/dependabot/alerts/{alert_number}");
-
-    private static final JsonType<List<GitHubDependabotAlertWithRepository>> ALERTS_WITH_REPOSITORY_TYPE =
-            JsonTypes.listOf(GitHubDependabotAlertWithRepository.class);
-    private static final JsonType<List<GitHubDependabotAlert>> ALERTS_TYPE =
+    private static final JsonType<List<GitHubDependabotAlertWithRepository>>
+            DEPENDABOT_ALERT_WITH_REPOSITORY_LIST_TYPE = JsonTypes.listOf(GitHubDependabotAlertWithRepository.class);
+    private static final JsonType<List<GitHubDependabotAlert>> DEPENDABOT_ALERT_LIST_TYPE =
             JsonTypes.listOf(GitHubDependabotAlert.class);
+    private static final GitHubListSpec<GitHubDependabotAlertWithRepository>
+            DEPENDABOT_ALERT_WITH_REPOSITORY_CURSOR_SPEC = GitHubListSpec.array(
+                    GitHubPageRequestKindValidators.CURSOR, DEPENDABOT_ALERT_WITH_REPOSITORY_LIST_TYPE);
+    private static final GitHubListSpec<GitHubDependabotAlert> DEPENDABOT_ALERT_CURSOR_SPEC =
+            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, DEPENDABOT_ALERT_LIST_TYPE);
 
-    /**
-     * Dependabot alerts resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubDependabotAlertsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List Dependabot alerts for an enterprise ({@code GET /enterprises/{enterprise}/dependabot/alerts}).
+     * List alerts for enterprise ({@code GET /enterprises/{enterprise}/dependabot/alerts}).
      *
-     * @param enterprise enterprise slug or ID
-     * @return first HTTP page of alerts
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -58,11 +58,27 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
     }
 
     /**
-     * List Dependabot alerts for an enterprise ({@code GET /enterprises/{enterprise}/dependabot/alerts}).
+     * List alerts for enterprise ({@code GET /enterprises/{enterprise}/dependabot/alerts}).
      *
-     * @param enterprise enterprise slug or ID
-     * @param filter query filters
-     * @return first HTTP page of alerts
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubDependabotAlertWithRepository> listAlertsForEnterprise(
+            final String enterprise, final GitHubPageRequest request) throws IOException {
+        return listAlertsForEnterprise(enterprise, GitHubListAlertsForEnterpriseFilter.empty(), request);
+    }
+
+    /**
+     * List alerts for enterprise ({@code GET /enterprises/{enterprise}/dependabot/alerts}).
+     *
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -74,16 +90,13 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
     }
 
     /**
-     * List Dependabot alerts for an enterprise ({@code GET /enterprises/{enterprise}/dependabot/alerts}).
+     * List alerts for enterprise ({@code GET /enterprises/{enterprise}/dependabot/alerts}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest} only.
-     *
-     * @param enterprise enterprise slug or ID
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of alerts
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is a page or since variant
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -91,21 +104,22 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
     public GitHubPage<GitHubDependabotAlertWithRepository> listAlertsForEnterprise(
             final String enterprise, final GitHubListAlertsForEnterpriseFilter filter, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(enterprise, "enterprise");
         requireNonNull(filter, PARAM_FILTER);
-
-        return list(
-                ENTERPRISE_DEPENDABOT_ALERTS,
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_ALERTS_FOR_ENTERPRISE,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, ALERTS_WITH_REPOSITORY_TYPE),
+                DEPENDABOT_ALERT_WITH_REPOSITORY_CURSOR_SPEC,
                 enterprise);
     }
 
     /**
-     * List Dependabot alerts for an organization ({@code GET /orgs/{org}/dependabot/alerts}).
+     * List alerts for org ({@code GET /orgs/{org}/dependabot/alerts}).
      *
-     * @param org organization name
-     * @return first HTTP page of alerts
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -115,11 +129,27 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
     }
 
     /**
-     * List Dependabot alerts for an organization ({@code GET /orgs/{org}/dependabot/alerts}).
+     * List alerts for org ({@code GET /orgs/{org}/dependabot/alerts}).
      *
-     * @param org organization name
-     * @param filter query filters
-     * @return first HTTP page of alerts
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubDependabotAlertWithRepository> listAlertsForOrg(
+            final String org, final GitHubPageRequest request) throws IOException {
+        return listAlertsForOrg(org, GitHubListAlertsForOrgFilter.empty(), request);
+    }
+
+    /**
+     * List alerts for org ({@code GET /orgs/{org}/dependabot/alerts}).
+     *
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -131,16 +161,13 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
     }
 
     /**
-     * List Dependabot alerts for an organization ({@code GET /orgs/{org}/dependabot/alerts}).
+     * List alerts for org ({@code GET /orgs/{org}/dependabot/alerts}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest} only.
-     *
-     * @param org organization name
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of alerts
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a page or since variant
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -148,22 +175,23 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
     public GitHubPage<GitHubDependabotAlertWithRepository> listAlertsForOrg(
             final String org, final GitHubListAlertsForOrgFilter filter, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(org, "org");
         requireNonNull(filter, PARAM_FILTER);
-
-        return list(
-                ORG_DEPENDABOT_ALERTS,
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_ALERTS_FOR_ORG,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, ALERTS_WITH_REPOSITORY_TYPE),
+                DEPENDABOT_ALERT_WITH_REPOSITORY_CURSOR_SPEC,
                 org);
     }
 
     /**
-     * List Dependabot alerts for a repository ({@code GET /repos/{owner}/{repo}/dependabot/alerts}).
+     * List alerts for repo ({@code GET /repos/{owner}/{repo}/dependabot/alerts}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of alerts
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -174,12 +202,29 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
     }
 
     /**
-     * List Dependabot alerts for a repository ({@code GET /repos/{owner}/{repo}/dependabot/alerts}).
+     * List alerts for repo ({@code GET /repos/{owner}/{repo}/dependabot/alerts}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @return first HTTP page of alerts
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubDependabotAlert> listAlertsForRepo(
+            final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        return listAlertsForRepo(owner, repo, GitHubListAlertsForRepoFilter.empty(), request);
+    }
+
+    /**
+     * List alerts for repo ({@code GET /repos/{owner}/{repo}/dependabot/alerts}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -191,18 +236,14 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
     }
 
     /**
-     * List Dependabot alerts for a repository ({@code GET /repos/{owner}/{repo}/dependabot/alerts}).
+     * List alerts for repo ({@code GET /repos/{owner}/{repo}/dependabot/alerts}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest} only.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of alerts
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is a page or since
-     *     variant
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -213,52 +254,52 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
             final GitHubListAlertsForRepoFilter filter,
             final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
-
-        return list(
-                REPO_DEPENDABOT_ALERTS,
-                filter.toQueryParameters(),
-                request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, ALERTS_TYPE),
-                owner,
-                repo);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_ALERTS_FOR_REPO, filter.toQueryParameters(), request, DEPENDABOT_ALERT_CURSOR_SPEC, owner, repo);
     }
 
     /**
-     * Get a Dependabot alert ({@code GET /repos/{owner}/{repo}/dependabot/alerts/{alert_number}}).
+     * Get alert ({@code GET /repos/{owner}/{repo}/dependabot/alerts/{alert_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param alertNumber alert number
-     * @return the alert, or empty on HTTP 404
+     * @param owner the owner
+     * @param repo the repo
+     * @param alertNumber the alert_number
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<GitHubDependabotAlert> getAlert(final String owner, final String repo, final int alertNumber)
+    public Optional<GitHubDependabotAlert> getAlert(final String owner, final String repo, final long alertNumber)
             throws IOException {
-        return caller.fetchOrEmpty(get(DEPENDABOT_ALERT, owner, repo, alertNumber), GitHubDependabotAlert.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_ALERT, owner, repo, alertNumber), GitHubDependabotAlert.class);
     }
 
     /**
-     * Update a Dependabot alert ({@code PATCH /repos/{owner}/{repo}/dependabot/alerts/{alert_number}}).
+     * Update alert ({@code PATCH /repos/{owner}/{repo}/dependabot/alerts/{alert_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param alertNumber alert number
-     * @param payload fields to update
-     * @return the updated alert
+     * @param owner the owner
+     * @param repo the repo
+     * @param alertNumber the alert_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubDependabotAlert updateAlert(
-            final String owner, final String repo, final int alertNumber, final GitHubUpdateAlertPayload payload)
+            final String owner, final String repo, final long alertNumber, final GitHubUpdateAlertPayload payload)
             throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(patch(DEPENDABOT_ALERT, owner, repo, alertNumber), payload), GitHubDependabotAlert.class);
+                caller.json(patch(GET_ALERT, owner, repo, alertNumber), payload), GitHubDependabotAlert.class);
     }
 }

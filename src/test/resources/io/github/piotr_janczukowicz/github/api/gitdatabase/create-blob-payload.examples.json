@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1git~1blobs/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "content": "Content of the blob",
+        "encoding": "utf-8"
+      }
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/org-ruleset-items/value[0]",
+      "json": {
+        "id": 21,
+        "name": "super cool ruleset",
+        "source_type": "Organization",
+        "source": "my-org",
+        "enforcement": "enabled",
+        "node_id": "RRS_lACkVXNlcgQB",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/orgs/my-org/rulesets/21"
+          },
+          "html": {
+            "href": "https://github.com/organizations/my-org/settings/rules/21"
+          }
+        },
+        "created_at": "2023-07-15T08:43:03Z",
+        "updated_at": "2023-08-23T16:29:47Z"
+      },
+      "mismatch": "the example gives a value the schema does not list"
+    },
+    {
+      "from": "cloud#/components/examples/org-ruleset-items/value[1]",
+      "json": {
+        "id": 432,
+        "name": "Another ruleset",
+        "source_type": "Organization",
+        "source": "my-org",
+        "enforcement": "enabled",
+        "node_id": "RRS_lACkVXNlcgQQ",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/orgs/my-org/rulesets/432"
+          },
+          "html": {
+            "href": "https://github.com/organizations/my-org/settings/rules/432"
+          }
+        },
+        "created_at": "2023-08-15T08:43:03Z",
+        "updated_at": "2023-09-23T16:29:47Z"
+      },
+      "mismatch": "the example gives a value the schema does not list"
+    },
+    {
+      "from": "cloud#/components/examples/org-ruleset/value",
+      "json": {
+        "id": 21,
+        "name": "super cool ruleset",
+        "target": "branch",
+        "source_type": "Organization",
+        "source": "my-org",
+        "enforcement": "active",
+        "bypass_actors": [
+          {
+            "actor_id": 234,
+            "actor_type": "Team",
+            "bypass_mode": "always"
+          }
+        ],
+        "conditions": {
+          "ref_name": {
+            "include": [
+              "refs/heads/main",
+              "refs/heads/master"
+            ],
+            "exclude": [
+              "refs/heads/dev*"
+            ]
+          },
+          "repository_name": {
+            "include": [
+              "important_repository",
+              "another_important_repository"
+            ],
+            "exclude": [
+              "unimportant_repository"
+            ],
+            "protected": true
+          }
+        },
+        "rules": [
+          {
+            "type": "commit_author_email_pattern",
+            "parameters": {
+              "operator": "contains",
+              "pattern": "github"
+            }
+          }
+        ],
+        "node_id": "RRS_lACkVXNlcgQB",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/orgs/my-org/rulesets/21"
+          },
+          "html": {
+            "href": "https://github.com/organizations/my-org/settings/rules/21"
+          }
+        },
+        "created_at": "2023-08-15T08:43:03Z",
+        "updated_at": "2023-09-23T16:29:47Z"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/repository-ruleset-items/value[0]",
+      "json": {
+        "id": 42,
+        "name": "super cool ruleset",
+        "source_type": "Repository",
+        "source": "monalisa/my-repo",
+        "enforcement": "enabled",
+        "node_id": "RRS_lACkVXNlcgQB",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/monalisa/my-repo/rulesets/42"
+          },
+          "html": {
+            "href": "https://github.com/monalisa/my-repo/rules/42"
+          }
+        },
+        "created_at": "2023-07-15T08:43:03Z",
+        "updated_at": "2023-08-23T16:29:47Z"
+      },
+      "mismatch": "the example gives a value the schema does not list"
+    },
+    {
+      "from": "cloud#/components/examples/repository-ruleset-items/value[1]",
+      "json": {
+        "id": 314,
+        "name": "Another ruleset",
+        "source_type": "Repository",
+        "source": "monalisa/my-repo",
+        "enforcement": "enabled",
+        "node_id": "RRS_lACkVXNlcgQQ",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/monalisa/my-repo/rulesets/314"
+          },
+          "html": {
+            "href": "https://github.com/monalisa/my-repo/rules/314"
+          }
+        },
+        "created_at": "2023-08-15T08:43:03Z",
+        "updated_at": "2023-09-23T16:29:47Z"
+      },
+      "mismatch": "the example gives a value the schema does not list"
+    },
+    {
+      "from": "cloud#/components/examples/repository-ruleset/value",
+      "json": {
+        "id": 42,
+        "name": "super cool ruleset",
+        "target": "branch",
+        "source_type": "Repository",
+        "source": "monalisa/my-repo",
+        "enforcement": "active",
+        "bypass_actors": [
+          {
+            "actor_id": 234,
+            "actor_type": "Team",
+            "bypass_mode": "always"
+          }
+        ],
+        "conditions": {
+          "ref_name": {
+            "include": [
+              "refs/heads/main",
+              "refs/heads/master"
+            ],
+            "exclude": [
+              "refs/heads/dev*"
+            ]
+          }
+        },
+        "rules": [
+          {
+            "type": "commit_author_email_pattern",
+            "parameters": {
+              "operator": "contains",
+              "pattern": "github"
+            }
+          }
+        ],
+        "node_id": "RRS_lACkVXNlcgQB",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/repos/monalisa/my-repo/rulesets/42"
+          },
+          "html": {
+            "href": "https://github.com/monalisa/my-repo/rules/42"
+          }
+        },
+        "created_at": "2023-07-15T08:43:03Z",
+        "updated_at": "2023-08-23T16:29:47Z"
+      }
+    },
+    {
+      "from": "ghec#/components/examples/enterprise-ruleset/value",
+      "json": {
+        "id": 21,
+        "name": "super cool ruleset",
+        "target": "branch",
+        "source_type": "Enterprise",
+        "source": "my-enterprise",
+        "enforcement": "active",
+        "conditions": {
+          "organization_name": {
+            "include": [
+              "important_organization"
+            ]
+          },
+          "repository_name": {
+            "include": [
+              "~ALL"
+            ]
+          }
+        },
+        "rules": [
+          {
+            "type": "deletion"
+          }
+        ],
+        "node_id": "RRS_lACkVXNlcgQB",
+        "_links": {
+          "self": {
+            "href": "https://api.github.com/enterprises/my-enterprise/rulesets/21"
+          },
+          "html": {
+            "href": "https://github.com/enterprise/my-enterprise/settings/policies/repositories/21"
+          }
+        },
+        "created_at": "2024-08-15T08:43:03Z",
+        "updated_at": "2024-09-23T16:29:47Z"
+      },
+      "mismatch": "the example has a property no schema of the type declares"
+    }
+  ]
+}

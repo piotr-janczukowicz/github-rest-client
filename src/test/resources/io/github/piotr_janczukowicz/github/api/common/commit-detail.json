@@ -1,0 +1,26 @@
+{
+  "url": "https://api.github.com/repos/octocat/Hello-World/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e",
+  "author": {
+    "name": "\"Chris Wanstrath\"",
+    "email": "\"chris@ozmm.org\"",
+    "date": "2026-01-01T00:00:00Z"
+  },
+  "committer": {
+    "name": "\"Chris Wanstrath\"",
+    "email": "\"chris@ozmm.org\"",
+    "date": "2026-01-01T00:00:00Z"
+  },
+  "message": "Fix all the bugs",
+  "comment_count": 1,
+  "tree": {
+    "sha": "827efc6d56897b048c772eb4087f854f46256132",
+    "url": "https://api.github.com/repos/octocat/Hello-World/tree/827efc6d56897b048c772eb4087f854f46256132"
+  },
+  "verification": {
+    "verified": true,
+    "reason": "reason",
+    "payload": "payload",
+    "signature": "signature",
+    "verified_at": "2026-01-01T00:00:00Z"
+  }
+}

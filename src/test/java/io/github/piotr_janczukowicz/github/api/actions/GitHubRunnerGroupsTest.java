@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubRunnerGroupsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenRunnerGroupsNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenRunnerGroupsIsNull() {
+        final GitHubRunnerGroupsBuilder builder = GitHubRunnerGroupsBuilder.builder(
+                        ActionsCatalogFixtures.runnerGroups())
+                .runnerGroups(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubRunnerGroups(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("runnerGroups");
     }

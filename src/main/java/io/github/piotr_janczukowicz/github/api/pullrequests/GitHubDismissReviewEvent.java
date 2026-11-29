@@ -1,50 +1,36 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Pull request review dismissal action. */
-@CatalogSchema("operations/pulls/dismiss-review/requestBody/properties/event")
 public enum GitHubDismissReviewEvent {
     DISMISS("DISMISS");
 
-    private static final EnumUtils.WireIndex<GitHubDismissReviewEvent> WIRE_INDEX =
-            EnumUtils.index(GitHubDismissReviewEvent.class, GitHubDismissReviewEvent::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDismissReviewEvent> VALUE_INDEX =
+            EnumUtils.index(GitHubDismissReviewEvent.class, GitHubDismissReviewEvent::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDismissReviewEvent(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDismissReviewEvent(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Dismissal event from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching event
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known event
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubDismissReviewEvent fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub dismiss review event: " + value));
+    public static GitHubDismissReviewEvent of(final String value) {
+        return VALUE_INDEX.require(value, "dismiss review event");
     }
 }

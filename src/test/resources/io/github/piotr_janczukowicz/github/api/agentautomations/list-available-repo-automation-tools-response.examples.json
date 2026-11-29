@@ -1,0 +1,42 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations~1available-tools/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "tool_groups": [
+          {
+            "id": "issues",
+            "title": "Issues",
+            "tools": [
+              {
+                "id": "github/issue_read",
+                "title": "Read issue",
+                "description": "Fetch a single issue by its number, including its title, body, state, labels, assignees, and other metadata.",
+                "scope": "read"
+              }
+            ]
+          }
+        ],
+        "mcp_servers": [
+          {
+            "name": "jira",
+            "tools": [
+              {
+                "id": "jira/search"
+              },
+              {
+                "id": "jira/get_issue"
+              }
+            ],
+            "supports_wildcard": false
+          },
+          {
+            "name": "sentry",
+            "tools": [],
+            "supports_wildcard": true
+          }
+        ]
+      }
+    }
+  ]
+}

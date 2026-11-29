@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1dispatches/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "event_type": "on-demand-test",
+        "client_payload": {
+          "unit": false,
+          "integration": true
+        }
+      }
+    }
+  ]
+}

@@ -3,352 +3,452 @@ package io.github.piotr_janczukowicz.github.api.agents;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.agentsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubOrganizationActionsSecret;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubActionsPublicKey;
+import io.github.piotr_janczukowicz.github.api.common.GitHubActionsSecret;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationActionsSecret;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
+import io.github.piotr_janczukowicz.http.HttpUpsertOutcome;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubAgentsSecretsApiIntegrationTest {
 
-    private static final String ORG = "octo-org";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final String SECRET = "SECRET_TOKEN";
-    private static final long REPOSITORY_ID = 64_780_797L;
-
-    private static final String ORG_SECRETS_PATH = "/orgs/octo-org/agents/secrets";
-    private static final String ORG_PUBLIC_KEY_PATH = ORG_SECRETS_PATH + "/public-key";
-    private static final String ORG_SECRET_PATH = ORG_SECRETS_PATH + "/SECRET_TOKEN";
-    private static final String ORG_SECRET_REPOSITORIES_PATH = ORG_SECRET_PATH + "/repositories";
-    private static final String ORG_SECRET_REPOSITORY_PATH = ORG_SECRET_REPOSITORIES_PATH + "/64780797";
-    private static final String REPO_ORGANIZATION_SECRETS_PATH =
-            "/repos/octocat/hello-world/agents/organization-secrets";
-    private static final String REPO_SECRETS_PATH = "/repos/octocat/hello-world/agents/secrets";
-    private static final String REPO_PUBLIC_KEY_PATH = REPO_SECRETS_PATH + "/public-key";
-    private static final String REPO_SECRET_PATH = REPO_SECRETS_PATH + "/SECRET_TOKEN";
-
-    private static final byte[] EMPTY_OBJECT = "{}".getBytes(StandardCharsets.UTF_8);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubAgentsSecretsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubAgentsSecretsApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubAgentsSecretsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubAgentsSecretsApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listOrgSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
+    void listOrgSecrets_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                ORG_SECRETS_PATH,
-                okJson(jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "org-actions-secrets-page.json")));
+                "/orgs/org/agents/secrets",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubOrgActionsSecretsPage.class, "org-actions-secrets-page.json"))
+                        .header("Link", "<" + base + "/orgs/org/agents/secrets?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrgActionsSecretsPage.class, "org-actions-secrets-page.json")));
 
-        final GitHubPage<GitHubOrganizationActionsSecret> page;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            page = agents.api().secrets().listOrgSecrets(ORG);
-        }
+        final List<GitHubOrganizationActionsSecret> items =
+                call(api -> api.listOrgSecrets("org").all());
 
-        final GitHubOrgActionsSecretsPage expected = CODEC.decode(
-                jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "org-actions-secrets-page.json"),
-                GitHubOrgActionsSecretsPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.secrets());
-        HTTP.verifyRequested(GET, ORG_SECRETS_PATH);
-        HTTP.verifyQueryParam(GET, ORG_SECRETS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, ORG_SECRETS_PATH, "per_page", "100");
+        final List<GitHubOrganizationActionsSecret> once =
+                AgentsCatalogFixtures.orgActionsSecretsPage().secrets();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/agents/secrets", 2);
     }
 
     @Test
-    void getOrgPublicKey_shouldReturnKey_whenResponseIsOk() throws Exception {
+    void getOrgPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ORG_PUBLIC_KEY_PATH,
-                okJson(jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "actions-public-key.json")));
+                "/orgs/org/agents/secrets/public-key",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubActionsPublicKey.class, "actions-public-key.json")));
 
-        final GitHubActionsPublicKey key;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            key = agents.api().secrets().getOrgPublicKey(ORG);
-        }
+        final GitHubActionsPublicKey result = call(api -> api.getOrgPublicKey("org"));
 
-        final GitHubActionsPublicKey expected = CODEC.decode(
-                jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "actions-public-key.json"),
-                GitHubActionsPublicKey.class);
-
-        assertThat(key).isEqualTo(expected);
-        HTTP.verifyRequested(GET, ORG_PUBLIC_KEY_PATH);
+        assertThat(result).isEqualTo(CommonCatalogFixtures.actionsPublicKey());
+        HTTP.verifyRequested(GET, "/orgs/org/agents/secrets/public-key");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/agents/secrets/public-key");
     }
 
     @Test
-    void getOrgPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ORG_PUBLIC_KEY_PATH, notFound());
+    void getOrgPublicKey_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/agents/secrets/public-key", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentsSecretsApi, Object> request = api -> api.getOrgPublicKey("org");
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            final GitHubAgentsSecretsApi secrets = agents.api().secrets();
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-            thrown = catchThrowable(() -> secrets.getOrgPublicKey(ORG));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, ORG_PUBLIC_KEY_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/agents/secrets/public-key");
     }
 
     @Test
-    void getOrgSecret_shouldReturnSecret_whenResponseIsOk() throws Exception {
+    void getOrgSecret_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ORG_SECRET_PATH,
-                okJson(jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "organization-actions-secret.json")));
+                "/orgs/org/agents/secrets/secret_name",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrganizationActionsSecret.class, "organization-actions-secret.json")));
 
-        final GitHubOrganizationActionsSecret secret;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            secret = agents.api().secrets().getOrgSecret(ORG, SECRET).orElseThrow();
-        }
+        final Optional<GitHubOrganizationActionsSecret> result = call(api -> api.getOrgSecret("org", "secret_name"));
 
-        final GitHubOrganizationActionsSecret expected = CODEC.decode(
-                jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "organization-actions-secret.json"),
-                GitHubOrganizationActionsSecret.class);
-
-        assertThat(secret).isEqualTo(expected);
-        HTTP.verifyRequested(GET, ORG_SECRET_PATH);
+        assertThat(result).contains(CommonCatalogFixtures.organizationActionsSecret());
+        HTTP.verifyRequested(GET, "/orgs/org/agents/secrets/secret_name");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/agents/secrets/secret_name");
     }
 
     @Test
-    void getOrgSecret_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ORG_SECRET_PATH, notFound());
+    void getOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/agents/secrets/secret_name", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubOrganizationActionsSecret> secret;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            secret = agents.api().secrets().getOrgSecret(ORG, SECRET);
-        }
+        final Optional<GitHubOrganizationActionsSecret> result = call(api -> api.getOrgSecret("org", "secret_name"));
 
-        assertThat(secret).isEmpty();
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/agents/secrets/secret_name");
     }
 
     @Test
-    void createOrUpdateOrgSecret_shouldPut_whenResponseIsCreated() throws Exception {
-        HTTP.stub(PUT, ORG_SECRET_PATH, createdJson(EMPTY_OBJECT));
+    void createOrUpdateOrgSecret_shouldReturnCreated_whenResponseIsCreated() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/agents/secrets/secret_name", StubHttpServer.status(201));
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api()
-                    .secrets()
-                    .createOrUpdateOrgSecret(ORG, SECRET, AgentsCatalogFixtures.createOrUpdateOrgSecretPayload());
-        }
+        final HttpUpsertOutcome outcome = call(api -> api.createOrUpdateOrgSecret(
+                "org", "secret_name", AgentsCatalogFixtures.createOrUpdateOrgSecretPayload()));
 
-        HTTP.verifyRequested(PUT, ORG_SECRET_PATH);
+        assertThat(outcome).isEqualTo(HttpUpsertOutcome.CREATED);
+        HTTP.verifyRequested(PUT, "/orgs/org/agents/secrets/secret_name");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/agents/secrets/secret_name",
+                GitHubApiStubSupport.json(AgentsCatalogFixtures.createOrUpdateOrgSecretPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/agents/secrets/secret_name", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteOrgSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ORG_SECRET_PATH, noContent());
+    void createOrUpdateOrgSecret_shouldReturnUpdated_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/agents/secrets/secret_name", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api().secrets().deleteOrgSecret(ORG, SECRET);
-        }
+        final HttpUpsertOutcome outcome = call(api -> api.createOrUpdateOrgSecret(
+                "org", "secret_name", AgentsCatalogFixtures.createOrUpdateOrgSecretPayload()));
 
-        HTTP.verifyRequested(DELETE, ORG_SECRET_PATH);
+        assertThat(outcome).isEqualTo(HttpUpsertOutcome.UPDATED);
+        HTTP.verifyRequested(PUT, "/orgs/org/agents/secrets/secret_name");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/agents/secrets/secret_name",
+                GitHubApiStubSupport.json(AgentsCatalogFixtures.createOrUpdateOrgSecretPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/agents/secrets/secret_name", "Content-Type", "application/json");
     }
 
     @Test
-    void listSelectedReposForOrgSecret_shouldReturnRepositories_whenResponseIsOk() throws Exception {
+    void createOrUpdateOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/agents/secrets/secret_name", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentsSecretsApi, Object> request = api -> api.createOrUpdateOrgSecret(
+                "org", "secret_name", AgentsCatalogFixtures.createOrUpdateOrgSecretPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/agents/secrets/secret_name");
+    }
+
+    @Test
+    void deleteOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/agents/secrets/secret_name", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteOrgSecret("org", "secret_name"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/agents/secrets/secret_name");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/agents/secrets/secret_name");
+    }
+
+    @Test
+    void deleteOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/agents/secrets/secret_name", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsSecretsApi> request = api -> api.deleteOrgSecret("org", "secret_name");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/agents/secrets/secret_name");
+    }
+
+    @Test
+    void listSelectedReposForOrgSecret_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                ORG_SECRET_REPOSITORIES_PATH,
-                okJson(jsonBytes(
-                        GitHubAgentsSecretsApiIntegrationTest.class, "org-secret-selected-repositories-page.json")));
+                "/orgs/org/agents/secrets/secret_name/repositories",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubOrgSecretSelectedRepositoriesPage.class,
+                                "org-secret-selected-repositories-page.json"))
+                        .header(
+                                "Link",
+                                "<" + base + "/orgs/org/agents/secrets/secret_name/repositories?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrgSecretSelectedRepositoriesPage.class, "org-secret-selected-repositories-page.json")));
 
-        final GitHubPage<GitHubMinimalRepository> page;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            page = agents.api().secrets().listSelectedReposForOrgSecret(ORG, SECRET);
-        }
+        final List<GitHubMinimalRepository> items = call(
+                api -> api.listSelectedReposForOrgSecret("org", "secret_name").all());
 
-        final GitHubOrgSecretSelectedRepositoriesPage expected = CODEC.decode(
-                jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "org-secret-selected-repositories-page.json"),
-                GitHubOrgSecretSelectedRepositoriesPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.repositories());
-        HTTP.verifyRequested(GET, ORG_SECRET_REPOSITORIES_PATH);
+        final List<GitHubMinimalRepository> once =
+                AgentsCatalogFixtures.orgSecretSelectedRepositoriesPage().repositories();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/agents/secrets/secret_name/repositories", 2);
     }
 
     @Test
-    void setSelectedReposForOrgSecret_shouldPut_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, ORG_SECRET_REPOSITORIES_PATH, noContent());
+    void setSelectedReposForOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/agents/secrets/secret_name/repositories", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api()
-                    .secrets()
-                    .setSelectedReposForOrgSecret(
-                            ORG, SECRET, AgentsCatalogFixtures.setSelectedReposForOrgSecretPayload());
-        }
+        run(api -> api.setSelectedReposForOrgSecret(
+                "org", "secret_name", AgentsCatalogFixtures.setSelectedReposForOrgSecretPayload()));
 
-        HTTP.verifyRequested(PUT, ORG_SECRET_REPOSITORIES_PATH);
+        HTTP.verifyRequested(PUT, "/orgs/org/agents/secrets/secret_name/repositories");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/agents/secrets/secret_name/repositories",
+                GitHubApiStubSupport.json(AgentsCatalogFixtures.setSelectedReposForOrgSecretPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/agents/secrets/secret_name/repositories", "Content-Type", "application/json");
     }
 
     @Test
-    void addSelectedRepoToOrgSecret_shouldPut_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, ORG_SECRET_REPOSITORY_PATH, noContent());
+    void setSelectedReposForOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/agents/secrets/secret_name/repositories", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsSecretsApi> request = api -> api.setSelectedReposForOrgSecret(
+                "org", "secret_name", AgentsCatalogFixtures.setSelectedReposForOrgSecretPayload());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api().secrets().addSelectedRepoToOrgSecret(ORG, SECRET, REPOSITORY_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(PUT, ORG_SECRET_REPOSITORY_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/agents/secrets/secret_name/repositories");
     }
 
     @Test
-    void removeSelectedRepoFromOrgSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ORG_SECRET_REPOSITORY_PATH, noContent());
+    void addSelectedRepoToOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                PUT, "/orgs/org/agents/secrets/secret_name/repositories/3000000000", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api().secrets().removeSelectedRepoFromOrgSecret(ORG, SECRET, REPOSITORY_ID);
-        }
+        run(api -> api.addSelectedRepoToOrgSecret("org", "secret_name", 3_000_000_000L));
 
-        HTTP.verifyRequested(DELETE, ORG_SECRET_REPOSITORY_PATH);
+        HTTP.verifyRequested(PUT, "/orgs/org/agents/secrets/secret_name/repositories/3000000000");
+        HTTP.verifyAbsentBody(PUT, "/orgs/org/agents/secrets/secret_name/repositories/3000000000");
     }
 
     @Test
-    void listRepoOrganizationSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
+    void addSelectedRepoToOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/agents/secrets/secret_name/repositories/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsSecretsApi> request =
+                api -> api.addSelectedRepoToOrgSecret("org", "secret_name", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/agents/secrets/secret_name/repositories/3000000000");
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/orgs/org/agents/secrets/secret_name/repositories/3000000000",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeSelectedRepoFromOrgSecret("org", "secret_name", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/agents/secrets/secret_name/repositories/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/agents/secrets/secret_name/repositories/3000000000");
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/orgs/org/agents/secrets/secret_name/repositories/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsSecretsApi> request =
+                api -> api.removeSelectedRepoFromOrgSecret("org", "secret_name", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/agents/secrets/secret_name/repositories/3000000000");
+    }
+
+    @Test
+    void listRepoOrganizationSecrets_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                REPO_ORGANIZATION_SECRETS_PATH,
-                okJson(jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "repo-organization-secrets-page.json")));
+                "/repos/owner/repo/agents/organization-secrets",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubRepoOrganizationSecretsPage.class, "repo-organization-secrets-page.json"))
+                        .header(
+                                "Link",
+                                "<" + base + "/repos/owner/repo/agents/organization-secrets?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubRepoOrganizationSecretsPage.class, "repo-organization-secrets-page.json")));
 
-        final GitHubPage<GitHubActionsSecret> page;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            page = agents.api().secrets().listRepoOrganizationSecrets(OWNER, REPO);
-        }
+        final List<GitHubActionsSecret> items =
+                call(api -> api.listRepoOrganizationSecrets("owner", "repo").all());
 
-        final GitHubRepoOrganizationSecretsPage expected = CODEC.decode(
-                jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "repo-organization-secrets-page.json"),
-                GitHubRepoOrganizationSecretsPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.secrets());
-        HTTP.verifyRequested(GET, REPO_ORGANIZATION_SECRETS_PATH);
+        final List<GitHubActionsSecret> once =
+                AgentsCatalogFixtures.repoOrganizationSecretsPage().secrets();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/agents/organization-secrets", 2);
     }
 
     @Test
-    void listRepoSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
+    void listRepoSecrets_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                REPO_SECRETS_PATH,
-                okJson(jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "actions-secrets-page.json")));
+                "/repos/owner/repo/agents/secrets",
+                GitHubApiStubSupport.okJson(
+                                FileUtils.readString(GitHubActionsSecretsPage.class, "actions-secrets-page.json"))
+                        .header("Link", "<" + base + "/repos/owner/repo/agents/secrets?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubActionsSecretsPage.class, "actions-secrets-page.json")));
 
-        final GitHubPage<GitHubActionsSecret> page;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            page = agents.api().secrets().listRepoSecrets(OWNER, REPO);
-        }
+        final List<GitHubActionsSecret> items =
+                call(api -> api.listRepoSecrets("owner", "repo").all());
 
-        final GitHubActionsSecretsPage expected = CODEC.decode(
-                jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "actions-secrets-page.json"),
-                GitHubActionsSecretsPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.secrets());
-        HTTP.verifyRequested(GET, REPO_SECRETS_PATH);
+        final List<GitHubActionsSecret> once =
+                AgentsCatalogFixtures.actionsSecretsPage().secrets();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/agents/secrets", 2);
     }
 
     @Test
-    void getRepoPublicKey_shouldReturnKey_whenResponseIsOk() throws Exception {
+    void getRepoPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                REPO_PUBLIC_KEY_PATH,
-                okJson(jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "actions-public-key.json")));
+                "/repos/owner/repo/agents/secrets/public-key",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubActionsPublicKey.class, "actions-public-key.json")));
 
-        final GitHubActionsPublicKey key;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            key = agents.api().secrets().getRepoPublicKey(OWNER, REPO);
-        }
+        final GitHubActionsPublicKey result = call(api -> api.getRepoPublicKey("owner", "repo"));
 
-        final GitHubActionsPublicKey expected = CODEC.decode(
-                jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "actions-public-key.json"),
-                GitHubActionsPublicKey.class);
-
-        assertThat(key).isEqualTo(expected);
-        HTTP.verifyRequested(GET, REPO_PUBLIC_KEY_PATH);
+        assertThat(result).isEqualTo(CommonCatalogFixtures.actionsPublicKey());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/agents/secrets/public-key");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/agents/secrets/public-key");
     }
 
     @Test
-    void getRepoPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, REPO_PUBLIC_KEY_PATH, notFound());
+    void getRepoPublicKey_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/agents/secrets/public-key", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentsSecretsApi, Object> request = api -> api.getRepoPublicKey("owner", "repo");
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            final GitHubAgentsSecretsApi secrets = agents.api().secrets();
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-            thrown = catchThrowable(() -> secrets.getRepoPublicKey(OWNER, REPO));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, REPO_PUBLIC_KEY_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/agents/secrets/public-key");
     }
 
     @Test
-    void getRepoSecret_shouldReturnSecret_whenResponseIsOk() throws Exception {
+    void getRepoSecret_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                REPO_SECRET_PATH,
-                okJson(jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "actions-secret.json")));
+                "/repos/owner/repo/agents/secrets/secret_name",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsSecret.class, "actions-secret.json")));
 
-        final GitHubActionsSecret secret;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            secret = agents.api().secrets().getRepoSecret(OWNER, REPO, SECRET).orElseThrow();
-        }
+        final Optional<GitHubActionsSecret> result = call(api -> api.getRepoSecret("owner", "repo", "secret_name"));
 
-        final GitHubActionsSecret expected = CODEC.decode(
-                jsonBytes(GitHubAgentsSecretsApiIntegrationTest.class, "actions-secret.json"),
-                GitHubActionsSecret.class);
-
-        assertThat(secret).isEqualTo(expected);
-        HTTP.verifyRequested(GET, REPO_SECRET_PATH);
+        assertThat(result).contains(CommonCatalogFixtures.actionsSecret());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/agents/secrets/secret_name");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/agents/secrets/secret_name");
     }
 
     @Test
-    void getRepoSecret_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, REPO_SECRET_PATH, notFound());
+    void getRepoSecret_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/agents/secrets/secret_name", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubActionsSecret> secret;
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            secret = agents.api().secrets().getRepoSecret(OWNER, REPO, SECRET);
-        }
+        final Optional<GitHubActionsSecret> result = call(api -> api.getRepoSecret("owner", "repo", "secret_name"));
 
-        assertThat(secret).isEmpty();
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/agents/secrets/secret_name");
     }
 
     @Test
-    void createOrUpdateRepoSecret_shouldPut_whenResponseIsCreated() throws Exception {
-        HTTP.stub(PUT, REPO_SECRET_PATH, createdJson(EMPTY_OBJECT));
+    void createOrUpdateRepoSecret_shouldReturnCreated_whenResponseIsCreated() throws Exception {
+        HTTP.stub(PUT, "/repos/owner/repo/agents/secrets/secret_name", StubHttpServer.status(201));
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api()
-                    .secrets()
-                    .createOrUpdateRepoSecret(
-                            OWNER, REPO, SECRET, AgentsCatalogFixtures.createOrUpdateRepoSecretPayload());
-        }
+        final HttpUpsertOutcome outcome = call(api -> api.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", AgentsCatalogFixtures.createOrUpdateRepoSecretPayload()));
 
-        HTTP.verifyRequested(PUT, REPO_SECRET_PATH);
+        assertThat(outcome).isEqualTo(HttpUpsertOutcome.CREATED);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/agents/secrets/secret_name");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/agents/secrets/secret_name",
+                GitHubApiStubSupport.json(AgentsCatalogFixtures.createOrUpdateRepoSecretPayload()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/agents/secrets/secret_name", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteRepoSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, REPO_SECRET_PATH, noContent());
+    void createOrUpdateRepoSecret_shouldReturnUpdated_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/repos/owner/repo/agents/secrets/secret_name", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.AgentsApiClient agents = agentsApi(HTTP)) {
-            agents.api().secrets().deleteRepoSecret(OWNER, REPO, SECRET);
-        }
+        final HttpUpsertOutcome outcome = call(api -> api.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", AgentsCatalogFixtures.createOrUpdateRepoSecretPayload()));
 
-        HTTP.verifyRequested(DELETE, REPO_SECRET_PATH);
+        assertThat(outcome).isEqualTo(HttpUpsertOutcome.UPDATED);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/agents/secrets/secret_name");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/agents/secrets/secret_name",
+                GitHubApiStubSupport.json(AgentsCatalogFixtures.createOrUpdateRepoSecretPayload()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/agents/secrets/secret_name", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createOrUpdateRepoSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/repos/owner/repo/agents/secrets/secret_name", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentsSecretsApi, Object> request = api -> api.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", AgentsCatalogFixtures.createOrUpdateRepoSecretPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/agents/secrets/secret_name");
+    }
+
+    @Test
+    void deleteRepoSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/agents/secrets/secret_name", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteRepoSecret("owner", "repo", "secret_name"));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/agents/secrets/secret_name");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/agents/secrets/secret_name");
+    }
+
+    @Test
+    void deleteRepoSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/agents/secrets/secret_name", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentsSecretsApi> request = api -> api.deleteRepoSecret("owner", "repo", "secret_name");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/agents/secrets/secret_name");
     }
 }

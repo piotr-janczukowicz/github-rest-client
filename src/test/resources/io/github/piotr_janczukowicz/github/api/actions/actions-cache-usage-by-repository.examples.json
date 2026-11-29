@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/actions-cache-usage/value",
+      "json": {
+        "full_name": "octo-org/Hello-World",
+        "active_caches_size_in_bytes": 2322142,
+        "active_caches_count": 3
+      }
+    }
+  ]
+}

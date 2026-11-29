@@ -1,53 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Sort field for repository pull request review comment list queries. */
-@CatalogSchema("operations/pulls/list-review-comments-for-repo/parameters/2")
 public enum GitHubListRepoReviewCommentsSort {
     CREATED("created"),
     UPDATED("updated"),
     CREATED_AT("created_at");
 
-    private static final EnumUtils.WireIndex<GitHubListRepoReviewCommentsSort> WIRE_INDEX =
-            EnumUtils.index(GitHubListRepoReviewCommentsSort.class, GitHubListRepoReviewCommentsSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubListRepoReviewCommentsSort> VALUE_INDEX =
+            EnumUtils.index(GitHubListRepoReviewCommentsSort.class, GitHubListRepoReviewCommentsSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubListRepoReviewCommentsSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubListRepoReviewCommentsSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Sort field for repository review comment list {@code sort} parameters.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching sort field
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known sort field
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubListRepoReviewCommentsSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub list repo review comments sort: " + value));
+    public static GitHubListRepoReviewCommentsSort of(final String value) {
+        return VALUE_INDEX.require(value, "list repo review comments sort");
     }
 }

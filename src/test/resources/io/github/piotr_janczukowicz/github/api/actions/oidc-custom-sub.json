@@ -1,6 +1,6 @@
 {
   "include_claim_keys": [
-    "includeClaimKeys-sample"
+    "include_claim_key"
   ],
   "use_immutable_subject": true
 }

@@ -1,0 +1,34 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1security-advisories~1{ghsa_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "severity": "critical",
+        "state": "published"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1security-advisories~1{ghsa_id}/patch/requestBody/content/application~1json/examples/add_credit/value",
+      "json": {
+        "credits": [
+          {
+            "login": "monauser",
+            "type": "remediation_developer"
+          }
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1security-advisories~1{ghsa_id}/patch/requestBody/content/application~1json/examples/invalid_state_transition/value",
+      "json": {
+        "state": "draft"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1security-advisories~1{ghsa_id}/patch/requestBody/content/application~1json/examples/update_severity_with_cvss_set/value",
+      "json": {
+        "severity": "low"
+      }
+    }
+  ]
+}

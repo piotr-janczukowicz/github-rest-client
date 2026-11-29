@@ -1,0 +1,22 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/examples/external-groups/value",
+      "json": {
+        "groups": [
+          {
+            "group_id": "123",
+            "group_name": "Octocat admins",
+            "updated_at": "2021-01-24T11:31:04-06:00"
+          },
+          {
+            "group_id": "456",
+            "group_name": "Octocat docs members",
+            "updated_at": "2021-03-24T11:31:04-06:00"
+          }
+        ]
+      },
+      "mismatch": "the example writes a string where the schema says number"
+    }
+  ]
+}

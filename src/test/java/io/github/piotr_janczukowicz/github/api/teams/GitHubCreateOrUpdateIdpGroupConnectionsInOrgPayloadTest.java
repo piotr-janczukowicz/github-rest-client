@@ -3,6 +3,7 @@ package io.github.piotr_janczukowicz.github.api.teams;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -10,27 +11,18 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateOrUpdateIdpGroupConnectionsInOrgPayloadTest {
 
     @Test
-    void createOrUpdateIdpGroupConnectionsInOrgPayload_shouldExposeComponents_whenBuiltFromFixture() {
+    void constructor_shouldCopyGroups_whenSourceChanges() {
+        final List<GitHubCreateOrUpdateIdpGroupConnectionsInOrgGroup> source =
+                new ArrayList<>(List.of(TeamsCatalogFixtures.createOrUpdateIdpGroupConnectionsInOrgGroup()));
         final GitHubCreateOrUpdateIdpGroupConnectionsInOrgPayload value =
-                TeamCatalogFixtures.createOrUpdateIdpGroupConnectionsInOrgPayload();
+                GitHubCreateOrUpdateIdpGroupConnectionsInOrgPayloadBuilder.builder(
+                                TeamsCatalogFixtures.createOrUpdateIdpGroupConnectionsInOrgPayload())
+                        .groups(source)
+                        .build();
 
-        assertThat(value.groups()).containsExactly(TeamCatalogFixtures.createOrUpdateIdpGroupConnectionsInOrgGroup());
-    }
+        source.clear();
 
-    @Test
-    void constructor_shouldKeepItems_whenItemsSet() {
-        final GitHubCreateOrUpdateIdpGroupConnectionsInOrgPayload value =
-                new GitHubCreateOrUpdateIdpGroupConnectionsInOrgPayload(
-                        List.of(TeamCatalogFixtures.createOrUpdateIdpGroupConnectionsInOrgGroup()));
-
-        assertThat(value.groups()).containsExactly(TeamCatalogFixtures.createOrUpdateIdpGroupConnectionsInOrgGroup());
-    }
-
-    @Test
-    void constructor_shouldAllowNull_whenItemsAbsent() {
-        final GitHubCreateOrUpdateIdpGroupConnectionsInOrgPayload value =
-                new GitHubCreateOrUpdateIdpGroupConnectionsInOrgPayload(null);
-
-        assertThat(value.groups()).isNull();
+        assertThat(value.groups())
+                .isEqualTo(List.of(TeamsCatalogFixtures.createOrUpdateIdpGroupConnectionsInOrgGroup()));
     }
 }

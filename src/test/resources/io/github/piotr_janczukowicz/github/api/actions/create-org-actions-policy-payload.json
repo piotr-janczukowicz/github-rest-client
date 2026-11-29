@@ -1,22 +1,22 @@
 {
-  "name": "Require approved actors",
-  "enforcement": "active",
+  "name": "name",
+  "enforcement": "disabled",
   "conditions": {
     "repository_name": {
       "include": [
-        "Hello-World"
+        "include"
       ],
       "exclude": [
-        "secret-*"
+        "exclude"
       ],
-      "protected": false
+      "protected": true
     },
     "workflow_path": {
       "include": [
-        ".github/workflows/ci.yml"
+        "include"
       ],
       "exclude": [
-        ".github/workflows/legacy.yml"
+        "exclude"
       ]
     }
   },
@@ -26,8 +26,8 @@
       "parameters": {
         "allowed_actors": [
           {
-            "id": 1234,
-            "type": "Team"
+            "id": 3000000000,
+            "type": "User"
           }
         ]
       }

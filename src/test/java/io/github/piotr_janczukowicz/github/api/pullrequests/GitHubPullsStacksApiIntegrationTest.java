@@ -2,20 +2,19 @@ package io.github.piotr_janczukowicz.github.api.pullrequests;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -23,159 +22,163 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubPullsStacksApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int STACK_NUMBER = 42;
-
-    private static final String STACKS_PATH = "/repos/octocat/Hello-World/stacks";
-    private static final String STACK_PATH = STACKS_PATH + "/42";
-    private static final String ADD_PATH = STACK_PATH + "/add";
-    private static final String UNSTACK_PATH = STACK_PATH + "/unstack";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubPullsStacksApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubPullsStacksApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void list_shouldReturnStacks_whenResponseIsOk() throws Exception {
+    void list_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                STACKS_PATH,
-                okJson(jsonBytes(GitHubPullsStacksApiIntegrationTest.class, "pull-request-stack-minimal-items.json")));
+                "/repos/owner/repo/stacks",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubPullRequestStackMinimal.class, "pull-request-stack-minimal.json")
+                                + "]")
+                        .header("Link", "<" + base + "/repos/owner/repo/stacks?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubPullRequestStackMinimal.class, "pull-request-stack-minimal.json")
+                        + "]"));
 
-        final GitHubPage<GitHubPullRequestStackMinimal> page;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsStacksApi api = new GitHubPullsStacksApi(client.caller());
-            page = api.list(OWNER, REPO);
-        }
+        final List<GitHubPullRequestStackMinimal> items =
+                call(api -> api.list("owner", "repo").all());
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).hasSize(1);
-            HTTP.verifyRequested(GET, STACKS_PATH);
-        });
+        assertThat(items)
+                .containsExactly(
+                        PullrequestsCatalogFixtures.pullRequestStackMinimal(),
+                        PullrequestsCatalogFixtures.pullRequestStackMinimal());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stacks", 2);
     }
 
     @Test
-    void create_shouldReturnStack_whenResponseIsCreated() throws Exception {
+    void create_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                STACKS_PATH,
-                createdJson(jsonBytes(GitHubPullsStacksApiIntegrationTest.class, "pull-request-stack-detail.json")));
-        final GitHubCreatePullRequestStackPayload payload = PullrequestsCatalogFixtures.createPullRequestStackPayload();
+                "/repos/owner/repo/stacks",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestStackDetail.class, "pull-request-stack-detail.json")));
 
-        final GitHubPullRequestStackDetail stack;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsStacksApi api = new GitHubPullsStacksApi(client.caller());
-            stack = api.create(OWNER, REPO, payload);
-        }
+        final GitHubPullRequestStackDetail result =
+                call(api -> api.create("owner", "repo", PullrequestsCatalogFixtures.createPullRequestStackPayload()));
 
-        final GitHubPullRequestStackDetail expected = CODEC.decode(
-                jsonBytes(GitHubPullsStacksApiIntegrationTest.class, "pull-request-stack-detail.json"),
-                GitHubPullRequestStackDetail.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(stack).isEqualTo(expected);
-            HTTP.verifyRequested(POST, STACKS_PATH);
-            HTTP.verifyBody(POST, STACKS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-        });
+        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestStackDetail());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/stacks");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/stacks",
+                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.createPullRequestStackPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/stacks", "Content-Type", "application/json");
     }
 
     @Test
-    void get_shouldReturnStack_whenResponseIsOk() throws Exception {
+    void create_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/stacks", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsStacksApi, Object> request =
+                api -> api.create("owner", "repo", PullrequestsCatalogFixtures.createPullRequestStackPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/stacks");
+    }
+
+    @Test
+    void get_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                STACK_PATH,
-                okJson(jsonBytes(GitHubPullsStacksApiIntegrationTest.class, "pull-request-stack-detail.json")));
+                "/repos/owner/repo/stacks/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestStackDetail.class, "pull-request-stack-detail.json")));
 
-        final Optional<GitHubPullRequestStackDetail> stack;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsStacksApi api = new GitHubPullsStacksApi(client.caller());
-            stack = api.get(OWNER, REPO, STACK_NUMBER);
-        }
+        final Optional<GitHubPullRequestStackDetail> result = call(api -> api.get("owner", "repo", 3_000_000_000L));
 
-        final GitHubPullRequestStackDetail expected = CODEC.decode(
-                jsonBytes(GitHubPullsStacksApiIntegrationTest.class, "pull-request-stack-detail.json"),
-                GitHubPullRequestStackDetail.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(stack).contains(expected);
-            HTTP.verifyRequested(GET, STACK_PATH);
-        });
+        assertThat(result).contains(PullrequestsCatalogFixtures.pullRequestStackDetail());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stacks/3000000000");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stacks/3000000000");
     }
 
     @Test
-    void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, STACK_PATH, notFound());
+    void get_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/stacks/3000000000", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubPullRequestStackDetail> stack;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsStacksApi api = new GitHubPullsStacksApi(client.caller());
-            stack = api.get(OWNER, REPO, STACK_NUMBER);
-        }
+        final Optional<GitHubPullRequestStackDetail> result = call(api -> api.get("owner", "repo", 3_000_000_000L));
 
-        assertThat(stack).isEmpty();
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stacks/3000000000");
     }
 
     @Test
-    void add_shouldReturnStack_whenResponseIsOk() throws Exception {
+    void add_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                ADD_PATH,
-                okJson(jsonBytes(GitHubPullsStacksApiIntegrationTest.class, "pull-request-stack-detail.json")));
-        final GitHubAddPullRequestsToStackPayload payload = PullrequestsCatalogFixtures.addPullRequestsToStackPayload();
+                "/repos/owner/repo/stacks/3000000000/add",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestStackDetail.class, "pull-request-stack-detail.json")));
 
-        final GitHubPullRequestStackDetail stack;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsStacksApi api = new GitHubPullsStacksApi(client.caller());
-            stack = api.add(OWNER, REPO, STACK_NUMBER, payload);
-        }
+        final GitHubPullRequestStackDetail result = call(api ->
+                api.add("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.addPullRequestsToStackPayload()));
 
-        final GitHubPullRequestStackDetail expected = CODEC.decode(
-                jsonBytes(GitHubPullsStacksApiIntegrationTest.class, "pull-request-stack-detail.json"),
-                GitHubPullRequestStackDetail.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(stack).isEqualTo(expected);
-            HTTP.verifyRequested(POST, ADD_PATH);
-            HTTP.verifyBody(POST, ADD_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-        });
+        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestStackDetail());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/stacks/3000000000/add");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/stacks/3000000000/add",
+                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.addPullRequestsToStackPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/stacks/3000000000/add", "Content-Type", "application/json");
     }
 
     @Test
-    void unstack_shouldReturnStack_whenResponseIsOk() throws Exception {
+    void add_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/stacks/3000000000/add", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsStacksApi, Object> request = api ->
+                api.add("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.addPullRequestsToStackPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/stacks/3000000000/add");
+    }
+
+    @Test
+    void unstack_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                UNSTACK_PATH,
-                okJson(jsonBytes(GitHubPullsStacksApiIntegrationTest.class, "pull-request-stack-detail.json")));
+                "/repos/owner/repo/stacks/3000000000/unstack",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPullRequestStackDetail.class, "pull-request-stack-detail.json")));
 
-        final Optional<GitHubPullRequestStackDetail> stack;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsStacksApi api = new GitHubPullsStacksApi(client.caller());
-            stack = api.unstack(OWNER, REPO, STACK_NUMBER);
-        }
+        final Optional<GitHubPullRequestStackDetail> result = call(api -> api.unstack("owner", "repo", 3_000_000_000L));
 
-        final GitHubPullRequestStackDetail expected = CODEC.decode(
-                jsonBytes(GitHubPullsStacksApiIntegrationTest.class, "pull-request-stack-detail.json"),
-                GitHubPullRequestStackDetail.class);
+        assertThat(result).contains(PullrequestsCatalogFixtures.pullRequestStackDetail());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/stacks/3000000000/unstack");
+        HTTP.verifyAbsentBody(POST, "/repos/owner/repo/stacks/3000000000/unstack");
+    }
 
-        assertSoftly(softly -> {
-            softly.assertThat(stack).contains(expected);
-            HTTP.verifyRequested(POST, UNSTACK_PATH);
-        });
+    @Test
+    void unstack_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/stacks/3000000000/unstack", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsStacksApi, Object> request = api -> api.unstack("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/stacks/3000000000/unstack");
     }
 
     @Test
     void unstack_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(POST, UNSTACK_PATH, noContent());
+        HTTP.stub(POST, "/repos/owner/repo/stacks/3000000000/unstack", GitHubApiStubSupport.noContent());
 
-        final Optional<GitHubPullRequestStackDetail> stack;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsStacksApi api = new GitHubPullsStacksApi(client.caller());
-            stack = api.unstack(OWNER, REPO, STACK_NUMBER);
-        }
+        final Optional<GitHubPullRequestStackDetail> result = call(api -> api.unstack("owner", "repo", 3_000_000_000L));
 
-        assertSoftly(softly -> {
-            softly.assertThat(stack).isEmpty();
-            HTTP.verifyRequested(POST, UNSTACK_PATH);
-        });
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(POST, "/repos/owner/repo/stacks/3000000000/unstack");
+        HTTP.verifyAbsentBody(POST, "/repos/owner/repo/stacks/3000000000/unstack");
     }
 }

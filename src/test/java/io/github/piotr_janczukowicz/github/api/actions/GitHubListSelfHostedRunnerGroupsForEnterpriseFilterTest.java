@@ -10,22 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubListSelfHostedRunnerGroupsForEnterpriseFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubListSelfHostedRunnerGroupsForEnterpriseFilter sut =
-                GitHubListSelfHostedRunnerGroupsForEnterpriseFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListSelfHostedRunnerGroupsForEnterpriseFilter filter =
+                GitHubListSelfHostedRunnerGroupsForEnterpriseFilterBuilder.builder()
+                        .visibleToOrganization("visible_to_organization")
+                        .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).isEmpty();
+        assertThat(query).containsExactly(Map.entry("visible_to_organization", "visible_to_organization"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeVisibleToOrganization_whenSet() {
-        final GitHubListSelfHostedRunnerGroupsForEnterpriseFilter sut =
-                ActionsCatalogFixtures.listSelfHostedRunnerGroupsForEnterpriseFilter();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListSelfHostedRunnerGroupsForEnterpriseFilter filter =
+                GitHubListSelfHostedRunnerGroupsForEnterpriseFilter.empty();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactlyEntriesOf(Map.of("visible_to_organization", "visibleToOrganization-sample"));
+        assertThat(query).isEmpty();
     }
 }

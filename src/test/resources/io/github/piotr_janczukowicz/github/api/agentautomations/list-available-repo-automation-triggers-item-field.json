@@ -1,13 +1,12 @@
 {
-  "id": "automation-1",
-  "label": "Branch",
+  "id": "id",
+  "label": "label",
   "required": true,
-  "description": "Reads issues and pull requests.",
+  "description": "description",
   "schema": {
     "type": "string",
     "enum": [
-      "low",
-      "high"
+      "enum"
     ],
     "minLength": 1
   }

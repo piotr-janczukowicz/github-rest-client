@@ -1,0 +1,19 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1manage~1v1~1config~1apply/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "running": true,
+        "successful": false,
+        "nodes": [
+          {
+            "run_id": "d34db33f",
+            "hostname": "ghes-01.lan",
+            "running": true,
+            "successful": false
+          }
+        ]
+      }
+    }
+  ]
+}

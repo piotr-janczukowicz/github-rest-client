@@ -1,13 +1,13 @@
 {
   "assignment": "direct",
-  "id": 1,
-  "node_id": "MDQ6VGVhbTE=",
-  "name": "Justice League",
-  "slug": "justice-league",
-  "description": "A great team.",
-  "privacy": "closed",
-  "notification_setting": "notifications_enabled",
-  "permission": "admin",
+  "id": 3000000000,
+  "node_id": "node_id",
+  "name": "name",
+  "slug": "slug",
+  "description": "description",
+  "privacy": "privacy",
+  "notification_setting": "notification_setting",
+  "permission": "permission",
   "permissions": {
     "pull": true,
     "triage": true,
@@ -15,12 +15,12 @@
     "maintain": true,
     "admin": true
   },
-  "url": "https://api.github.com/organizations/1/team/1",
+  "url": "url",
   "html_url": "https://github.com/orgs/rails/teams/core",
-  "members_url": "https://api.github.com/organizations/1/team/1/members{/member}",
-  "repositories_url": "https://api.github.com/organizations/1/team/1/repos",
+  "members_url": "members_url",
+  "repositories_url": "repositories_url",
   "parent": {
-    "id": 1,
+    "id": 3000000000,
     "node_id": "MDQ6VGVhbTE=",
     "url": "https://api.github.com/organizations/1/team/1",
     "members_url": "https://api.github.com/organizations/1/team/1/members{/member}",
@@ -32,12 +32,12 @@
     "html_url": "https://github.com/orgs/rails/teams/core",
     "repositories_url": "https://api.github.com/organizations/1/team/1/repos",
     "slug": "justice-league",
-    "ldap_dn": "uid=justice-league,ou=teams,dc=github,dc=com",
-    "type": "organization",
-    "organization_id": 37,
-    "enterprise_id": 1
+    "ldap_dn": "uid=example,ou=users,dc=github,dc=com",
+    "type": "enterprise",
+    "organization_id": 3000000000,
+    "enterprise_id": 3000000000
   },
-  "type": "organization",
-  "organization_id": 37,
-  "enterprise_id": 1
+  "type": "enterprise",
+  "organization_id": 3000000000,
+  "enterprise_id": 3000000000
 }

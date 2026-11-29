@@ -10,9 +10,10 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateReleasePayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenTagNameNull() {
-        final GitHubCreateReleasePayloadBuilder builder =
-                GitHubCreateReleasePayloadBuilder.builder().tagName(null);
+    void constructor_shouldRefuseNull_whenTagNameIsNull() {
+        final GitHubCreateReleasePayloadBuilder builder = GitHubCreateReleasePayloadBuilder.builder(
+                        ReleasesCatalogFixtures.createReleasePayload())
+                .tagName(null);
 
         final Throwable thrown = catchThrowable(builder::build);
 

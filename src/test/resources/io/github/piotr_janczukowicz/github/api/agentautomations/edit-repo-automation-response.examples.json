@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations~1{automation_id}/patch/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "name": "Issue triage and prioritization",
+        "enabled": true,
+        "type": "personal",
+        "require_actor_write_permission": false,
+        "triggers": {
+          "issue_opened": {
+            "query": "is:open label:auto-triage"
+          }
+        },
+        "prompt": "Inspect the new issue and suggest labels, priority, and next steps.",
+        "model": "gpt-5.4",
+        "reasoning_effort": "high",
+        "created_at": "2026-05-01T12:00:00Z",
+        "updated_at": "2026-05-03T14:30:00Z",
+        "created_by": {
+          "id": 123
+        }
+      }
+    }
+  ]
+}

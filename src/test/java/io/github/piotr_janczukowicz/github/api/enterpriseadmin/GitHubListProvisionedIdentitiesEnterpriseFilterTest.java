@@ -10,18 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubListProvisionedIdentitiesEnterpriseFilterTest {
 
     @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenFilterNotSet() {
-        final Map<String, String> query =
-                GitHubListProvisionedIdentitiesEnterpriseFilter.empty().toQueryParameters();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListProvisionedIdentitiesEnterpriseFilter filter =
+                GitHubListProvisionedIdentitiesEnterpriseFilterBuilder.builder()
+                        .filter("filter")
+                        .build();
 
-        assertThat(query).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("filter", "filter"));
     }
 
     @Test
-    void toQueryParameters_shouldSendEveryQueryParameter_whenFilterSet() {
-        final Map<String, String> query = EnterpriseAdminCatalogFixtures.listProvisionedIdentitiesEnterpriseFilter()
-                .toQueryParameters();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListProvisionedIdentitiesEnterpriseFilter filter =
+                GitHubListProvisionedIdentitiesEnterpriseFilter.empty();
 
-        assertThat(query).containsExactly(Map.entry("filter", "userName eq \"Mona Lisa\""));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

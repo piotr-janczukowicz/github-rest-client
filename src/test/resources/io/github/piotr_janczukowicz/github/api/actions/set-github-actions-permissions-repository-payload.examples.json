@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1actions~1permissions/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "enabled": true,
+        "allowed_actions": "selected",
+        "sha_pinning_required": true
+      }
+    }
+  ]
+}

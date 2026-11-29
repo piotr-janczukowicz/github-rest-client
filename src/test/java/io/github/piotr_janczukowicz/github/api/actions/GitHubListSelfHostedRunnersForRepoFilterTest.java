@@ -10,20 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubListSelfHostedRunnersForRepoFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubListSelfHostedRunnersForRepoFilter sut = GitHubListSelfHostedRunnersForRepoFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListSelfHostedRunnersForRepoFilter filter =
+                GitHubListSelfHostedRunnersForRepoFilterBuilder.builder()
+                        .name("name")
+                        .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).isEmpty();
+        assertThat(query).containsExactly(Map.entry("name", "name"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeName_whenSet() {
-        final GitHubListSelfHostedRunnersForRepoFilter sut = new GitHubListSelfHostedRunnersForRepoFilter("runner-1");
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListSelfHostedRunnersForRepoFilter filter = GitHubListSelfHostedRunnersForRepoFilter.empty();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactlyEntriesOf(Map.of("name", "runner-1"));
+        assertThat(query).isEmpty();
     }
 }

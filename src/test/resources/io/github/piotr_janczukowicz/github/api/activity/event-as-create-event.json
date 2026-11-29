@@ -1,0 +1,35 @@
+{
+  "id": "id",
+  "type": "CreateEvent",
+  "actor": {
+    "id": 3000000000,
+    "login": "login",
+    "display_login": "display_login",
+    "gravatar_id": "gravatar_id",
+    "url": "url",
+    "avatar_url": "avatar_url"
+  },
+  "repo": {
+    "id": 3000000000,
+    "name": "name",
+    "url": "url"
+  },
+  "org": {
+    "id": 3000000000,
+    "login": "login",
+    "display_login": "display_login",
+    "gravatar_id": "gravatar_id",
+    "url": "url",
+    "avatar_url": "avatar_url"
+  },
+  "payload": {
+    "ref": "ref",
+    "ref_type": "ref_type",
+    "full_ref": "full_ref",
+    "master_branch": "master_branch",
+    "description": "description",
+    "pusher_type": "pusher_type"
+  },
+  "public": true,
+  "created_at": "2026-01-01T00:00:00Z"
+}

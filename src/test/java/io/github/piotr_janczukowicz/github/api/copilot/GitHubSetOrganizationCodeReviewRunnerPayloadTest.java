@@ -3,6 +3,7 @@ package io.github.piotr_janczukowicz.github.api.copilot;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.json.OptionalNull;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class GitHubSetOrganizationCodeReviewRunnerPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenRunnerTypeNull() {
+    void constructor_shouldRefuseNull_whenRunnerTypeIsNull() {
         final GitHubSetOrganizationCodeReviewRunnerPayloadBuilder builder =
                 GitHubSetOrganizationCodeReviewRunnerPayloadBuilder.builder(
                                 CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload())
@@ -24,7 +25,32 @@ class GitHubSetOrganizationCodeReviewRunnerPayloadTest {
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenRunnerLabelsNull() {
+    void constructor_shouldCopyRunnerLabels_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubSetOrganizationCodeReviewRunnerPayload value =
+                GitHubSetOrganizationCodeReviewRunnerPayloadBuilder.builder(
+                                CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload())
+                        .runnerLabels(OptionalNull.of(source))
+                        .build();
+
+        source.clear();
+
+        assertThat(value.runnerLabels()).isEqualTo(OptionalNull.of(List.of("item-0")));
+    }
+
+    @Test
+    void constructor_shouldKeepRunnerLabelsCleared_whenRunnerLabelsIsOfNull() {
+        final GitHubSetOrganizationCodeReviewRunnerPayload value =
+                GitHubSetOrganizationCodeReviewRunnerPayloadBuilder.builder(
+                                CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload())
+                        .runnerLabels(OptionalNull.ofNull())
+                        .build();
+
+        assertThat(value.runnerLabels()).isEqualTo(OptionalNull.ofNull());
+    }
+
+    @Test
+    void constructor_shouldLeaveRunnerLabelsNull_whenRunnerLabelsIsNull() {
         final GitHubSetOrganizationCodeReviewRunnerPayload value =
                 GitHubSetOrganizationCodeReviewRunnerPayloadBuilder.builder(
                                 CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload())
@@ -32,19 +58,5 @@ class GitHubSetOrganizationCodeReviewRunnerPayloadTest {
                         .build();
 
         assertThat(value.runnerLabels()).isNull();
-    }
-
-    @Test
-    void constructor_shouldCopy_whenRunnerLabelsGiven() {
-        final List<String> source = new ArrayList<>(List.of("runner_labels"));
-        final GitHubSetOrganizationCodeReviewRunnerPayload value =
-                GitHubSetOrganizationCodeReviewRunnerPayloadBuilder.builder(
-                                CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload())
-                        .runnerLabels(source)
-                        .build();
-
-        source.add("runner_labels");
-
-        assertThat(value.runnerLabels()).hasSize(source.size() - 1);
     }
 }

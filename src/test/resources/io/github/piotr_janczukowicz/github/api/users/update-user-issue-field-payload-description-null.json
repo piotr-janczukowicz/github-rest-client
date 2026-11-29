@@ -1,0 +1,14 @@
+{
+  "name": "name",
+  "description": null,
+  "visibility": "restricted",
+  "options": [
+    {
+      "id": 3000000000,
+      "name": "name",
+      "description": "description",
+      "color": "gray",
+      "priority": 1
+    }
+  ]
+}

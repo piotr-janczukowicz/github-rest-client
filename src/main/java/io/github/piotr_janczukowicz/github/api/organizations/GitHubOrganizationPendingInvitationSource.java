@@ -1,56 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Pending organization invitation source filter. */
-@CatalogSchema("operations/orgs/list-pending-invitations/parameters/4")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubOrganizationPendingInvitationSource {
     ALL("all"),
     MEMBER("member"),
     SCIM("scim");
 
-    private static final EnumUtils.WireIndex<GitHubOrganizationPendingInvitationSource> WIRE_INDEX = EnumUtils.index(
-            GitHubOrganizationPendingInvitationSource.class, GitHubOrganizationPendingInvitationSource::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubOrganizationPendingInvitationSource> VALUE_INDEX = EnumUtils.index(
+            GitHubOrganizationPendingInvitationSource.class, GitHubOrganizationPendingInvitationSource::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrganizationPendingInvitationSource(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrganizationPendingInvitationSource(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Invitation source filter from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching source filter
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known source filter
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrganizationPendingInvitationSource fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub organization pending invitation source filter: " + value));
+    public static GitHubOrganizationPendingInvitationSource of(final String value) {
+        return VALUE_INDEX.require(value, "organization pending invitation source");
     }
 }

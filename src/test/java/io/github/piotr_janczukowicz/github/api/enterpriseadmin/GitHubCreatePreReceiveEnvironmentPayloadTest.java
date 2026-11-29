@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCreatePreReceiveEnvironmentPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubCreatePreReceiveEnvironmentPayloadBuilder builder =
                 GitHubCreatePreReceiveEnvironmentPayloadBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.createPreReceiveEnvironmentPayload())
@@ -22,7 +22,7 @@ class GitHubCreatePreReceiveEnvironmentPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenImageUrlNull() {
+    void constructor_shouldRefuseNull_whenImageUrlIsNull() {
         final GitHubCreatePreReceiveEnvironmentPayloadBuilder builder =
                 GitHubCreatePreReceiveEnvironmentPayloadBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.createPreReceiveEnvironmentPayload())

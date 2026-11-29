@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDependabotAlertReachabilityTest {
 
     @Test
-    void constructor_shouldThrow_whenVerdictNull() {
+    void constructor_shouldRefuseNull_whenVerdictIsNull() {
         final GitHubDependabotAlertReachabilityBuilder builder = GitHubDependabotAlertReachabilityBuilder.builder(
                         DependabotCatalogFixtures.dependabotAlertReachability())
                 .verdict(null);

@@ -15,3 +15,4 @@ Configuration, authentication, rate limiting and exception handling belong to th
 | 5. [Immutability](immutability.md) | What a response guarantees and how your inputs are copied |
 | 6. [Good to know](good-to-know.md) | Newer GitHub data, file uploads, deprecated operations, threads and logging, and the caveats of the schema descriptions |
 | 7. [Generic API](generic-api.md) | The escape hatch for a broken or missing typed method: describing a call, what it keeps from the client, what it refuses and its limits |
+| 8. [Known issues](known-issues.md) | Where GitHub's API description is wrong or ambiguous, what this library does about it and what you see |

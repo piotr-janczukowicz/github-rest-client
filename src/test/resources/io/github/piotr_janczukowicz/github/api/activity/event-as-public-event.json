@@ -1,0 +1,28 @@
+{
+  "id": "id",
+  "type": "PublicEvent",
+  "actor": {
+    "id": 3000000000,
+    "login": "login",
+    "display_login": "display_login",
+    "gravatar_id": "gravatar_id",
+    "url": "url",
+    "avatar_url": "avatar_url"
+  },
+  "repo": {
+    "id": 3000000000,
+    "name": "name",
+    "url": "url"
+  },
+  "org": {
+    "id": 3000000000,
+    "login": "login",
+    "display_login": "display_login",
+    "gravatar_id": "gravatar_id",
+    "url": "url",
+    "avatar_url": "avatar_url"
+  },
+  "payload": {},
+  "public": true,
+  "created_at": "2026-01-01T00:00:00Z"
+}

@@ -10,17 +10,21 @@ import org.junit.jupiter.api.Test;
 class GitHubLicenseUploadFilterTest {
 
     @Test
-    void toQueryParameters_shouldBeEmpty_whenNothingSet() {
-        final Map<String, String> query = GitHubLicenseUploadFilter.empty().toQueryParameters();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubLicenseUploadFilter filter =
+                GitHubLicenseUploadFilterBuilder.builder().apply(true).build();
 
-        assertThat(query).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("apply", "true"));
     }
 
     @Test
-    void toQueryParameters_shouldListApply_whenSet() {
-        final Map<String, String> query =
-                EnterpriseAdminCatalogFixtures.licenseUploadFilter().toQueryParameters();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubLicenseUploadFilter filter = GitHubLicenseUploadFilter.empty();
 
-        assertThat(query).containsExactly(Map.entry("apply", "true"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

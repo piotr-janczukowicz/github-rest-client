@@ -1,0 +1,9 @@
+{
+  "type": "branch_name_pattern",
+  "parameters": {
+    "name": "name",
+    "negate": true,
+    "operator": "starts_with",
+    "pattern": "pattern"
+  }
+}

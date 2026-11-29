@@ -1,59 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.scim;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Operation to perform on a SCIM user attribute. */
-@CatalogSchema("operations/scim/update-attribute-for-user/requestBody/properties/Operations/items/properties/op")
 @Flavors(GitHubFlavor.GHEC)
 public enum GitHubUpdateAttributeForUserOperationOp {
-    /** Add the attribute. */
     ADD("add"),
-    /** Remove the attribute. */
     REMOVE("remove"),
-    /** Replace the attribute. */
     REPLACE("replace");
 
-    private static final EnumUtils.WireIndex<GitHubUpdateAttributeForUserOperationOp> WIRE_INDEX = EnumUtils.index(
-            GitHubUpdateAttributeForUserOperationOp.class, GitHubUpdateAttributeForUserOperationOp::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubUpdateAttributeForUserOperationOp> VALUE_INDEX = EnumUtils.index(
+            GitHubUpdateAttributeForUserOperationOp.class, GitHubUpdateAttributeForUserOperationOp::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubUpdateAttributeForUserOperationOp(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubUpdateAttributeForUserOperationOp(final String value) {
+        this.value = value;
     }
 
-    /**
-     * JSON {@code wireValue} of this operation.
-     *
-     * @return {@code add}, {@code remove} or {@code replace}
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Parses the {@code op} value of an update-attribute operation.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value wire value
-     * @return operation
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known operation
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubUpdateAttributeForUserOperationOp fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub update attribute for user operation op: " + value));
+    public static GitHubUpdateAttributeForUserOperationOp of(final String value) {
+        return VALUE_INDEX.require(value, "update attribute for user operation op");
     }
 }

@@ -1,0 +1,90 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1security-advisories/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "summary": "A new important advisory",
+        "description": "A more in-depth description of what the problem is.",
+        "severity": "high",
+        "cve_id": null,
+        "vulnerabilities": [
+          {
+            "package": {
+              "name": "a-package",
+              "ecosystem": "npm"
+            },
+            "vulnerable_version_range": "< 1.0.0",
+            "patched_versions": "1.0.0",
+            "vulnerable_functions": [
+              "important_function"
+            ]
+          }
+        ],
+        "cwe_ids": [
+          "CWE-1101",
+          "CWE-20"
+        ],
+        "credits": [
+          {
+            "login": "monalisa",
+            "type": "reporter"
+          },
+          {
+            "login": "octocat",
+            "type": "analyst"
+          }
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1security-advisories/post/requestBody/content/application~1json/examples/withVectorString/value",
+      "json": {
+        "summary": "A new important advisory",
+        "description": "A more in-depth description of what the problem is.",
+        "cvss_vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L",
+        "cve_id": null,
+        "vulnerabilities": [
+          {
+            "package": {
+              "name": "a-package",
+              "ecosystem": "npm"
+            },
+            "vulnerable_version_range": "< 1.0.0",
+            "patched_versions": "1.0.0",
+            "vulnerable_functions": [
+              "important_function"
+            ]
+          }
+        ],
+        "cwe_ids": [
+          "CWE-1101",
+          "CWE-20"
+        ],
+        "credits": [
+          {
+            "login": "monalisa",
+            "type": "reporter"
+          },
+          {
+            "login": "octocat",
+            "type": "analyst"
+          }
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1security-advisories/post/requestBody/content/application~1json/examples/minimal/value",
+      "json": {
+        "summary": "A new important advisory",
+        "description": "A more in-depth description of what the problem is.",
+        "vulnerabilities": [
+          {
+            "package": {
+              "ecosystem": "npm"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

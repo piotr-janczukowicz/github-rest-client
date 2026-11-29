@@ -5,405 +5,629 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.users.GitHubAttestation;
-import io.github.piotr_janczukowicz.github.api.users.GitHubAttestationsBulk;
-import io.github.piotr_janczukowicz.github.api.users.GitHubDeleteAttestationsBulkPayload;
-import io.github.piotr_janczukowicz.github.api.users.GitHubDeleteAttestationsBulkPayloadBuilder;
-import io.github.piotr_janczukowicz.github.api.users.GitHubListAttestationsBulkPayload;
-import io.github.piotr_janczukowicz.github.api.users.GitHubListAttestationsFilterBuilder;
-import io.github.piotr_janczukowicz.github.api.users.UsersCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAttestation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAttestations;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAttestationsBulk;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDeleteAttestationsBulkPayload;
+import io.github.piotr_janczukowicz.github.api.common.GitHubListAttestationsBulkPayload;
+import io.github.piotr_janczukowicz.github.api.common.GitHubListAttestationsFilter;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubOrganizationsAttestationsApiTest {
 
-    private static final String ORG = "github";
-    private static final String SUBJECT_DIGEST = "sha256:abc";
-    private static final long ATTESTATION_ID = 1L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubOrganizationsAttestationsApi api() {
+        return new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubOrganizationsAttestationsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listAttestations_shouldReturnAttestations_whenCursorRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), usersJson("list-attestations.json")));
+    void listAttestationsBulk_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubPage<GitHubAttestation> page = callApi(api -> api.listAttestations(
-                ORG,
-                SUBJECT_DIGEST,
-                GitHubListAttestationsFilterBuilder.builder()
-                        .predicateType("provenance")
-                        .build(),
-                GitHubCursorRequest.after("tok")));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.listAttestationsBulk("org", CommonCatalogFixtures.listAttestationsBulkPayload()));
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactlyElementsOf(
-                            UsersCatalogFixtures.attestations().attestations());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/orgs/github/attestations/sha256:abc?predicate_type=provenance&after=tok&"
-                                    + TestClients.perPageQuery());
-        });
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void listAttestations_shouldReturnAttestations_whenNoneRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), usersJson("list-attestations.json")));
+    void listAttestationsBulk_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubPage<GitHubAttestation> page =
-                callApi(api -> api.listAttestations(ORG, SUBJECT_DIGEST, GitHubPageRequest.none()));
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.listAttestationsBulk("org", CommonCatalogFixtures.listAttestationsBulkPayload()));
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactlyElementsOf(
-                            UsersCatalogFixtures.attestations().attestations());
-            softly.assertThat(page.totalCount()).isNull();
-        });
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
     @Test
-    void listAttestations_shouldReturnAttestations_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), usersJson("list-attestations.json")));
-
-        final GitHubPage<GitHubAttestation> page = callApi(api -> api.listAttestations(ORG, SUBJECT_DIGEST));
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport, atLeastOnce()).execute(captor.capture());
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactlyElementsOf(
-                            UsersCatalogFixtures.attestations().attestations());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(captor.getAllValues().getLast().uri())
-                    .hasToString(
-                            "https://api.github.com/orgs/github/attestations/sha256:abc?" + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void listAttestations_shouldPercentEncodeSlashInOrg_whenOrgContainsSlash() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), usersJson("list-attestations.json")));
-
-        callApi(api -> api.listAttestations("a/b", SUBJECT_DIGEST));
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport, atLeastOnce()).execute(captor.capture());
-
-        assertThat(captor.getAllValues().getLast().uri().getRawPath()).isEqualTo("/orgs/a%2Fb/attestations/sha256:abc");
-    }
-
-    @Test
-    void listAttestations_shouldOmitPredicateType_whenBlank() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), usersJson("list-attestations.json")));
-
-        callApi(api -> api.listAttestations(
-                ORG,
-                SUBJECT_DIGEST,
-                GitHubListAttestationsFilterBuilder.builder()
-                        .predicateType("  ")
-                        .build(),
-                GitHubPageRequest.byCursor()));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri)
-                .hasToString(
-                        "https://api.github.com/orgs/github/attestations/sha256:abc?" + TestClients.perPageQuery());
-    }
-
-    @Test
-    void listAttestationsBulk_shouldReturnBulk_whenCursorRequestProvided() throws Exception {
+    void listAttestationsBulk_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), usersJson("list-attestations-bulk.json")));
-        final GitHubListAttestationsBulkPayload payload = UsersCatalogFixtures.listAttestationsBulkPayload();
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubAttestationsBulk.class, "attestations-bulk.json")));
 
-        final GitHubAttestationsBulk bulk =
-                callApi(api -> api.listAttestationsBulk(ORG, payload, GitHubCursorRequest.after("tok")));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubAttestationsBulk result =
+                api().listAttestationsBulk("org", CommonCatalogFixtures.listAttestationsBulkPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(bulk).isEqualTo(UsersCatalogFixtures.attestationsBulk());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/attestations/bulk-list?after=tok&"
-                            + TestClients.perPageQuery());
-            softly.assertThat(requestBody(request)).contains("\"subject_digests\":[\"sha256:abc\"]");
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.attestationsBulk());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/attestations/bulk-list");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"subject_digests\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void listAttestationsBulk_shouldReturnBulk_whenResponseIsOk() throws Exception {
+    void listAttestationsBulk_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().listAttestationsBulk("org", CommonCatalogFixtures.listAttestationsBulkPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void listAttestationsBulk_shouldSendThePageRequest_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), usersJson("list-attestations-bulk.json")));
-        final GitHubListAttestationsBulkPayload payload = UsersCatalogFixtures.listAttestationsBulkPayload();
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubAttestationsBulk.class, "attestations-bulk.json")));
 
-        final GitHubAttestationsBulk bulk = callApi(api -> api.listAttestationsBulk(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
+        api().listAttestationsBulk(
+                        "org", CommonCatalogFixtures.listAttestationsBulkPayload(), GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertSoftly(softly -> {
-            softly.assertThat(bulk).isEqualTo(UsersCatalogFixtures.attestationsBulk());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/orgs/github/attestations/bulk-list?" + TestClients.perPageQuery());
-        });
+        assertThat(request.uri()).hasParameter("after", "c");
     }
 
     @Test
-    void listAttestationsBulk_shouldReturnBulk_whenNoneRequestProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), usersJson("list-attestations-bulk.json")));
-        final GitHubListAttestationsBulkPayload payload = UsersCatalogFixtures.listAttestationsBulkPayload();
+    void listAttestationsBulk_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
 
-        final GitHubAttestationsBulk bulk =
-                callApi(api -> api.listAttestationsBulk(ORG, payload, GitHubPageRequest.none()));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listAttestationsBulk("org", null));
 
-        assertSoftly(softly -> {
-            softly.assertThat(bulk).isEqualTo(UsersCatalogFixtures.attestationsBulk());
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/attestations/bulk-list");
-        });
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteAttestationsBulk_shouldSucceed_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), null));
-        final GitHubDeleteAttestationsBulkPayload payload = GitHubDeleteAttestationsBulkPayloadBuilder.builder()
-                .subjectDigests(List.of(SUBJECT_DIGEST))
-                .build();
+    void listAttestationsBulk_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+        final GitHubListAttestationsBulkPayload payload = CommonCatalogFixtures.listAttestationsBulkPayload();
 
-        callApi(api -> {
-            api.deleteAttestationsBulk(ORG, payload);
-            return null;
-        });
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listAttestationsBulk("org", payload, null));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/attestations/delete-request");
-            softly.assertThat(requestBody(request)).contains("\"subject_digests\":[\"sha256:abc\"]");
-        });
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteAttestationsBySubjectDigest_shouldSucceed_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), null));
+    void listAttestationsBulk_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+        final GitHubListAttestationsBulkPayload payload = CommonCatalogFixtures.listAttestationsBulkPayload();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
 
-        callApi(api -> {
-            api.deleteAttestationsBySubjectDigest(ORG, SUBJECT_DIGEST);
-            return null;
-        });
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listAttestationsBulk("org", payload, request));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/attestations/digest/sha256:abc");
-        });
-    }
-
-    @Test
-    void listAttestationRepositories_shouldReturnRepositories_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("list-attestation-repositories.json")));
-
-        final GitHubPage<GitHubAttestationRepository> page = callApi(api -> api.listAttestationRepositories(ORG));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactlyElementsOf(OrganizationsCatalogFixtures.attestationRepositories());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/attestations/repositories?"
-                            + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void listAttestationRepositories_shouldReturnRepositories_whenCursorRequestProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("list-attestation-repositories.json")));
-
-        final GitHubPage<GitHubAttestationRepository> page =
-                callApi(api -> api.listAttestationRepositories(ORG, GitHubCursorRequest.after("tok")));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactlyElementsOf(OrganizationsCatalogFixtures.attestationRepositories());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/attestations/repositories?after=tok&"
-                            + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void listAttestationRepositories_shouldSendPredicateType_whenProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("list-attestation-repositories.json")));
-
-        callApi(api -> api.listAttestationRepositories(
-                ORG,
-                GitHubListAttestationsFilterBuilder.builder()
-                        .predicateType("provenance")
-                        .build(),
-                GitHubPageRequest.byCursor()));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri)
-                .hasToString("https://api.github.com/orgs/github/attestations/repositories?predicate_type=provenance&"
-                        + TestClients.perPageQuery());
-    }
-
-    @Test
-    void listAttestationRepositories_shouldOmitPredicateType_whenBlank() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("list-attestation-repositories.json")));
-
-        callApi(api -> api.listAttestationRepositories(
-                ORG,
-                GitHubListAttestationsFilterBuilder.builder()
-                        .predicateType("  ")
-                        .build(),
-                GitHubPageRequest.byCursor()));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri)
-                .hasToString(
-                        "https://api.github.com/orgs/github/attestations/repositories?" + TestClients.perPageQuery());
-    }
-
-    @Test
-    void deleteAttestationsById_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        callApi(api -> {
-            api.deleteAttestationsById(ORG, ATTESTATION_ID);
-            return null;
-        });
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/attestations/1");
-        });
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("unsupportedPaginationRequests")
-    void listEndpoint_shouldThrow_whenUnsupportedPagination(
-            final AttestationsApiCall call, final String messageFragment) {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(call));
+    @ValueSource(strings = {"", " "})
+    void listAttestationsBulk_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+        final GitHubListAttestationsBulkPayload payload = CommonCatalogFixtures.listAttestationsBulkPayload();
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
+        final Throwable thrown = catchThrowable(() -> api.listAttestationsBulk(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static Stream<Arguments> unsupportedPaginationRequests() {
-        final GitHubListAttestationsBulkPayload bulkPayload = UsersCatalogFixtures.listAttestationsBulkPayload();
-        return Stream.of(
-                Arguments.of(
-                        (AttestationsApiCall)
-                                api -> api.listAttestations(ORG, SUBJECT_DIGEST, GitHubPageRequest.bySince()),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (AttestationsApiCall)
-                                api -> api.listAttestations(ORG, SUBJECT_DIGEST, GitHubPageRequest.byPage()),
-                        "unsupported pagination request: page"),
-                Arguments.of(
-                        (AttestationsApiCall)
-                                api -> api.listAttestationsBulk(ORG, bulkPayload, GitHubPageRequest.bySince()),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (AttestationsApiCall)
-                                api -> api.listAttestationsBulk(ORG, bulkPayload, GitHubPageRequest.byPage()),
-                        "unsupported pagination request: page"),
-                Arguments.of(
-                        (AttestationsApiCall) api -> api.listAttestationRepositories(ORG, GitHubPageRequest.bySince()),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (AttestationsApiCall) api -> api.listAttestationRepositories(ORG, GitHubPageRequest.byPage()),
-                        "unsupported pagination request: page"));
+    @Test
+    void deleteAttestationsBulk_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.deleteAttestationsBulk("org", CommonCatalogFixtures.deleteAttestationsBulkPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    @FunctionalInterface
-    interface AttestationsApiCall {
-        void execute(GitHubOrganizationsAttestationsApi api) throws Exception;
+    @Test
+    void deleteAttestationsBulk_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.deleteAttestationsBulk("org", CommonCatalogFixtures.deleteAttestationsBulkPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    @FunctionalInterface
-    private interface AttestationsApiAction<T> {
-        T apply(GitHubOrganizationsAttestationsApi api) throws Exception;
+    @Test
+    void deleteAttestationsBulk_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteAttestationsBulk("org", CommonCatalogFixtures.deleteAttestationsBulkPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/attestations/delete-request");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"subject_digests\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    private void callApiVoid(final AttestationsApiCall action) throws Exception {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            action.execute(new GitHubOrganizationsAttestationsApi(TestClients.caller(client)));
-        }
+    @Test
+    void deleteAttestationsBulk_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().deleteAttestationsBulk("org", CommonCatalogFixtures.deleteAttestationsBulkPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private <T> T callApi(final AttestationsApiAction<T> action) throws Exception {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubOrganizationsAttestationsApi(TestClients.caller(client)));
-        }
+    @Test
+    void deleteAttestationsBulk_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteAttestationsBulk("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubOrganizationsAttestationsApiTest.class, fileName);
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteAttestationsBulk_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+        final GitHubDeleteAttestationsBulkPayload payload = CommonCatalogFixtures.deleteAttestationsBulkPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteAttestationsBulk(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String usersJson(final String fileName) {
-        return FileUtils.readString(GitHubAttestation.class, fileName);
+    @Test
+    void deleteAttestationsBySubjectDigest_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.deleteAttestationsBySubjectDigest("org", "subject_digest"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    private static String requestBody(final HttpRequest request) {
-        return new String(request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8);
+    @Test
+    void deleteAttestationsBySubjectDigest_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.deleteAttestationsBySubjectDigest("org", "subject_digest"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void deleteAttestationsBySubjectDigest_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteAttestationsBySubjectDigest("org", "subject_digest");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/attestations/digest/subject_digest");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteAttestationsBySubjectDigest_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteAttestationsBySubjectDigest("org", "subject_digest"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteAttestationsBySubjectDigest_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteAttestationsBySubjectDigest(value, "subject_digest"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAttestationRepositories_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAttestationRepositories("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listAttestationRepositories_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAttestationRepositories("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listAttestationRepositories_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubAttestationRepository.class, "attestation-repository.json")
+                                + "]"));
+
+        final GitHubPage<GitHubAttestationRepository> page = api().listAttestationRepositories("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.attestationRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/attestations/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listAttestationRepositories_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubAttestationRepository.class, "attestation-repository.json")
+                                + "]"));
+
+        final GitHubPage<GitHubAttestationRepository> page =
+                api().listAttestationRepositories("org", CommonCatalogFixtures.listAttestationsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.attestationRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/attestations/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("predicate_type", "predicate_type");
+        });
+    }
+
+    @Test
+    void listAttestationRepositories_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubAttestationRepository.class, "attestation-repository.json")
+                                + "]"));
+
+        final GitHubPage<GitHubAttestationRepository> page =
+                api().listAttestationRepositories("org", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.attestationRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/attestations/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listAttestationRepositories_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubAttestationRepository.class, "attestation-repository.json")
+                                + "]"));
+
+        final GitHubPage<GitHubAttestationRepository> page = api().listAttestationRepositories(
+                        "org", CommonCatalogFixtures.listAttestationsFilter(), GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.attestationRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/attestations/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("predicate_type", "predicate_type");
+        });
+    }
+
+    @Test
+    void listAttestationRepositories_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAttestationRepositories("org", (GitHubListAttestationsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAttestationRepositories_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAttestationRepositories("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAttestationRepositories_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listAttestationRepositories("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAttestationRepositories_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAttestationRepositories(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteAttestationsById_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteAttestationsById("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteAttestationsById_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteAttestationsById("org", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteAttestationsById_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteAttestationsById("org", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org/attestations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteAttestationsById_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteAttestationsById("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteAttestationsById_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteAttestationsById(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAttestations_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAttestations("org", "subject_digest"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listAttestations_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationsAttestationsApi otherFlavor =
+                new GitHubOrganizationsAttestationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAttestations("org", "subject_digest"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listAttestations_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAttestations.class, "attestations.json")));
+
+        final GitHubPage<GitHubAttestation> page = api().listAttestations("org", "subject_digest");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            CommonCatalogFixtures.attestations().attestations());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/attestations/subject_digest");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listAttestations_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAttestations.class, "attestations.json")));
+
+        final GitHubPage<GitHubAttestation> page =
+                api().listAttestations("org", "subject_digest", CommonCatalogFixtures.listAttestationsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            CommonCatalogFixtures.attestations().attestations());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/attestations/subject_digest");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("predicate_type", "predicate_type");
+        });
+    }
+
+    @Test
+    void listAttestations_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAttestations.class, "attestations.json")));
+
+        final GitHubPage<GitHubAttestation> page =
+                api().listAttestations("org", "subject_digest", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            CommonCatalogFixtures.attestations().attestations());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/attestations/subject_digest");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listAttestations_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAttestations.class, "attestations.json")));
+
+        final GitHubPage<GitHubAttestation> page = api().listAttestations(
+                        "org",
+                        "subject_digest",
+                        CommonCatalogFixtures.listAttestationsFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            CommonCatalogFixtures.attestations().attestations());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/attestations/subject_digest");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("predicate_type", "predicate_type");
+        });
+    }
+
+    @Test
+    void listAttestations_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listAttestations("org", "subject_digest", (GitHubListAttestationsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAttestations_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAttestations("org", "subject_digest", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAttestations_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listAttestations("org", "subject_digest", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAttestations_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsAttestationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAttestations(value, "subject_digest"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

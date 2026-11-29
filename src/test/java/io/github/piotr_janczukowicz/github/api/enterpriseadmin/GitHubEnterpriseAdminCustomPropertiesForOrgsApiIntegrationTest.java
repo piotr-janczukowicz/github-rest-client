@@ -4,20 +4,19 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.enterpriseAdminCustomPropertiesForOrgsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubOrganizationCustomProperty;
-import io.github.piotr_janczukowicz.github.api.organizations.OrganizationsCatalogFixtures;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -26,145 +25,224 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubEnterpriseAdminCustomPropertiesForOrgsApiIntegrationTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final Class<?> RESOURCES = GitHubEnterpriseAdminCustomPropertiesForOrgsApiIntegrationTest.class;
-    private static final String DEFINITIONS_PATH = "/enterprises/octo-enterprise/org-properties/schema";
-    private static final String DEFINITION_PATH = DEFINITIONS_PATH + "/environment";
-    private static final String VALUES_PATH = "/enterprises/octo-enterprise/org-properties/values";
-    private static final String DEFINITION_JSON = "organization-custom-property.json";
-    private static final String DEFINITIONS_JSON = "organization-custom-property-list.json";
-    private static final String VALUES_JSON = "enterprise-org-property-values-list.json";
-    private static final String CUSTOM_PROPERTY_NAME = "environment";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void getEnterpriseDefinitions_shouldReturnDefinitions_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, DEFINITIONS_PATH, okJson(jsonBytes(RESOURCES, DEFINITIONS_JSON)));
-
-        final List<GitHubOrganizationCustomProperty> definitions;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCustomPropertiesForOrgsApiClient api =
-                enterpriseAdminCustomPropertiesForOrgsApi(HTTP)) {
-            definitions = api.api().getEnterpriseDefinitions(ENTERPRISE);
+    private static <R> R call(final IoFunction<GitHubEnterpriseAdminCustomPropertiesForOrgsApi, R> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubEnterpriseAdminCustomPropertiesForOrgsApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(definitions).containsExactly(OrganizationsCatalogFixtures.organizationCustomProperty());
-        HTTP.verifyRequested(GET, DEFINITIONS_PATH);
+    private static void run(final IoConsumer<GitHubEnterpriseAdminCustomPropertiesForOrgsApi> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubEnterpriseAdminCustomPropertiesForOrgsApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void createOrUpdateEnterpriseDefinitions_shouldReturnDefinitions_whenResponseIsOk() throws Exception {
-        HTTP.stub(PATCH, DEFINITIONS_PATH, okJson(jsonBytes(RESOURCES, DEFINITIONS_JSON)));
+    void customPropertiesForOrgsGetEnterpriseDefinitions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/org-properties/schema",
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(
+                                GitHubOrganizationCustomProperty.class, "organization-custom-property.json")
+                        + "]"));
 
-        final List<GitHubOrganizationCustomProperty> definitions;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCustomPropertiesForOrgsApiClient api =
-                enterpriseAdminCustomPropertiesForOrgsApi(HTTP)) {
-            definitions = api.api()
-                    .createOrUpdateEnterpriseDefinitions(
-                            ENTERPRISE, EnterpriseAdminCatalogFixtures.createOrUpdateEnterpriseDefinitionsPayload());
-        }
+        final List<GitHubOrganizationCustomProperty> result =
+                call(api -> api.customPropertiesForOrgsGetEnterpriseDefinitions("enterprise"));
 
-        assertThat(definitions).containsExactly(OrganizationsCatalogFixtures.organizationCustomProperty());
-        HTTP.verifyRequested(PATCH, DEFINITIONS_PATH);
+        assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.organizationCustomProperty());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/org-properties/schema");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/org-properties/schema");
     }
 
     @Test
-    void getEnterpriseDefinition_shouldReturnDefinition_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, DEFINITION_PATH, okJson(jsonBytes(RESOURCES, DEFINITION_JSON)));
+    void customPropertiesForOrgsCreateOrUpdateEnterpriseDefinitions_shouldReturnTheItems_whenResponseIsOk()
+            throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/enterprises/enterprise/org-properties/schema",
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(
+                                GitHubOrganizationCustomProperty.class, "organization-custom-property.json")
+                        + "]"));
 
-        final Optional<GitHubOrganizationCustomProperty> definition;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCustomPropertiesForOrgsApiClient api =
-                enterpriseAdminCustomPropertiesForOrgsApi(HTTP)) {
-            definition = api.api().getEnterpriseDefinition(ENTERPRISE, CUSTOM_PROPERTY_NAME);
-        }
+        final List<GitHubOrganizationCustomProperty> result =
+                call(api -> api.customPropertiesForOrgsCreateOrUpdateEnterpriseDefinitions(
+                        "enterprise", EnterpriseAdminCatalogFixtures.createOrUpdateEnterpriseDefinitionsPayload()));
 
-        assertThat(definition).contains(OrganizationsCatalogFixtures.organizationCustomProperty());
-        HTTP.verifyRequested(GET, DEFINITION_PATH);
+        assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.organizationCustomProperty());
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/org-properties/schema");
+        HTTP.verifyBody(
+                PATCH,
+                "/enterprises/enterprise/org-properties/schema",
+                GitHubApiStubSupport.json(EnterpriseAdminCatalogFixtures.createOrUpdateEnterpriseDefinitionsPayload()));
+        HTTP.verifyHeader(PATCH, "/enterprises/enterprise/org-properties/schema", "Content-Type", "application/json");
     }
 
     @Test
-    void getEnterpriseDefinition_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, DEFINITION_PATH, notFound());
+    void customPropertiesForOrgsGetEnterpriseDefinition_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/org-properties/schema/custom_property_name",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrganizationCustomProperty.class, "organization-custom-property.json")));
 
-        final Optional<GitHubOrganizationCustomProperty> definition;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCustomPropertiesForOrgsApiClient api =
-                enterpriseAdminCustomPropertiesForOrgsApi(HTTP)) {
-            definition = api.api().getEnterpriseDefinition(ENTERPRISE, CUSTOM_PROPERTY_NAME);
-        }
+        final Optional<GitHubOrganizationCustomProperty> result =
+                call(api -> api.customPropertiesForOrgsGetEnterpriseDefinition("enterprise", "custom_property_name"));
 
-        assertThat(definition).isEmpty();
+        assertThat(result).contains(EnterpriseAdminCatalogFixtures.organizationCustomProperty());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/org-properties/schema/custom_property_name");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/org-properties/schema/custom_property_name");
     }
 
     @Test
-    void createOrUpdateEnterpriseDefinition_shouldReturnDefinition_whenResponseIsOk() throws Exception {
-        HTTP.stub(PUT, DEFINITION_PATH, okJson(jsonBytes(RESOURCES, DEFINITION_JSON)));
+    void customPropertiesForOrgsGetEnterpriseDefinition_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/org-properties/schema/custom_property_name",
+                GitHubApiStubSupport.notFound());
 
-        final GitHubOrganizationCustomProperty definition;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCustomPropertiesForOrgsApiClient api =
-                enterpriseAdminCustomPropertiesForOrgsApi(HTTP)) {
-            definition = api.api()
-                    .createOrUpdateEnterpriseDefinition(
-                            ENTERPRISE,
-                            CUSTOM_PROPERTY_NAME,
-                            OrganizationsCatalogFixtures.organizationCustomPropertyPayload());
-        }
+        final Optional<GitHubOrganizationCustomProperty> result =
+                call(api -> api.customPropertiesForOrgsGetEnterpriseDefinition("enterprise", "custom_property_name"));
 
-        assertThat(definition).isEqualTo(OrganizationsCatalogFixtures.organizationCustomProperty());
-        HTTP.verifyRequested(PUT, DEFINITION_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/org-properties/schema/custom_property_name");
     }
 
     @Test
-    void deleteEnterpriseDefinition_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, DEFINITION_PATH, noContent());
+    void customPropertiesForOrgsCreateOrUpdateEnterpriseDefinition_shouldReturnTheResource_whenResponseIsOk()
+            throws Exception {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/org-properties/schema/custom_property_name",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrganizationCustomProperty.class, "organization-custom-property.json")));
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCustomPropertiesForOrgsApiClient api =
-                enterpriseAdminCustomPropertiesForOrgsApi(HTTP)) {
-            api.api().deleteEnterpriseDefinition(ENTERPRISE, CUSTOM_PROPERTY_NAME);
-        }
+        final GitHubOrganizationCustomProperty result =
+                call(api -> api.customPropertiesForOrgsCreateOrUpdateEnterpriseDefinition(
+                        "enterprise",
+                        "custom_property_name",
+                        EnterpriseAdminCatalogFixtures.organizationCustomPropertyPayload()));
 
-        HTTP.verifyRequested(DELETE, DEFINITION_PATH);
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.organizationCustomProperty());
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/org-properties/schema/custom_property_name");
+        HTTP.verifyBody(
+                PUT,
+                "/enterprises/enterprise/org-properties/schema/custom_property_name",
+                GitHubApiStubSupport.json(EnterpriseAdminCatalogFixtures.organizationCustomPropertyPayload()));
+        HTTP.verifyHeader(
+                PUT,
+                "/enterprises/enterprise/org-properties/schema/custom_property_name",
+                "Content-Type",
+                "application/json");
     }
 
     @Test
-    void getEnterpriseValues_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, VALUES_PATH, okJson(jsonBytes(RESOURCES, VALUES_JSON)));
+    void customPropertiesForOrgsCreateOrUpdateEnterpriseDefinition_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/org-properties/schema/custom_property_name",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminCustomPropertiesForOrgsApi, Object> request =
+                api -> api.customPropertiesForOrgsCreateOrUpdateEnterpriseDefinition(
+                        "enterprise",
+                        "custom_property_name",
+                        EnterpriseAdminCatalogFixtures.organizationCustomPropertyPayload());
 
-        final GitHubPage<GitHubEnterpriseOrgPropertyValues> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCustomPropertiesForOrgsApiClient api =
-                enterpriseAdminCustomPropertiesForOrgsApi(HTTP)) {
-            page = api.api().getEnterpriseValues(ENTERPRISE);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(page.items()).containsExactly(EnterpriseAdminCatalogFixtures.enterpriseOrgPropertyValues());
-        HTTP.verifyRequested(GET, VALUES_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/org-properties/schema/custom_property_name");
     }
 
     @Test
-    void getEnterpriseValuesWithRequest_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, VALUES_PATH, okJson(jsonBytes(RESOURCES, VALUES_JSON)));
+    void customPropertiesForOrgsDeleteEnterpriseDefinition_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/org-properties/schema/custom_property_name",
+                GitHubApiStubSupport.noContent());
 
-        final GitHubPage<GitHubEnterpriseOrgPropertyValues> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCustomPropertiesForOrgsApiClient api =
-                enterpriseAdminCustomPropertiesForOrgsApi(HTTP)) {
-            page = api.api().getEnterpriseValues(ENTERPRISE, GitHubPageRequest.byPage());
-        }
+        run(api -> api.customPropertiesForOrgsDeleteEnterpriseDefinition("enterprise", "custom_property_name"));
 
-        assertThat(page.items()).containsExactly(EnterpriseAdminCatalogFixtures.enterpriseOrgPropertyValues());
-        HTTP.verifyRequested(GET, VALUES_PATH);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/org-properties/schema/custom_property_name");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/org-properties/schema/custom_property_name");
     }
 
     @Test
-    void createOrUpdateEnterpriseValues_shouldSendPatch_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PATCH, VALUES_PATH, noContent());
+    void customPropertiesForOrgsDeleteEnterpriseDefinition_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/org-properties/schema/custom_property_name",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminCustomPropertiesForOrgsApi> request =
+                api -> api.customPropertiesForOrgsDeleteEnterpriseDefinition("enterprise", "custom_property_name");
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminCustomPropertiesForOrgsApiClient api =
-                enterpriseAdminCustomPropertiesForOrgsApi(HTTP)) {
-            api.api()
-                    .createOrUpdateEnterpriseValues(
-                            ENTERPRISE, EnterpriseAdminCatalogFixtures.createOrUpdateEnterpriseValuesPayload());
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(PATCH, VALUES_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/org-properties/schema/custom_property_name");
+    }
+
+    @Test
+    void customPropertiesForOrgsGetEnterpriseValues_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/org-properties/values",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubEnterpriseOrgPropertyValues.class, "enterprise-org-property-values.json")
+                                + "]")
+                        .header(
+                                "Link",
+                                "<" + base + "/enterprises/enterprise/org-properties/values?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(
+                                GitHubEnterpriseOrgPropertyValues.class, "enterprise-org-property-values.json")
+                        + "]"));
+
+        final List<GitHubEnterpriseOrgPropertyValues> items = call(api ->
+                api.customPropertiesForOrgsGetEnterpriseValues("enterprise").all());
+
+        assertThat(items)
+                .containsExactly(
+                        EnterpriseAdminCatalogFixtures.enterpriseOrgPropertyValues(),
+                        EnterpriseAdminCatalogFixtures.enterpriseOrgPropertyValues());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/org-properties/values", 2);
+    }
+
+    @Test
+    void customPropertiesForOrgsCreateOrUpdateEnterpriseValues_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        HTTP.stub(PATCH, "/enterprises/enterprise/org-properties/values", GitHubApiStubSupport.noContent());
+
+        run(api -> api.customPropertiesForOrgsCreateOrUpdateEnterpriseValues(
+                "enterprise", EnterpriseAdminCatalogFixtures.createOrUpdateEnterpriseValuesPayload()));
+
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/org-properties/values");
+        HTTP.verifyBody(
+                PATCH,
+                "/enterprises/enterprise/org-properties/values",
+                GitHubApiStubSupport.json(EnterpriseAdminCatalogFixtures.createOrUpdateEnterpriseValuesPayload()));
+        HTTP.verifyHeader(PATCH, "/enterprises/enterprise/org-properties/values", "Content-Type", "application/json");
+    }
+
+    @Test
+    void customPropertiesForOrgsCreateOrUpdateEnterpriseValues_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/enterprises/enterprise/org-properties/values", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminCustomPropertiesForOrgsApi> request =
+                api -> api.customPropertiesForOrgsCreateOrUpdateEnterpriseValues(
+                        "enterprise", EnterpriseAdminCatalogFixtures.createOrUpdateEnterpriseValuesPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/org-properties/values");
     }
 }

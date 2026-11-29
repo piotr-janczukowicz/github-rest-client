@@ -7,20 +7,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 
-/**
- * Result of deleting a cost center.
- *
- * @param message A message indicating the result of the deletion operation.
- * @param id The unique identifier of the deleted cost center.
- * @param name The name of the deleted cost center.
- * @param costCenterState The state of the cost center after deletion.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("components/schemas/delete-cost-center")
 @Flavors(GitHubFlavor.GHEC)
+@RecordBuilder
 public record GitHubDeleteCostCenter(
         String message,
         String id,

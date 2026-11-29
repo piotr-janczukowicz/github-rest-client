@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1hooks~1{hook_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "active": true,
+        "events": [
+          "pull_request"
+        ]
+      }
+    }
+  ]
+}

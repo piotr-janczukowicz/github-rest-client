@@ -10,9 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateLabelPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateLabelPayloadBuilder.builder().name(null).build());
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateLabelPayloadBuilder builder = GitHubCreateLabelPayloadBuilder.builder(
+                        IssuesCatalogFixtures.createLabelPayload())
+                .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }

@@ -5,161 +5,754 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 @UnitTest
 class GitHubAppsMarketplaceApiTest {
 
-    private HttpTransport transport;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubAppsMarketplaceApi api() {
+        return new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubAppsMarketplaceApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getSubscriptionPlanForAccount_shouldReturnPurchase_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("marketplace-purchase.json")));
+    void getSubscriptionPlanForAccount_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubMarketplacePurchase purchase =
-                api().getSubscriptionPlanForAccount(1L).orElseThrow();
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getSubscriptionPlanForAccount(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getSubscriptionPlanForAccount_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getSubscriptionPlanForAccount(3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getSubscriptionPlanForAccount_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubMarketplacePurchase.class, "marketplace-purchase.json")));
+
+        final Optional<GitHubMarketplacePurchase> result = api().getSubscriptionPlanForAccount(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(purchase).isEqualTo(AppsCatalogFixtures.marketplacePurchase());
-            softly.assertThat(requestUri).hasToString("https://api.github.com/marketplace_listing/accounts/1");
+            softly.assertThat(result).contains(AppsCatalogFixtures.marketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /marketplace_listing/accounts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getSubscriptionPlanForAccount_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubMarketplacePurchase> result = api().getSubscriptionPlanForAccount(1L);
+        final Optional<GitHubMarketplacePurchase> result = api().getSubscriptionPlanForAccount(3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void getSubscriptionPlanForAccountStubbed_shouldSendRequest_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("marketplace-purchase.json")));
+    void listPlans_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        api().getSubscriptionPlanForAccountStubbed(1L);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(otherFlavor::listPlans);
 
-        assertThat(request.method()).isEqualTo(HttpMethod.GET);
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listPlans_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listPlans);
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listPlans_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplaceListingPlan.class, "marketplace-listing-plan.json")
+                                + "]"));
+
+        final GitHubPage<GitHubMarketplaceListingPlan> page = api().listPlans();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplaceListingPlan());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /marketplace_listing/plans");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listPlans_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplaceListingPlan.class, "marketplace-listing-plan.json")
+                                + "]"));
+
+        final GitHubPage<GitHubMarketplaceListingPlan> page = api().listPlans(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplaceListingPlan());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /marketplace_listing/plans");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listPlans_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listPlans(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listPlans_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listPlans(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAccountsForPlan_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAccountsForPlan(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listAccountsForPlan_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAccountsForPlan(3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listAccountsForPlan_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplacePurchase.class, "marketplace-purchase.json")
+                                + "]"));
+
+        final GitHubPage<GitHubMarketplacePurchase> page = api().listAccountsForPlan(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /marketplace_listing/plans/3000000000/accounts");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listAccountsForPlan_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplacePurchase.class, "marketplace-purchase.json")
+                                + "]"));
+
+        final GitHubPage<GitHubMarketplacePurchase> page =
+                api().listAccountsForPlan(3_000_000_000L, AppsCatalogFixtures.listAccountsForPlanFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /marketplace_listing/plans/3000000000/accounts");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
+        });
+    }
+
+    @Test
+    void listAccountsForPlan_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplacePurchase.class, "marketplace-purchase.json")
+                                + "]"));
+
+        final GitHubPage<GitHubMarketplacePurchase> page =
+                api().listAccountsForPlan(3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /marketplace_listing/plans/3000000000/accounts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listAccountsForPlan_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplacePurchase.class, "marketplace-purchase.json")
+                                + "]"));
+
+        final GitHubPage<GitHubMarketplacePurchase> page = api().listAccountsForPlan(
+                        3_000_000_000L, AppsCatalogFixtures.listAccountsForPlanFilter(), GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /marketplace_listing/plans/3000000000/accounts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
+        });
+    }
+
+    @Test
+    void listAccountsForPlan_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAccountsForPlan(3_000_000_000L, (GitHubListAccountsForPlanFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAccountsForPlan_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAccountsForPlan(3_000_000_000L, (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAccountsForPlan_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listAccountsForPlan(3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getSubscriptionPlanForAccountStubbed_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getSubscriptionPlanForAccountStubbed(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getSubscriptionPlanForAccountStubbed_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getSubscriptionPlanForAccountStubbed(3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getSubscriptionPlanForAccountStubbed_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubMarketplacePurchase.class, "marketplace-purchase.json")));
+
+        final Optional<GitHubMarketplacePurchase> result = api().getSubscriptionPlanForAccountStubbed(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(AppsCatalogFixtures.marketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /marketplace_listing/stubbed/accounts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getSubscriptionPlanForAccountStubbed_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubMarketplacePurchase> result = api().getSubscriptionPlanForAccountStubbed(1L);
+        final Optional<GitHubMarketplacePurchase> result = api().getSubscriptionPlanForAccountStubbed(3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void listPlans_shouldSendRequest_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("marketplace-listing-plan.json") + "]"));
+    void listPlansStubbed_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        api().listPlans(GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(otherFlavor::listPlansStubbed);
 
-        assertThat(request.method()).isEqualTo(HttpMethod.GET);
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void listAccountsForPlan_shouldSendRequest_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("marketplace-purchase.json") + "]"));
+    void listPlansStubbed_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        api().listAccountsForPlan(1L, AppsCatalogFixtures.listAccountsForPlanFilter(), GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(otherFlavor::listPlansStubbed);
 
-        assertThat(request.method()).isEqualTo(HttpMethod.GET);
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
     @Test
-    void listPlansStubbed_shouldSendRequest_whenResponseIsOk() throws Exception {
+    void listPlansStubbed_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("marketplace-listing-plan.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplaceListingPlan.class, "marketplace-listing-plan.json")
+                                + "]"));
 
-        api().listPlansStubbed(GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubMarketplaceListingPlan> page = api().listPlansStubbed();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(request.method()).isEqualTo(HttpMethod.GET);
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplaceListingPlan());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /marketplace_listing/stubbed/plans");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
     }
 
     @Test
-    void listAccountsForPlanStubbed_shouldSendRequest_whenResponseIsOk() throws Exception {
+    void listPlansStubbed_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("marketplace-purchase.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplaceListingPlan.class, "marketplace-listing-plan.json")
+                                + "]"));
 
-        api().listAccountsForPlanStubbed(
-                        1L, AppsCatalogFixtures.listAccountsForPlanStubbedFilter(), GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubMarketplaceListingPlan> page = api().listPlansStubbed(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(request.method()).isEqualTo(HttpMethod.GET);
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplaceListingPlan());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /marketplace_listing/stubbed/plans");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void listSubscriptionsForAuthenticatedUser_shouldSendRequest_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("user-marketplace-purchase.json") + "]"));
+    void listPlansStubbed_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
 
-        api().listSubscriptionsForAuthenticatedUser(GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listPlansStubbed(null));
 
-        assertThat(request.method()).isEqualTo(HttpMethod.GET);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listSubscriptionsForAuthenticatedUserStubbed_shouldSendRequest_whenResponseIsOk() throws Exception {
+    void listPlansStubbed_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listPlansStubbed(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAccountsForPlanStubbed_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAccountsForPlanStubbed(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listAccountsForPlanStubbed_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAccountsForPlanStubbed(3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listAccountsForPlanStubbed_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("user-marketplace-purchase.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplacePurchase.class, "marketplace-purchase.json")
+                                + "]"));
 
-        api().listSubscriptionsForAuthenticatedUserStubbed(GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubMarketplacePurchase> page = api().listAccountsForPlanStubbed(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(request.method()).isEqualTo(HttpMethod.GET);
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /marketplace_listing/stubbed/plans/3000000000/accounts");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
     }
 
-    private GitHubAppsMarketplaceApi api() {
-        return new GitHubAppsMarketplaceApi(TestClients.caller(transport));
+    @Test
+    void listAccountsForPlanStubbed_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplacePurchase.class, "marketplace-purchase.json")
+                                + "]"));
+
+        final GitHubPage<GitHubMarketplacePurchase> page = api().listAccountsForPlanStubbed(
+                        3_000_000_000L, AppsCatalogFixtures.listAccountsForPlanStubbedFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /marketplace_listing/stubbed/plans/3000000000/accounts");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
+        });
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubAppsMarketplaceApi.class, fileName);
+    @Test
+    void listAccountsForPlanStubbed_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplacePurchase.class, "marketplace-purchase.json")
+                                + "]"));
+
+        final GitHubPage<GitHubMarketplacePurchase> page =
+                api().listAccountsForPlanStubbed(3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /marketplace_listing/stubbed/plans/3000000000/accounts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void listAccountsForPlanStubbed_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubMarketplacePurchase.class, "marketplace-purchase.json")
+                                + "]"));
+
+        final GitHubPage<GitHubMarketplacePurchase> page = api().listAccountsForPlanStubbed(
+                        3_000_000_000L,
+                        AppsCatalogFixtures.listAccountsForPlanStubbedFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.marketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /marketplace_listing/stubbed/plans/3000000000/accounts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
+        });
+    }
+
+    @Test
+    void listAccountsForPlanStubbed_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listAccountsForPlanStubbed(3_000_000_000L, (GitHubListAccountsForPlanStubbedFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAccountsForPlanStubbed_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAccountsForPlanStubbed(3_000_000_000L, (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAccountsForPlanStubbed_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listAccountsForPlanStubbed(3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listSubscriptionsForAuthenticatedUser);
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listSubscriptionsForAuthenticatedUser);
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubUserMarketplacePurchase.class, "user-marketplace-purchase.json")
+                                + "]"));
+
+        final GitHubPage<GitHubUserMarketplacePurchase> page = api().listSubscriptionsForAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.userMarketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/marketplace_purchases");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubUserMarketplacePurchase.class, "user-marketplace-purchase.json")
+                                + "]"));
+
+        final GitHubPage<GitHubUserMarketplacePurchase> page =
+                api().listSubscriptionsForAuthenticatedUser(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.userMarketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/marketplace_purchases");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listSubscriptionsForAuthenticatedUser(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listSubscriptionsForAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUserStubbed_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listSubscriptionsForAuthenticatedUserStubbed);
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUserStubbed_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubAppsMarketplaceApi otherFlavor =
+                new GitHubAppsMarketplaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listSubscriptionsForAuthenticatedUserStubbed);
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUserStubbed_shouldReturnTheFirstPage_whenCalledWithTheDefaults()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubUserMarketplacePurchase.class, "user-marketplace-purchase.json")
+                                + "]"));
+
+        final GitHubPage<GitHubUserMarketplacePurchase> page = api().listSubscriptionsForAuthenticatedUserStubbed();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.userMarketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/marketplace_purchases/stubbed");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUserStubbed_shouldReturnTheFirstPage_whenAPageRequestIsGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubUserMarketplacePurchase.class, "user-marketplace-purchase.json")
+                                + "]"));
+
+        final GitHubPage<GitHubUserMarketplacePurchase> page =
+                api().listSubscriptionsForAuthenticatedUserStubbed(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(AppsCatalogFixtures.userMarketplacePurchase());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/marketplace_purchases/stubbed");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUserStubbed_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listSubscriptionsForAuthenticatedUserStubbed(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSubscriptionsForAuthenticatedUserStubbed_shouldRefuse_whenThePageRequestKindIsUnsupported()
+            throws Exception {
+        final GitHubAppsMarketplaceApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listSubscriptionsForAuthenticatedUserStubbed(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

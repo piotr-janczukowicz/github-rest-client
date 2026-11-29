@@ -10,20 +10,21 @@ import org.junit.jupiter.api.Test;
 class GitHubListArtifactsForRepoFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubListArtifactsForRepoFilter sut = GitHubListArtifactsForRepoFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListArtifactsForRepoFilter filter =
+                GitHubListArtifactsForRepoFilterBuilder.builder().name("name").build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).isEmpty();
+        assertThat(query).containsExactly(Map.entry("name", "name"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeName_whenSet() {
-        final GitHubListArtifactsForRepoFilter sut = new GitHubListArtifactsForRepoFilter("artifact-1");
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListArtifactsForRepoFilter filter = GitHubListArtifactsForRepoFilter.empty();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactlyEntriesOf(Map.of("name", "artifact-1"));
+        assertThat(query).isEmpty();
     }
 }

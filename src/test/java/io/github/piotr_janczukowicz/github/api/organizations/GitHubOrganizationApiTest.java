@@ -5,509 +5,1492 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAuditLogEvent;
+import io.github.piotr_janczukowicz.github.api.common.GitHubInstallation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationSimple;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubSinceRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubOrganizationApiTest {
 
-    private static final String ORG = "github";
-    private static final String USERNAME = "octocat";
-    private static final long REPOSITORY_ID = 64_780_797L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubOrganizationApi api() {
+        return new GitHubOrganizationApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubOrganizationApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void list_shouldReturnOrganizations_whenResponseIsOk() throws Exception {
+    void list_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("organization-simple.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json") + "]"));
 
-        final GitHubPage<GitHubOrganizationSimple> page = callApi(GitHubOrganizationApi::list);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubOrganizationSimple> page = api().list();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.organizationSimple());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/organizations");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationSimple());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /organizations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void list_shouldSendSinceQuery_whenGitHubSinceRequest() throws Exception {
+    void list_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("organization-simple.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json") + "]"));
 
-        runApi(api -> api.list(GitHubSinceRequest.of(42L)));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubOrganizationSimple> page = api().list(GitHubSinceRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri).hasParameter("since", "42");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationSimple());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /organizations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("since", "2");
+        });
     }
 
     @Test
-    void get_shouldReturnOrganization_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("organization-full.json")));
+    void list_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
 
-        final Optional<GitHubOrganizationFull> organization = callApi(api -> api.get(ORG));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.list(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void list_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.list(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void get_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubOrganizationFull.class, "organization-full.json")));
+
+        final Optional<GitHubOrganizationFull> result = api().get("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(organization).contains(OrganizationsCatalogFixtures.organizationFull());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github");
+            softly.assertThat(result).contains(OrganizationsCatalogFixtures.organizationFull());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubOrganizationFull> organization = callApi(api -> api.get(ORG));
+        final Optional<GitHubOrganizationFull> result = api().get("org");
 
-        assertThat(organization).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void get_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.get(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void update_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("organization-full.json")));
-        final GitHubUpdateOrganizationPayload payload = OrganizationsCatalogFixtures.updateOrganizationPayload();
-
-        runApi(api -> api.update(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github");
-        });
-    }
-
-    @Test
-    void delete_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        runApi(api -> api.delete(ORG));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github");
-        });
-    }
-
-    @Test
-    void listAppInstallations_shouldReturnInstallations_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("installation-paginated.json")));
-
-        final GitHubPage<GitHubInstallation> page = callApi(api -> api.listAppInstallations(ORG));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactlyElementsOf(OrganizationsCatalogFixtures.organizationInstallationsPage()
-                            .installations());
-            softly.assertThat(page.totalCount())
-                    .isEqualTo(OrganizationsCatalogFixtures.organizationInstallationsPage()
-                            .totalCount());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().toString()).contains("/orgs/github/installations");
-        });
-    }
-
-    @Test
-    void listAppInstallations_shouldUsePageRequest_whenRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("installation-paginated.json")));
-
-        runApi(api -> api.listAppInstallations(ORG, GitHubPageRequest.byPage()));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri.getQuery()).contains("page=1");
-    }
-
-    @Test
-    void getImmutableReleasesSettings_shouldReturnSettings_whenResponseIsOk() throws Exception {
+    void update_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("immutable-releases-organization-settings.json")));
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubOrganizationFull.class, "organization-full.json")));
 
-        final GitHubImmutableReleasesOrganizationSettings settings =
-                callApi(api -> api.getImmutableReleasesSettings(ORG));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubOrganizationFull result =
+                api().update("org", OrganizationsCatalogFixtures.updateOrganizationPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(settings).isEqualTo(OrganizationsCatalogFixtures.immutableReleasesOrganizationSettings());
-            softly.assertThat(request.uri().toString()).contains("/orgs/github/settings/immutable-releases");
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.organizationFull());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"billing_email\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void getImmutableReleasesSettings_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void update_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> callApi(api -> api.getImmutableReleasesSettings(ORG)));
+        final Throwable thrown =
+                catchThrowable(() -> api().update("org", OrganizationsCatalogFixtures.updateOrganizationPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void setImmutableReleasesSettings_shouldPutPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-        final GitHubSetImmutableReleasesSettingsPayload payload =
-                OrganizationsCatalogFixtures.setImmutableReleasesSettingsPayload();
+    void update_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
 
-        runApi(api -> api.setImmutableReleasesSettings(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.update("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void update_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+        final GitHubUpdateOrganizationPayload payload = OrganizationsCatalogFixtures.updateOrganizationPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.update(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubOrganizationFull.class, "organization-full.json")));
+
+        final GitHubOrganizationFull result = api().update("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri().toString()).contains("/orgs/github/settings/immutable-releases");
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.organizationFull());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void getImmutableReleasesSettingsRepositories_shouldReturnRepositories_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("immutable-releases-repositories-page.json")));
+    void updateWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubPage<GitHubMinimalRepository> page =
-                callApi(api -> api.getImmutableReleasesSettingsRepositories(ORG));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().update("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.update(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void delete_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().delete("org");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void delete_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().delete("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void delete_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.delete(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAppInstallations_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationInstallationsPage.class, "organization-installations-page.json")));
+
+        final GitHubPage<GitHubInstallation> page = api().listAppInstallations("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(OrganizationsCatalogFixtures.organizationInstallationsPage()
+                            .installations());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/installations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listAppInstallations_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationInstallationsPage.class, "organization-installations-page.json")));
+
+        final GitHubPage<GitHubInstallation> page = api().listAppInstallations("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(OrganizationsCatalogFixtures.organizationInstallationsPage()
+                            .installations());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/installations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listAppInstallations_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAppInstallations("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAppInstallations_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listAppInstallations("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAppInstallations_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAppInstallations(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getImmutableReleasesSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubImmutableReleasesOrganizationSettings.class,
+                                "immutable-releases-organization-settings.json")));
+
+        final GitHubImmutableReleasesOrganizationSettings result = api().getImmutableReleasesSettings("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.immutableReleasesOrganizationSettings());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/settings/immutable-releases");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getImmutableReleasesSettings_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getImmutableReleasesSettings("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getImmutableReleasesSettings_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getImmutableReleasesSettings(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setImmutableReleasesSettings_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().setImmutableReleasesSettings("org", OrganizationsCatalogFixtures.setImmutableReleasesSettingsPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/settings/immutable-releases");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"enforced_repositories\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setImmutableReleasesSettings_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setImmutableReleasesSettings(
+                        "org", OrganizationsCatalogFixtures.setImmutableReleasesSettingsPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setImmutableReleasesSettings_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setImmutableReleasesSettings("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setImmutableReleasesSettings_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+        final GitHubSetImmutableReleasesSettingsPayload payload =
+                OrganizationsCatalogFixtures.setImmutableReleasesSettingsPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.setImmutableReleasesSettings(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getImmutableReleasesSettingsRepositories_shouldReturnTheFirstPage_whenCalledWithTheDefaults()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubImmutableReleasesSelectedRepositoriesPage.class,
+                                "immutable-releases-selected-repositories-page.json")));
+
+        final GitHubPage<GitHubMinimalRepository> page = api().getImmutableReleasesSettingsRepositories("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(OrganizationsCatalogFixtures.immutableReleasesSelectedRepositoriesPage()
                             .repositories());
-            softly.assertThat(page.totalCount())
-                    .isEqualTo(OrganizationsCatalogFixtures.immutableReleasesSelectedRepositoriesPage()
-                            .totalCount());
-            softly.assertThat(request.uri().toString())
-                    .contains("/orgs/github/settings/immutable-releases/repositories");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/settings/immutable-releases/repositories");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void getImmutableReleasesSettingsRepositories_shouldUsePageRequest_whenRequestProvided() throws Exception {
+    void getImmutableReleasesSettingsRepositories_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("immutable-releases-repositories-page.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubImmutableReleasesSelectedRepositoriesPage.class,
+                                "immutable-releases-selected-repositories-page.json")));
 
-        runApi(api -> api.getImmutableReleasesSettingsRepositories(ORG, GitHubPageRequest.byPage()));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubMinimalRepository> page =
+                api().getImmutableReleasesSettingsRepositories("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri.getQuery()).contains("page=1");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(OrganizationsCatalogFixtures.immutableReleasesSelectedRepositoriesPage()
+                            .repositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/settings/immutable-releases/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void setImmutableReleasesSettingsRepositories_shouldPutPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getImmutableReleasesSettingsRepositories_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getImmutableReleasesSettingsRepositories("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getImmutableReleasesSettingsRepositories_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.getImmutableReleasesSettingsRepositories("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getImmutableReleasesSettingsRepositories_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getImmutableReleasesSettingsRepositories(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setImmutableReleasesSettingsRepositories_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().setImmutableReleasesSettingsRepositories(
+                        "org", OrganizationsCatalogFixtures.setImmutableReleasesSelectedRepositoriesPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/settings/immutable-releases/repositories");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"selected_repository_ids\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setImmutableReleasesSettingsRepositories_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setImmutableReleasesSettingsRepositories(
+                        "org", OrganizationsCatalogFixtures.setImmutableReleasesSelectedRepositoriesPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setImmutableReleasesSettingsRepositories_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setImmutableReleasesSettingsRepositories("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setImmutableReleasesSettingsRepositories_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationApi api = api();
         final GitHubSetImmutableReleasesSelectedRepositoriesPayload payload =
                 OrganizationsCatalogFixtures.setImmutableReleasesSelectedRepositoriesPayload();
 
-        runApi(api -> api.setImmutableReleasesSettingsRepositories(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.setImmutableReleasesSettingsRepositories(value, payload));
 
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void enableSelectedRepositoryImmutableReleasesOrganization_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().enableSelectedRepositoryImmutableReleasesOrganization("org", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri().toString())
-                    .contains("/orgs/github/settings/immutable-releases/repositories");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/settings/immutable-releases/repositories/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void enableSelectedRepositoryImmutableReleases_shouldPutRepositoryId_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void enableSelectedRepositoryImmutableReleasesOrganization_shouldThrowNotFound_whenResponseIsNotFound()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        runApi(api -> api.enableSelectedRepositoryImmutableReleases(ORG, REPOSITORY_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(
+                () -> api().enableSelectedRepositoryImmutableReleasesOrganization("org", 3_000_000_000L));
 
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void enableSelectedRepositoryImmutableReleasesOrganization_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.enableSelectedRepositoryImmutableReleasesOrganization(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void disableSelectedRepositoryImmutableReleasesOrganization_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().disableSelectedRepositoryImmutableReleasesOrganization("org", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/orgs/github/settings/immutable-releases/repositories/64780797");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/settings/immutable-releases/repositories/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void disableSelectedRepositoryImmutableReleases_shouldDeleteRepositoryId_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void disableSelectedRepositoryImmutableReleasesOrganization_shouldThrowNotFound_whenResponseIsNotFound()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        runApi(api -> api.disableSelectedRepositoryImmutableReleases(ORG, REPOSITORY_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(
+                () -> api().disableSelectedRepositoryImmutableReleasesOrganization("org", 3_000_000_000L));
 
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void disableSelectedRepositoryImmutableReleasesOrganization_shouldRefuse_whenAPathVariableIsBlank(
+            final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.disableSelectedRepositoryImmutableReleasesOrganization(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void enableOrDisableSecurityProductOnAllOrgRepos_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().enableOrDisableSecurityProductOnAllOrgRepos(
+                        "org",
+                        GitHubOrganizationSecurityProduct.DEPENDENCY_GRAPH,
+                        GitHubOrganizationSecurityProductEnablement.ENABLE_ALL,
+                        OrganizationsCatalogFixtures.enableOrganizationSecurityProductPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/orgs/github/settings/immutable-releases/repositories/64780797");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/dependency_graph/enable_all");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"query_suite\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void enableOrDisableSecurityProductOnAllOrgRepos_shouldPostWithoutBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void enableOrDisableSecurityProductOnAllOrgRepos_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        runApi(api -> api.enableOrDisableSecurityProductOnAllOrgRepos(
-                ORG,
-                GitHubOrganizationSecurityProduct.SECRET_SCANNING,
-                GitHubOrganizationSecurityProductEnablement.ENABLE_ALL));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().enableOrDisableSecurityProductOnAllOrgRepos(
+                        "org",
+                        GitHubOrganizationSecurityProduct.DEPENDENCY_GRAPH,
+                        GitHubOrganizationSecurityProductEnablement.ENABLE_ALL,
+                        OrganizationsCatalogFixtures.enableOrganizationSecurityProductPayload()));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/secret_scanning/enable_all");
-        });
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void enableOrDisableSecurityProductOnAllOrgRepos_shouldPostPayload_whenPayloadPresent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void enableOrDisableSecurityProductOnAllOrgRepos_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.enableOrDisableSecurityProductOnAllOrgRepos(
+                "org",
+                GitHubOrganizationSecurityProduct.DEPENDENCY_GRAPH,
+                GitHubOrganizationSecurityProductEnablement.ENABLE_ALL,
+                null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void enableOrDisableSecurityProductOnAllOrgRepos_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationApi api = api();
         final GitHubEnableOrganizationSecurityProductPayload payload =
                 OrganizationsCatalogFixtures.enableOrganizationSecurityProductPayload();
 
-        runApi(api -> api.enableOrDisableSecurityProductOnAllOrgRepos(
-                ORG,
-                GitHubOrganizationSecurityProduct.CODE_SCANNING_DEFAULT_SETUP,
-                GitHubOrganizationSecurityProductEnablement.DISABLE_ALL,
+        final Throwable thrown = catchThrowable(() -> api.enableOrDisableSecurityProductOnAllOrgRepos(
+                value,
+                GitHubOrganizationSecurityProduct.DEPENDENCY_GRAPH,
+                GitHubOrganizationSecurityProductEnablement.ENABLE_ALL,
                 payload));
-        final HttpRequest request = captureSingleRequest();
 
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void enableOrDisableSecurityProductOnAllOrgReposWithoutBody_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().enableOrDisableSecurityProductOnAllOrgRepos(
+                        "org",
+                        GitHubOrganizationSecurityProduct.DEPENDENCY_GRAPH,
+                        GitHubOrganizationSecurityProductEnablement.ENABLE_ALL);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/code_scanning_default_setup/disable_all");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/dependency_graph/enable_all");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void listForAuthenticatedUser_shouldReturnOrganizations_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("organization-simple.json") + "]"));
+    void enableOrDisableSecurityProductOnAllOrgReposWithoutBody_shouldThrowNotFound_whenResponseIsNotFound()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubPage<GitHubOrganizationSimple> page = callApi(GitHubOrganizationApi::listForAuthenticatedUser);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().enableOrDisableSecurityProductOnAllOrgRepos(
+                        "org",
+                        GitHubOrganizationSecurityProduct.DEPENDENCY_GRAPH,
+                        GitHubOrganizationSecurityProductEnablement.ENABLE_ALL));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void enableOrDisableSecurityProductOnAllOrgReposWithoutBody_shouldRefuse_whenAPathVariableIsBlank(
+            final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.enableOrDisableSecurityProductOnAllOrgRepos(
+                value,
+                GitHubOrganizationSecurityProduct.DEPENDENCY_GRAPH,
+                GitHubOrganizationSecurityProductEnablement.ENABLE_ALL));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json") + "]"));
+
+        final GitHubPage<GitHubOrganizationSimple> page = api().listForAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.organizationSimple());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/user/orgs?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationSimple());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/orgs");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listForAuthenticatedUser_shouldUsePageRequest_whenRequestProvided() throws Exception {
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("organization-simple.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json") + "]"));
 
-        runApi(api -> api.listForAuthenticatedUser(GitHubPageRequest.byPage()));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasToString("https://api.github.com/user/orgs?page=1&" + TestClients.perPageQuery());
-    }
-
-    @Test
-    void listForUser_shouldReturnOrganizations_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("organization-simple.json") + "]"));
-
-        final GitHubPage<GitHubOrganizationSimple> page = callApi(api -> api.listForUser(USERNAME));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubOrganizationSimple> page = api().listForAuthenticatedUser(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.organizationSimple());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/users/octocat/orgs?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationSimple());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/orgs");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void listForUser_shouldUsePageRequest_whenRequestProvided() throws Exception {
+    void listForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForAuthenticatedUser(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listForAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("organization-simple.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json") + "]"));
 
-        runApi(api -> api.listForUser(USERNAME, GitHubPageRequest.byPage()));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubOrganizationSimple> page = api().listForUser("username");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri)
-                .hasToString("https://api.github.com/users/octocat/orgs?page=1&" + TestClients.perPageQuery());
-    }
-
-    @FunctionalInterface
-    private interface OrganizationApiAction<T> {
-        T apply(GitHubOrganizationApi api) throws Exception;
-    }
-
-    @FunctionalInterface
-    private interface OrganizationApiVoid {
-        void accept(GitHubOrganizationApi api) throws Exception;
-    }
-
-    private <T> T callApi(final OrganizationApiAction<T> action) throws Exception {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubOrganizationApi(TestClients.caller(client)));
-        }
-    }
-
-    private void runApi(final OrganizationApiVoid action) throws Exception {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            action.accept(new GitHubOrganizationApi(TestClients.caller(client)));
-        }
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationSimple());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/orgs");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
     }
 
     @Test
-    void getAuditLog_shouldReturnFirstPage_whenFilterOmitted() throws Exception {
+    void listForUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("audit-log-event.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json") + "]"));
 
-        final GitHubPage<GitHubAuditLogEvent> page = api().getAuditLog(ORG);
+        final GitHubPage<GitHubOrganizationSimple> page = api().listForUser("username", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(page.items()).hasSize(1);
-        assertThat(captureSingleRequest().uri().getPath()).isEqualTo("/orgs/github/audit-log");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.organizationSimple());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/orgs");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void getAuditLog_shouldSendFilterQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
+    void listForUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
 
-        api().getAuditLog(ORG, OrganizationsCatalogFixtures.getAuditLogFilter(), GitHubPageRequest.byCursor());
+        final Throwable thrown = catchThrowable(() -> api.listForUser("username", null));
 
-        assertThat(captureSingleRequest().uri()).hasParameter("include", "all").hasParameter("order", "desc");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listSamlSsoAuthorizations_shouldReturnPage_whenFilterOmitted() throws Exception {
+    void listForUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listForUser("username", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForUser(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getAuditLog_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getAuditLog("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getAuditLog_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getAuditLog("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getAuditLog_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("credential-authorization.json") + "]"));
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubAuditLogEvent.class, "audit-log-event.json") + "]"));
 
-        final GitHubPage<GitHubCredentialAuthorization> page = api().listSamlSsoAuthorizations(ORG);
+        final GitHubPage<GitHubAuditLogEvent> page = api().getAuditLog("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.credentialAuthorization());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.auditLogEvent());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/audit-log");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
     }
 
     @Test
-    void listSamlSsoAuthorizations_shouldSendLoginQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
+    void getAuditLog_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubAuditLogEvent.class, "audit-log-event.json") + "]"));
 
-        api().listSamlSsoAuthorizations(
-                        ORG,
+        final GitHubPage<GitHubAuditLogEvent> page =
+                api().getAuditLog("org", OrganizationsCatalogFixtures.getAuditLogFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.auditLogEvent());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/audit-log");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("phrase", "phrase");
+        });
+    }
+
+    @Test
+    void getAuditLog_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubAuditLogEvent.class, "audit-log-event.json") + "]"));
+
+        final GitHubPage<GitHubAuditLogEvent> page = api().getAuditLog("org", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.auditLogEvent());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/audit-log");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void getAuditLog_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubAuditLogEvent.class, "audit-log-event.json") + "]"));
+
+        final GitHubPage<GitHubAuditLogEvent> page = api().getAuditLog(
+                        "org", OrganizationsCatalogFixtures.getAuditLogFilter(), GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.auditLogEvent());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/audit-log");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("phrase", "phrase");
+        });
+    }
+
+    @Test
+    void getAuditLog_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAuditLog("org", (GitHubGetAuditLogFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getAuditLog_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAuditLog("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getAuditLog_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.getAuditLog("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAuditLog_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAuditLog(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSamlSsoAuthorizations_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listSamlSsoAuthorizations("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listSamlSsoAuthorizations_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listSamlSsoAuthorizations("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listSamlSsoAuthorizations_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCredentialAuthorization.class, "credential-authorization.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCredentialAuthorization> page = api().listSamlSsoAuthorizations("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.credentialAuthorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/credential-authorizations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listSamlSsoAuthorizations_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCredentialAuthorization.class, "credential-authorization.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCredentialAuthorization> page =
+                api().listSamlSsoAuthorizations("org", OrganizationsCatalogFixtures.listSamlSsoAuthorizationsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.credentialAuthorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/credential-authorizations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("login", "login");
+        });
+    }
+
+    @Test
+    void listSamlSsoAuthorizations_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCredentialAuthorization.class, "credential-authorization.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCredentialAuthorization> page =
+                api().listSamlSsoAuthorizations("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.credentialAuthorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/credential-authorizations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listSamlSsoAuthorizations_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubCredentialAuthorization.class, "credential-authorization.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCredentialAuthorization> page = api().listSamlSsoAuthorizations(
+                        "org",
                         OrganizationsCatalogFixtures.listSamlSsoAuthorizationsFilter(),
-                        GitHubPageRequest.byPage());
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(captureSingleRequest().uri()).hasParameter("login", "monalisa");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.credentialAuthorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/credential-authorizations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("login", "login");
+        });
     }
 
     @Test
-    void revokeAllCredentialAuthorizations_shouldReturnQueuedRevocation_whenResponseIsAccepted() throws Exception {
+    void listSamlSsoAuthorizations_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listSamlSsoAuthorizations("org", (GitHubListSamlSsoAuthorizationsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSamlSsoAuthorizations_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listSamlSsoAuthorizations("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSamlSsoAuthorizations_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listSamlSsoAuthorizations("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listSamlSsoAuthorizations_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listSamlSsoAuthorizations(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void revokeAllCredentialAuthorizations_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.revokeAllCredentialAuthorizations("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void revokeAllCredentialAuthorizations_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.revokeAllCredentialAuthorizations("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void revokeAllCredentialAuthorizations_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.ACCEPTED.code(), json("revoke-all-credential-authorizations-response.json")));
+                        200,
+                        FileUtils.readString(
+                                GitHubRevokeAllCredentialAuthorizationsResponse.class,
+                                "revoke-all-credential-authorizations-response.json")));
 
-        final GitHubRevokeAllCredentialAuthorizationsResponse response = api().revokeAllCredentialAuthorizations(ORG);
+        final GitHubRevokeAllCredentialAuthorizationsResponse result = api().revokeAllCredentialAuthorizations("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(response).isEqualTo(OrganizationsCatalogFixtures.revokeAllCredentialAuthorizationsResponse());
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/orgs/github/credential-authorizations/revoke-all");
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(OrganizationsCatalogFixtures.revokeAllCredentialAuthorizationsResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/credential-authorizations/revoke-all");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
-    void revokeCredentialType_shouldReturnQueuedRevocation_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.ACCEPTED.code(), json("revoke-credential-type-response.json")));
+    void revokeAllCredentialAuthorizations_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubRevokeCredentialTypeResponse response =
-                api().revokeCredentialType(ORG, OrganizationsCatalogFixtures.revokeCredentialTypePayload());
+        final Throwable thrown = catchThrowable(() -> api().revokeAllCredentialAuthorizations("org"));
 
-        assertThat(response).isEqualTo(OrganizationsCatalogFixtures.revokeCredentialTypeResponse());
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/orgs/github/credential-authorizations/revoke-credential-type");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void revokeAllCredentialAuthorizations_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.revokeAllCredentialAuthorizations(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void removeSamlSsoAuthorization_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void revokeCredentialType_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        api().removeSamlSsoAuthorization(ORG, 7L);
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.revokeCredentialType("org", OrganizationsCatalogFixtures.revokeCredentialTypePayload()));
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("DELETE https://api.github.com/orgs/github/credential-authorizations/7");
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void revokeCredentialAuthorizationsForUser_shouldReturnQueuedRevocation_whenResponseIsAccepted() throws Exception {
+    void revokeCredentialType_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.revokeCredentialType("org", OrganizationsCatalogFixtures.revokeCredentialTypePayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void revokeCredentialType_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.ACCEPTED.code(), json("revoke-credential-authorizations-for-user-response.json")));
+                        200,
+                        FileUtils.readString(
+                                GitHubRevokeCredentialTypeResponse.class, "revoke-credential-type-response.json")));
 
-        final GitHubRevokeCredentialAuthorizationsForUserResponse response =
-                api().revokeCredentialAuthorizationsForUser(ORG, USERNAME);
+        final GitHubRevokeCredentialTypeResponse result =
+                api().revokeCredentialType("org", OrganizationsCatalogFixtures.revokeCredentialTypePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(response).isEqualTo(OrganizationsCatalogFixtures.revokeCredentialAuthorizationsForUserResponse());
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/orgs/github/credential-authorizations/octocat/revoke");
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.revokeCredentialTypeResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/credential-authorizations/revoke-credential-type");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"credential_type\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
     @Test
-    void revokeCredentialTypeForUser_shouldReturnQueuedRevocation_whenResponseIsAccepted() throws Exception {
+    void revokeCredentialType_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().revokeCredentialType("org", OrganizationsCatalogFixtures.revokeCredentialTypePayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void revokeCredentialType_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.revokeCredentialType("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void revokeCredentialType_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+        final GitHubRevokeCredentialTypePayload payload = OrganizationsCatalogFixtures.revokeCredentialTypePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.revokeCredentialType(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeSamlSsoAuthorization_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removeSamlSsoAuthorization("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void removeSamlSsoAuthorization_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removeSamlSsoAuthorization("org", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void removeSamlSsoAuthorization_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeSamlSsoAuthorization("org", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/credential-authorizations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void removeSamlSsoAuthorization_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().removeSamlSsoAuthorization("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeSamlSsoAuthorization_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.removeSamlSsoAuthorization(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void revokeCredentialAuthorizationsForUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.revokeCredentialAuthorizationsForUser("org", "username"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void revokeCredentialAuthorizationsForUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.revokeCredentialAuthorizationsForUser("org", "username"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void revokeCredentialAuthorizationsForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.ACCEPTED.code(), json("revoke-credential-type-for-user-response.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubRevokeCredentialAuthorizationsForUserResponse.class,
+                                "revoke-credential-authorizations-for-user-response.json")));
 
-        final GitHubRevokeCredentialTypeForUserResponse response = api().revokeCredentialTypeForUser(
-                        ORG, USERNAME, OrganizationsCatalogFixtures.revokeCredentialTypeForUserPayload());
+        final GitHubRevokeCredentialAuthorizationsForUserResponse result =
+                api().revokeCredentialAuthorizationsForUser("org", "username");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(response).isEqualTo(OrganizationsCatalogFixtures.revokeCredentialTypeForUserResponse());
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo(
-                        "POST https://api.github.com/orgs/github/credential-authorizations/octocat/revoke-credential-type");
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(OrganizationsCatalogFixtures.revokeCredentialAuthorizationsForUserResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/credential-authorizations/username/revoke");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    private static String line(final HttpRequest request) {
-        return request.method() + " " + request.uri();
+    @Test
+    void revokeCredentialAuthorizationsForUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().revokeCredentialAuthorizationsForUser("org", "username"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private GitHubOrganizationApi api() {
-        return new GitHubOrganizationApi(TestClients.caller(transport));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void revokeCredentialAuthorizationsForUser_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.revokeCredentialAuthorizationsForUser(value, "username"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubOrganizationApiTest.class, fileName);
+    @Test
+    void revokeCredentialTypeForUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.revokeCredentialTypeForUser(
+                "org", "username", OrganizationsCatalogFixtures.revokeCredentialTypeForUserPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void revokeCredentialTypeForUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOrganizationApi otherFlavor =
+                new GitHubOrganizationApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.revokeCredentialTypeForUser(
+                "org", "username", OrganizationsCatalogFixtures.revokeCredentialTypeForUserPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void revokeCredentialTypeForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubRevokeCredentialTypeForUserResponse.class,
+                                "revoke-credential-type-for-user-response.json")));
+
+        final GitHubRevokeCredentialTypeForUserResponse result = api().revokeCredentialTypeForUser(
+                        "org", "username", OrganizationsCatalogFixtures.revokeCredentialTypeForUserPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.revokeCredentialTypeForUserResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/credential-authorizations/username/revoke-credential-type");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"credential_type\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void revokeCredentialTypeForUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().revokeCredentialTypeForUser(
+                        "org", "username", OrganizationsCatalogFixtures.revokeCredentialTypeForUserPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void revokeCredentialTypeForUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.revokeCredentialTypeForUser("org", "username", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void revokeCredentialTypeForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationApi api = api();
+        final GitHubRevokeCredentialTypeForUserPayload payload =
+                OrganizationsCatalogFixtures.revokeCredentialTypeForUserPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.revokeCredentialTypeForUser(value, "username", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

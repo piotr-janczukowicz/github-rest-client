@@ -1,56 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Order of usage records. */
-@CatalogSchema("operations/copilot/get-usage-records/parameters/5")
 @Flavors(GitHubFlavor.GHEC)
 public enum GitHubGetUsageRecordsSortOrder {
-    /** Desc. */
     DESC("desc"),
-    /** Asc. */
     ASC("asc");
 
-    private static final EnumUtils.WireIndex<GitHubGetUsageRecordsSortOrder> WIRE_INDEX =
-            EnumUtils.index(GitHubGetUsageRecordsSortOrder.class, GitHubGetUsageRecordsSortOrder::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubGetUsageRecordsSortOrder> VALUE_INDEX =
+            EnumUtils.index(GitHubGetUsageRecordsSortOrder.class, GitHubGetUsageRecordsSortOrder::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubGetUsageRecordsSortOrder(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubGetUsageRecordsSortOrder(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Value from a wire string.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubGetUsageRecordsSortOrder fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub get usage records sort order: " + value));
+    public static GitHubGetUsageRecordsSortOrder of(final String value) {
+        return VALUE_INDEX.require(value, "get usage records sort order");
     }
 }

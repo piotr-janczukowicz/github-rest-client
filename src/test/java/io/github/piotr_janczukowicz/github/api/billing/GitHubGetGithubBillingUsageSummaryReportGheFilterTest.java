@@ -10,33 +10,52 @@ import org.junit.jupiter.api.Test;
 class GitHubGetGithubBillingUsageSummaryReportGheFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters() {
-        assertThat(GitHubGetGithubBillingUsageSummaryReportGheFilter.empty().toQueryParameters())
-                .isEmpty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetGithubBillingUsageSummaryReportGheFilter filter =
+                GitHubGetGithubBillingUsageSummaryReportGheFilterBuilder.builder()
+                        .year(1)
+                        .month(1)
+                        .day(1)
+                        .organization("organization")
+                        .repository("repository")
+                        .product("product")
+                        .sku("sku")
+                        .costCenterId("cost_center_id")
+                        .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("year", "1"),
+                        Map.entry("month", "1"),
+                        Map.entry("day", "1"),
+                        Map.entry("organization", "organization"),
+                        Map.entry("repository", "repository"),
+                        Map.entry("product", "product"),
+                        Map.entry("sku", "sku"),
+                        Map.entry("cost_center_id", "cost_center_id"));
     }
 
     @Test
-    void toQueryParameters_shouldEncodeEveryField() {
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
         final GitHubGetGithubBillingUsageSummaryReportGheFilter filter =
-                BillingCatalogFixtures.getGithubBillingUsageSummaryReportGheFilter();
+                GitHubGetGithubBillingUsageSummaryReportGheFilterBuilder.builder()
+                        .year(1)
+                        .build();
 
-        assertThat(filter.toQueryParameters())
-                .isEqualTo(Map.of(
-                        "year",
-                        "2026",
-                        "month",
-                        "8",
-                        "day",
-                        "1",
-                        "organization",
-                        "octo-org",
-                        "repository",
-                        "octo-org/octo-repo",
-                        "product",
-                        "actions",
-                        "sku",
-                        "actions_linux",
-                        "cost_center_id",
-                        "cc-1a2b3c"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("year", "1"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetGithubBillingUsageSummaryReportGheFilter filter =
+                GitHubGetGithubBillingUsageSummaryReportGheFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

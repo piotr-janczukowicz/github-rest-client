@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1notifications/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "last_read_at": "2019-01-01T00:00:00Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1teams~1{team_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "new team name",
+        "description": "new team description",
+        "privacy": "closed",
+        "notification_setting": "notifications_enabled"
+      }
+    }
+  ]
+}

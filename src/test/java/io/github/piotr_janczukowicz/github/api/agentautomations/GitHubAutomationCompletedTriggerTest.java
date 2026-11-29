@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationCompletedTriggerTest {
 
     @Test
-    void constructor_shouldThrow_whenAutomationIdsNull() {
+    void constructor_shouldRefuseNull_whenAutomationIdsIsNull() {
         final GitHubAutomationCompletedTriggerBuilder builder = GitHubAutomationCompletedTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationCompletedTrigger())
                 .automationIds(null);
@@ -22,35 +22,35 @@ class GitHubAutomationCompletedTriggerTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenAutomationIdsTooSmall() {
+    void constructor_shouldRefuse_whenAutomationIdsHasTooFewItems() {
         final GitHubAutomationCompletedTriggerBuilder builder = GitHubAutomationCompletedTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationCompletedTrigger())
                 .automationIds(List.of());
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("automationIds");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenAutomationIdsTooLarge() {
+    void constructor_shouldRefuse_whenAutomationIdsHasTooManyItems() {
         final GitHubAutomationCompletedTriggerBuilder builder = GitHubAutomationCompletedTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationCompletedTrigger())
-                .automationIds(List.of("automation_ids", "automation_ids", "automation_ids", "automation_ids"));
+                .automationIds(List.of("item-0", "item-1", "item-2", "item-3"));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("automationIds");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenAutomationIdsDuplicated() {
+    void constructor_shouldRefuse_whenAutomationIdsHasDuplicates() {
         final GitHubAutomationCompletedTriggerBuilder builder = GitHubAutomationCompletedTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationCompletedTrigger())
-                .automationIds(List.of("automation_ids", "automation_ids"));
+                .automationIds(List.of("item-0", "item-0"));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("automationIds");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 }

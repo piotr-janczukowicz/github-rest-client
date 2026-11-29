@@ -1,57 +1,42 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Hosted compute service for create and update network configuration request bodies. */
-@CatalogSchema("operations/hosted-compute/create-network-configuration-for-org/requestBody/properties/compute_service")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubCreateNetworkConfigurationComputeService {
     NONE("none"),
     ACTIONS("actions");
 
-    private static final EnumUtils.WireIndex<GitHubCreateNetworkConfigurationComputeService> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubCreateNetworkConfigurationComputeService> VALUE_INDEX =
             EnumUtils.index(
                     GitHubCreateNetworkConfigurationComputeService.class,
-                    GitHubCreateNetworkConfigurationComputeService::wireValue);
+                    GitHubCreateNetworkConfigurationComputeService::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCreateNetworkConfigurationComputeService(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCreateNetworkConfigurationComputeService(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Compute service from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching compute service
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known compute service
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCreateNetworkConfigurationComputeService fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Unknown create network configuration compute service: " + value));
+    public static GitHubCreateNetworkConfigurationComputeService of(final String value) {
+        return VALUE_INDEX.require(value, "create network configuration compute service");
     }
 }

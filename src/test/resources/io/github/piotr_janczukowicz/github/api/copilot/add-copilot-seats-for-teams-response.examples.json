@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot~1billing~1selected_teams/post/responses/201/content/application~1json/examples/default/value",
+      "json": {
+        "seats_created": 5
+      }
+    }
+  ]
+}

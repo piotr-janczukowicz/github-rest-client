@@ -1,5 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
+
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
@@ -8,29 +10,20 @@ import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 
-/** GitHub Copilot cloud agent management REST resource for API version {@code 2026-03-10}. */
 public final class GitHubCopilotCloudAgentManagementApi extends GitHubResourceApi {
-
-    private static final PathTemplate REPO_COPILOT_CLOUD_AGENT_CONFIGURATION =
+    private static final PathTemplate GET_COPILOT_CLOUD_AGENT_CONFIGURATION =
             PathTemplate.of("/repos/{owner}/{repo}/copilot/cloud-agent/configuration");
 
-    /**
-     * Copilot cloud agent management resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubCopilotCloudAgentManagementApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get the Copilot cloud agent configuration for a repository ({@code GET
-     * /repos/{owner}/{repo}/copilot/cloud-agent/configuration}).
+     * Get copilot cloud agent configuration ({@code GET /repos/{owner}/{repo}/copilot/cloud-agent/configuration}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return cloud agent configuration
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -38,11 +31,13 @@ public final class GitHubCopilotCloudAgentManagementApi extends GitHubResourceAp
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubGetCopilotCloudAgentConfigurationResponse getConfiguration(final String owner, final String repo)
-            throws IOException {
+    public GitHubGetCopilotCloudAgentConfigurationResponse getCopilotCloudAgentConfiguration(
+            final String owner, final String repo) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
         return caller.fetch(
-                get(REPO_COPILOT_CLOUD_AGENT_CONFIGURATION, owner, repo),
+                get(GET_COPILOT_CLOUD_AGENT_CONFIGURATION, owner, repo),
                 GitHubGetCopilotCloudAgentConfigurationResponse.class);
     }
 }

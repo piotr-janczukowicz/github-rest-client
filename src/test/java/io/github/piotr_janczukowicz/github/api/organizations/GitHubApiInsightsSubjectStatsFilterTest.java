@@ -2,9 +2,8 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -15,79 +14,71 @@ import org.junit.jupiter.api.Test;
 @UnitTest
 class GitHubApiInsightsSubjectStatsFilterTest {
 
-    private static final Instant MIN_TIMESTAMP = Instant.parse("2024-09-11T15:00:00Z");
-    private static final String MIN_TIMESTAMP_TEXT = "2024-09-11T15:00:00Z";
-    private static final Instant MAX_TIMESTAMP = Instant.parse("2024-09-18T15:00:00Z");
-    private static final String MAX_TIMESTAMP_TEXT = "2024-09-18T15:00:00Z";
-
     @Test
-    void of_shouldSetOnlyMinTimestamp_whenCalled() {
-        final GitHubApiInsightsSubjectStatsFilter filter = GitHubApiInsightsSubjectStatsFilter.of(MIN_TIMESTAMP);
+    void constructor_shouldRefuseNull_whenMinTimestampIsNull() {
+        final GitHubApiInsightsSubjectStatsFilterBuilder builder = GitHubApiInsightsSubjectStatsFilterBuilder.builder(
+                        GitHubApiInsightsSubjectStatsFilterBuilder.builder()
+                                .minTimestamp(Instant.parse("2026-01-01T00:00:00Z"))
+                                .maxTimestamp(Instant.parse("2026-01-01T00:00:00Z"))
+                                .direction(GitHubDirection.ASC)
+                                .sort(List.of(GitHubApiInsightsSort.LAST_RATE_LIMITED_TIMESTAMP))
+                                .subjectNameSubstring("subject_name_substring")
+                                .build())
+                .minTimestamp(null);
 
-        assertSoftly(softly -> {
-            softly.assertThat(filter.minTimestamp()).isEqualTo(MIN_TIMESTAMP);
-            softly.assertThat(filter.maxTimestamp()).isNull();
-            softly.assertThat(filter.direction()).isNull();
-            softly.assertThat(filter.sort()).isNull();
-            softly.assertThat(filter.subjectNameSubstring()).isNull();
-        });
-    }
-
-    @Test
-    void constructor_shouldThrow_whenMinTimestampNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubApiInsightsSubjectStatsFilter(null, null, null, null, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("minTimestamp");
     }
 
     @Test
-    void toQueryParameters_shouldIncludeMinTimestampOnly_whenOptionalFieldsNull() {
-        final Map<String, String> query =
-                GitHubApiInsightsSubjectStatsFilter.of(MIN_TIMESTAMP).toQueryParameters();
+    void constructor_shouldCopySort_whenSourceChanges() {
+        final List<GitHubApiInsightsSort> source =
+                new ArrayList<>(List.of(GitHubApiInsightsSort.LAST_RATE_LIMITED_TIMESTAMP));
+        final GitHubApiInsightsSubjectStatsFilter value = GitHubApiInsightsSubjectStatsFilterBuilder.builder(
+                        GitHubApiInsightsSubjectStatsFilterBuilder.builder()
+                                .minTimestamp(Instant.parse("2026-01-01T00:00:00Z"))
+                                .maxTimestamp(Instant.parse("2026-01-01T00:00:00Z"))
+                                .direction(GitHubDirection.ASC)
+                                .sort(List.of(GitHubApiInsightsSort.LAST_RATE_LIMITED_TIMESTAMP))
+                                .subjectNameSubstring("subject_name_substring")
+                                .build())
+                .sort(source)
+                .build();
 
-        assertThat(query).containsExactly(Map.entry("min_timestamp", MIN_TIMESTAMP_TEXT));
+        source.clear();
+
+        assertThat(value.sort()).isEqualTo(List.of(GitHubApiInsightsSort.LAST_RATE_LIMITED_TIMESTAMP));
     }
 
     @Test
-    void toQueryParameters_shouldOmitNullsAndJoinSort_whenSomeFieldsSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubApiInsightsSubjectStatsFilter filter = GitHubApiInsightsSubjectStatsFilterBuilder.builder()
-                .minTimestamp(MIN_TIMESTAMP)
-                .maxTimestamp(MAX_TIMESTAMP)
+                .minTimestamp(Instant.parse("2026-01-01T00:00:00Z"))
+                .maxTimestamp(Instant.parse("2026-01-01T00:00:00Z"))
                 .direction(GitHubDirection.ASC)
-                .sort(List.of(GitHubApiInsightsSort.SUBJECT_NAME, GitHubApiInsightsSort.TOTAL_REQUEST_COUNT))
-                .subjectNameSubstring("Actions")
+                .sort(List.of(GitHubApiInsightsSort.LAST_RATE_LIMITED_TIMESTAMP))
+                .subjectNameSubstring("subject_name_substring")
                 .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query)
-                .containsEntry("min_timestamp", MIN_TIMESTAMP_TEXT)
-                .containsEntry("max_timestamp", MAX_TIMESTAMP_TEXT)
-                .containsEntry("direction", "asc")
-                .containsEntry("sort", "subject_name,total_request_count")
-                .containsEntry("subject_name_substring", "Actions");
+                .containsExactly(
+                        Map.entry("min_timestamp", "2026-01-01T00:00:00Z"),
+                        Map.entry("max_timestamp", "2026-01-01T00:00:00Z"),
+                        Map.entry("direction", "asc"),
+                        Map.entry("sort", "last_rate_limited_timestamp"),
+                        Map.entry("subject_name_substring", "subject_name_substring"));
     }
 
     @Test
-    void constructor_shouldOmitSortQuery_whenEmptyList() {
+    void toQueryParameters_shouldHoldOnlyTheRequiredParameters_whenBuiltWithOf() {
         final GitHubApiInsightsSubjectStatsFilter filter =
-                new GitHubApiInsightsSubjectStatsFilter(MIN_TIMESTAMP, null, null, List.of(), null);
+                GitHubApiInsightsSubjectStatsFilter.of(Instant.parse("2026-01-01T00:00:00Z"));
 
-        assertSoftly(softly -> {
-            softly.assertThat(filter.sort()).isEmpty();
-            softly.assertThat(filter.toQueryParameters()).doesNotContainKey("sort");
-        });
-    }
+        final Map<String, String> query = filter.toQueryParameters();
 
-    @Test
-    void constructor_shouldCopySort_whenPresent() {
-        final List<GitHubApiInsightsSort> sort = new ArrayList<>(List.of(GitHubApiInsightsSort.SUBJECT_NAME));
-
-        final GitHubApiInsightsSubjectStatsFilter filter =
-                new GitHubApiInsightsSubjectStatsFilter(MIN_TIMESTAMP, null, null, sort, null);
-        sort.add(GitHubApiInsightsSort.TOTAL_REQUEST_COUNT);
-
-        assertThat(filter.sort()).containsExactly(GitHubApiInsightsSort.SUBJECT_NAME);
+        assertThat(query).containsExactly(Map.entry("min_timestamp", "2026-01-01T00:00:00Z"));
     }
 }

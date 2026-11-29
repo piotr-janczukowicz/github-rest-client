@@ -2,7 +2,6 @@ package io.github.piotr_janczukowicz.github.api.search;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
@@ -12,46 +11,66 @@ import org.junit.jupiter.api.Test;
 class GitHubSearchIssuesFilterTest {
 
     @Test
-    void constructor_shouldThrow_whenQNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubSearchIssuesFilter(null, null, null, null, null, false));
+    void constructor_shouldRefuseNull_whenQIsNull() {
+        final GitHubSearchIssuesFilterBuilder builder = GitHubSearchIssuesFilterBuilder.builder(
+                        GitHubSearchIssuesFilterBuilder.builder()
+                                .q("q")
+                                .sort(GitHubIssueSearchSort.COMMENTS)
+                                .order(GitHubSearchOrder.DESC)
+                                .advancedSearch("advanced_search")
+                                .searchType(GitHubIssueSearchQueryType.SEMANTIC)
+                                .build())
+                .q(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("q");
     }
 
     @Test
-    void constructor_shouldThrow_whenQBlank() {
-        final Throwable thrown = catchThrowable(() -> new GitHubSearchIssuesFilter(" ", null, null, null, null, false));
+    void constructor_shouldRefuseBlank_whenQIsBlank() {
+        final GitHubSearchIssuesFilterBuilder builder = GitHubSearchIssuesFilterBuilder.builder(
+                        GitHubSearchIssuesFilterBuilder.builder()
+                                .q("q")
+                                .sort(GitHubIssueSearchSort.COMMENTS)
+                                .order(GitHubSearchOrder.DESC)
+                                .advancedSearch("advanced_search")
+                                .searchType(GitHubIssueSearchQueryType.SEMANTIC)
+                                .build())
+                .q(" ");
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("q");
     }
 
     @Test
-    void toQueryParameters_shouldIncludeAllFilters_whenSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubSearchIssuesFilter filter = GitHubSearchIssuesFilterBuilder.builder()
-                .q("bug")
-                .sort(GitHubIssueSearchSort.CREATED)
-                .order(GitHubSearchOrder.ASC)
-                .advancedSearch("true")
+                .q("q")
+                .sort(GitHubIssueSearchSort.COMMENTS)
+                .order(GitHubSearchOrder.DESC)
+                .advancedSearch("advanced_search")
                 .searchType(GitHubIssueSearchQueryType.SEMANTIC)
                 .build();
+
         final Map<String, String> query = filter.toQueryParameters();
 
-        assertSoftly(softly -> {
-            softly.assertThat(query).containsEntry("q", "bug");
-            softly.assertThat(query).containsEntry("sort", "created");
-            softly.assertThat(query).containsEntry("order", "asc");
-            softly.assertThat(query).containsEntry("advanced_search", "true");
-            softly.assertThat(query).containsEntry("search_type", "semantic");
-        });
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("q", "q"),
+                        Map.entry("sort", "comments"),
+                        Map.entry("order", "desc"),
+                        Map.entry("advanced_search", "advanced_search"),
+                        Map.entry("search_type", "semantic"));
     }
 
     @Test
-    void toQueryParameters_shouldOmitAdvancedSearch_whenAdvancedSearchNull() {
-        final GitHubSearchIssuesFilter filter =
-                GitHubSearchIssuesFilterBuilder.builder().q("bug").build();
+    void toQueryParameters_shouldHoldOnlyTheRequiredParameters_whenBuiltWithOf() {
+        final GitHubSearchIssuesFilter filter = GitHubSearchIssuesFilter.of("q");
+
         final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactlyEntriesOf(Map.of("q", "bug"));
+        assertThat(query).containsExactly(Map.entry("q", "q"));
     }
 }

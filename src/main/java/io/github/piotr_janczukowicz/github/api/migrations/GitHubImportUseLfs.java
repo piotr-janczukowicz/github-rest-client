@@ -1,61 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.migrations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * Whether to store large files during the import.
- *
- * @deprecated Endpoint closing down notice: due to very low levels of usage and available alternatives, this endpoint
- *     is closing down and will no longer be available from 00:00 UTC on April 12, 2024. Deprecation date
- *     {@code 2023-10-12}; removal date {@code 2024-04-12}.
- */
-@Deprecated(since = "2023-10-12")
-@CatalogSchema("operations/migrations/set-lfs-preference/requestBody/properties/use_lfs")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+@Deprecated
 public enum GitHubImportUseLfs {
     OPT_IN("opt_in"),
     OPT_OUT("opt_out");
 
-    private static final EnumUtils.WireIndex<GitHubImportUseLfs> WIRE_INDEX =
-            EnumUtils.index(GitHubImportUseLfs.class, GitHubImportUseLfs::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubImportUseLfs> VALUE_INDEX =
+            EnumUtils.index(GitHubImportUseLfs.class, GitHubImportUseLfs::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubImportUseLfs(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubImportUseLfs(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Import LFS preference from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching preference
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known preference
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubImportUseLfs fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub import LFS preference: " + value));
+    public static GitHubImportUseLfs of(final String value) {
+        return VALUE_INDEX.require(value, "import use lfs");
     }
 }

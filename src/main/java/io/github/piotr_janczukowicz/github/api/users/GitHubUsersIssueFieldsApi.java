@@ -13,45 +13,37 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 
-/** GitHub authenticated user issue fields REST resource for API version {@code 2026-03-10}. */
 public final class GitHubUsersIssueFieldsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ISSUE_FIELDS = PathTemplate.of("/user/issue-fields");
-    private static final PathTemplate ISSUE_FIELD = PathTemplate.of("/user/issue-fields/{issue_field_id}");
-
-    private static final JsonType<List<GitHubUserIssueField>> ISSUE_FIELDS_TYPE =
+    private static final PathTemplate LIST_ISSUE_FIELDS_FOR_AUTHENTICATED_USER = PathTemplate.of("/user/issue-fields");
+    private static final PathTemplate UPDATE_ISSUE_FIELD_FOR_AUTHENTICATED_USE =
+            PathTemplate.of("/user/issue-fields/{issue_field_id}");
+    private static final JsonType<List<GitHubUserIssueField>> USER_ISSUE_FIELD_LIST_TYPE =
             JsonTypes.listOf(GitHubUserIssueField.class);
 
-    /**
-     * Issue fields resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubUsersIssueFieldsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List issue fields for the authenticated user ({@code GET /user/issue-fields}).
+     * List issue fields for authenticated user ({@code GET /user/issue-fields}).
      *
-     * @return issue fields
+     * @return the items
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public List<GitHubUserIssueField> list() throws IOException {
+    public List<GitHubUserIssueField> listIssueFieldsForAuthenticatedUser() throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(ISSUE_FIELDS), ISSUE_FIELDS_TYPE);
+        return caller.fetch(get(LIST_ISSUE_FIELDS_FOR_AUTHENTICATED_USER), USER_ISSUE_FIELD_LIST_TYPE);
     }
 
     /**
-     * Create an issue field for the authenticated user ({@code POST /user/issue-fields}).
+     * Create issue field for authenticated user ({@code POST /user/issue-fields}).
      *
-     * @param payload issue field to create
-     * @return created issue field
+     * @param payload the request body
+     * @return the resource
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -59,46 +51,48 @@ public final class GitHubUsersIssueFieldsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubUserIssueField create(final GitHubCreateUserIssueFieldPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(ISSUE_FIELDS), payload), GitHubUserIssueField.class);
-    }
-
-    /**
-     * Update an issue field for the authenticated user ({@code PATCH /user/issue-fields/{issue_field_id}}).
-     *
-     * @param issueFieldId issue field id
-     * @param payload issue field fields to update
-     * @return updated issue field
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubUserIssueField update(final long issueFieldId, final GitHubUpdateUserIssueFieldPayload payload)
+    public GitHubUserIssueField createIssueFieldForAuthenticatedUser(final GitHubCreateUserIssueFieldPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(patch(ISSUE_FIELD, issueFieldId), payload), GitHubUserIssueField.class);
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(post(LIST_ISSUE_FIELDS_FOR_AUTHENTICATED_USER), payload), GitHubUserIssueField.class);
     }
 
     /**
-     * Delete an issue field for the authenticated user ({@code DELETE /user/issue-fields/{issue_field_id}}).
+     * Update issue field for authenticated user ({@code PATCH /user/issue-fields/{issue_field_id}}).
      *
-     * @param issueFieldId issue field id
+     * @param issueFieldId the issue_field_id
+     * @param payload the request body
+     * @return the resource
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void delete(final long issueFieldId) throws IOException {
+    public GitHubUserIssueField updateIssueFieldForAuthenticatedUser(
+            final long issueFieldId, final GitHubUpdateUserIssueFieldPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(ISSUE_FIELD, issueFieldId));
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(patch(UPDATE_ISSUE_FIELD_FOR_AUTHENTICATED_USE, issueFieldId), payload),
+                GitHubUserIssueField.class);
+    }
+
+    /**
+     * Delete issue field for authenticated user ({@code DELETE /user/issue-fields/{issue_field_id}}).
+     *
+     * @param issueFieldId the issue_field_id
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public void deleteIssueFieldForAuthenticatedUser(final long issueFieldId) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        caller.send(delete(UPDATE_ISSUE_FIELD_FOR_AUTHENTICATED_USE, issueFieldId));
     }
 }

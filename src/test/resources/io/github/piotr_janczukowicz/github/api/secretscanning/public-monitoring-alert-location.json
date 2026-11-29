@@ -6,7 +6,7 @@
   "end_column": 1,
   "blob_sha": "blob_sha",
   "commit_sha": "commit_sha",
-  "html_url": "https://api.github.com/html_url",
+  "html_url": "html_url",
   "content_number": 1,
-  "content_id": 1
+  "content_id": 3000000000
 }

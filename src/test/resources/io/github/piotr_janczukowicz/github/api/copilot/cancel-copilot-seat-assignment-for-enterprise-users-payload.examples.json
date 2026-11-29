@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1billing~1selected_users/delete/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "selected_usernames": [
+          "cooluser1",
+          "hacker2",
+          "octocat"
+        ]
+      }
+    }
+  ]
+}

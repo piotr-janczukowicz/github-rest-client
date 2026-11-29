@@ -1,0 +1,22 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/components/examples/repository-pre-receive-hook-items/value[0]",
+      "json": {
+        "id": 42,
+        "name": "Check Commits",
+        "enforcement": "disabled",
+        "configuration_url": "https://github.example.com/api/v3/orgs/octocat/pre-receive-hooks/42"
+      }
+    },
+    {
+      "from": "ghes#/components/examples/repository-pre-receive-hook-2/value",
+      "json": {
+        "id": 42,
+        "name": "Check Commits",
+        "enforcement": "enabled",
+        "configuration_url": "https://github.example.com/api/v3/repos/octocat/hello-world/pre-receive-hooks/42"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1deployments/post/responses/202/content/application~1json/examples/merged-branch-response/value",
+      "json": {
+        "message": "Auto-merged master into topic-branch on deployment."
+      }
+    }
+  ]
+}

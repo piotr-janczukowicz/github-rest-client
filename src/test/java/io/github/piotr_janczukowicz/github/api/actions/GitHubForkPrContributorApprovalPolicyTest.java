@@ -1,25 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubForkPrContributorApprovalPolicyTest {
+class GitHubForkPrContributorApprovalPolicyTest
+        extends AbstractOpenStringEnumTest<GitHubForkPrContributorApprovalPolicy> {
 
-    @Test
-    void fromWire_shouldThrowNullPointerException_whenValueNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubForkPrContributorApprovalPolicy.fromWire(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
-    }
-
-    @Test
-    void fromWire_shouldThrowIllegalArgumentException_whenValueUnknown() {
-        final Throwable thrown = catchThrowable(() -> GitHubForkPrContributorApprovalPolicy.fromWire("unknown-value"));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    GitHubForkPrContributorApprovalPolicyTest() {
+        super(
+                GitHubForkPrContributorApprovalPolicy.class,
+                GitHubForkPrContributorApprovalPolicy::of,
+                GitHubForkPrContributorApprovalPolicy::value,
+                "unknown-value",
+                GitHubForkPrContributorApprovalPolicy.UNRECOGNIZED);
     }
 }

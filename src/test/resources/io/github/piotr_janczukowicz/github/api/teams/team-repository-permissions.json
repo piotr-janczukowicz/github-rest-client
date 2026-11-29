@@ -1,7 +1,7 @@
 {
   "admin": true,
   "pull": true,
-  "triage": false,
+  "triage": true,
   "push": true,
-  "maintain": false
+  "maintain": true
 }

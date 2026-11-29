@@ -1,57 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * Query enum for {@code GET /orgs/{org}/members} {@code filter}
- * ({@code 2fa_disabled}/{@code 2fa_insecure}/{@code all}).
- *
- * <p>Distinct from {@link GitHubOrganizationsMembersFilter}, the query-parameter record that may include this enum.
- */
-@CatalogSchema("operations/orgs/list-members/parameters/1")
 public enum GitHubOrganizationMembersKind {
     TWO_FA_DISABLED("2fa_disabled"),
     TWO_FA_INSECURE("2fa_insecure"),
     ALL("all");
 
-    private static final EnumUtils.WireIndex<GitHubOrganizationMembersKind> WIRE_INDEX =
-            EnumUtils.index(GitHubOrganizationMembersKind.class, GitHubOrganizationMembersKind::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubOrganizationMembersKind> VALUE_INDEX =
+            EnumUtils.index(GitHubOrganizationMembersKind.class, GitHubOrganizationMembersKind::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrganizationMembersKind(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrganizationMembersKind(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Members kind from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching kind
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known kind
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrganizationMembersKind fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub organization members kind: " + value));
+    public static GitHubOrganizationMembersKind of(final String value) {
+        return VALUE_INDEX.require(value, "organization members kind");
     }
 }

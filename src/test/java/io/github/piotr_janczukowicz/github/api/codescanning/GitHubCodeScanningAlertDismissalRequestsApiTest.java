@@ -5,192 +5,516 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubCodeScanningAlertDismissalRequestsApiTest {
 
-    private static final String ORG = "octo-org";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int ALERT_NUMBER = 1;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubCodeScanningAlertDismissalRequestsApi api() {
+        return new GitHubCodeScanningAlertDismissalRequestsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubCodeScanningAlertDismissalRequestsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listDismissalRequestsForOrg_shouldSendFilterAndPage_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.OK.code(), "[" + json("code-scanning-alert-dismissal-request.json") + "]"));
+    void listOrgDismissalRequests_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningAlertDismissalRequestsApi otherFlavor = new GitHubCodeScanningAlertDismissalRequestsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        final GitHubPage<GitHubCodeScanningAlertDismissalRequest> page = api().listDismissalRequestsForOrg(
-                        ORG,
-                        CodeScanningCatalogFixtures.listOrgDismissalRequestsFilter(),
-                        GitHubPageNumberRequest.of(2, 50));
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listOrgDismissalRequests("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listOrgDismissalRequests_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi otherFlavor = new GitHubCodeScanningAlertDismissalRequestsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listOrgDismissalRequests("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listOrgDismissalRequests_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertDismissalRequest.class,
+                                        "code-scanning-alert-dismissal-request.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAlertDismissalRequest> page = api().listOrgDismissalRequests("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertDismissalRequest());
-            softly.assertThat(requestUri)
-                    .hasParameter("repository_name", "octo-repo")
-                    .hasParameter("time_period", "week")
-                    .hasParameter("page", "2")
-                    .hasParameter("per_page", "50");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/dismissal-requests/code-scanning");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listDismissalRequestsForOrg_shouldUseDefaultPage_whenNoRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
+    void listOrgDismissalRequests_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertDismissalRequest.class,
+                                        "code-scanning-alert-dismissal-request.json")
+                                + "]"));
 
-        api().listDismissalRequestsForOrg(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeScanningAlertDismissalRequest> page =
+                api().listOrgDismissalRequests("org", CodeScanningCatalogFixtures.listOrgDismissalRequestsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri.getPath()).isEqualTo("/orgs/octo-org/dismissal-requests/code-scanning");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertDismissalRequest());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/dismissal-requests/code-scanning");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("reviewer", "reviewer");
+        });
     }
 
     @Test
-    void listDismissalRequestsForOrg_shouldThrow_whenFilterNull() {
-        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
-        final GitHubPageRequest page = GitHubPageRequest.byPage();
+    void listOrgDismissalRequests_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertDismissalRequest.class,
+                                        "code-scanning-alert-dismissal-request.json")
+                                + "]"));
 
-        final Throwable thrown = catchThrowable(() -> api.listDismissalRequestsForOrg(ORG, null, page));
+        final GitHubPage<GitHubCodeScanningAlertDismissalRequest> page =
+                api().listOrgDismissalRequests("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertDismissalRequest());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/dismissal-requests/code-scanning");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listOrgDismissalRequests_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertDismissalRequest.class,
+                                        "code-scanning-alert-dismissal-request.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAlertDismissalRequest> page = api().listOrgDismissalRequests(
+                        "org",
+                        CodeScanningCatalogFixtures.listOrgDismissalRequestsFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertDismissalRequest());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/dismissal-requests/code-scanning");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("reviewer", "reviewer");
+        });
+    }
+
+    @Test
+    void listOrgDismissalRequests_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listOrgDismissalRequests("org", (GitHubListOrgDismissalRequestsFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listDismissalRequestsForRepo_shouldSendFilterAndPage_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.OK.code(), "[" + json("code-scanning-alert-dismissal-request.json") + "]"));
+    void listOrgDismissalRequests_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
 
-        final GitHubPage<GitHubCodeScanningAlertDismissalRequest> page = api().listDismissalRequestsForRepo(
-                        OWNER,
-                        REPO,
-                        CodeScanningCatalogFixtures.listDismissalRequestsForRepoFilter(),
-                        GitHubPageNumberRequest.of(2, 50));
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.listOrgDismissalRequests("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listOrgDismissalRequests_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgDismissalRequests("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listOrgDismissalRequests_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgDismissalRequests(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listDismissalRequestsForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningAlertDismissalRequestsApi otherFlavor = new GitHubCodeScanningAlertDismissalRequestsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listDismissalRequestsForRepo("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listDismissalRequestsForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi otherFlavor = new GitHubCodeScanningAlertDismissalRequestsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listDismissalRequestsForRepo("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listDismissalRequestsForRepo_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertDismissalRequest.class,
+                                        "code-scanning-alert-dismissal-request.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAlertDismissalRequest> page =
+                api().listDismissalRequestsForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertDismissalRequest());
-            softly.assertThat(requestUri)
-                    .hasParameter("time_period", "day")
-                    .hasParameter("request_status", "approved")
-                    .hasParameter("page", "2")
-                    .hasParameter("per_page", "50");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/dismissal-requests/code-scanning");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listDismissalRequestsForRepo_shouldUseDefaultPage_whenNoRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
-
-        api().listDismissalRequestsForRepo(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri.getPath()).isEqualTo("/repos/octocat/Hello-World/dismissal-requests/code-scanning");
-    }
-
-    @Test
-    void listDismissalRequestsForRepo_shouldThrow_whenRequestNull() {
-        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
-        final GitHubListDismissalRequestsForRepoFilter filter =
-                CodeScanningCatalogFixtures.listDismissalRequestsForRepoFilter();
-
-        final Throwable thrown = catchThrowable(() -> api.listDismissalRequestsForRepo(OWNER, REPO, filter, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-    }
-
-    @Test
-    void getDismissalRequest_shouldReturnRequest_whenResponseIsOk() throws Exception {
+    void listDismissalRequestsForRepo_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-scanning-alert-dismissal-request.json")));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertDismissalRequest.class,
+                                        "code-scanning-alert-dismissal-request.json")
+                                + "]"));
 
-        final Optional<GitHubCodeScanningAlertDismissalRequest> request =
-                api().getDismissalRequest(OWNER, REPO, ALERT_NUMBER);
-
-        assertThat(request).contains(CodeScanningCatalogFixtures.codeScanningAlertDismissalRequest());
-    }
-
-    @Test
-    void getDismissalRequest_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final Optional<GitHubCodeScanningAlertDismissalRequest> request =
-                api().getDismissalRequest(OWNER, REPO, ALERT_NUMBER);
-
-        assertThat(request).isEmpty();
-    }
-
-    @Test
-    void reviewDismissalRequest_shouldPatchPayload_whenNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().reviewDismissalRequest(
-                        OWNER, REPO, ALERT_NUMBER, CodeScanningCatalogFixtures.reviewDismissalRequestPayload());
-        final HttpRequest sent = captureSingleRequest();
+        final GitHubPage<GitHubCodeScanningAlertDismissalRequest> page = api().listDismissalRequestsForRepo(
+                        "owner", "repo", CodeScanningCatalogFixtures.listDismissalRequestsForRepoFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(sent.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(sent.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/dismissal-requests/code-scanning/1");
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertDismissalRequest());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/dismissal-requests/code-scanning");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("reviewer", "reviewer");
         });
     }
 
     @Test
-    void reviewDismissalRequest_shouldThrow_whenPayloadNull() {
+    void listDismissalRequestsForRepo_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertDismissalRequest.class,
+                                        "code-scanning-alert-dismissal-request.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAlertDismissalRequest> page =
+                api().listDismissalRequestsForRepo("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertDismissalRequest());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/dismissal-requests/code-scanning");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listDismissalRequestsForRepo_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeScanningAlertDismissalRequest.class,
+                                        "code-scanning-alert-dismissal-request.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeScanningAlertDismissalRequest> page = api().listDismissalRequestsForRepo(
+                        "owner",
+                        "repo",
+                        CodeScanningCatalogFixtures.listDismissalRequestsForRepoFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeScanningCatalogFixtures.codeScanningAlertDismissalRequest());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/dismissal-requests/code-scanning");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("reviewer", "reviewer");
+        });
+    }
+
+    @Test
+    void listDismissalRequestsForRepo_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubCodeScanningAlertDismissalRequestsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.reviewDismissalRequest(OWNER, REPO, ALERT_NUMBER, null));
+        final Throwable thrown = catchThrowable(() ->
+                api.listDismissalRequestsForRepo("owner", "repo", (GitHubListDismissalRequestsForRepoFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listDismissalRequestsForRepo_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listDismissalRequestsForRepo("owner", "repo", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listDismissalRequestsForRepo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listDismissalRequestsForRepo("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listDismissalRequestsForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listDismissalRequestsForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getDismissalRequestForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningAlertDismissalRequestsApi otherFlavor = new GitHubCodeScanningAlertDismissalRequestsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getDismissalRequestForRepo("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getDismissalRequestForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi otherFlavor = new GitHubCodeScanningAlertDismissalRequestsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getDismissalRequestForRepo("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getDismissalRequestForRepo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeScanningAlertDismissalRequest.class,
+                                "code-scanning-alert-dismissal-request.json")));
+
+        final Optional<GitHubCodeScanningAlertDismissalRequest> result =
+                api().getDismissalRequestForRepo("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CodeScanningCatalogFixtures.codeScanningAlertDismissalRequest());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/dismissal-requests/code-scanning/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getDismissalRequestForRepo_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubCodeScanningAlertDismissalRequest> result =
+                api().getDismissalRequestForRepo("owner", "repo", 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getDismissalRequestForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getDismissalRequestForRepo(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void reviewDismissalRequestForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningAlertDismissalRequestsApi otherFlavor = new GitHubCodeScanningAlertDismissalRequestsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.reviewDismissalRequestForRepo(
+                "owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.reviewDismissalRequestPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void reviewDismissalRequestForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi otherFlavor = new GitHubCodeScanningAlertDismissalRequestsApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.reviewDismissalRequestForRepo(
+                "owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.reviewDismissalRequestPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void reviewDismissalRequestForRepo_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().reviewDismissalRequestForRepo(
+                        "owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.reviewDismissalRequestPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/dismissal-requests/code-scanning/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"status\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void reviewDismissalRequestForRepo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().reviewDismissalRequestForRepo(
+                        "owner", "repo", 3_000_000_000L, CodeScanningCatalogFixtures.reviewDismissalRequestPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void reviewDismissalRequestForRepo_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.reviewDismissalRequestForRepo("owner", "repo", 3_000_000_000L, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private GitHubCodeScanningAlertDismissalRequestsApi api() {
-        return new GitHubCodeScanningAlertDismissalRequestsApi(TestClients.caller(transport));
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void reviewDismissalRequestForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningAlertDismissalRequestsApi api = api();
+        final GitHubReviewDismissalRequestPayload payload = CodeScanningCatalogFixtures.reviewDismissalRequestPayload();
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
-    }
+        final Throwable thrown =
+                catchThrowable(() -> api.reviewDismissalRequestForRepo(value, "repo", 3_000_000_000L, payload));
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubCodeScanningAlertDismissalRequestsApiTest.class, fileName);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

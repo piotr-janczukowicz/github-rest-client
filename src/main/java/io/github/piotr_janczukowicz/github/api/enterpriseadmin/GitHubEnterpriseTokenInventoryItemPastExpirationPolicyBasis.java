@@ -1,57 +1,43 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Basis for the past expiration policy. */
-@CatalogSchema("components/schemas/enterprise-token-inventory-item/properties/past_expiration_policy_basis")
 @Flavors(GitHubFlavor.GHEC)
+@Deprecated
 public enum GitHubEnterpriseTokenInventoryItemPastExpirationPolicyBasis {
-    /** Enforced limit. */
     ENFORCED_LIMIT("enforced_limit"),
-    /** Proposed baseline. */
     PROPOSED_BASELINE("proposed_baseline"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubEnterpriseTokenInventoryItemPastExpirationPolicyBasis> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubEnterpriseTokenInventoryItemPastExpirationPolicyBasis> VALUE_INDEX =
             EnumUtils.index(
                     GitHubEnterpriseTokenInventoryItemPastExpirationPolicyBasis.class,
-                    GitHubEnterpriseTokenInventoryItemPastExpirationPolicyBasis::wireValue);
+                    GitHubEnterpriseTokenInventoryItemPastExpirationPolicyBasis::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubEnterpriseTokenInventoryItemPastExpirationPolicyBasis(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubEnterpriseTokenInventoryItemPastExpirationPolicyBasis(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Value from a wire string.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubEnterpriseTokenInventoryItemPastExpirationPolicyBasis fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubEnterpriseTokenInventoryItemPastExpirationPolicyBasis of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

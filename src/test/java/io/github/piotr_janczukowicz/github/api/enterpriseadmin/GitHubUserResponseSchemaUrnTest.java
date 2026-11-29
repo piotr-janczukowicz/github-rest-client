@@ -1,24 +1,17 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubUserResponseSchemaUrnTest {
+class GitHubUserResponseSchemaUrnTest extends AbstractOpenStringEnumTest<GitHubUserResponseSchemaUrn> {
 
-    @Test
-    void fromWire_shouldReturnUser_whenKnownValue() {
-        assertThat(GitHubUserResponseSchemaUrn.fromWire("urn:ietf:params:scim:schemas:core:2.0:User"))
-                .isEqualTo(GitHubUserResponseSchemaUrn.USER);
-    }
-
-    @Test
-    void fromWire_shouldThrowIllegalArgumentException_whenValueUnknown() {
-        final Throwable thrown = catchThrowable(() -> GitHubUserResponseSchemaUrn.fromWire("unknown"));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("unknown");
+    GitHubUserResponseSchemaUrnTest() {
+        super(
+                GitHubUserResponseSchemaUrn.class,
+                GitHubUserResponseSchemaUrn::of,
+                GitHubUserResponseSchemaUrn::value,
+                "unknown-value",
+                GitHubUserResponseSchemaUrn.UNRECOGNIZED);
     }
 }

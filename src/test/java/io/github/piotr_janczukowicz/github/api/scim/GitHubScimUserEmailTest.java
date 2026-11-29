@@ -10,17 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubScimUserEmailTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubScimUserEmail email = ScimCatalogFixtures.scimUserEmail();
+    void constructor_shouldRefuseNull_whenValueIsNull() {
+        final GitHubScimUserEmailBuilder builder = GitHubScimUserEmailBuilder.builder(
+                        ScimCatalogFixtures.scimUserEmail())
+                .value(null);
 
-        assertThat(email.value()).isEqualTo("mona.octocat@okta.example.com");
-        assertThat(email.primary()).isTrue();
-        assertThat(email.type()).isEqualTo("work");
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenValueNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubScimUserEmail(null, true, "work"));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }

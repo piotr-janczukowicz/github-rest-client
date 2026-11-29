@@ -5,135 +5,237 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubPullsAgentMergeApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int PULL_NUMBER = 7;
-    private static final String AGENT_MERGE_URI =
-            "https://api.github.com/agents/repos/octocat/Hello-World/pulls/7/agent-merge";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubPullsAgentMergeApi api() {
+        return new GitHubPullsAgentMergeApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubPullsAgentMergeApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getConfiguration_shouldReturnConfiguration_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("get-agent-merge-enrollment-response.json")));
+    void getAgentMergeEnrollment_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubPullsAgentMergeApi otherFlavor =
+                new GitHubPullsAgentMergeApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final Optional<GitHubGetAgentMergeEnrollmentResponse> configuration =
-                api().getConfiguration(OWNER, REPO, PULL_NUMBER);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getAgentMergeEnrollment("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getAgentMergeEnrollment_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubPullsAgentMergeApi otherFlavor =
+                new GitHubPullsAgentMergeApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getAgentMergeEnrollment("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getAgentMergeEnrollment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubGetAgentMergeEnrollmentResponse.class,
+                                "get-agent-merge-enrollment-response.json")));
+
+        final Optional<GitHubGetAgentMergeEnrollmentResponse> result =
+                api().getAgentMergeEnrollment("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(configuration).contains(PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(AGENT_MERGE_URI);
+            softly.assertThat(result).contains(PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /agents/repos/owner/repo/pulls/3000000000/agent-merge");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void getConfiguration_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void getAgentMergeEnrollment_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubGetAgentMergeEnrollmentResponse> configuration =
-                api().getConfiguration(OWNER, REPO, PULL_NUMBER);
+        final Optional<GitHubGetAgentMergeEnrollmentResponse> result =
+                api().getAgentMergeEnrollment("owner", "repo", 3_000_000_000L);
 
-        assertThat(configuration).isEmpty();
+        assertThat(result).isEmpty();
     }
 
-    @Test
-    void putConfiguration_shouldPutPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("put-agent-merge-enrollment-response.json")));
-        final GitHubPutAgentMergeEnrollmentPayload payload =
-                PullrequestsCatalogFixtures.putAgentMergeEnrollmentPayload();
-
-        final GitHubPutAgentMergeEnrollmentResponse configuration =
-                api().putConfiguration(OWNER, REPO, PULL_NUMBER, payload);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(configuration).isEqualTo(PullrequestsCatalogFixtures.putAgentMergeEnrollmentResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString(AGENT_MERGE_URI);
-        });
-    }
-
-    @Test
-    void putConfiguration_shouldReturnConfiguration_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("put-agent-merge-enrollment-response.json")));
-        final GitHubPutAgentMergeEnrollmentPayload payload =
-                PullrequestsCatalogFixtures.putAgentMergeEnrollmentPayload();
-
-        final GitHubPutAgentMergeEnrollmentResponse configuration =
-                api().putConfiguration(OWNER, REPO, PULL_NUMBER, payload);
-
-        assertThat(configuration).isEqualTo(PullrequestsCatalogFixtures.putAgentMergeEnrollmentResponse());
-    }
-
-    @Test
-    void putConfiguration_shouldThrow_whenPayloadNull() {
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAgentMergeEnrollment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubPullsAgentMergeApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.putConfiguration(OWNER, REPO, PULL_NUMBER, null));
+        final Throwable thrown = catchThrowable(() -> api.getAgentMergeEnrollment(value, "repo", 3_000_000_000L));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteConfiguration_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void putAgentMergeEnrollment_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubPullsAgentMergeApi otherFlavor =
+                new GitHubPullsAgentMergeApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        api().deleteConfiguration(OWNER, REPO, PULL_NUMBER);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.putAgentMergeEnrollment(
+                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.putAgentMergeEnrollmentPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void putAgentMergeEnrollment_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubPullsAgentMergeApi otherFlavor =
+                new GitHubPullsAgentMergeApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.putAgentMergeEnrollment(
+                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.putAgentMergeEnrollmentPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void putAgentMergeEnrollment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubPutAgentMergeEnrollmentResponse.class,
+                                "put-agent-merge-enrollment-response.json")));
+
+        final GitHubPutAgentMergeEnrollmentResponse result = api().putAgentMergeEnrollment(
+                        "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.putAgentMergeEnrollmentPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString(AGENT_MERGE_URI);
+            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.putAgentMergeEnrollmentResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /agents/repos/owner/repo/pulls/3000000000/agent-merge");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"allowed_actions\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
-    private GitHubPullsAgentMergeApi api() {
-        return new GitHubPullsAgentMergeApi(TestClients.caller(transport));
+    @Test
+    void putAgentMergeEnrollment_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().putAgentMergeEnrollment(
+                        "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.putAgentMergeEnrollmentPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubPullsAgentMergeApiTest.class, fileName);
+    @Test
+    void putAgentMergeEnrollment_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubPullsAgentMergeApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.putAgentMergeEnrollment("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void putAgentMergeEnrollment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsAgentMergeApi api = api();
+        final GitHubPutAgentMergeEnrollmentPayload payload =
+                PullrequestsCatalogFixtures.putAgentMergeEnrollmentPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.putAgentMergeEnrollment(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteAgentMergeEnrollment_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubPullsAgentMergeApi otherFlavor =
+                new GitHubPullsAgentMergeApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.deleteAgentMergeEnrollment("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteAgentMergeEnrollment_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubPullsAgentMergeApi otherFlavor =
+                new GitHubPullsAgentMergeApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.deleteAgentMergeEnrollment("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteAgentMergeEnrollment_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteAgentMergeEnrollment("owner", "repo", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /agents/repos/owner/repo/pulls/3000000000/agent-merge");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteAgentMergeEnrollment_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().deleteAgentMergeEnrollment("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteAgentMergeEnrollment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsAgentMergeApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteAgentMergeEnrollment(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

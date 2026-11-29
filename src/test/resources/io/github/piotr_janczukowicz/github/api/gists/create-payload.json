@@ -1,8 +1,8 @@
 {
   "description": "Example Ruby script",
   "files": {
-    "hello.rb": {
-      "content": "puts \"Hello, World!\""
+    "key": {
+      "content": "content"
     }
   },
   "public": true

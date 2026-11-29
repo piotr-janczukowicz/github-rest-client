@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1repos~1{owner}~1{repo}~1pre-receive-hooks~1{pre_receive_hook_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "enforcement": "enabled"
+      }
+    }
+  ]
+}

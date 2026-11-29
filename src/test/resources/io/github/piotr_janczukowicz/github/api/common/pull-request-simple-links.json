@@ -1,0 +1,26 @@
+{
+  "comments": {
+    "href": "href"
+  },
+  "commits": {
+    "href": "href"
+  },
+  "statuses": {
+    "href": "href"
+  },
+  "html": {
+    "href": "href"
+  },
+  "issue": {
+    "href": "href"
+  },
+  "review_comments": {
+    "href": "href"
+  },
+  "review_comment": {
+    "href": "href"
+  },
+  "self": {
+    "href": "href"
+  }
+}

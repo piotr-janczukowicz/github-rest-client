@@ -10,10 +10,11 @@ import org.junit.jupiter.api.Test;
 class GitHubWorkflowsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenWorkflowsNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenWorkflowsIsNull() {
+        final GitHubWorkflowsBuilder builder = GitHubWorkflowsBuilder.builder(ActionsCatalogFixtures.workflows())
+                .workflows(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubWorkflows(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("workflows");
     }

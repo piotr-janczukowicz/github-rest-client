@@ -3,22 +3,28 @@ package io.github.piotr_janczukowicz.github.api.dependencygraph;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubDiffRangeFilterTest {
 
     @Test
-    void empty_shouldReturnFilter_whenCalled() {
-        final GitHubDiffRangeFilter filter = GitHubDiffRangeFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubDiffRangeFilter filter =
+                GitHubDiffRangeFilterBuilder.builder().name("name").build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("name", "name"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeName_whenFilterSet() {
-        final GitHubDiffRangeFilter filter = DependencyGraphCatalogFixtures.diffRangeFilter();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubDiffRangeFilter filter = GitHubDiffRangeFilter.empty();
 
-        assertThat(filter.toQueryParameters()).containsEntry("name", "package.json");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

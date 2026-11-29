@@ -1,53 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.activity;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Sort field for starred repositories query parameter. */
-@CatalogSchema("components/parameters/sort-starred/schema")
 public enum GitHubSortStarred {
-    /** Sort by the date the repository was starred. */
     CREATED("created"),
-    /** Sort by the date the repository was last updated. */
     UPDATED("updated");
 
-    private static final EnumUtils.WireIndex<GitHubSortStarred> WIRE_INDEX =
-            EnumUtils.index(GitHubSortStarred.class, GitHubSortStarred::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubSortStarred> VALUE_INDEX =
+            EnumUtils.index(GitHubSortStarred.class, GitHubSortStarred::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubSortStarred(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubSortStarred(final String value) {
+        this.value = value;
     }
 
-    /**
-     * JSON {@code wireValue} of this sort field.
-     *
-     * @return {@code created} or {@code updated}
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Parses GitHub's {@code sort} query value for starred repositories.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value wire value
-     * @return sort field
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known sort field
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubSortStarred fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub sort: " + value));
+    public static GitHubSortStarred of(final String value) {
+        return VALUE_INDEX.require(value, "sort starred");
     }
 }

@@ -7,6 +7,7 @@ import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -17,21 +18,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub Enterprise Server global webhook REST resource for API version {@code 2026-03-10}. */
 public final class GitHubEnterpriseAdminGlobalWebhooksApi extends GitHubResourceApi {
+    private static final PathTemplate LIST_GLOBAL_WEBHOOKS = PathTemplate.of("/admin/hooks");
+    private static final PathTemplate GET_GLOBAL_WEBHOOK = PathTemplate.of("/admin/hooks/{hook_id}");
+    private static final PathTemplate PING_GLOBAL_WEBHOOK = PathTemplate.of("/admin/hooks/{hook_id}/pings");
+    private static final JsonType<List<GitHubGlobalHook>> GLOBAL_HOOK_LIST_TYPE =
+            JsonTypes.listOf(GitHubGlobalHook.class);
+    private static final GitHubListSpec<GitHubGlobalHook> GLOBAL_HOOK_SPEC =
+            GitHubListSpec.pages(GLOBAL_HOOK_LIST_TYPE);
 
-    private static final PathTemplate HOOKS = PathTemplate.of("/admin/hooks");
-    private static final PathTemplate HOOK = PathTemplate.of("/admin/hooks/{hook_id}");
-    private static final PathTemplate PINGS = PathTemplate.of("/admin/hooks/{hook_id}/pings");
-
-    private static final JsonType<List<GitHubGlobalHook>> HOOKS_TYPE = JsonTypes.listOf(GitHubGlobalHook.class);
-
-    /**
-     * Resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubEnterpriseAdminGlobalWebhooksApi(final GitHubCaller caller) {
         super(caller);
     }
@@ -39,7 +34,7 @@ public final class GitHubEnterpriseAdminGlobalWebhooksApi extends GitHubResource
     /**
      * List global webhooks ({@code GET /admin/hooks}).
      *
-     * @return first HTTP page
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
@@ -52,8 +47,8 @@ public final class GitHubEnterpriseAdminGlobalWebhooksApi extends GitHubResource
     /**
      * List global webhooks ({@code GET /admin/hooks}).
      *
-     * @param request pagination token
-     * @return first HTTP page
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -62,15 +57,14 @@ public final class GitHubEnterpriseAdminGlobalWebhooksApi extends GitHubResource
     @Flavors(GitHubFlavor.GHES)
     public GitHubPage<GitHubGlobalHook> listGlobalWebhooks(final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(HOOKS, Map.of(), request, HOOKS_TYPE);
+        requireNonNull(request, "request");
+        return pageList(LIST_GLOBAL_WEBHOOKS, Map.of(), request, GLOBAL_HOOK_SPEC);
     }
 
     /**
-     * Create a global webhook ({@code POST /admin/hooks}).
+     * Create global webhook ({@code POST /admin/hooks}).
      *
-     * @param payload request body
+     * @param payload the request body
      * @return the resource
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -80,16 +74,15 @@ public final class GitHubEnterpriseAdminGlobalWebhooksApi extends GitHubResource
     @Flavors(GitHubFlavor.GHES)
     public GitHubGlobalHook createGlobalWebhook(final GitHubCreateGlobalWebhookPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(HOOKS), payload), GitHubGlobalHook.class);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(post(LIST_GLOBAL_WEBHOOKS), payload), GitHubGlobalHook.class);
     }
 
     /**
-     * Get a global webhook ({@code GET /admin/hooks/{hook_id}}).
+     * Get global webhook ({@code GET /admin/hooks/{hook_id}}).
      *
-     * @param hookId webhook id
-     * @return the resource, or empty if it does not exist
+     * @param hookId the hook_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
@@ -97,14 +90,14 @@ public final class GitHubEnterpriseAdminGlobalWebhooksApi extends GitHubResource
     @Flavors(GitHubFlavor.GHES)
     public Optional<GitHubGlobalHook> getGlobalWebhook(final long hookId) throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        return caller.fetchOrEmpty(get(HOOK, hookId), GitHubGlobalHook.class);
+        return caller.find(get(GET_GLOBAL_WEBHOOK, hookId), GitHubGlobalHook.class);
     }
 
     /**
-     * Update a global webhook ({@code PATCH /admin/hooks/{hook_id}}).
+     * Update global webhook ({@code PATCH /admin/hooks/{hook_id}}).
      *
-     * @param hookId webhook id
-     * @param payload request body
+     * @param hookId the hook_id
+     * @param payload the request body
      * @return the resource
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -115,15 +108,15 @@ public final class GitHubEnterpriseAdminGlobalWebhooksApi extends GitHubResource
     public GitHubGlobalHookWithoutSecret updateGlobalWebhook(
             final long hookId, final GitHubUpdateGlobalWebhookPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(patch(HOOK, hookId), payload), GitHubGlobalHookWithoutSecret.class);
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(patch(GET_GLOBAL_WEBHOOK, hookId), payload), GitHubGlobalHookWithoutSecret.class);
     }
 
     /**
-     * Delete a global webhook ({@code DELETE /admin/hooks/{hook_id}}).
+     * Delete global webhook ({@code DELETE /admin/hooks/{hook_id}}).
      *
-     * @param hookId webhook id
+     * @param hookId the hook_id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
@@ -131,13 +124,13 @@ public final class GitHubEnterpriseAdminGlobalWebhooksApi extends GitHubResource
     @Flavors(GitHubFlavor.GHES)
     public void deleteGlobalWebhook(final long hookId) throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        caller.send(delete(HOOK, hookId));
+        caller.send(delete(GET_GLOBAL_WEBHOOK, hookId));
     }
 
     /**
-     * Ping a global webhook ({@code POST /admin/hooks/{hook_id}/pings}).
+     * Ping global webhook ({@code POST /admin/hooks/{hook_id}/pings}).
      *
-     * @param hookId webhook id
+     * @param hookId the hook_id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
@@ -145,6 +138,6 @@ public final class GitHubEnterpriseAdminGlobalWebhooksApi extends GitHubResource
     @Flavors(GitHubFlavor.GHES)
     public void pingGlobalWebhook(final long hookId) throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        caller.send(post(PINGS, hookId));
+        caller.send(post(PING_GLOBAL_WEBHOOK, hookId));
     }
 }

@@ -1,17 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * The reason for the reachability verdict. This field is omitted when reachability analysis is disabled or no result
- * has been computed.
- */
-@CatalogSchema("components/schemas/dependabot-alert-with-repository/properties/reachability/properties/reason")
 public enum GitHubDependabotAlertWithRepositoryReachabilityReason {
     UNKNOWN("unknown"),
     UNAVAILABLE_UNSUPPORTED_ECOSYSTEM("unavailable_unsupported_ecosystem"),
@@ -27,41 +19,33 @@ public enum GitHubDependabotAlertWithRepositoryReachabilityReason {
     REACHABLE_VULNERABLE_FUNCTION_CALLED("reachable_vulnerable_function_called"),
     UNREACHABLE_VULNERABLE_FUNCTION_NOT_CALLED("unreachable_vulnerable_function_not_called"),
     POTENTIALLY_REACHABLE_UNRESOLVED_DYNAMIC_CALL("potentially_reachable_unresolved_dynamic_call"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubDependabotAlertWithRepositoryReachabilityReason> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubDependabotAlertWithRepositoryReachabilityReason> VALUE_INDEX =
             EnumUtils.index(
                     GitHubDependabotAlertWithRepositoryReachabilityReason.class,
-                    GitHubDependabotAlertWithRepositoryReachabilityReason::wireValue);
+                    GitHubDependabotAlertWithRepositoryReachabilityReason::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDependabotAlertWithRepositoryReachabilityReason(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDependabotAlertWithRepositoryReachabilityReason(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the constant from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching constant, or {@link #UNRECOGNIZED} when the value is not known
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubDependabotAlertWithRepositoryReachabilityReason fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubDependabotAlertWithRepositoryReachabilityReason of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

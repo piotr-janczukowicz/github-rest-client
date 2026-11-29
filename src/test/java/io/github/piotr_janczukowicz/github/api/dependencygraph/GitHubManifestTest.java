@@ -6,14 +6,16 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.HashMap;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubManifestTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final GitHubManifestBuilder builder = builder().name(null);
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubManifestBuilder builder = GitHubManifestBuilder.builder(DependencyGraphCatalogFixtures.manifest())
+                .name(null);
 
         final Throwable thrown = catchThrowable(builder::build);
 
@@ -21,27 +23,67 @@ class GitHubManifestTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenMetadataHasMoreThanEightKeys() {
-        final Map<String, String> metadata = new HashMap<>();
-        for (int index = 0; index < 9; index++) {
-            metadata.put("key" + index, "value");
-        }
-        final GitHubManifestBuilder builder = builder().metadata(metadata);
+    void constructor_shouldRefuse_whenMetadataHasTooManyEntries() {
+        final GitHubManifestBuilder builder = GitHubManifestBuilder.builder(DependencyGraphCatalogFixtures.manifest())
+                .metadata(Map.ofEntries(
+                        Map.entry("key-0", "value-0"),
+                        Map.entry("key-1", "value-1"),
+                        Map.entry("key-2", "value-2"),
+                        Map.entry("key-3", "value-3"),
+                        Map.entry("key-4", "value-4"),
+                        Map.entry("key-5", "value-5"),
+                        Map.entry("key-6", "value-6"),
+                        Map.entry("key-7", "value-7"),
+                        Map.entry("key-8", "value-8")));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("metadata");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldLeaveOptionalFieldsNull_whenNull() {
-        final GitHubManifest manifest =
-                builder().file(null).metadata(null).resolved(null).build();
+    void constructor_shouldLeaveMetadataNull_whenMetadataIsNull() {
+        final GitHubManifest value = GitHubManifestBuilder.builder(DependencyGraphCatalogFixtures.manifest())
+                .metadata(null)
+                .build();
 
-        assertThat(manifest).hasAllNullFieldsOrPropertiesExcept("name");
+        assertThat(value.metadata()).isNull();
     }
 
-    private static GitHubManifestBuilder builder() {
-        return GitHubManifestBuilder.builder(DependencyGraphCatalogFixtures.manifest());
+    @Test
+    void constructor_shouldKeepANullValue_whenMetadataHasOne() {
+        final Map<String, @Nullable String> values = new HashMap<>();
+        values.put("k", null);
+
+        final GitHubManifest value = GitHubManifestBuilder.builder(DependencyGraphCatalogFixtures.manifest())
+                .metadata(values)
+                .build();
+
+        assertThat(value.metadata()).containsEntry("k", null);
+    }
+
+    @Test
+    void constructor_shouldCopyMetadata_whenSourceChanges() {
+        final Map<String, @Nullable String> source = new HashMap<>(Map.of("key", "item"));
+        final GitHubManifest value = GitHubManifestBuilder.builder(DependencyGraphCatalogFixtures.manifest())
+                .metadata(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.metadata()).isEqualTo(Map.of("key", "item"));
+    }
+
+    @Test
+    void constructor_shouldCopyResolved_whenSourceChanges() {
+        final Map<String, GitHubDependency> source =
+                new HashMap<>(Map.of("key", DependencyGraphCatalogFixtures.dependency()));
+        final GitHubManifest value = GitHubManifestBuilder.builder(DependencyGraphCatalogFixtures.manifest())
+                .resolved(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.resolved()).isEqualTo(Map.of("key", DependencyGraphCatalogFixtures.dependency()));
     }
 }

@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1enterprises~1{enterprise}~1dependabot~1repository-access~1default-level/put/requestBody/content/application~1json/examples/204/value",
+      "json": {
+        "default_level": "public"
+      }
+    }
+  ]
+}

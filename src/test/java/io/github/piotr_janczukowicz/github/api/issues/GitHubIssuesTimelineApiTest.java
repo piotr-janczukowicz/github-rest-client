@@ -5,86 +5,162 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubIssuesTimelineApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int ISSUE_NUMBER = 1309;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubIssuesTimelineApi api() {
+        return new GitHubIssuesTimelineApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubIssuesTimelineApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listEventsForTimeline_shouldIncludeFilters_whenFilterSet() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + timelineJson() + "]"));
-        final GitHubListEventsForTimelineFilter filter = GitHubListEventsForTimelineFilterBuilder.builder()
-                .exclude("commented")
-                .build();
+    void listEventsForTimeline_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubTimelineEvent.class, "timeline-event.json") + "]"));
 
-        final GitHubPage<GitHubTimelineEvent> page =
-                api().listEventsForTimeline(OWNER, REPO, ISSUE_NUMBER, filter, GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubTimelineEvent> page = api().listEventsForTimeline("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.timelineEvent());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309/timeline");
-            softly.assertThat(request.uri().getQuery()).contains("exclude=commented");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/timeline");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listEventsForTimeline_shouldReturnEvents_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + timelineJson() + "]"));
+    void listEventsForTimeline_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubTimelineEvent.class, "timeline-event.json") + "]"));
 
-        final GitHubPage<GitHubTimelineEvent> page =
-                api().listEventsForTimeline(OWNER, REPO, ISSUE_NUMBER, GitHubPageRequest.byPage());
+        final GitHubPage<GitHubTimelineEvent> page = api().listEventsForTimeline(
+                        "owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.listEventsForTimelineFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.timelineEvent());
-            softly.assertThat(page.totalCount()).isNull();
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/timeline");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("exclude", "exclude");
         });
     }
 
-    private GitHubIssuesTimelineApi api() {
-        return new GitHubIssuesTimelineApi(TestClients.caller(transport));
+    @Test
+    void listEventsForTimeline_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubTimelineEvent.class, "timeline-event.json") + "]"));
+
+        final GitHubPage<GitHubTimelineEvent> page =
+                api().listEventsForTimeline("owner", "repo", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.timelineEvent());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/timeline");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
-    private static String timelineJson() {
-        return FileUtils.readString(GitHubIssuesTimelineApiTest.class, "timeline-event.json");
+    @Test
+    void listEventsForTimeline_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubTimelineEvent.class, "timeline-event.json") + "]"));
+
+        final GitHubPage<GitHubTimelineEvent> page = api().listEventsForTimeline(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        IssuesCatalogFixtures.listEventsForTimelineFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.timelineEvent());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/timeline");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("exclude", "exclude");
+        });
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void listEventsForTimeline_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubIssuesTimelineApi api = api();
+
+        final Throwable thrown = catchThrowable(() ->
+                api.listEventsForTimeline("owner", "repo", 3_000_000_000L, (GitHubListEventsForTimelineFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listEventsForTimeline_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubIssuesTimelineApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listEventsForTimeline("owner", "repo", 3_000_000_000L, (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listEventsForTimeline_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssuesTimelineApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listEventsForTimeline("owner", "repo", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listEventsForTimeline_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesTimelineApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listEventsForTimeline(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

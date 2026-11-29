@@ -2,8 +2,8 @@
   "total_count": 1,
   "repository_cache_usages": [
     {
-      "full_name": "fullName-sample",
-      "active_caches_size_in_bytes": 1,
+      "full_name": "octo-org/Hello-World",
+      "active_caches_size_in_bytes": 3000000000,
       "active_caches_count": 1
     }
   ]

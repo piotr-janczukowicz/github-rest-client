@@ -1,55 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.releases;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Release make-latest setting. */
-@CatalogSchema({
-    "operations/repos/create-release/requestBody/properties/make_latest",
-    "operations/repos/update-release/requestBody/properties/make_latest"
-})
 public enum GitHubReleaseMakeLatest {
     TRUE("true"),
     FALSE("false"),
     LEGACY("legacy");
 
-    private static final EnumUtils.WireIndex<GitHubReleaseMakeLatest> WIRE_INDEX =
-            EnumUtils.index(GitHubReleaseMakeLatest.class, GitHubReleaseMakeLatest::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubReleaseMakeLatest> VALUE_INDEX =
+            EnumUtils.index(GitHubReleaseMakeLatest.class, GitHubReleaseMakeLatest::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubReleaseMakeLatest(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubReleaseMakeLatest(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Make-latest setting from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubReleaseMakeLatest fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub release make_latest value: " + value));
+    public static GitHubReleaseMakeLatest of(final String value) {
+        return VALUE_INDEX.require(value, "release make latest");
     }
 }

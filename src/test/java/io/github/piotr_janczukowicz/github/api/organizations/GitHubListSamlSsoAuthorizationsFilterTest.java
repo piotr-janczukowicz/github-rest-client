@@ -10,15 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubListSamlSsoAuthorizationsFilterTest {
 
     @Test
-    void empty_shouldHaveNoQueryParameters() {
-        assertThat(GitHubListSamlSsoAuthorizationsFilter.empty().toQueryParameters())
-                .isEmpty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListSamlSsoAuthorizationsFilter filter = GitHubListSamlSsoAuthorizationsFilterBuilder.builder()
+                .login("login")
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("login", "login"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeLogin_whenSet() {
-        assertThat(OrganizationsCatalogFixtures.listSamlSsoAuthorizationsFilter()
-                        .toQueryParameters())
-                .containsExactlyEntriesOf(Map.of("login", "monalisa"));
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListSamlSsoAuthorizationsFilter filter = GitHubListSamlSsoAuthorizationsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

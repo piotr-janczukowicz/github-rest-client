@@ -2,36 +2,51 @@ package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubSplunkConfigTest {
 
-    @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubSplunkConfig value = EnterpriseAdminCatalogFixtures.splunkConfig();
+    private static GitHubSplunkConfigBuilder valid() {
+        return GitHubSplunkConfigBuilder.builder(EnterpriseAdminCatalogFixtures.splunkConfig());
+    }
 
-        assertThat(GitHubSplunkConfigBuilder.builder(value).build()).isEqualTo(value);
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("domain", valid().domain(null)),
+                Arguments.of("keyId", valid().keyId(null)),
+                Arguments.of("encryptedToken", valid().encryptedToken(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubSplunkConfigBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenDomainNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubSplunkConfigBuilder.builder(EnterpriseAdminCatalogFixtures.splunkConfig())
-                        .domain(null)
-                        .build());
+    void toString_shouldMaskTheValue_whenEncryptedTokenIsACredential() {
+        final GitHubSplunkConfig value = GitHubSplunkConfigBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.splunkConfig())
+                .encryptedToken("s3cr3t-pr0be")
+                .build();
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
-    }
+        final String text = value.toString();
 
-    @Test
-    void toString_shouldHideSecrets() {
-        final GitHubSplunkConfig value = EnterpriseAdminCatalogFixtures.splunkConfig();
-
-        assertThat(value.toString())
-                .contains("encryptedToken=<redacted>", "domain=splunk.example.com")
-                .doesNotContain(value.encryptedToken());
+        assertSoftly(softly -> {
+            softly.assertThat(text).contains("encryptedToken=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.encryptedToken()).isEqualTo("s3cr3t-pr0be");
+        });
     }
 }

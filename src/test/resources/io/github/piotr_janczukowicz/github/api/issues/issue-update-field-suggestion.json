@@ -1,9 +1,9 @@
 {
-  "field_id": 1,
-  "value": "High",
-  "rationale": "priority",
+  "field_id": 3000000000,
+  "value": "text",
+  "rationale": "rationale",
   "suggest": true,
-  "confidence": "medium",
-  "ignored": false,
+  "confidence": "low",
+  "ignored": true,
   "ignored_reason": "already_applied"
 }

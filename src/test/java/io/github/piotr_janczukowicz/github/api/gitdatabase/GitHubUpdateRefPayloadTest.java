@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateRefPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenShaNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubUpdateRefPayloadBuilder.builder(GitDatabaseCatalogFixtures.updateRefPayload())
-                        .sha(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenShaIsNull() {
+        final GitHubUpdateRefPayloadBuilder builder = GitHubUpdateRefPayloadBuilder.builder(
+                        GitDatabaseCatalogFixtures.updateRefPayload())
+                .sha(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sha");
     }

@@ -1,8 +1,13 @@
 package io.github.piotr_janczukowicz.github.api.users;
 
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
+
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -12,213 +17,193 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-/** GitHub user followers REST resource for API version {@code 2026-03-10}. */
 public final class GitHubUsersFollowersApi extends GitHubResourceApi {
-
-    private static final PathTemplate USER_FOLLOWED_USER = PathTemplate.of("/user/following/{username}");
-    private static final PathTemplate USER_FOLLOWING = PathTemplate.of("/user/following");
-    private static final PathTemplate USER_FOLLOWERS = PathTemplate.of("/user/followers");
-    private static final PathTemplate USERS_FOLLOWED_USER =
+    private static final String PARAM_REQUEST = "request";
+    private static final String PARAM_USERNAME = "username";
+    private static final PathTemplate LIST_FOLLOWERS_FOR_AUTHENTICATED_USER = PathTemplate.of("/user/followers");
+    private static final PathTemplate LIST_FOLLOWED_BY_AUTHENTICATED_USER = PathTemplate.of("/user/following");
+    private static final PathTemplate CHECK_PERSON_IS_FOLLOWED_BY_AUTHENTICATE =
+            PathTemplate.of("/user/following/{username}");
+    private static final PathTemplate LIST_FOLLOWERS_FOR_USER = PathTemplate.of("/users/{username}/followers");
+    private static final PathTemplate LIST_FOLLOWING_FOR_USER = PathTemplate.of("/users/{username}/following");
+    private static final PathTemplate CHECK_FOLLOWING_FOR_USER =
             PathTemplate.of("/users/{username}/following/{target_user}");
-    private static final PathTemplate USERS_FOLLOWING = PathTemplate.of("/users/{username}/following");
-    private static final PathTemplate USERS_FOLLOWERS = PathTemplate.of("/users/{username}/followers");
+    private static final JsonType<List<GitHubSimpleUser>> SIMPLE_USER_LIST_TYPE =
+            JsonTypes.listOf(GitHubSimpleUser.class);
+    private static final GitHubListSpec<GitHubSimpleUser> SIMPLE_USER_SPEC =
+            GitHubListSpec.pages(SIMPLE_USER_LIST_TYPE);
 
-    private static final JsonType<List<GitHubSimpleUser>> USERS_TYPE = JsonTypes.listOf(GitHubSimpleUser.class);
-
-    /**
-     * Users resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubUsersFollowersApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List followers of the authenticated user ({@code GET /user/followers}).
+     * List followers for authenticated user ({@code GET /user/followers}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listFollowers(GitHubPageRequest)}.
-     *
-     * @return first HTTP page of followers
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubSimpleUser> listFollowers() throws IOException {
-        return listFollowers(GitHubPageRequest.byPage());
+    public GitHubPage<GitHubSimpleUser> listFollowersForAuthenticatedUser() throws IOException {
+        return listFollowersForAuthenticatedUser(GitHubPageRequest.byPage());
     }
 
     /**
-     * List followers of the authenticated user ({@code GET /user/followers}).
+     * List followers for authenticated user ({@code GET /user/followers}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param request pagination token
-     * @return first HTTP page of followers
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubSimpleUser> listFollowers(final GitHubPageRequest request) throws IOException {
-        return pageList(USER_FOLLOWERS, Map.of(), request, USERS_TYPE);
-    }
-
-    /**
-     * List followers of a user ({@code GET /users/{username}/followers}).
-     *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listFollowers(String, GitHubPageRequest)}.
-     *
-     * @param username GitHub username
-     * @return first HTTP page of followers
-     * @throws IllegalArgumentException if {@code username} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the user is HTTP 404
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubSimpleUser> listFollowers(final String username) throws IOException {
-        return listFollowers(username, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List followers of a user ({@code GET /users/{username}/followers}).
-     *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param username GitHub username
-     * @param request pagination token
-     * @return first HTTP page of followers
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is a since or cursor variant
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the user is HTTP 404
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubSimpleUser> listFollowers(final String username, final GitHubPageRequest request)
+    public GitHubPage<GitHubSimpleUser> listFollowersForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
-        return pageList(USERS_FOLLOWERS, Map.of(), request, USERS_TYPE, username);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_FOLLOWERS_FOR_AUTHENTICATED_USER, Map.of(), request, SIMPLE_USER_SPEC);
     }
 
     /**
-     * List the people the authenticated user follows ({@code GET /user/following}).
+     * List followed by authenticated user ({@code GET /user/following}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listFollowing(GitHubPageRequest)}.
-     *
-     * @return first HTTP page of followed users
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubSimpleUser> listFollowing() throws IOException {
-        return listFollowing(GitHubPageRequest.byPage());
+    public GitHubPage<GitHubSimpleUser> listFollowedByAuthenticatedUser() throws IOException {
+        return listFollowedByAuthenticatedUser(GitHubPageRequest.byPage());
     }
 
     /**
-     * List the people the authenticated user follows ({@code GET /user/following}).
+     * List followed by authenticated user ({@code GET /user/following}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param request pagination token
-     * @return first HTTP page of followed users
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubSimpleUser> listFollowing(final GitHubPageRequest request) throws IOException {
-        return pageList(USER_FOLLOWING, Map.of(), request, USERS_TYPE);
-    }
-
-    /**
-     * List the people a user follows ({@code GET /users/{username}/following}).
-     *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listFollowing(String, GitHubPageRequest)}.
-     *
-     * @param username GitHub username
-     * @return first HTTP page of followed users
-     * @throws IllegalArgumentException if {@code username} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the user is HTTP 404
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubSimpleUser> listFollowing(final String username) throws IOException {
-        return listFollowing(username, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List the people a user follows ({@code GET /users/{username}/following}).
-     *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param username GitHub username
-     * @param request pagination token
-     * @return first HTTP page of followed users
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is a since or cursor variant
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the user is HTTP 404
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubSimpleUser> listFollowing(final String username, final GitHubPageRequest request)
+    public GitHubPage<GitHubSimpleUser> listFollowedByAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
-        return pageList(USERS_FOLLOWING, Map.of(), request, USERS_TYPE, username);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_FOLLOWED_BY_AUTHENTICATED_USER, Map.of(), request, SIMPLE_USER_SPEC);
     }
 
     /**
-     * Check if a person is followed by the authenticated user ({@code GET /user/following/{username}}).
+     * Check person is followed by authenticated ({@code GET /user/following/{username}}).
      *
-     * <p>Returns {@code true} on HTTP 2xx and {@code false} on HTTP 404.
-     *
-     * @param username GitHub username
-     * @return whether the authenticated user follows {@code username}
+     * @param username the username
+     * @return whether the resource exists
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields false)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public boolean isFollowing(final String username) throws IOException {
-        return caller.isExisting(get(USER_FOLLOWED_USER, username));
+    public boolean checkPersonIsFollowedByAuthenticated(final String username) throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.exists(get(CHECK_PERSON_IS_FOLLOWED_BY_AUTHENTICATE, username));
     }
 
     /**
-     * Check if a user follows another user ({@code GET /users/{username}/following/{target_user}}).
+     * Follow ({@code PUT /user/following/{username}}).
      *
-     * <p>Returns {@code true} on HTTP 2xx and {@code false} on HTTP 404.
-     *
-     * @param username GitHub username
-     * @param targetUser target GitHub username
-     * @return whether {@code username} follows {@code targetUser}
-     * @throws IllegalArgumentException if {@code username} or {@code targetUser} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields false)
-     */
-    public boolean isFollowing(final String username, final String targetUser) throws IOException {
-        return caller.isExisting(get(USERS_FOLLOWED_USER, username, targetUser));
-    }
-
-    /**
-     * Follow a user ({@code PUT /user/following/{username}}).
-     *
-     * @param username GitHub username
+     * @param username the username
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void follow(final String username) throws IOException {
-        caller.send(put(USER_FOLLOWED_USER, username));
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(put(CHECK_PERSON_IS_FOLLOWED_BY_AUTHENTICATE, username));
     }
 
     /**
-     * Unfollow a user ({@code DELETE /user/following/{username}}).
+     * Unfollow ({@code DELETE /user/following/{username}}).
      *
-     * @param username GitHub username
+     * @param username the username
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void unfollow(final String username) throws IOException {
-        caller.send(delete(USER_FOLLOWED_USER, username));
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(delete(CHECK_PERSON_IS_FOLLOWED_BY_AUTHENTICATE, username));
+    }
+
+    /**
+     * List followers for user ({@code GET /users/{username}/followers}).
+     *
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubSimpleUser> listFollowersForUser(final String username) throws IOException {
+        return listFollowersForUser(username, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List followers for user ({@code GET /users/{username}/followers}).
+     *
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubSimpleUser> listFollowersForUser(final String username, final GitHubPageRequest request)
+            throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_FOLLOWERS_FOR_USER, Map.of(), request, SIMPLE_USER_SPEC, username);
+    }
+
+    /**
+     * List following for user ({@code GET /users/{username}/following}).
+     *
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubSimpleUser> listFollowingForUser(final String username) throws IOException {
+        return listFollowingForUser(username, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List following for user ({@code GET /users/{username}/following}).
+     *
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubSimpleUser> listFollowingForUser(final String username, final GitHubPageRequest request)
+            throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_FOLLOWING_FOR_USER, Map.of(), request, SIMPLE_USER_SPEC, username);
+    }
+
+    /**
+     * Check following for user ({@code GET /users/{username}/following/{target_user}}).
+     *
+     * @param username the username
+     * @param targetUser the target_user
+     * @return whether the resource exists
+     * @throws IllegalArgumentException if {@code username} or {@code targetUser} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public boolean checkFollowingForUser(final String username, final String targetUser) throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNotBlank(targetUser, "targetUser");
+        return caller.exists(get(CHECK_FOLLOWING_FOR_USER, username, targetUser));
     }
 }

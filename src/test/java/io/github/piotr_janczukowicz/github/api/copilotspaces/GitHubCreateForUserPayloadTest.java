@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateForUserPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubCreateForUserPayloadBuilder builder = GitHubCreateForUserPayloadBuilder.builder(
                         CopilotSpacesCatalogFixtures.createForUserPayload())
                 .name(null);
@@ -23,48 +23,39 @@ class GitHubCreateForUserPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopyResourcesAttributes_whenMutableList() {
-        final GitHubCreateForUserPayload source = CopilotSpacesCatalogFixtures.createForUserPayload();
-        final int size = source.resourcesAttributes().size();
-        final List<GitHubCopilotSpaceResourceAttributeInput> mutable = new ArrayList<>(source.resourcesAttributes());
-        final GitHubCreateForUserPayload sut = GitHubCreateForUserPayloadBuilder.builder(source)
-                .resourcesAttributes(mutable)
-                .build();
-        mutable.clear();
-
-        assertThat(sut.resourcesAttributes()).hasSize(size);
-    }
-
-    @Test
-    void constructor_shouldLeaveResourcesAttributesNull_whenNull() {
-        final GitHubCreateForUserPayloadBuilder builder = GitHubCreateForUserPayloadBuilder.builder(
-                        CopilotSpacesCatalogFixtures.createForUserPayload())
-                .resourcesAttributes(null);
-
-        final GitHubCreateForUserPayload sut = builder.build();
-
-        assertThat(sut.resourcesAttributes()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrow_whenGeneralInstructionsTooLong() {
+    void constructor_shouldRefuse_whenGeneralInstructionsIsTooLong() {
         final GitHubCreateForUserPayloadBuilder builder = GitHubCreateForUserPayloadBuilder.builder(
                         CopilotSpacesCatalogFixtures.createForUserPayload())
                 .generalInstructions("x".repeat(4001));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("generalInstructions");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptGeneralInstructions_whenAtLimit() {
+    void constructor_shouldAccept_whenGeneralInstructionsHasTheMaximumLength() {
         final GitHubCreateForUserPayloadBuilder builder = GitHubCreateForUserPayloadBuilder.builder(
                         CopilotSpacesCatalogFixtures.createForUserPayload())
                 .generalInstructions("x".repeat(4000));
 
-        final GitHubCreateForUserPayload sut = builder.build();
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(sut.generalInstructions()).hasSize(4000);
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldCopyResourcesAttributes_whenSourceChanges() {
+        final List<GitHubCopilotSpaceResourceAttributeInput> source =
+                new ArrayList<>(List.of(CopilotSpacesCatalogFixtures.copilotSpaceResourceAttributeInput()));
+        final GitHubCreateForUserPayload value = GitHubCreateForUserPayloadBuilder.builder(
+                        CopilotSpacesCatalogFixtures.createForUserPayload())
+                .resourcesAttributes(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.resourcesAttributes())
+                .isEqualTo(List.of(CopilotSpacesCatalogFixtures.copilotSpaceResourceAttributeInput()));
     }
 }

@@ -1,0 +1,9 @@
+{
+  "visibility": "all",
+  "affiliation": "affiliation",
+  "type": "all",
+  "sort": "created",
+  "direction": "asc",
+  "since": "2026-01-01T00:00:00Z",
+  "before": "2026-01-01T00:00:00Z"
+}

@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1deployments~1{deployment_id}~1statuses/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "environment": "production",
+        "state": "success",
+        "log_url": "https://example.com/deployment/42/output",
+        "description": "Deployment finished successfully."
+      }
+    }
+  ]
+}

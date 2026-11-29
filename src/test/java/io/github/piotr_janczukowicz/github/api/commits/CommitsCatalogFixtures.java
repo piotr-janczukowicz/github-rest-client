@@ -1,185 +1,119 @@
 package io.github.piotr_janczukowicz.github.api.commits;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubCommit;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubCommitBuilder;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.search.GitHubAuthorAssociation;
-import io.github.piotr_janczukowicz.github.api.search.GitHubReactionRollup;
-import io.github.piotr_janczukowicz.github.api.users.UsersCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.json.OptionalNull;
 import java.time.Instant;
 import java.util.List;
 
-final class CommitsCatalogFixtures {
-
-    private static final Instant CREATED = Instant.parse("2011-04-14T16:00:49Z");
-
-    private static final String SHA = "6dcb09b5b57875f334f61aebed695e2e4193db5e";
-
-    private static final String STATUS_URL = "https://api.github.com/repos/octocat/Hello-World/statuses/" + SHA;
-
-    private static final String TARGET_URL = "https://example.com/build/status";
-
-    private static final String CONTEXT = "continuous-integration/jenkins";
-
-    private static final String DESCRIPTION = "Build has completed successfully";
-
-    private static final String AVATAR = "https://github.com/images/error/octocat_happy.gif";
+public final class CommitsCatalogFixtures {
 
     private CommitsCatalogFixtures() {}
 
-    static GitHubListCommitsFilter listCommitsFilter() {
-        return GitHubListCommitsFilterBuilder.builder()
-                .sha("main")
-                .path("README.md")
-                .author("octocat")
-                .committer("octocat")
-                .since(Instant.parse("2011-01-26T19:01:12Z"))
-                .until(Instant.parse("2011-01-26T19:14:43Z"))
+    public static GitHubBranchShort branchShort() {
+        return GitHubBranchShortBuilder.builder()
+                .name("name")
+                .commit(branchShortCommit())
+                .protectedBranch(true)
                 .build();
     }
 
-    static GitHubUpdateCommitCommentPayload updateCommitCommentPayload() {
-        return new GitHubUpdateCommitCommentPayload("n");
+    public static GitHubBranchShortCommit branchShortCommit() {
+        return GitHubBranchShortCommitBuilder.builder().sha("sha").url("url").build();
     }
 
-    static GitHubCommitStatus commitStatus() {
-        return GitHubCommitStatusBuilder.builder()
-                .url(STATUS_URL)
-                .avatarUrl(AVATAR)
-                .id(1L)
-                .nodeId("MDY6U3RhdHVzMQ==")
-                .state("success")
-                .description(DESCRIPTION)
-                .targetUrl(TARGET_URL)
-                .context(CONTEXT)
-                .createdAt(Instant.parse("2011-04-14T16:00:49Z"))
-                .updatedAt(Instant.parse("2011-04-14T16:00:49Z"))
-                .creator(UsersCatalogFixtures.octocat())
-                .build();
-    }
-
-    static GitHubSimpleCommitStatus simpleCommitStatus() {
-        return GitHubSimpleCommitStatusBuilder.builder()
-                .description(DESCRIPTION)
-                .id(1L)
-                .nodeId("MDY6U3RhdHVzMQ==")
-                .state("success")
-                .context(CONTEXT)
-                .targetUrl(TARGET_URL)
-                .required(true)
-                .avatarUrl(AVATAR)
-                .url(STATUS_URL)
-                .createdAt(CREATED)
-                .updatedAt(CREATED)
-                .build();
-    }
-
-    static GitHubCommitComparison commitComparison() {
-        return GitHubCommitComparisonBuilder.builder()
-                .url("https://api.github.com/repos/octocat/Hello-World/compare/master...topic")
-                .htmlUrl("https://github.com/octocat/Hello-World/compare/master...topic")
-                .permalinkUrl("https://github.com/octocat/Hello-World/compare/octocat:master...octocat:topic")
-                .diffUrl("https://github.com/octocat/Hello-World/compare/master...topic.diff")
-                .patchUrl("https://github.com/octocat/Hello-World/compare/master...topic.patch")
-                .baseCommit(RepositoriesCatalogFixtures.commit())
-                .mergeBaseCommit(RepositoriesCatalogFixtures.commit())
-                .status(GitHubCommitComparisonStatus.AHEAD)
-                .aheadBy(4)
-                .behindBy(5)
-                .totalCommits(6)
-                .commits(List.of(RepositoriesCatalogFixtures.commit()))
-                .files(List.of(RepositoriesCatalogFixtures.sampleDiffEntry()))
-                .build();
-    }
-
-    static GitHubCommitComparison commitComparisonFromStub() {
-        final GitHubCommit baseCommit = GitHubCommitBuilder.builder(RepositoriesCatalogFixtures.commitFromStub())
-                .parents(List.of())
-                .build();
-        return GitHubCommitComparisonBuilder.builder()
-                .url("https://api.github.com/repos/octocat/Hello-World/compare/master...topic")
-                .htmlUrl("https://github.com/octocat/Hello-World/compare/master...topic")
-                .permalinkUrl("https://github.com/octocat/Hello-World/compare/octocat:master...octocat:topic")
-                .diffUrl("https://github.com/octocat/Hello-World/compare/master...topic.diff")
-                .patchUrl("https://github.com/octocat/Hello-World/compare/master...topic.patch")
-                .baseCommit(baseCommit)
-                .mergeBaseCommit(baseCommit)
-                .status(GitHubCommitComparisonStatus.AHEAD)
-                .aheadBy(4)
-                .behindBy(5)
-                .totalCommits(6)
-                .commits(List.of())
-                .build();
-    }
-
-    static GitHubCommitComment commitComment() {
-        return GitHubCommitCommentBuilder.builder()
-                .htmlUrl(
-                        "https://github.com/octocat/Hello-World/commit/6dcb09b5b57875f334f61aebed695e2e4193db5e#commitcomment-1")
-                .url("https://api.github.com/repos/octocat/Hello-World/comments/1")
-                .id(1L)
-                .nodeId("MDIzOkNvbW1lbnQx")
-                .body("Great stuff")
-                .path("file1.txt")
-                .position(4)
-                .line(4)
-                .commitId(SHA)
-                .user(UsersCatalogFixtures.octocat())
-                .createdAt(CREATED)
-                .updatedAt(CREATED)
-                .authorAssociation(GitHubAuthorAssociation.NONE)
-                .reactions(new GitHubReactionRollup(
-                        "https://api.github.com/repos/octocat/Spoon-Knife/issues/comments/42/reactions",
-                        2,
-                        1,
-                        0,
-                        0,
-                        0,
-                        1,
-                        0,
-                        0,
-                        0))
-                .build();
-    }
-
-    static GitHubBranchShortCommit branchShortCommit() {
-        return new GitHubBranchShortCommit("n", "n");
-    }
-
-    static GitHubCombinedCommitStatus combinedCommitStatus() {
+    public static GitHubCombinedCommitStatus combinedCommitStatus() {
         return GitHubCombinedCommitStatusBuilder.builder()
-                .state("success")
+                .state("state")
                 .statuses(List.of(simpleCommitStatus()))
-                .sha(SHA)
+                .sha("sha")
                 .totalCount(1)
-                .repository(RepositoriesCatalogFixtures.helloWorldMinimalRepository())
-                .commitUrl("https://api.github.com/repos/octocat/Hello-World/commits/" + SHA)
-                .url("https://api.github.com/repos/octocat/Hello-World/commits/" + SHA + "/status")
+                .repository(CommonCatalogFixtures.minimalRepository())
+                .commitUrl("commit_url")
+                .url("url")
                 .build();
     }
 
-    static GitHubBranchShort branchShort() {
-        return new GitHubBranchShort(
-                "main",
-                new GitHubBranchShortCommit(SHA, "https://api.github.com/repos/octocat/Hello-World/commits/" + SHA),
-                true);
-    }
-
-    static GitHubCreateCommitStatusPayload createCommitStatusPayload() {
-        return GitHubCreateCommitStatusPayloadBuilder.builder()
-                .state(GitHubCommitStatusState.SUCCESS)
-                .targetUrl(TARGET_URL)
-                .description("The build succeeded!")
-                .context(CONTEXT)
+    public static GitHubCommitComparison commitComparison() {
+        return GitHubCommitComparisonBuilder.builder()
+                .url("https://api.github.com/repos/octocat/Hello-World/compare/master...topic")
+                .htmlUrl("https://github.com/octocat/Hello-World/compare/master...topic")
+                .permalinkUrl(
+                        "https://github.com/octocat/Hello-World/compare/octocat:bbcd538c8e72b8c175046e27cc8f907076331401...octocat:0328041d1152db8ae77652d1618a02e57f745f17")
+                .diffUrl("https://github.com/octocat/Hello-World/compare/master...topic.diff")
+                .patchUrl("https://github.com/octocat/Hello-World/compare/master...topic.patch")
+                .baseCommit(CommonCatalogFixtures.commit())
+                .mergeBaseCommit(CommonCatalogFixtures.commit())
+                .status(GitHubCommitComparisonStatus.DIVERGED)
+                .aheadBy(1)
+                .behindBy(1)
+                .totalCommits(1)
+                .commits(List.of(CommonCatalogFixtures.commit()))
+                .files(List.of(CommonCatalogFixtures.diffEntry()))
                 .build();
     }
 
-    static GitHubCreateCommitCommentPayload createCommitCommentPayload() {
+    public static GitHubCommitStatus commitStatus() {
+        return GitHubCommitStatusBuilder.builder()
+                .url("url")
+                .avatarUrl("avatar_url")
+                .id(3_000_000_000L)
+                .nodeId("node_id")
+                .state("state")
+                .description("description")
+                .targetUrl("target_url")
+                .context("context")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .creator(CommonCatalogFixtures.simpleUser())
+                .build();
+    }
+
+    public static GitHubCreateCommitCommentPayload createCommitCommentPayload() {
         return GitHubCreateCommitCommentPayloadBuilder.builder()
-                .body("n")
-                .path("file1.txt")
-                .position(4)
-                .line(4)
+                .body("body")
+                .path("path")
+                .position(1)
+                .line(1)
                 .build();
+    }
+
+    public static GitHubCreateCommitStatusPayload createCommitStatusPayload() {
+        return GitHubCreateCommitStatusPayloadBuilder.builder()
+                .state(GitHubCommitStatusState.ERROR)
+                .targetUrl(OptionalNull.of("target_url"))
+                .description(OptionalNull.of("description"))
+                .context("context")
+                .build();
+    }
+
+    public static GitHubListCommitsFilter listCommitsFilter() {
+        return GitHubListCommitsFilterBuilder.builder()
+                .sha("sha")
+                .path("path")
+                .author("author")
+                .committer("committer")
+                .since(Instant.parse("2026-01-01T00:00:00Z"))
+                .until(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubSimpleCommitStatus simpleCommitStatus() {
+        return GitHubSimpleCommitStatusBuilder.builder()
+                .description("description")
+                .id(3_000_000_000L)
+                .nodeId("node_id")
+                .state("state")
+                .context("context")
+                .targetUrl("target_url")
+                .required(true)
+                .avatarUrl("avatar_url")
+                .url("url")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubUpdateCommitCommentPayload updateCommitCommentPayload() {
+        return GitHubUpdateCommitCommentPayloadBuilder.builder().body("body").build();
     }
 }

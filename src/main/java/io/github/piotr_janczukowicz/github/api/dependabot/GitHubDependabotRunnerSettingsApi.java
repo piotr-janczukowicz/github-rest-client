@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -10,30 +11,20 @@ import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 
-/** GitHub Dependabot runner settings REST resource for API version {@code 2026-03-10}. */
-@SuppressWarnings("PMD.LinguisticNaming")
 public final class GitHubDependabotRunnerSettingsApi extends GitHubResourceApi {
-
-    private static final PathTemplate REPOSITORY_RUNNER_SETTINGS =
+    private static final PathTemplate GET_REPOSITORY_RUNNER_SETTINGS =
             PathTemplate.of("/repos/{owner}/{repo}/dependabot/runner-settings");
 
-    /**
-     * Dependabot runner settings resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubDependabotRunnerSettingsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Gets the Dependabot runner settings of a repository ({@code GET
-     * /repos/{owner}/{repo}/dependabot/runner-settings}).
+     * Get repository runner settings ({@code GET /repos/{owner}/{repo}/dependabot/runner-settings}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return the runner Dependabot uses for the repository
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -44,17 +35,18 @@ public final class GitHubDependabotRunnerSettingsApi extends GitHubResourceApi {
     public GitHubDependabotRunnerSettings getRepositoryRunnerSettings(final String owner, final String repo)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(REPOSITORY_RUNNER_SETTINGS, owner, repo), GitHubDependabotRunnerSettings.class);
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
+        return caller.fetch(get(GET_REPOSITORY_RUNNER_SETTINGS, owner, repo), GitHubDependabotRunnerSettings.class);
     }
 
     /**
-     * Sets the Dependabot runner settings of a repository ({@code PUT
-     * /repos/{owner}/{repo}/dependabot/runner-settings}).
+     * Set repository runner settings ({@code PUT /repos/{owner}/{repo}/dependabot/runner-settings}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload runner to use
-     * @return the runner Dependabot uses for the repository after the change
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -63,14 +55,16 @@ public final class GitHubDependabotRunnerSettingsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubDependabotRunnerSettings setRepositoryRunnerSettings(
             final String owner, final String repo, final GitHubSetRepositoryRunnerSettingsPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(put(REPOSITORY_RUNNER_SETTINGS, owner, repo), payload),
+                caller.json(put(GET_REPOSITORY_RUNNER_SETTINGS, owner, repo), payload),
                 GitHubDependabotRunnerSettings.class);
     }
 }

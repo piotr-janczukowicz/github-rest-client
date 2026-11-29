@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 class GitHubListReposAccessibleToInstallationPageTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoriesNull() {
+    void constructor_shouldRefuseNull_whenRepositoriesIsNull() {
         final GitHubListReposAccessibleToInstallationPageBuilder builder =
                 GitHubListReposAccessibleToInstallationPageBuilder.builder(
-                                AppsCatalogFixtures.reposAccessibleToInstallationPage())
+                                AppsCatalogFixtures.listReposAccessibleToInstallationPage())
                         .repositories(null);
 
         final Throwable thrown = catchThrowable(builder::build);

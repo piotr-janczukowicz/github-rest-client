@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateOrgPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenLoginNull() {
+    void constructor_shouldRefuseNull_whenLoginIsNull() {
         final GitHubCreateOrgPayloadBuilder builder = GitHubCreateOrgPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.createOrgPayload())
                 .login(null);
@@ -21,7 +21,7 @@ class GitHubCreateOrgPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenAdminNull() {
+    void constructor_shouldRefuseNull_whenAdminIsNull() {
         final GitHubCreateOrgPayloadBuilder builder = GitHubCreateOrgPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.createOrgPayload())
                 .admin(null);

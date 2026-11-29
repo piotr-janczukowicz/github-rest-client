@@ -1,6 +1,6 @@
 {
-  "login": "octocat",
-  "rationale": "because",
+  "login": "login",
+  "rationale": "rationale",
   "suggest": true,
-  "confidence": "high"
+  "confidence": "low"
 }

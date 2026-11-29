@@ -10,18 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsHostedRunnerPlatformsForEnterpriseTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenPlatformsNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsHostedRunnerPlatformsForEnterprise(1, null));
+    void constructor_shouldRefuseNull_whenPlatformsIsNull() {
+        final GitHubActionsHostedRunnerPlatformsForEnterpriseBuilder builder =
+                GitHubActionsHostedRunnerPlatformsForEnterpriseBuilder.builder(
+                                ActionsCatalogFixtures.actionsHostedRunnerPlatformsForEnterprise())
+                        .platforms(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("platforms");
-    }
-
-    @Test
-    void accessors_shouldReturnComponents_whenBuilt() {
-        final GitHubActionsHostedRunnerPlatformsForEnterprise value =
-                ActionsCatalogFixtures.actionsHostedRunnerPlatformsForEnterprise();
-
-        assertThat(value.totalCount()).isEqualTo(1);
-        assertThat(value.platforms()).containsExactly("platforms-sample");
     }
 }

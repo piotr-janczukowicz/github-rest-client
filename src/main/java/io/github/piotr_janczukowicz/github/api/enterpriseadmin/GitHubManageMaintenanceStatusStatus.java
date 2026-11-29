@@ -1,54 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** status */
-@CatalogSchema("components/schemas/ghes-get-maintenance/items/properties/status")
 @Flavors(GitHubFlavor.GHES)
 public enum GitHubManageMaintenanceStatusStatus {
     ON("on"),
     OFF("off"),
     SCHEDULED("scheduled"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubManageMaintenanceStatusStatus> WIRE_INDEX =
-            EnumUtils.index(GitHubManageMaintenanceStatusStatus.class, GitHubManageMaintenanceStatusStatus::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubManageMaintenanceStatusStatus> VALUE_INDEX =
+            EnumUtils.index(GitHubManageMaintenanceStatusStatus.class, GitHubManageMaintenanceStatusStatus::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubManageMaintenanceStatusStatus(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubManageMaintenanceStatusStatus(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * status from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching constant, or {@link #UNRECOGNIZED} when the value is not known
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubManageMaintenanceStatusStatus fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubManageMaintenanceStatusStatus of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

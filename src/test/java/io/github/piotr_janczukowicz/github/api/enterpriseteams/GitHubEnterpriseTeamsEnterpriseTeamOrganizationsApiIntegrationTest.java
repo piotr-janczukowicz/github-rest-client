@@ -4,20 +4,21 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.enterpriseTeamOrganizationsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubOrganizationSimple;
-import io.github.piotr_janczukowicz.github.api.organizations.OrganizationsCatalogFixtures;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationSimple;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -26,118 +27,201 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApiIntegrationTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final Class<?> RESOURCES = GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApiIntegrationTest.class;
-    private static final String TEAM = "justice-league";
-    private static final String ORG = "github";
-    private static final String ORGANIZATIONS_PATH = "/enterprises/octo-enterprise/teams/justice-league/organizations";
-    private static final String ORGANIZATIONS_ADD_PATH = ORGANIZATIONS_PATH + "/add";
-    private static final String ORGANIZATIONS_REMOVE_PATH = ORGANIZATIONS_PATH + "/remove";
-    private static final String ORGANIZATION_PATH = ORGANIZATIONS_PATH + "/github";
-    private static final String ORGANIZATION_JSON = "organization-simple.json";
-    private static final String ORGANIZATION_LIST_JSON = "organization-simple-list.json";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listAssignments_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ORGANIZATIONS_PATH, okJson(jsonBytes(RESOURCES, ORGANIZATION_LIST_JSON)));
-
-        final GitHubPage<GitHubOrganizationSimple> page;
-        try (final GitHubApiWireMockSupport.EnterpriseTeamOrganizationsApiClient api =
-                enterpriseTeamOrganizationsApi(HTTP)) {
-            page = api.api().listAssignments(ENTERPRISE, TEAM);
+    private static <R> R call(final IoFunction<GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApi, R> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.organizationSimple());
-        HTTP.verifyRequested(GET, ORGANIZATIONS_PATH);
+    private static void run(final IoConsumer<GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApi> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void bulkAddAssignments_shouldReturnOrganizations_whenResponseIsOk() throws Exception {
-        HTTP.stub(POST, ORGANIZATIONS_ADD_PATH, okJson(jsonBytes(RESOURCES, ORGANIZATION_LIST_JSON)));
+    void getAssignments_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/teams/enterprise-team/organizations",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json")
+                                        + "]")
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/enterprises/enterprise/teams/enterprise-team/organizations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json") + "]"));
 
-        final List<GitHubOrganizationSimple> organizations;
-        try (final GitHubApiWireMockSupport.EnterpriseTeamOrganizationsApiClient api =
-                enterpriseTeamOrganizationsApi(HTTP)) {
-            organizations = api.api()
-                    .bulkAddAssignments(
-                            ENTERPRISE,
-                            TEAM,
-                            EnterpriseTeamsCatalogFixtures.bulkAddEnterpriseTeamOrganizationsPayload());
-        }
+        final List<GitHubOrganizationSimple> items =
+                call(api -> api.getAssignments("enterprise", "enterprise-team").all());
 
-        assertThat(organizations).containsExactly(OrganizationsCatalogFixtures.organizationSimple());
-        HTTP.verifyRequested(POST, ORGANIZATIONS_ADD_PATH);
+        assertThat(items)
+                .containsExactly(
+                        CommonCatalogFixtures.organizationSimple(), CommonCatalogFixtures.organizationSimple());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/teams/enterprise-team/organizations", 2);
     }
 
     @Test
-    void bulkRemoveAssignments_shouldSendPost_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(POST, ORGANIZATIONS_REMOVE_PATH, noContent());
+    void bulkAdd_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/add",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json") + "]"));
 
-        try (final GitHubApiWireMockSupport.EnterpriseTeamOrganizationsApiClient api =
-                enterpriseTeamOrganizationsApi(HTTP)) {
-            api.api()
-                    .bulkRemoveAssignments(
-                            ENTERPRISE,
-                            TEAM,
-                            EnterpriseTeamsCatalogFixtures.bulkRemoveEnterpriseTeamOrganizationsPayload());
-        }
+        final List<GitHubOrganizationSimple> result = call(api -> api.bulkAdd(
+                "enterprise",
+                "enterprise-team",
+                EnterpriseTeamsCatalogFixtures.bulkAddEnterpriseTeamOrganizationsPayload()));
 
-        HTTP.verifyRequested(POST, ORGANIZATIONS_REMOVE_PATH);
+        assertThat(result).containsExactly(CommonCatalogFixtures.organizationSimple());
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/teams/enterprise-team/organizations/add");
+        HTTP.verifyBody(
+                POST,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/add",
+                GitHubApiStubSupport.json(EnterpriseTeamsCatalogFixtures.bulkAddEnterpriseTeamOrganizationsPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/add",
+                "Content-Type",
+                "application/json");
     }
 
     @Test
-    void getAssignment_shouldReturnOrganization_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ORGANIZATION_PATH, okJson(jsonBytes(RESOURCES, ORGANIZATION_JSON)));
+    void bulkRemove_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/remove",
+                GitHubApiStubSupport.noContent());
 
-        final Optional<GitHubOrganizationSimple> organization;
-        try (final GitHubApiWireMockSupport.EnterpriseTeamOrganizationsApiClient api =
-                enterpriseTeamOrganizationsApi(HTTP)) {
-            organization = api.api().getAssignment(ENTERPRISE, TEAM, ORG);
-        }
+        run(api -> api.bulkRemove(
+                "enterprise",
+                "enterprise-team",
+                EnterpriseTeamsCatalogFixtures.bulkRemoveEnterpriseTeamOrganizationsPayload()));
 
-        assertThat(organization).contains(OrganizationsCatalogFixtures.organizationSimple());
-        HTTP.verifyRequested(GET, ORGANIZATION_PATH);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/teams/enterprise-team/organizations/remove");
+        HTTP.verifyBody(
+                POST,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/remove",
+                GitHubApiStubSupport.json(
+                        EnterpriseTeamsCatalogFixtures.bulkRemoveEnterpriseTeamOrganizationsPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/remove",
+                "Content-Type",
+                "application/json");
     }
 
     @Test
-    void getAssignment_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ORGANIZATION_PATH, notFound());
+    void bulkRemove_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/remove",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApi> request = api -> api.bulkRemove(
+                "enterprise",
+                "enterprise-team",
+                EnterpriseTeamsCatalogFixtures.bulkRemoveEnterpriseTeamOrganizationsPayload());
 
-        final Optional<GitHubOrganizationSimple> organization;
-        try (final GitHubApiWireMockSupport.EnterpriseTeamOrganizationsApiClient api =
-                enterpriseTeamOrganizationsApi(HTTP)) {
-            organization = api.api().getAssignment(ENTERPRISE, TEAM, ORG);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        assertThat(organization).isEmpty();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/teams/enterprise-team/organizations/remove");
     }
 
     @Test
-    void addAssignment_shouldReturnOrganization_whenResponseIsCreated() throws Exception {
-        HTTP.stub(PUT, ORGANIZATION_PATH, createdJson(jsonBytes(RESOURCES, ORGANIZATION_JSON)));
+    void getAssignment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/org",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json")));
 
-        final GitHubOrganizationSimple organization;
-        try (final GitHubApiWireMockSupport.EnterpriseTeamOrganizationsApiClient api =
-                enterpriseTeamOrganizationsApi(HTTP)) {
-            organization = api.api().addAssignment(ENTERPRISE, TEAM, ORG);
-        }
+        final Optional<GitHubOrganizationSimple> result =
+                call(api -> api.getAssignment("enterprise", "enterprise-team", "org"));
 
-        assertThat(organization).isEqualTo(OrganizationsCatalogFixtures.organizationSimple());
-        HTTP.verifyRequested(PUT, ORGANIZATION_PATH);
+        assertThat(result).contains(CommonCatalogFixtures.organizationSimple());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/teams/enterprise-team/organizations/org");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/teams/enterprise-team/organizations/org");
     }
 
     @Test
-    void removeAssignment_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ORGANIZATION_PATH, noContent());
+    void getAssignment_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/org",
+                GitHubApiStubSupport.notFound());
 
-        try (final GitHubApiWireMockSupport.EnterpriseTeamOrganizationsApiClient api =
-                enterpriseTeamOrganizationsApi(HTTP)) {
-            api.api().removeAssignment(ENTERPRISE, TEAM, ORG);
-        }
+        final Optional<GitHubOrganizationSimple> result =
+                call(api -> api.getAssignment("enterprise", "enterprise-team", "org"));
 
-        HTTP.verifyRequested(DELETE, ORGANIZATION_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/teams/enterprise-team/organizations/org");
+    }
+
+    @Test
+    void add_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/org",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrganizationSimple.class, "organization-simple.json")));
+
+        final GitHubOrganizationSimple result = call(api -> api.add("enterprise", "enterprise-team", "org"));
+
+        assertThat(result).isEqualTo(CommonCatalogFixtures.organizationSimple());
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/teams/enterprise-team/organizations/org");
+        HTTP.verifyAbsentBody(PUT, "/enterprises/enterprise/teams/enterprise-team/organizations/org");
+    }
+
+    @Test
+    void add_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/org",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApi, Object> request =
+                api -> api.add("enterprise", "enterprise-team", "org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/teams/enterprise-team/organizations/org");
+    }
+
+    @Test
+    void delete_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/org",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.delete("enterprise", "enterprise-team", "org"));
+
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/teams/enterprise-team/organizations/org");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/teams/enterprise-team/organizations/org");
+    }
+
+    @Test
+    void delete_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/teams/enterprise-team/organizations/org",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApi> request =
+                api -> api.delete("enterprise", "enterprise-team", "org");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/teams/enterprise-team/organizations/org");
     }
 }

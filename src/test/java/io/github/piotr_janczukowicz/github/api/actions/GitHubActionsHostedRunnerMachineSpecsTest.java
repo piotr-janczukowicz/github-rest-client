@@ -10,10 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsHostedRunnerMachineSpecsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenMachineSpecsNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenMachineSpecsIsNull() {
+        final GitHubActionsHostedRunnerMachineSpecsBuilder builder =
+                GitHubActionsHostedRunnerMachineSpecsBuilder.builder(
+                                ActionsCatalogFixtures.actionsHostedRunnerMachineSpecs())
+                        .machineSpecs(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsHostedRunnerMachineSpecs(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("machineSpecs");
     }

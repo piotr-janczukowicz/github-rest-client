@@ -1,51 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Milestone list {@code sort} query parameter. */
-@CatalogSchema("operations/issues/list-milestones/parameters/3")
 public enum GitHubListMilestonesSort {
     DUE_ON("due_on"),
     COMPLETENESS("completeness");
 
-    private static final EnumUtils.WireIndex<GitHubListMilestonesSort> WIRE_INDEX =
-            EnumUtils.index(GitHubListMilestonesSort.class, GitHubListMilestonesSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubListMilestonesSort> VALUE_INDEX =
+            EnumUtils.index(GitHubListMilestonesSort.class, GitHubListMilestonesSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubListMilestonesSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubListMilestonesSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Sort field from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching sort field
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known sort field
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubListMilestonesSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub list milestones sort: " + value));
+    public static GitHubListMilestonesSort of(final String value) {
+        return VALUE_INDEX.require(value, "list milestones sort");
     }
 }

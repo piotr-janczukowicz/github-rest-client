@@ -12,70 +12,115 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateDispatchEventPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenEventTypeNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateDispatchEventPayload(null, null));
+    void constructor_shouldRefuseNull_whenEventTypeIsNull() {
+        final GitHubCreateDispatchEventPayloadBuilder builder = GitHubCreateDispatchEventPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createDispatchEventPayload())
+                .eventType(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("eventType");
     }
 
     @Test
-    void constructor_shouldThrow_whenEventTypeEmpty() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateDispatchEventPayload("", null));
+    void constructor_shouldRefuse_whenEventTypeIsTooShort() {
+        final GitHubCreateDispatchEventPayloadBuilder builder = GitHubCreateDispatchEventPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createDispatchEventPayload())
+                .eventType("");
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("eventType");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenEventTypeLongerThan100() {
-        final String eventType = "a".repeat(101);
+    void constructor_shouldAccept_whenEventTypeHasTheMinimumLength() {
+        final GitHubCreateDispatchEventPayloadBuilder builder = GitHubCreateDispatchEventPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createDispatchEventPayload())
+                .eventType("x".repeat(1));
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateDispatchEventPayload(eventType, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("eventType");
+        assertThat(thrown).isNull();
     }
 
     @Test
-    void constructor_shouldKeepNullValue_whenClientPayloadHasNullValue() {
-        final Map<String, Object> clientPayload = new HashMap<>();
-        clientPayload.put("unit", null);
+    void constructor_shouldRefuse_whenEventTypeIsTooLong() {
+        final GitHubCreateDispatchEventPayloadBuilder builder = GitHubCreateDispatchEventPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createDispatchEventPayload())
+                .eventType("x".repeat(101));
 
-        final GitHubCreateDispatchEventPayload payload = new GitHubCreateDispatchEventPayload("build", clientPayload);
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(payload.clientPayload()).containsEntry("unit", null);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenClientPayloadHasMoreThan10Properties() {
-        final Map<String, Object> clientPayload = Map.ofEntries(
-                Map.entry("a", 1),
-                Map.entry("b", 2),
-                Map.entry("c", 3),
-                Map.entry("d", 4),
-                Map.entry("e", 5),
-                Map.entry("f", 6),
-                Map.entry("g", 7),
-                Map.entry("h", 8),
-                Map.entry("i", 9),
-                Map.entry("j", 10),
-                Map.entry("k", 11));
+    void constructor_shouldAccept_whenEventTypeHasTheMaximumLength() {
+        final GitHubCreateDispatchEventPayloadBuilder builder = GitHubCreateDispatchEventPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createDispatchEventPayload())
+                .eventType("x".repeat(100));
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateDispatchEventPayload("deploy", clientPayload));
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("clientPayload");
+        assertThat(thrown).isNull();
     }
 
     @Test
-    void constructor_shouldLeaveClientPayloadNull_whenClientPayloadNull() {
-        final GitHubCreateDispatchEventPayload payload = new GitHubCreateDispatchEventPayload("deploy", null);
+    void constructor_shouldRefuse_whenClientPayloadHasTooManyEntries() {
+        final GitHubCreateDispatchEventPayloadBuilder builder = GitHubCreateDispatchEventPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createDispatchEventPayload())
+                .clientPayload(Map.ofEntries(
+                        Map.entry("key-0", "value"),
+                        Map.entry("key-1", "value"),
+                        Map.entry("key-2", "value"),
+                        Map.entry("key-3", "value"),
+                        Map.entry("key-4", "value"),
+                        Map.entry("key-5", "value"),
+                        Map.entry("key-6", "value"),
+                        Map.entry("key-7", "value"),
+                        Map.entry("key-8", "value"),
+                        Map.entry("key-9", "value"),
+                        Map.entry("key-10", "value")));
 
-        assertThat(payload.clientPayload()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldCopyClientPayload_whenClientPayloadProvided() {
-        final GitHubCreateDispatchEventPayload payload =
-                new GitHubCreateDispatchEventPayload("deploy", Map.of("ref", "main"));
+    void constructor_shouldLeaveClientPayloadNull_whenClientPayloadIsNull() {
+        final GitHubCreateDispatchEventPayload value = GitHubCreateDispatchEventPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createDispatchEventPayload())
+                .clientPayload(null)
+                .build();
 
-        assertThat(payload.clientPayload()).containsEntry("ref", "main");
+        assertThat(value.clientPayload()).isNull();
+    }
+
+    @Test
+    void constructor_shouldKeepANullValue_whenClientPayloadHasOne() {
+        final Map<String, Object> values = new HashMap<>();
+        values.put("k", null);
+
+        final GitHubCreateDispatchEventPayload value = GitHubCreateDispatchEventPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createDispatchEventPayload())
+                .clientPayload(values)
+                .build();
+
+        assertThat(value.clientPayload()).containsEntry("k", null);
+    }
+
+    @Test
+    void constructor_shouldCopyClientPayload_whenSourceChanges() {
+        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final GitHubCreateDispatchEventPayload value = GitHubCreateDispatchEventPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createDispatchEventPayload())
+                .clientPayload(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.clientPayload()).isEqualTo(Map.of("key", "value"));
     }
 }

@@ -1,0 +1,62 @@
+{
+  "id": 3000000000,
+  "actor_id": 3000000000,
+  "actor_name": "actor_name",
+  "before_sha": "before_sha",
+  "after_sha": "after_sha",
+  "ref": "ref",
+  "repository_id": 3000000000,
+  "repository_name": "repository_name",
+  "pushed_at": "2026-01-01T00:00:00Z",
+  "result": "pass",
+  "evaluation_result": "pass",
+  "rule_evaluations": [
+    {
+      "rule_source": {
+        "type": "type",
+        "id": 3000000000,
+        "name": "name"
+      },
+      "enforcement": "active",
+      "result": "pass",
+      "rule_type": "pull_request",
+      "metadata": {
+        "pull_request": {
+          "id": 3000000000,
+          "number": 1,
+          "user": {
+            "id": 3000000000,
+            "login": "login",
+            "type": "type"
+          },
+          "reviews": [
+            {
+              "id": 3000000000,
+              "user": {
+                "id": 3000000000,
+                "login": "login",
+                "type": "type"
+              },
+              "state": "state"
+            }
+          ],
+          "proof_of_presence": {
+            "state": "state",
+            "code": "code",
+            "base_sha": "base_sha",
+            "head_sha": "head_sha",
+            "required_level": "required_level",
+            "verified_level": "verified_level",
+            "verified_at": "2026-01-01T00:00:00Z",
+            "verifier": {
+              "id": 3000000000,
+              "login": "login",
+              "type": "type"
+            }
+          }
+        }
+      },
+      "details": "details"
+    }
+  ]
+}

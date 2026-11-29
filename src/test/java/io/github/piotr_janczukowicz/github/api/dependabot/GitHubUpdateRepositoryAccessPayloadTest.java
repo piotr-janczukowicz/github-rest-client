@@ -11,50 +11,28 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateRepositoryAccessPayloadTest {
 
     @Test
-    void constructor_shouldCopyRepositoryIdsToAdd_whenMutableList() {
-        final GitHubUpdateRepositoryAccessPayload source = DependabotCatalogFixtures.updateRepositoryAccessPayload();
-        final int size = source.repositoryIdsToAdd().size();
-        final List<Long> mutable = new ArrayList<>(source.repositoryIdsToAdd());
-        final GitHubUpdateRepositoryAccessPayload sut = GitHubUpdateRepositoryAccessPayloadBuilder.builder(source)
-                .repositoryIdsToAdd(mutable)
-                .build();
-        mutable.clear();
-
-        assertThat(sut.repositoryIdsToAdd()).hasSize(size);
-    }
-
-    @Test
-    void constructor_shouldCopyRepositoryIdsToRemove_whenMutableList() {
-        final GitHubUpdateRepositoryAccessPayload source = DependabotCatalogFixtures.updateRepositoryAccessPayload();
-        final int size = source.repositoryIdsToRemove().size();
-        final List<Long> mutable = new ArrayList<>(source.repositoryIdsToRemove());
-        final GitHubUpdateRepositoryAccessPayload sut = GitHubUpdateRepositoryAccessPayloadBuilder.builder(source)
-                .repositoryIdsToRemove(mutable)
-                .build();
-        mutable.clear();
-
-        assertThat(sut.repositoryIdsToRemove()).hasSize(size);
-    }
-
-    @Test
-    void constructor_shouldLeaveRepositoryIdsToAddNull_whenNull() {
-        final GitHubUpdateRepositoryAccessPayloadBuilder builder = GitHubUpdateRepositoryAccessPayloadBuilder.builder(
+    void constructor_shouldCopyRepositoryIdsToAdd_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubUpdateRepositoryAccessPayload value = GitHubUpdateRepositoryAccessPayloadBuilder.builder(
                         DependabotCatalogFixtures.updateRepositoryAccessPayload())
-                .repositoryIdsToAdd(null);
+                .repositoryIdsToAdd(source)
+                .build();
 
-        final GitHubUpdateRepositoryAccessPayload sut = builder.build();
+        source.clear();
 
-        assertThat(sut.repositoryIdsToAdd()).isNull();
+        assertThat(value.repositoryIdsToAdd()).isEqualTo(List.of(1L));
     }
 
     @Test
-    void constructor_shouldLeaveRepositoryIdsToRemoveNull_whenNull() {
-        final GitHubUpdateRepositoryAccessPayloadBuilder builder = GitHubUpdateRepositoryAccessPayloadBuilder.builder(
+    void constructor_shouldCopyRepositoryIdsToRemove_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubUpdateRepositoryAccessPayload value = GitHubUpdateRepositoryAccessPayloadBuilder.builder(
                         DependabotCatalogFixtures.updateRepositoryAccessPayload())
-                .repositoryIdsToRemove(null);
+                .repositoryIdsToRemove(source)
+                .build();
 
-        final GitHubUpdateRepositoryAccessPayload sut = builder.build();
+        source.clear();
 
-        assertThat(sut.repositoryIdsToRemove()).isNull();
+        assertThat(value.repositoryIdsToRemove()).isEqualTo(List.of(1L));
     }
 }

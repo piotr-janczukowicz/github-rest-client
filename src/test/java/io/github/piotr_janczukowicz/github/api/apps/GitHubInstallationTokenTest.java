@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class GitHubInstallationTokenTest {
 
     @Test
-    void constructor_shouldThrow_whenTokenNull() {
+    void constructor_shouldRefuseNull_whenTokenIsNull() {
         final GitHubInstallationTokenBuilder builder = GitHubInstallationTokenBuilder.builder(
                         AppsCatalogFixtures.installationToken())
                 .token(null);
@@ -22,7 +22,7 @@ class GitHubInstallationTokenTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenExpiresAtNull() {
+    void constructor_shouldRefuseNull_whenExpiresAtIsNull() {
         final GitHubInstallationTokenBuilder builder = GitHubInstallationTokenBuilder.builder(
                         AppsCatalogFixtures.installationToken())
                 .expiresAt(null);
@@ -33,36 +33,18 @@ class GitHubInstallationTokenTest {
     }
 
     @Test
-    void constructor_shouldKeepNullRepositories_whenNull() {
-        final GitHubInstallationTokenBuilder builder = GitHubInstallationTokenBuilder.builder(
+    void toString_shouldMaskTheValue_whenTokenIsACredential() {
+        final GitHubInstallationToken value = GitHubInstallationTokenBuilder.builder(
                         AppsCatalogFixtures.installationToken())
-                .repositories(null);
-
-        final GitHubInstallationToken value = builder.build();
-
-        assertThat(value.repositories()).isNull();
-    }
-
-    @Test
-    void constructor_shouldKeepNullSingleFilePaths_whenNull() {
-        final GitHubInstallationTokenBuilder builder = GitHubInstallationTokenBuilder.builder(
-                        AppsCatalogFixtures.installationToken())
-                .singleFilePaths(null);
-
-        final GitHubInstallationToken value = builder.build();
-
-        assertThat(value.singleFilePaths()).isNull();
-    }
-
-    @Test
-    void toString_shouldHideSecrets() {
-        final GitHubInstallationToken value = AppsCatalogFixtures.installationToken();
+                .token("s3cr3t-pr0be")
+                .build();
 
         final String text = value.toString();
 
         assertSoftly(softly -> {
             softly.assertThat(text).contains("token=<redacted>");
-            softly.assertThat(text).doesNotContain(value.token());
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.token()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

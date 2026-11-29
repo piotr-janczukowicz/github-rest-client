@@ -10,9 +10,10 @@ import org.junit.jupiter.api.Test;
 class GitHubRenderMarkdownPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenTextNull() {
-        final GitHubRenderMarkdownPayloadBuilder builder =
-                GitHubRenderMarkdownPayloadBuilder.builder().text(null);
+    void constructor_shouldRefuseNull_whenTextIsNull() {
+        final GitHubRenderMarkdownPayloadBuilder builder = GitHubRenderMarkdownPayloadBuilder.builder(
+                        MarkdownCatalogFixtures.renderMarkdownPayload())
+                .text(null);
 
         final Throwable thrown = catchThrowable(builder::build);
 

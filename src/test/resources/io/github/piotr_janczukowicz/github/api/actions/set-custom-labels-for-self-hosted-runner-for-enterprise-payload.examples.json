@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1actions~1runners~1{runner_id}~1labels/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "labels": [
+          "gpu",
+          "accelerated"
+        ]
+      }
+    }
+  ]
+}

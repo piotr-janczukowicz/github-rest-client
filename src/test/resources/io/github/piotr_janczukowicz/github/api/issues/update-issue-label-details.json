@@ -1,9 +1,9 @@
 {
-  "name": "bug",
-  "id": 1,
-  "description": "Bug label",
-  "color": "d73a4a",
-  "rationale": "because",
+  "id": 3000000000,
+  "name": "name",
+  "description": "description",
+  "color": "color",
+  "rationale": "rationale",
   "suggest": true,
-  "confidence": "high"
+  "confidence": "low"
 }

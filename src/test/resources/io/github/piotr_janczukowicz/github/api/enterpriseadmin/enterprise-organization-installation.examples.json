@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1apps~1organizations~1{org}~1installations/get/responses/200/content/application~1json/examples/default/value[0]",
+      "json": {
+        "$ref": "#/components/examples/enterprise-organization-installation"
+      },
+      "refused": "required missing at /client_id"
+    }
+  ]
+}

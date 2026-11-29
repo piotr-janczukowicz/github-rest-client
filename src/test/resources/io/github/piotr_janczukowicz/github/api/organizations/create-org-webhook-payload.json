@@ -1,15 +1,15 @@
 {
-  "name": "web",
-  "active": true,
-  "events": [
-    "push"
-  ],
+  "name": "name",
   "config": {
     "url": "https://example.com/webhook",
-    "content_type": "json",
-    "secret": "very-secret",
-    "insecure_ssl": "0",
-    "username": "kdaigle",
-    "password": "password"
-  }
+    "content_type": "\"json\"",
+    "secret": "\"********\"",
+    "insecure_ssl": "text",
+    "username": "\"kdaigle\"",
+    "password": "\"password\""
+  },
+  "events": [
+    "event"
+  ],
+  "active": true
 }

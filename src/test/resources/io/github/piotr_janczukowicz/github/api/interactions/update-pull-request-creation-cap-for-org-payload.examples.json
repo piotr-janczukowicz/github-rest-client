@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1interaction-limits~1pulls~1creation-cap/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "enabled": true,
+        "max_open_pull_requests": 1,
+        "include_drafts": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1actions~1permissions/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "enabled_organizations": "all",
+        "allowed_actions": "selected",
+        "sha_pinning_required": true
+      }
+    }
+  ]
+}

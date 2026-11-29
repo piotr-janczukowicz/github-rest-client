@@ -10,19 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubDismissReviewPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenMessageBlank() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubDismissReviewPayload(" ", GitHubDismissReviewEvent.DISMISS));
+    void constructor_shouldRefuseNull_whenMessageIsNull() {
+        final GitHubDismissReviewPayloadBuilder builder = GitHubDismissReviewPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.dismissReviewPayload())
+                .message(null);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("message");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("message");
     }
 
     @Test
-    void constructor_shouldAcceptValues_whenMessagePresent() {
-        final GitHubDismissReviewPayload payload =
-                new GitHubDismissReviewPayload("You are dismissed", GitHubDismissReviewEvent.DISMISS);
+    void constructor_shouldRefuseBlank_whenMessageIsBlank() {
+        final GitHubDismissReviewPayloadBuilder builder = GitHubDismissReviewPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.dismissReviewPayload())
+                .message(" ");
 
-        assertThat(payload.message()).isEqualTo("You are dismissed");
-        assertThat(payload.event()).isEqualTo(GitHubDismissReviewEvent.DISMISS);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("message");
     }
 }

@@ -1,8 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
+import io.github.piotr_janczukowicz.github.api.common.GitHubNetworkConfiguration;
+import io.github.piotr_janczukowicz.github.api.common.GitHubNetworkSettings;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -16,34 +19,31 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub organization network configurations REST resource for API version {@code 2026-03-10}. */
 public final class GitHubOrganizationsNetworkConfigurationsApi extends GitHubResourceApi {
-
-    private static final PathTemplate NETWORK_CONFIGURATIONS =
+    private static final String PARAM_NETWORKCONFIGURATIONID = "networkConfigurationId";
+    private static final String PARAM_ORG = "org";
+    private static final PathTemplate LIST_NETWORK_CONFIGURATIONS_FOR_ORG =
             PathTemplate.of("/orgs/{org}/settings/network-configurations");
-    private static final PathTemplate NETWORK_CONFIGURATION =
+    private static final PathTemplate GET_NETWORK_CONFIGURATION_FOR_ORG =
             PathTemplate.of("/orgs/{org}/settings/network-configurations/{network_configuration_id}");
-    private static final PathTemplate NETWORK_SETTINGS =
+    private static final PathTemplate GET_NETWORK_SETTINGS_FOR_ORG =
             PathTemplate.of("/orgs/{org}/settings/network-settings/{network_settings_id}");
+    private static final GitHubListSpec<GitHubNetworkConfiguration> NETWORK_CONFIGURATIONS_PAGE_SPEC =
+            GitHubListSpec.wrapped(
+                    GitHubPageRequestKindValidators.PAGE,
+                    GitHubNetworkConfigurationsPage.class,
+                    GitHubNetworkConfigurationsPage::networkConfigurations,
+                    GitHubNetworkConfigurationsPage::totalCount);
 
-    /**
-     * Network configurations resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubOrganizationsNetworkConfigurationsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List hosted compute network configurations for an organization ({@code GET
-     * /orgs/{org}/settings/network-configurations}).
+     * List network configurations for org ({@code GET /orgs/{org}/settings/network-configurations}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #list(String, GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @return first HTTP page of network configurations
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -51,18 +51,17 @@ public final class GitHubOrganizationsNetworkConfigurationsApi extends GitHubRes
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubNetworkConfiguration> list(final String org) throws IOException {
-        return list(org, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubNetworkConfiguration> listNetworkConfigurationsForOrg(final String org) throws IOException {
+        return listNetworkConfigurationsForOrg(org, GitHubPageRequest.byPage());
     }
 
     /**
-     * List hosted compute network configurations for an organization ({@code GET
-     * /orgs/{org}/settings/network-configurations}).
+     * List network configurations for org ({@code GET /orgs/{org}/settings/network-configurations}).
      *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of network configurations
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -70,77 +69,44 @@ public final class GitHubOrganizationsNetworkConfigurationsApi extends GitHubRes
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubNetworkConfiguration> list(final String org, final GitHubPageRequest request)
-            throws IOException {
+    public GitHubPage<GitHubNetworkConfiguration> listNetworkConfigurationsForOrg(
+            final String org, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return super.list(
-                NETWORK_CONFIGURATIONS,
-                Map.of(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubNetworkConfigurationsPage.class,
-                        GitHubNetworkConfigurationsPage::networkConfigurations,
-                        GitHubNetworkConfigurationsPage::totalCount),
-                org);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, "request");
+        return pageList(LIST_NETWORK_CONFIGURATIONS_FOR_ORG, Map.of(), request, NETWORK_CONFIGURATIONS_PAGE_SPEC, org);
     }
 
     /**
-     * Create a hosted compute network configuration for an organization ({@code POST
-     * /orgs/{org}/settings/network-configurations}).
+     * Create network configuration for org ({@code POST /orgs/{org}/settings/network-configurations}).
      *
-     * @param org organization name
-     * @param payload network configuration to create
-     * @return created network configuration
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubNetworkConfiguration create(final String org, final GitHubCreateNetworkConfigurationPayload payload)
-            throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(NETWORK_CONFIGURATIONS, org), payload), GitHubNetworkConfiguration.class);
-    }
-
-    /**
-     * Get a hosted compute network configuration for an organization ({@code GET
-     * /orgs/{org}/settings/network-configurations/{network_configuration_id}}).
-     *
-     * @param org organization name
-     * @param networkConfigurationId network configuration id
-     * @return network configuration, or empty if not found (HTTP 404)
-     * @throws IllegalArgumentException if {@code org} or {@code networkConfigurationId} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public Optional<GitHubNetworkConfiguration> get(final String org, final String networkConfigurationId)
-            throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
-        return caller.fetchOrEmpty(
-                get(NETWORK_CONFIGURATION, org, networkConfigurationId), GitHubNetworkConfiguration.class);
-    }
-
-    /**
-     * Update a hosted compute network configuration for an organization ({@code PATCH
-     * /orgs/{org}/settings/network-configurations/{network_configuration_id}}).
-     *
-     * @param org organization name
-     * @param networkConfigurationId network configuration id
-     * @param payload network configuration fields to update
-     * @return updated network configuration
      * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubNetworkConfiguration createNetworkConfigurationForOrg(
+            final String org, final GitHubCreateNetworkConfigurationPayload payload) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(post(LIST_NETWORK_CONFIGURATIONS_FOR_ORG, org), payload), GitHubNetworkConfiguration.class);
+    }
+
+    /**
+     * Get network configuration for org ({@code GET
+     * /orgs/{org}/settings/network-configurations/{network_configuration_id}}).
+     *
+     * @param org the org
+     * @param networkConfigurationId the network_configuration_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code networkConfigurationId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -148,25 +114,51 @@ public final class GitHubOrganizationsNetworkConfigurationsApi extends GitHubRes
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubNetworkConfiguration update(
+    public Optional<GitHubNetworkConfiguration> getNetworkConfigurationForOrg(
+            final String org, final String networkConfigurationId) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(networkConfigurationId, PARAM_NETWORKCONFIGURATIONID);
+        return caller.find(
+                get(GET_NETWORK_CONFIGURATION_FOR_ORG, org, networkConfigurationId), GitHubNetworkConfiguration.class);
+    }
+
+    /**
+     * Update network configuration for org ({@code PATCH
+     * /orgs/{org}/settings/network-configurations/{network_configuration_id}}).
+     *
+     * @param org the org
+     * @param networkConfigurationId the network_configuration_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} or {@code networkConfigurationId} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubNetworkConfiguration updateNetworkConfigurationForOrg(
             final String org,
             final String networkConfigurationId,
             final GitHubUpdateNetworkConfigurationPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(networkConfigurationId, PARAM_NETWORKCONFIGURATIONID);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(patch(NETWORK_CONFIGURATION, org, networkConfigurationId), payload),
+                caller.json(patch(GET_NETWORK_CONFIGURATION_FOR_ORG, org, networkConfigurationId), payload),
                 GitHubNetworkConfiguration.class);
     }
 
     /**
-     * Delete a hosted compute network configuration from an organization ({@code DELETE
+     * Delete network configuration from org ({@code DELETE
      * /orgs/{org}/settings/network-configurations/{network_configuration_id}}).
      *
-     * @param org organization name
-     * @param networkConfigurationId network configuration id
+     * @param org the org
+     * @param networkConfigurationId the network_configuration_id
      * @throws IllegalArgumentException if {@code org} or {@code networkConfigurationId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -174,18 +166,20 @@ public final class GitHubOrganizationsNetworkConfigurationsApi extends GitHubRes
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void delete(final String org, final String networkConfigurationId) throws IOException {
+    public void deleteNetworkConfigurationFromOrg(final String org, final String networkConfigurationId)
+            throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(NETWORK_CONFIGURATION, org, networkConfigurationId));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(networkConfigurationId, PARAM_NETWORKCONFIGURATIONID);
+        caller.send(delete(GET_NETWORK_CONFIGURATION_FOR_ORG, org, networkConfigurationId));
     }
 
     /**
-     * Get a hosted compute network settings resource for an organization ({@code GET
-     * /orgs/{org}/settings/network-settings/{network_settings_id}}).
+     * Get network settings for org ({@code GET /orgs/{org}/settings/network-settings/{network_settings_id}}).
      *
-     * @param org organization name
-     * @param networkSettingsId network settings id
-     * @return network settings, or empty if not found (HTTP 404)
+     * @param org the org
+     * @param networkSettingsId the network_settings_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code networkSettingsId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -193,10 +187,11 @@ public final class GitHubOrganizationsNetworkConfigurationsApi extends GitHubRes
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public Optional<GitHubNetworkSettings> getNetworkSettings(final String org, final String networkSettingsId)
+    public Optional<GitHubNetworkSettings> getNetworkSettingsForOrg(final String org, final String networkSettingsId)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
-        return caller.fetchOrEmpty(get(NETWORK_SETTINGS, org, networkSettingsId), GitHubNetworkSettings.class);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(networkSettingsId, "networkSettingsId");
+        return caller.find(get(GET_NETWORK_SETTINGS_FOR_ORG, org, networkSettingsId), GitHubNetworkSettings.class);
     }
 }

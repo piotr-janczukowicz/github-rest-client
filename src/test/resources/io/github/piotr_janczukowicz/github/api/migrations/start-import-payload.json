@@ -1,7 +1,7 @@
 {
-  "vcs_url": "n",
+  "vcs_url": "vcs_url",
   "vcs": "subversion",
-  "vcs_username": "user",
-  "vcs_password": "pass",
-  "tfvc_project": "proj"
+  "vcs_username": "vcs_username",
+  "vcs_password": "vcs_password",
+  "tfvc_project": "tfvc_project"
 }

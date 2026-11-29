@@ -5,31 +5,43 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.HashMap;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubUpdatePayloadTest {
+
     @Test
-    void constructor_shouldLeaveFilesNull_whenNull() {
-        final GitHubUpdatePayloadBuilder builder = GitHubUpdatePayloadBuilder.builder(
-                        GistsCatalogFixtures.updatePayload())
-                .files(null);
+    void constructor_shouldLeaveFilesNull_whenFilesIsNull() {
+        final GitHubUpdatePayload value = GitHubUpdatePayloadBuilder.builder(GistsCatalogFixtures.updatePayload())
+                .files(null)
+                .build();
 
-        final GitHubUpdatePayload result = builder.build();
-
-        assertThat(result.files()).isNull();
+        assertThat(value.files()).isNull();
     }
 
     @Test
-    void constructor_shouldKeepNullFile_whenFileDeleted() {
-        final Map<String, GitHubUpdateGistFile> files = new HashMap<>();
-        files.put("hello.py", null);
-        final GitHubUpdatePayloadBuilder builder = GitHubUpdatePayloadBuilder.builder(
-                        GistsCatalogFixtures.updatePayload())
-                .files(files);
+    void constructor_shouldKeepANullValue_whenFilesHasOne() {
+        final Map<String, @Nullable GitHubUpdateGistFile> values = new HashMap<>();
+        values.put("k", null);
 
-        final GitHubUpdatePayload result = builder.build();
+        final GitHubUpdatePayload value = GitHubUpdatePayloadBuilder.builder(GistsCatalogFixtures.updatePayload())
+                .files(values)
+                .build();
 
-        assertThat(result.files()).containsOnlyKeys("hello.py").containsEntry("hello.py", null);
+        assertThat(value.files()).containsEntry("k", null);
+    }
+
+    @Test
+    void constructor_shouldCopyFiles_whenSourceChanges() {
+        final Map<String, @Nullable GitHubUpdateGistFile> source =
+                new HashMap<>(Map.of("key", GistsCatalogFixtures.updateGistFile()));
+        final GitHubUpdatePayload value = GitHubUpdatePayloadBuilder.builder(GistsCatalogFixtures.updatePayload())
+                .files(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.files()).isEqualTo(Map.of("key", GistsCatalogFixtures.updateGistFile()));
     }
 }

@@ -1,0 +1,9 @@
+{
+  "value_type": "string",
+  "required": true,
+  "default_value": "text",
+  "description": "description",
+  "allowed_values": [
+    "allowed_value"
+  ]
+}

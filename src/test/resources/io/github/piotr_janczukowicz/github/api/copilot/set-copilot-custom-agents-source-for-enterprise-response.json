@@ -1,17 +1,17 @@
 {
   "organization": {
-    "id": 1,
-    "login": "sample-login",
-    "avatar_url": "sample-avatar_url"
+    "id": 3000000000,
+    "login": "login",
+    "avatar_url": "avatar_url"
   },
   "repository": {
-    "id": 1,
-    "name": "sample-name",
-    "full_name": "sample-full_name"
+    "id": 3000000000,
+    "name": "name",
+    "full_name": "full_name"
   },
   "ruleset": {
-    "id": 1,
-    "name": "sample-name",
-    "enforcement": "sample-enforcement"
+    "id": 3000000000,
+    "name": "name",
+    "enforcement": "enforcement"
   }
 }

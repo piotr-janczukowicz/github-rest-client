@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsHostedRunnerImagesTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenImagesNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenImagesIsNull() {
+        final GitHubActionsHostedRunnerImagesBuilder builder = GitHubActionsHostedRunnerImagesBuilder.builder(
+                        ActionsCatalogFixtures.actionsHostedRunnerImages())
+                .images(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsHostedRunnerImages(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("images");
     }

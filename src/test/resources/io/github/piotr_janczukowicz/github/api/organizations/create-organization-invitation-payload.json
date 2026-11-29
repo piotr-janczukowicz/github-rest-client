@@ -1,8 +1,7 @@
 {
-  "invitee_id": 1,
-  "email": "octocat@github.com",
-  "role": "direct_member",
+  "invitee_id": 3000000000,
+  "role": "admin",
   "team_ids": [
-    42
+    3000000000
   ]
 }

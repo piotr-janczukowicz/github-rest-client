@@ -1,59 +1,42 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Default availability policy state. */
-@CatalogSchema(
-        "operations/copilot/get-organization-model-policies/200/properties/default_availability/properties/policy_state")
 @Flavors(GitHubFlavor.GHEC)
 public enum GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityPolicyState {
-    /** Enabled. */
     ENABLED("enabled"),
-    /** Disabled. */
     DISABLED("disabled"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityPolicyState>
-            WIRE_INDEX = EnumUtils.index(
+    private static final EnumUtils.ValueIndex<GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityPolicyState>
+            VALUE_INDEX = EnumUtils.index(
                     GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityPolicyState.class,
-                    GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityPolicyState::wireValue);
+                    GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityPolicyState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityPolicyState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityPolicyState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Value from a wire string.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityPolicyState fromWire(
-            final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityPolicyState of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

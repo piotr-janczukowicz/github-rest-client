@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubGetIssueArtifactResponseWithVersionsVersionTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubGetIssueArtifactResponseWithVersionsVersionBuilder builder =
                 GitHubGetIssueArtifactResponseWithVersionsVersionBuilder.builder(
                                 IssuesCatalogFixtures.getIssueArtifactResponseWithVersionsVersion())
@@ -22,7 +22,7 @@ class GitHubGetIssueArtifactResponseWithVersionsVersionTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenBodyNull() {
+    void constructor_shouldRefuseNull_whenBodyIsNull() {
         final GitHubGetIssueArtifactResponseWithVersionsVersionBuilder builder =
                 GitHubGetIssueArtifactResponseWithVersionsVersionBuilder.builder(
                                 IssuesCatalogFixtures.getIssueArtifactResponseWithVersionsVersion())

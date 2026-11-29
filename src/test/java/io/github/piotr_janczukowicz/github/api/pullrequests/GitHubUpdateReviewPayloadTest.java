@@ -10,9 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateReviewPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenBodyBlank() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubUpdateReviewPayloadBuilder.builder().body(" ").build());
+    void constructor_shouldRefuseNull_whenBodyIsNull() {
+        final GitHubUpdateReviewPayloadBuilder builder = GitHubUpdateReviewPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.updateReviewPayload())
+                .body(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("body");
+    }
+
+    @Test
+    void constructor_shouldRefuseBlank_whenBodyIsBlank() {
+        final GitHubUpdateReviewPayloadBuilder builder = GitHubUpdateReviewPayloadBuilder.builder(
+                        PullrequestsCatalogFixtures.updateReviewPayload())
+                .body(" ");
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("body");
     }

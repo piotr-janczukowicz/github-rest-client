@@ -10,7 +10,7 @@
   "method": "method",
   "search_strategy": "search_strategy",
   "user_groups": [
-    "user_groups"
+    "user_group"
   ],
   "admin_group": "admin_group",
   "virtual_attribute_enabled": true,

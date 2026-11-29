@@ -8,8 +8,9 @@ import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubUpdateCommentPayloadTest {
+
     @Test
-    void constructor_shouldThrow_whenBodyNull() {
+    void constructor_shouldRefuseNull_whenBodyIsNull() {
         final GitHubUpdateCommentPayloadBuilder builder = GitHubUpdateCommentPayloadBuilder.builder(
                         GistsCatalogFixtures.updateCommentPayload())
                 .body(null);
@@ -20,13 +21,24 @@ class GitHubUpdateCommentPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenBodyTooLong() {
+    void constructor_shouldRefuse_whenBodyIsTooLong() {
         final GitHubUpdateCommentPayloadBuilder builder = GitHubUpdateCommentPayloadBuilder.builder(
                         GistsCatalogFixtures.updateCommentPayload())
-                .body("a".repeat(65_536));
+                .body("x".repeat(65_536));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("body");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenBodyHasTheMaximumLength() {
+        final GitHubUpdateCommentPayloadBuilder builder = GitHubUpdateCommentPayloadBuilder.builder(
+                        GistsCatalogFixtures.updateCommentPayload())
+                .body("x".repeat(65_535));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

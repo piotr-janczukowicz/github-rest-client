@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDependabotSelectedRepositoriesPageTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoriesNull() {
+    void constructor_shouldRefuseNull_whenRepositoriesIsNull() {
         final GitHubDependabotSelectedRepositoriesPageBuilder builder =
                 GitHubDependabotSelectedRepositoriesPageBuilder.builder(
                                 DependabotCatalogFixtures.dependabotSelectedRepositoriesPage())

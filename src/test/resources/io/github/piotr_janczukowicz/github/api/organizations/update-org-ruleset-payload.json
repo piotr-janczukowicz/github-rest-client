@@ -1,27 +1,31 @@
 {
-  "name": "main",
+  "name": "name",
   "target": "branch",
-  "enforcement": "active",
+  "enforcement": "disabled",
   "bypass_actors": [
     {
-      "actor_id": 1,
-      "actor_type": "Team",
+      "actor_id": 3000000000,
+      "actor_type": "Integration",
       "bypass_mode": "always"
     }
   ],
   "conditions": {
     "ref_name": {
       "include": [
-        "refs/heads/main"
+        "include"
       ],
-      "exclude": []
+      "exclude": [
+        "exclude"
+      ]
     },
     "repository_name": {
       "include": [
-        "*"
+        "include"
       ],
-      "exclude": [],
-      "protected": false
+      "exclude": [
+        "exclude"
+      ],
+      "protected": true
     }
   },
   "rules": [

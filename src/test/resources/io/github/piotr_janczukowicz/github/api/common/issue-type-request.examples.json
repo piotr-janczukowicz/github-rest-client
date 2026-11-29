@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1issue-types/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Epic",
+        "description": "An issue type for a multi-week tracking of work",
+        "is_enabled": true,
+        "color": "green"
+      }
+    }
+  ]
+}

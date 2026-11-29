@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1teams~1{enterprise-team}~1memberships~1remove/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "usernames": [
+          "monalisa",
+          "octocat"
+        ]
+      }
+    }
+  ]
+}

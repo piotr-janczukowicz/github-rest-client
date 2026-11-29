@@ -1,58 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Visibility of a runner group of an enterprise. */
-@CatalogSchema({
-    "operations/enterprise-admin/create-self-hosted-runner-group-for-enterprise/requestBody/properties/visibility",
-    "operations/enterprise-admin/update-self-hosted-runner-group-for-enterprise/requestBody/properties/visibility"
-})
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
 public enum GitHubRunnerGroupVisibilityForEnterprise {
     SELECTED("selected"),
     ALL("all");
 
-    private static final EnumUtils.WireIndex<GitHubRunnerGroupVisibilityForEnterprise> WIRE_INDEX = EnumUtils.index(
-            GitHubRunnerGroupVisibilityForEnterprise.class, GitHubRunnerGroupVisibilityForEnterprise::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubRunnerGroupVisibilityForEnterprise> VALUE_INDEX = EnumUtils.index(
+            GitHubRunnerGroupVisibilityForEnterprise.class, GitHubRunnerGroupVisibilityForEnterprise::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubRunnerGroupVisibilityForEnterprise(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubRunnerGroupVisibilityForEnterprise(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubRunnerGroupVisibilityForEnterprise fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHubRunnerGroupVisibilityForEnterprise value: " + value));
+    public static GitHubRunnerGroupVisibilityForEnterprise of(final String value) {
+        return VALUE_INDEX.require(value, "runner group visibility for enterprise");
     }
 }

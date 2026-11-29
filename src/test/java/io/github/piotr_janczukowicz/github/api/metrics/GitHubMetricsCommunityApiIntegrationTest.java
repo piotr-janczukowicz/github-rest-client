@@ -1,66 +1,57 @@
 package io.github.piotr_janczukowicz.github.api.metrics;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.metricsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubMetricsCommunityApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-
-    private static final String COMMUNITY_PROFILE_PATH = "/repos/octocat/Hello-World/community/profile";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubMetricsCommunityApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubMetricsCommunityApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void getCommunityProfileMetrics_shouldReturnProfile_whenResponseIsOk() throws Exception {
+    void getCommunityProfileMetrics_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                COMMUNITY_PROFILE_PATH,
-                okJson(jsonBytes(GitHubMetricsCommunityApiIntegrationTest.class, "community-profile.json")));
+                "/repos/owner/repo/community/profile",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubCommunityProfile.class, "community-profile.json")));
 
-        final GitHubCommunityProfile profile;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            profile = api.api().community().getCommunityProfileMetrics(OWNER, REPO);
-        }
+        final GitHubCommunityProfile result = call(api -> api.getCommunityProfileMetrics("owner", "repo"));
 
-        assertThat(profile).isEqualTo(expectedCommunityProfile());
-        HTTP.verifyRequested(GET, COMMUNITY_PROFILE_PATH);
+        assertThat(result).isEqualTo(MetricsCatalogFixtures.communityProfile());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/community/profile");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/community/profile");
     }
 
     @Test
-    void getCommunityProfileMetrics_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, COMMUNITY_PROFILE_PATH, notFound());
+    void getCommunityProfileMetrics_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/community/profile", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubMetricsCommunityApi, Object> request =
+                api -> api.getCommunityProfileMetrics("owner", "repo");
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            final GitHubMetricsCommunityApi community = api.api().community();
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-            thrown = catchThrowable(() -> community.getCommunityProfileMetrics(OWNER, REPO));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, COMMUNITY_PROFILE_PATH);
-    }
-
-    private static GitHubCommunityProfile expectedCommunityProfile() {
-        return CODEC.decode(
-                jsonBytes(GitHubMetricsCommunityApiIntegrationTest.class, "community-profile.json"),
-                GitHubCommunityProfile.class);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/community/profile");
     }
 }

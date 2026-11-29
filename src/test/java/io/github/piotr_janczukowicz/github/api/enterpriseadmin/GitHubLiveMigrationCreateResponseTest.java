@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubLiveMigrationCreateResponseTest {
 
     @Test
-    void constructor_shouldThrow_whenMigrationIdNull() {
+    void constructor_shouldRefuseNull_whenMigrationIdIsNull() {
         final GitHubLiveMigrationCreateResponseBuilder builder = GitHubLiveMigrationCreateResponseBuilder.builder(
                         EnterpriseAdminCatalogFixtures.liveMigrationCreateResponse())
                 .migrationId(null);

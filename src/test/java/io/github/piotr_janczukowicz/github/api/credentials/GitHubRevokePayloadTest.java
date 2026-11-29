@@ -2,75 +2,76 @@ package io.github.piotr_janczukowicz.github.api.credentials;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubRevokePayloadTest {
 
     @Test
-    void constructor_shouldCopyCredentials_whenWithinBounds() {
-        final GitHubRevokePayload payload = CredentialsCatalogFixtures.revokePayload();
+    void constructor_shouldRefuseNull_whenCredentialsIsNull() {
+        final GitHubRevokePayloadBuilder builder = GitHubRevokePayloadBuilder.builder(
+                        CredentialsCatalogFixtures.revokePayload())
+                .credentials(null);
 
-        assertThat(payload.credentials()).hasSize(5);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("credentials");
     }
 
     @Test
-    void toString_shouldRedactCredentials() {
-        final GitHubRevokePayload payload =
-                new GitHubRevokePayload(List.of("ghp_secretValueOne", "ghp_secretValueTwo"));
+    void constructor_shouldRefuse_whenCredentialsHasTooFewItems() {
+        final GitHubRevokePayloadBuilder builder = GitHubRevokePayloadBuilder.builder(
+                        CredentialsCatalogFixtures.revokePayload())
+                .credentials(List.of());
 
-        final String text = payload.toString();
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(text)
-                .isEqualTo("GitHubRevokePayload[credentials=<redacted:2>]")
-                .doesNotContain("ghp_");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
-    @ParameterizedTest
-    @MethodSource("invalidConstructors")
-    void constructor_shouldThrow_whenInvalid(
-            final ConstructorCall call, final Class<? extends Throwable> type, final String message) {
-        final Throwable thrown = catchThrowable(call::run);
+    @Test
+    void constructor_shouldRefuse_whenCredentialsHasTooManyItems() {
+        final GitHubRevokePayloadBuilder builder = GitHubRevokePayloadBuilder.builder(
+                        CredentialsCatalogFixtures.revokePayload())
+                .credentials(IntStream.rangeClosed(0, 1000)
+                        .mapToObj(i -> "item-" + i)
+                        .toList());
 
-        assertThat(thrown).isInstanceOf(type).hasMessageContaining(message);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
-    private static Stream<Arguments> invalidConstructors() {
-        return Stream.of(
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubRevokePayloadBuilder.builder()
-                                .credentials(null)
-                                .build(),
-                        NullPointerException.class,
-                        "credentials"),
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubRevokePayloadBuilder.builder()
-                                .credentials(List.of())
-                                .build(),
-                        IllegalArgumentException.class,
-                        "credentials"),
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubRevokePayloadBuilder.builder()
-                                .credentials(tooManyCredentials())
-                                .build(),
-                        IllegalArgumentException.class,
-                        "credentials"));
+    @Test
+    void constructor_shouldCopyCredentials_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubRevokePayload value = GitHubRevokePayloadBuilder.builder(CredentialsCatalogFixtures.revokePayload())
+                .credentials(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.credentials()).isEqualTo(List.of("item-0"));
     }
 
-    private static List<String> tooManyCredentials() {
-        return IntStream.rangeClosed(1, 1001).mapToObj(i -> "ghp_" + i).toList();
-    }
+    @Test
+    void toString_shouldMaskTheValue_whenCredentialsIsACredential() {
+        final GitHubRevokePayload value = GitHubRevokePayloadBuilder.builder(CredentialsCatalogFixtures.revokePayload())
+                .credentials(List.of("s3cr3t-pr0be"))
+                .build();
 
-    @FunctionalInterface
-    interface ConstructorCall {
-        void run();
+        final String text = value.toString();
+
+        assertSoftly(softly -> {
+            softly.assertThat(text).contains("credentials=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.credentials()).isEqualTo(List.of("s3cr3t-pr0be"));
+        });
     }
 }

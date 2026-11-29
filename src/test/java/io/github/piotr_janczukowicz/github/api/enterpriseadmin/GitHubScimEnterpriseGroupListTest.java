@@ -3,31 +3,31 @@ package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.json.GitHubJsonCodecs;
-import io.github.piotr_janczukowicz.json.JsonDecodeException;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubScimEnterpriseGroupListTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubScimEnterpriseGroupList value = EnterpriseAdminCatalogFixtures.scimEnterpriseGroupList();
+    void constructor_shouldRefuseNull_whenSchemasIsNull() {
+        final GitHubScimEnterpriseGroupListBuilder builder = GitHubScimEnterpriseGroupListBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.scimEnterpriseGroupList())
+                .schemas(null);
 
-        assertThat(GitHubScimEnterpriseGroupListBuilder.builder(value).build()).isEqualTo(value);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("schemas");
     }
 
     @Test
-    void decode_shouldFail_whenTotalResultsIsMissing() {
-        final byte[] json = ("{\"schemas\":[\"urn:ietf:params:scim:api:messages:2.0:ListResponse\"],"
-                        + "\"itemsPerPage\":1,\"startIndex\":1,\"Resources\":[]}")
-                .getBytes(StandardCharsets.UTF_8);
+    void constructor_shouldRefuseNull_whenResourcesIsNull() {
+        final GitHubScimEnterpriseGroupListBuilder builder = GitHubScimEnterpriseGroupListBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.scimEnterpriseGroupList())
+                .resources(null);
 
-        final Throwable thrown =
-                catchThrowable(() -> GitHubJsonCodecs.defaults().decode(json, GitHubScimEnterpriseGroupList.class));
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(JsonDecodeException.class).hasStackTraceContaining("totalResults");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("resources");
     }
 }

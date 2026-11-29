@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateTaskInRepoPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenPromptNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateTaskInRepoPayloadBuilder.builder(AgentTasksCatalogFixtures.createTaskInRepoPayload())
-                        .prompt(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenPromptIsNull() {
+        final GitHubCreateTaskInRepoPayloadBuilder builder = GitHubCreateTaskInRepoPayloadBuilder.builder(
+                        AgentTasksCatalogFixtures.createTaskInRepoPayload())
+                .prompt(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("prompt");
     }

@@ -1,0 +1,36 @@
+{
+  "pull_request": {
+    "id": 3000000000,
+    "number": 1,
+    "user": {
+      "id": 3000000000,
+      "login": "login",
+      "type": "type"
+    },
+    "reviews": [
+      {
+        "id": 3000000000,
+        "user": {
+          "id": 3000000000,
+          "login": "login",
+          "type": "type"
+        },
+        "state": "state"
+      }
+    ],
+    "proof_of_presence": {
+      "state": "state",
+      "code": "code",
+      "base_sha": "base_sha",
+      "head_sha": "head_sha",
+      "required_level": "required_level",
+      "verified_level": "verified_level",
+      "verified_at": "2026-01-01T00:00:00Z",
+      "verifier": {
+        "id": 3000000000,
+        "login": "login",
+        "type": "type"
+      }
+    }
+  }
+}

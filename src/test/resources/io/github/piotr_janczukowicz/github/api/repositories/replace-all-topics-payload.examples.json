@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1topics/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "names": [
+          "octocat",
+          "atom",
+          "electron",
+          "api"
+        ]
+      }
+    }
+  ]
+}

@@ -1,12 +1,14 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -16,47 +18,35 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * GitHub Secret Scanning delegated bypass REST resource for API version {@code 2026-03-10}.
- *
- * <p>Read and review secret scanning bypass requests, and dismiss bypass responses, for enterprises, organizations and
- * repositories.
- */
 public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResourceApi {
-
-    private static final PathTemplate ENTERPRISE_BYPASS_REQUESTS =
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST_ENTERPRISE_BYPASS_REQUESTS =
             PathTemplate.of("/enterprises/{enterprise}/bypass-requests/secret-scanning");
-    private static final PathTemplate ORG_BYPASS_REQUESTS =
+    private static final PathTemplate LIST_ORG_BYPASS_REQUESTS =
             PathTemplate.of("/orgs/{org}/bypass-requests/secret-scanning");
-    private static final PathTemplate REPO_BYPASS_REQUESTS =
+    private static final PathTemplate LIST_REPO_BYPASS_REQUESTS =
             PathTemplate.of("/repos/{owner}/{repo}/bypass-requests/secret-scanning");
-    private static final PathTemplate REPO_BYPASS_REQUEST =
+    private static final PathTemplate GET_BYPASS_REQUEST =
             PathTemplate.of("/repos/{owner}/{repo}/bypass-requests/secret-scanning/{bypass_request_number}");
-    private static final PathTemplate REPO_BYPASS_RESPONSE =
+    private static final PathTemplate DISMISS_BYPASS_RESPONSE =
             PathTemplate.of("/repos/{owner}/{repo}/bypass-responses/secret-scanning/{bypass_response_id}");
-
-    private static final JsonType<List<GitHubSecretScanningBypassRequest>> BYPASS_REQUESTS_TYPE =
+    private static final JsonType<List<GitHubSecretScanningBypassRequest>> SECRET_SCANNING_BYPASS_REQUEST_LIST_TYPE =
             JsonTypes.listOf(GitHubSecretScanningBypassRequest.class);
+    private static final GitHubListSpec<GitHubSecretScanningBypassRequest> SECRET_SCANNING_BYPASS_REQUEST_SPEC =
+            GitHubListSpec.pages(SECRET_SCANNING_BYPASS_REQUEST_LIST_TYPE);
 
-    /**
-     * Secret scanning delegated bypass resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubSecretScanningDelegatedBypassApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List enterprise bypass requests ({@code GET /enterprises/{enterprise}/bypass-requests/secret-scanning}) with no
-     * filter.
+     * List enterprise bypass requests ({@code GET /enterprises/{enterprise}/bypass-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listEnterpriseBypassRequests(String,
-     * GitHubListEnterpriseBypassRequestsFilter, GitHubPageRequest)}.
-     *
-     * @param enterprise enterprise slug
-     * @return first HTTP page of bypass requests
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -73,11 +63,28 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
     /**
      * List enterprise bypass requests ({@code GET /enterprises/{enterprise}/bypass-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubSecretScanningBypassRequest> listEnterpriseBypassRequests(
+            final String enterprise, final GitHubPageRequest request) throws IOException {
+        return listEnterpriseBypassRequests(enterprise, GitHubListEnterpriseBypassRequestsFilter.empty(), request);
+    }
+
+    /**
+     * List enterprise bypass requests ({@code GET /enterprises/{enterprise}/bypass-requests/secret-scanning}).
      *
-     * @param enterprise enterprise slug
-     * @param filter query filters
-     * @return first HTTP page of bypass requests
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -94,14 +101,11 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
     /**
      * List enterprise bypass requests ({@code GET /enterprises/{enterprise}/bypass-requests/secret-scanning}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param enterprise enterprise slug
-     * @param filter query filters
-     * @param request page pagination token
-     * @return page of bypass requests
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is a since or cursor variant
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -115,21 +119,22 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, "enterprise");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
         return pageList(
-                ENTERPRISE_BYPASS_REQUESTS, filter.toQueryParameters(), request, BYPASS_REQUESTS_TYPE, enterprise);
+                LIST_ENTERPRISE_BYPASS_REQUESTS,
+                filter.toQueryParameters(),
+                request,
+                SECRET_SCANNING_BYPASS_REQUEST_SPEC,
+                enterprise);
     }
 
     /**
-     * List organization bypass requests ({@code GET /orgs/{org}/bypass-requests/secret-scanning}) with no filter.
+     * List org bypass requests ({@code GET /orgs/{org}/bypass-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listOrgBypassRequests(String,
-     * GitHubListOrgBypassRequestsFilter, GitHubPageRequest)}.
-     *
-     * @param org organization login
-     * @return first HTTP page of bypass requests
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -142,13 +147,30 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
     }
 
     /**
-     * List organization bypass requests ({@code GET /orgs/{org}/bypass-requests/secret-scanning}).
+     * List org bypass requests ({@code GET /orgs/{org}/bypass-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubSecretScanningBypassRequest> listOrgBypassRequests(
+            final String org, final GitHubPageRequest request) throws IOException {
+        return listOrgBypassRequests(org, GitHubListOrgBypassRequestsFilter.empty(), request);
+    }
+
+    /**
+     * List org bypass requests ({@code GET /orgs/{org}/bypass-requests/secret-scanning}).
      *
-     * @param org organization login
-     * @param filter query filters
-     * @return first HTTP page of bypass requests
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -163,16 +185,13 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
     }
 
     /**
-     * List organization bypass requests ({@code GET /orgs/{org}/bypass-requests/secret-scanning}).
+     * List org bypass requests ({@code GET /orgs/{org}/bypass-requests/secret-scanning}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization login
-     * @param filter query filters
-     * @param request page pagination token
-     * @return page of bypass requests
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -184,22 +203,23 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
             final String org, final GitHubListOrgBypassRequestsFilter filter, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(org, "org");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(ORG_BYPASS_REQUESTS, filter.toQueryParameters(), request, BYPASS_REQUESTS_TYPE, org);
+        return pageList(
+                LIST_ORG_BYPASS_REQUESTS,
+                filter.toQueryParameters(),
+                request,
+                SECRET_SCANNING_BYPASS_REQUEST_SPEC,
+                org);
     }
 
     /**
-     * List repository bypass requests ({@code GET /repos/{owner}/{repo}/bypass-requests/secret-scanning}) with no
-     * filter.
+     * List repo bypass requests ({@code GET /repos/{owner}/{repo}/bypass-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listRepoBypassRequests(String, String,
-     * GitHubListRepoBypassRequestsFilter, GitHubPageRequest)}.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of bypass requests
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -214,14 +234,32 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
     }
 
     /**
-     * List repository bypass requests ({@code GET /repos/{owner}/{repo}/bypass-requests/secret-scanning}).
+     * List repo bypass requests ({@code GET /repos/{owner}/{repo}/bypass-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubSecretScanningBypassRequest> listRepoBypassRequests(
+            final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        return listRepoBypassRequests(owner, repo, GitHubListRepoBypassRequestsFilter.empty(), request);
+    }
+
+    /**
+     * List repo bypass requests ({@code GET /repos/{owner}/{repo}/bypass-requests/secret-scanning}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @return first HTTP page of bypass requests
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -236,18 +274,14 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
     }
 
     /**
-     * List repository bypass requests ({@code GET /repos/{owner}/{repo}/bypass-requests/secret-scanning}).
+     * List repo bypass requests ({@code GET /repos/{owner}/{repo}/bypass-requests/secret-scanning}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @param request page pagination token
-     * @return page of bypass requests
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is a since or
-     *     cursor variant
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -262,20 +296,26 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(REPO_BYPASS_REQUESTS, filter.toQueryParameters(), request, BYPASS_REQUESTS_TYPE, owner, repo);
+        return pageList(
+                LIST_REPO_BYPASS_REQUESTS,
+                filter.toQueryParameters(),
+                request,
+                SECRET_SCANNING_BYPASS_REQUEST_SPEC,
+                owner,
+                repo);
     }
 
     /**
-     * Get a repository bypass request ({@code GET
-     * /repos/{owner}/{repo}/bypass-requests/secret-scanning/{bypass_request_number}}).
+     * Get bypass request ({@code GET /repos/{owner}/{repo}/bypass-requests/secret-scanning/{bypass_request_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param bypassRequestNumber bypass request number
-     * @return the bypass request, or empty if not found (HTTP 404)
+     * @param owner the owner
+     * @param repo the repo
+     * @param bypassRequestNumber the bypass_request_number
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -284,25 +324,26 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubSecretScanningBypassRequest> getBypassRequest(
-            final String owner, final String repo, final int bypassRequestNumber) throws IOException {
+            final String owner, final String repo, final long bypassRequestNumber) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        return caller.fetchOrEmpty(
-                get(REPO_BYPASS_REQUEST, owner, repo, bypassRequestNumber), GitHubSecretScanningBypassRequest.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(
+                get(GET_BYPASS_REQUEST, owner, repo, bypassRequestNumber), GitHubSecretScanningBypassRequest.class);
     }
 
     /**
-     * Review a repository bypass request ({@code PATCH
+     * Review bypass request ({@code PATCH
      * /repos/{owner}/{repo}/bypass-requests/secret-scanning/{bypass_request_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param bypassRequestNumber bypass request number
-     * @param payload review action and message
-     * @return the review identifier
+     * @param owner the owner
+     * @param repo the repo
+     * @param bypassRequestNumber the bypass_request_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
@@ -311,24 +352,25 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
     public GitHubReviewBypassRequestResult reviewBypassRequest(
             final String owner,
             final String repo,
-            final int bypassRequestNumber,
+            final long bypassRequestNumber,
             final GitHubReviewBypassRequestPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(patch(REPO_BYPASS_REQUEST, owner, repo, bypassRequestNumber), payload),
+                caller.json(patch(GET_BYPASS_REQUEST, owner, repo, bypassRequestNumber), payload),
                 GitHubReviewBypassRequestResult.class);
     }
 
     /**
-     * Dismiss a repository bypass response ({@code DELETE
+     * Dismiss bypass response ({@code DELETE
      * /repos/{owner}/{repo}/bypass-responses/secret-scanning/{bypass_response_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param bypassResponseId bypass response ID
+     * @param owner the owner
+     * @param repo the repo
+     * @param bypassResponseId the bypass_response_id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -339,6 +381,8 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
     public void dismissBypassResponse(final String owner, final String repo, final long bypassResponseId)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(delete(REPO_BYPASS_RESPONSE, owner, repo, bypassResponseId));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(delete(DISMISS_BYPASS_RESPONSE, owner, repo, bypassResponseId));
     }
 }

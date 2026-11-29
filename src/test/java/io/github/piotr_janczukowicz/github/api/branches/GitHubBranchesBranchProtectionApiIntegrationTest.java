@@ -1,33 +1,28 @@
 package io.github.piotr_janczukowicz.github.api.branches;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.branchesApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.apps.GitHubIntegration;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubTeam;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIntegration;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.GitHubTeam;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -35,789 +30,999 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubBranchesBranchProtectionApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String BRANCH = "main";
-    private static final String CONTEXT = "continuous-integration/travis-ci";
-
-    private static final String PROTECTION_PATH = "/repos/octocat/Hello-World/branches/main/protection";
-    private static final String ENFORCE_ADMINS_PATH =
-            "/repos/octocat/Hello-World/branches/main/protection/enforce_admins";
-    private static final String PR_REVIEWS_PATH =
-            "/repos/octocat/Hello-World/branches/main/protection/required_pull_request_reviews";
-    private static final String REQUIRED_SIGNATURES_PATH =
-            "/repos/octocat/Hello-World/branches/main/protection/required_signatures";
-    private static final String STATUS_CHECKS_PATH =
-            "/repos/octocat/Hello-World/branches/main/protection/required_status_checks";
-    private static final String CONTEXTS_PATH =
-            "/repos/octocat/Hello-World/branches/main/protection/required_status_checks/contexts";
-    private static final String RESTRICTIONS_PATH = "/repos/octocat/Hello-World/branches/main/protection/restrictions";
-    private static final String APPS_PATH = "/repos/octocat/Hello-World/branches/main/protection/restrictions/apps";
-    private static final String TEAMS_PATH = "/repos/octocat/Hello-World/branches/main/protection/restrictions/teams";
-    private static final String USERS_PATH = "/repos/octocat/Hello-World/branches/main/protection/restrictions/users";
-
-    private static final byte[] CONTEXTS_JSON = ("[\"" + CONTEXT + "\"]").getBytes(StandardCharsets.UTF_8);
-
-    private static final JsonType<List<GitHubIntegration>> INTEGRATIONS_TYPE =
-            JsonTypes.listOf(GitHubIntegration.class);
-    private static final JsonType<List<GitHubTeam>> TEAMS_TYPE = JsonTypes.listOf(GitHubTeam.class);
-    private static final JsonType<List<GitHubSimpleUser>> USERS_TYPE = JsonTypes.listOf(GitHubSimpleUser.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubBranchesBranchProtectionApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubBranchesBranchProtectionApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubBranchesBranchProtectionApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubBranchesBranchProtectionApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void getBranchProtection_shouldReturnProtection_whenResponseIsOk() throws Exception {
+    void getBranchProtection_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                PROTECTION_PATH,
-                okJson(jsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "branch-protection.json")));
+                "/repos/owner/repo/branches/branch/protection",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubBranchProtection.class, "branch-protection.json")));
 
-        final Optional<GitHubBranchProtection> protection;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            protection = api.api().branchProtection().getBranchProtection(OWNER, REPO, BRANCH);
-        }
+        final Optional<GitHubBranchProtection> result = call(api -> api.getBranchProtection("owner", "repo", "branch"));
 
-        assertThat(protection).contains(expectedBranchProtection());
-        HTTP.verifyRequested(GET, PROTECTION_PATH);
+        assertThat(result).contains(BranchesCatalogFixtures.branchProtection());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/branches/branch/protection");
     }
 
     @Test
-    void getBranchProtection_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, PROTECTION_PATH, notFound());
+    void getBranchProtection_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/branches/branch/protection", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubBranchProtection> protection;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            protection = api.api().branchProtection().getBranchProtection(OWNER, REPO, BRANCH);
-        }
+        final Optional<GitHubBranchProtection> result = call(api -> api.getBranchProtection("owner", "repo", "branch"));
 
-        assertThat(protection).isEmpty();
-        HTTP.verifyRequested(GET, PROTECTION_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection");
     }
 
     @Test
-    void updateBranchProtection_shouldReturnProtectedBranch_whenResponseIsOk() throws Exception {
+    void updateBranchProtection_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                PROTECTION_PATH,
-                okJson(jsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "protected-branch.json")));
-        final GitHubUpdateBranchProtectionPayload payload = BranchesCatalogFixtures.updateBranchProtectionPayload();
-
-        final GitHubProtectedBranch protectedBranch;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            protectedBranch = api.api().branchProtection().updateBranchProtection(OWNER, REPO, BRANCH, payload);
-        }
-
-        assertThat(protectedBranch).isEqualTo(expectedProtectedBranch());
-        HTTP.verifyRequested(PUT, PROTECTION_PATH);
-        HTTP.verifyHeader(PUT, PROTECTION_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, PROTECTION_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void deleteBranchProtection_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, PROTECTION_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            api.api().branchProtection().deleteBranchProtection(OWNER, REPO, BRANCH);
-        }
-
-        HTTP.verifyRequested(DELETE, PROTECTION_PATH);
-    }
-
-    @Test
-    void getAdminBranchProtection_shouldReturnEnforced_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                ENFORCE_ADMINS_PATH,
-                okJson(jsonBytes(
-                        GitHubBranchesBranchProtectionApiIntegrationTest.class,
-                        "protected-branch-admin-enforced.json")));
-
-        final GitHubProtectedBranchAdminEnforced enforced;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            enforced = api.api()
-                    .branchProtection()
-                    .getAdminBranchProtection(OWNER, REPO, BRANCH)
-                    .orElseThrow();
-        }
-
-        assertThat(enforced).isEqualTo(expectedAdminEnforced());
-        HTTP.verifyRequested(GET, ENFORCE_ADMINS_PATH);
-    }
-
-    @Test
-    void setAdminBranchProtection_shouldReturnEnforced_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                POST,
-                ENFORCE_ADMINS_PATH,
-                okJson(jsonBytes(
-                        GitHubBranchesBranchProtectionApiIntegrationTest.class,
-                        "protected-branch-admin-enforced.json")));
-
-        final GitHubProtectedBranchAdminEnforced enforced;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            enforced = api.api().branchProtection().setAdminBranchProtection(OWNER, REPO, BRANCH);
-        }
-
-        assertThat(enforced).isEqualTo(expectedAdminEnforced());
-        HTTP.verifyRequested(POST, ENFORCE_ADMINS_PATH);
-    }
-
-    @Test
-    void deleteAdminBranchProtection_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ENFORCE_ADMINS_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            api.api().branchProtection().deleteAdminBranchProtection(OWNER, REPO, BRANCH);
-        }
-
-        HTTP.verifyRequested(DELETE, ENFORCE_ADMINS_PATH);
-    }
-
-    @Test
-    void getPullRequestReviewProtection_shouldReturnReview_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                PR_REVIEWS_PATH,
-                okJson(jsonBytes(
-                        GitHubBranchesBranchProtectionApiIntegrationTest.class,
-                        "protected-branch-pull-request-review.json")));
-
-        final GitHubProtectedBranchPullRequestReview review;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            review = api.api()
-                    .branchProtection()
-                    .getPullRequestReviewProtection(OWNER, REPO, BRANCH)
-                    .orElseThrow();
-        }
-
-        assertThat(review).isEqualTo(expectedPullRequestReview());
-        HTTP.verifyRequested(GET, PR_REVIEWS_PATH);
-    }
-
-    @Test
-    void updatePullRequestReviewProtection_shouldReturnReview_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                PATCH,
-                PR_REVIEWS_PATH,
-                okJson(jsonBytes(
-                        GitHubBranchesBranchProtectionApiIntegrationTest.class,
-                        "protected-branch-pull-request-review.json")));
-        final GitHubUpdatePullRequestReviewProtectionPayload payload =
-                BranchesCatalogFixtures.updatePullRequestReviewProtectionPayload();
-
-        final GitHubProtectedBranchPullRequestReview review;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            review = api.api().branchProtection().updatePullRequestReviewProtection(OWNER, REPO, BRANCH, payload);
-        }
-
-        assertThat(review).isEqualTo(expectedPullRequestReview());
-        HTTP.verifyRequested(PATCH, PR_REVIEWS_PATH);
-        HTTP.verifyHeader(PATCH, PR_REVIEWS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, PR_REVIEWS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void updatePullRequestReviewProtection_shouldPatchWithoutBody_whenPayloadNull() throws Exception {
-        HTTP.stub(
-                PATCH,
-                PR_REVIEWS_PATH,
-                okJson(jsonBytes(
-                        GitHubBranchesBranchProtectionApiIntegrationTest.class,
-                        "protected-branch-pull-request-review.json")));
-
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            api.api().branchProtection().updatePullRequestReviewProtection(OWNER, REPO, BRANCH, null);
-        }
-
-        HTTP.verifyRequested(PATCH, PR_REVIEWS_PATH);
-    }
-
-    @Test
-    void deletePullRequestReviewProtection_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, PR_REVIEWS_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            api.api().branchProtection().deletePullRequestReviewProtection(OWNER, REPO, BRANCH);
-        }
-
-        HTTP.verifyRequested(DELETE, PR_REVIEWS_PATH);
-    }
-
-    @Test
-    void getCommitSignatureProtection_shouldReturnEnforced_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                REQUIRED_SIGNATURES_PATH,
-                okJson(jsonBytes(
-                        GitHubBranchesBranchProtectionApiIntegrationTest.class,
-                        "protected-branch-admin-enforced.json")));
-
-        final Optional<GitHubProtectedBranchAdminEnforced> enforced;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            enforced = api.api().branchProtection().getCommitSignatureProtection(OWNER, REPO, BRANCH);
-        }
-
-        assertThat(enforced).contains(expectedAdminEnforced());
-        HTTP.verifyRequested(GET, REQUIRED_SIGNATURES_PATH);
-    }
-
-    @Test
-    void getCommitSignatureProtection_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, REQUIRED_SIGNATURES_PATH, notFound());
-
-        final Optional<GitHubProtectedBranchAdminEnforced> enforced;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            enforced = api.api().branchProtection().getCommitSignatureProtection(OWNER, REPO, BRANCH);
-        }
-
-        assertThat(enforced).isEmpty();
-        HTTP.verifyRequested(GET, REQUIRED_SIGNATURES_PATH);
-    }
-
-    @Test
-    void createCommitSignatureProtection_shouldReturnEnforced_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                POST,
-                REQUIRED_SIGNATURES_PATH,
-                okJson(jsonBytes(
-                        GitHubBranchesBranchProtectionApiIntegrationTest.class,
-                        "protected-branch-admin-enforced.json")));
-
-        final GitHubProtectedBranchAdminEnforced enforced;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            enforced = api.api().branchProtection().createCommitSignatureProtection(OWNER, REPO, BRANCH);
-        }
-
-        assertThat(enforced).isEqualTo(expectedAdminEnforced());
-        HTTP.verifyRequested(POST, REQUIRED_SIGNATURES_PATH);
-    }
-
-    @Test
-    void deleteCommitSignatureProtection_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, REQUIRED_SIGNATURES_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            api.api().branchProtection().deleteCommitSignatureProtection(OWNER, REPO, BRANCH);
-        }
-
-        HTTP.verifyRequested(DELETE, REQUIRED_SIGNATURES_PATH);
-    }
-
-    @Test
-    void getStatusChecksProtection_shouldReturnPolicy_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                STATUS_CHECKS_PATH,
-                okJson(jsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "status-check-policy.json")));
-
-        final Optional<GitHubStatusCheckPolicy> policy;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            policy = api.api().branchProtection().getStatusChecksProtection(OWNER, REPO, BRANCH);
-        }
-
-        assertThat(policy).contains(expectedStatusCheckPolicy());
-        HTTP.verifyRequested(GET, STATUS_CHECKS_PATH);
-    }
-
-    @Test
-    void getStatusChecksProtection_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, STATUS_CHECKS_PATH, notFound());
-
-        final Optional<GitHubStatusCheckPolicy> policy;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            policy = api.api().branchProtection().getStatusChecksProtection(OWNER, REPO, BRANCH);
-        }
-
-        assertThat(policy).isEmpty();
-        HTTP.verifyRequested(GET, STATUS_CHECKS_PATH);
-    }
-
-    @Test
-    void updateStatusCheckProtection_shouldReturnPolicy_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                PATCH,
-                STATUS_CHECKS_PATH,
-                okJson(jsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "status-check-policy.json")));
-        final GitHubUpdateStatusCheckProtectionPayload payload =
-                BranchesCatalogFixtures.updateStatusCheckProtectionPayload();
-
-        final GitHubStatusCheckPolicy policy;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            policy = api.api().branchProtection().updateStatusCheckProtection(OWNER, REPO, BRANCH, payload);
-        }
-
-        assertThat(policy).isEqualTo(expectedStatusCheckPolicy());
-        HTTP.verifyRequested(PATCH, STATUS_CHECKS_PATH);
-        HTTP.verifyHeader(PATCH, STATUS_CHECKS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, STATUS_CHECKS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void updateStatusCheckProtection_shouldPatchWithoutBody_whenPayloadNull() throws Exception {
-        HTTP.stub(
-                PATCH,
-                STATUS_CHECKS_PATH,
-                okJson(jsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "status-check-policy.json")));
-
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            api.api().branchProtection().updateStatusCheckProtection(OWNER, REPO, BRANCH, null);
-        }
-
-        HTTP.verifyRequested(PATCH, STATUS_CHECKS_PATH);
-    }
-
-    @Test
-    void removeStatusCheckProtection_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, STATUS_CHECKS_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            api.api().branchProtection().removeStatusCheckProtection(OWNER, REPO, BRANCH);
-        }
-
-        HTTP.verifyRequested(DELETE, STATUS_CHECKS_PATH);
-    }
-
-    @Test
-    void getAllStatusCheckContexts_shouldReturnContexts_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, CONTEXTS_PATH, okJson(CONTEXTS_JSON));
-
-        final List<String> contexts;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            contexts = api.api().branchProtection().getAllStatusCheckContexts(OWNER, REPO, BRANCH);
-        }
-
-        assertThat(contexts).containsExactly(CONTEXT);
-        HTTP.verifyRequested(GET, CONTEXTS_PATH);
-    }
-
-    @Test
-    void getAllStatusCheckContexts_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, CONTEXTS_PATH, notFound());
-
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            final GitHubBranchesBranchProtectionApi branchProtection = api.api().branchProtection();
-
-            thrown = catchThrowable(() -> branchProtection.getAllStatusCheckContexts(OWNER, REPO, BRANCH));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, CONTEXTS_PATH);
-    }
-
-    @Test
-    void addStatusCheckContexts_shouldReturnContexts_whenResponseIsOk() throws Exception {
-        HTTP.stub(POST, CONTEXTS_PATH, okJson(CONTEXTS_JSON));
-        final GitHubStatusCheckContextsPayload payload =
-                GitHubStatusCheckContextsPayload.withContexts(List.of(CONTEXT));
-
-        final List<String> contexts;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            contexts = api.api().branchProtection().addStatusCheckContexts(OWNER, REPO, BRANCH, payload);
-        }
-
-        assertThat(contexts).containsExactly(CONTEXT);
-        HTTP.verifyRequested(POST, CONTEXTS_PATH);
-        HTTP.verifyHeader(POST, CONTEXTS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(
-                POST,
-                CONTEXTS_PATH,
-                new String(CODEC.encode(Map.of("contexts", List.of(CONTEXT))), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void addStatusCheckContexts_shouldPostWithoutBody_whenPayloadNull() throws Exception {
-        HTTP.stub(POST, CONTEXTS_PATH, okJson(CONTEXTS_JSON));
-
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            api.api().branchProtection().addStatusCheckContexts(OWNER, REPO, BRANCH, null);
-        }
-
-        HTTP.verifyRequested(POST, CONTEXTS_PATH);
-    }
-
-    @Test
-    void setStatusCheckContexts_shouldReturnContexts_whenResponseIsOk() throws Exception {
-        HTTP.stub(PUT, CONTEXTS_PATH, okJson(CONTEXTS_JSON));
-        final GitHubStatusCheckContextsPayload payload =
-                GitHubStatusCheckContextsPayload.withContextList(List.of(CONTEXT));
-
-        final List<String> contexts;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            contexts = api.api().branchProtection().setStatusCheckContexts(OWNER, REPO, BRANCH, payload);
-        }
-
-        assertThat(contexts).containsExactly(CONTEXT);
-        HTTP.verifyRequested(PUT, CONTEXTS_PATH);
-        HTTP.verifyHeader(PUT, CONTEXTS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, CONTEXTS_PATH, new String(CODEC.encode(List.of(CONTEXT)), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void removeStatusCheckContexts_shouldReturnContexts_whenResponseIsOk() throws Exception {
-        HTTP.stub(DELETE, CONTEXTS_PATH, okJson(CONTEXTS_JSON));
-        final GitHubStatusCheckContextsPayload payload =
-                GitHubStatusCheckContextsPayload.withContexts(List.of(CONTEXT));
-
-        final List<String> contexts;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            contexts = api.api().branchProtection().removeStatusCheckContexts(OWNER, REPO, BRANCH, payload);
-        }
-
-        assertThat(contexts).containsExactly(CONTEXT);
-        HTTP.verifyRequested(DELETE, CONTEXTS_PATH);
-        HTTP.verifyHeader(DELETE, CONTEXTS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(
-                DELETE,
-                CONTEXTS_PATH,
-                new String(CODEC.encode(Map.of("contexts", List.of(CONTEXT))), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void getAccessRestrictions_shouldReturnPolicy_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                RESTRICTIONS_PATH,
-                okJson(jsonBytes(
-                        GitHubBranchesBranchProtectionApiIntegrationTest.class, "branch-restriction-policy.json")));
-
-        final Optional<GitHubBranchRestrictionPolicy> policy;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            policy = api.api().branchProtection().getAccessRestrictions(OWNER, REPO, BRANCH);
-        }
-
-        assertThat(policy).contains(expectedRestrictionPolicy());
-        HTTP.verifyRequested(GET, RESTRICTIONS_PATH);
-    }
-
-    @Test
-    void getAccessRestrictions_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, RESTRICTIONS_PATH, notFound());
-
-        final Optional<GitHubBranchRestrictionPolicy> policy;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            policy = api.api().branchProtection().getAccessRestrictions(OWNER, REPO, BRANCH);
-        }
-
-        assertThat(policy).isEmpty();
-        HTTP.verifyRequested(GET, RESTRICTIONS_PATH);
-    }
-
-    @Test
-    void deleteAccessRestrictions_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, RESTRICTIONS_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            api.api().branchProtection().deleteAccessRestrictions(OWNER, REPO, BRANCH);
-        }
-
-        HTTP.verifyRequested(DELETE, RESTRICTIONS_PATH);
-    }
-
-    @Test
-    void getAppsWithAccessToProtectedBranch_shouldReturnApps_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                APPS_PATH,
-                okJson(listJsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "integration.json")));
-
-        final List<GitHubIntegration> apps;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            apps = api.api().branchProtection().getAppsWithAccessToProtectedBranch(OWNER, REPO, BRANCH);
-        }
-
-        assertThat(apps).containsExactlyElementsOf(expectedIntegrations());
-        HTTP.verifyRequested(GET, APPS_PATH);
-    }
-
-    @Test
-    void getAppsWithAccessToProtectedBranch_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, APPS_PATH, notFound());
-
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            final GitHubBranchesBranchProtectionApi branchProtection = api.api().branchProtection();
-
-            thrown = catchThrowable(() -> branchProtection.getAppsWithAccessToProtectedBranch(OWNER, REPO, BRANCH));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, APPS_PATH);
-    }
-
-    @Test
-    void setAppAccessRestrictions_shouldReturnApps_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                PUT,
-                APPS_PATH,
-                okJson(listJsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "integration.json")));
-        final GitHubAppAccessRestrictionsPayload payload = BranchesCatalogFixtures.appAccessRestrictionsPayload();
-
-        final List<GitHubIntegration> apps;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            apps = api.api().branchProtection().setAppAccessRestrictions(OWNER, REPO, BRANCH, payload);
-        }
-
-        assertThat(apps).containsExactlyElementsOf(expectedIntegrations());
-        HTTP.verifyRequested(PUT, APPS_PATH);
-        HTTP.verifyHeader(PUT, APPS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, APPS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void addAppAccessRestrictions_shouldReturnApps_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                POST,
-                APPS_PATH,
-                okJson(listJsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "integration.json")));
-        final GitHubAppAccessRestrictionsPayload payload = BranchesCatalogFixtures.appAccessRestrictionsPayload();
-
-        final List<GitHubIntegration> apps;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            apps = api.api().branchProtection().addAppAccessRestrictions(OWNER, REPO, BRANCH, payload);
-        }
-
-        assertThat(apps).containsExactlyElementsOf(expectedIntegrations());
-        HTTP.verifyRequested(POST, APPS_PATH);
-        HTTP.verifyBody(POST, APPS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void removeAppAccessRestrictions_shouldReturnApps_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                DELETE,
-                APPS_PATH,
-                okJson(listJsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "integration.json")));
-        final GitHubAppAccessRestrictionsPayload payload = BranchesCatalogFixtures.appAccessRestrictionsPayload();
-
-        final List<GitHubIntegration> apps;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            apps = api.api().branchProtection().removeAppAccessRestrictions(OWNER, REPO, BRANCH, payload);
-        }
-
-        assertThat(apps).containsExactlyElementsOf(expectedIntegrations());
-        HTTP.verifyRequested(DELETE, APPS_PATH);
-        HTTP.verifyBody(DELETE, APPS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void getTeamsWithAccessToProtectedBranch_shouldReturnTeams_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, TEAMS_PATH, okJson(listJsonBytes(GitHubTeam.class, "team.json")));
-
-        final List<GitHubTeam> teams;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            teams = api.api().branchProtection().getTeamsWithAccessToProtectedBranch(OWNER, REPO, BRANCH);
-        }
-
-        assertThat(teams).containsExactlyElementsOf(expectedTeams());
-        HTTP.verifyRequested(GET, TEAMS_PATH);
-    }
-
-    @Test
-    void getTeamsWithAccessToProtectedBranch_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, TEAMS_PATH, notFound());
-
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            final GitHubBranchesBranchProtectionApi branchProtection = api.api().branchProtection();
-
-            thrown = catchThrowable(() -> branchProtection.getTeamsWithAccessToProtectedBranch(OWNER, REPO, BRANCH));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, TEAMS_PATH);
-    }
-
-    @Test
-    void setTeamAccessRestrictions_shouldReturnTeams_whenResponseIsOk() throws Exception {
-        HTTP.stub(PUT, TEAMS_PATH, okJson(listJsonBytes(GitHubTeam.class, "team.json")));
-        final GitHubTeamAccessRestrictionsPayload payload =
-                GitHubTeamAccessRestrictionsPayload.withTeams(List.of("justice-league"));
-
-        final List<GitHubTeam> teams;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            teams = api.api().branchProtection().setTeamAccessRestrictions(OWNER, REPO, BRANCH, payload);
-        }
-
-        assertThat(teams).containsExactlyElementsOf(expectedTeams());
-        HTTP.verifyRequested(PUT, TEAMS_PATH);
+                "/repos/owner/repo/branches/branch/protection",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubProtectedBranch.class, "protected-branch.json")));
+
+        final GitHubProtectedBranch result = call(api -> api.updateBranchProtection(
+                "owner", "repo", "branch", BranchesCatalogFixtures.updateBranchProtectionPayload()));
+
+        assertThat(result).isEqualTo(BranchesCatalogFixtures.protectedBranch());
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/branches/branch/protection");
         HTTP.verifyBody(
                 PUT,
-                TEAMS_PATH,
-                new String(CODEC.encode(Map.of("teams", List.of("justice-league"))), StandardCharsets.UTF_8));
+                "/repos/owner/repo/branches/branch/protection",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.updateBranchProtectionPayload()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/branches/branch/protection", "Content-Type", "application/json");
     }
 
     @Test
-    void setTeamAccessRestrictions_shouldPutWithoutBody_whenPayloadNull() throws Exception {
-        HTTP.stub(PUT, TEAMS_PATH, okJson(listJsonBytes(GitHubTeam.class, "team.json")));
+    void updateBranchProtection_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/repos/owner/repo/branches/branch/protection", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBranchesBranchProtectionApi, Object> request = api -> api.updateBranchProtection(
+                "owner", "repo", "branch", BranchesCatalogFixtures.updateBranchProtectionPayload());
 
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            api.api().branchProtection().setTeamAccessRestrictions(OWNER, REPO, BRANCH, null);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(PUT, TEAMS_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/branches/branch/protection");
     }
 
     @Test
-    void addTeamAccessRestrictions_shouldReturnTeams_whenResponseIsOk() throws Exception {
-        HTTP.stub(POST, TEAMS_PATH, okJson(listJsonBytes(GitHubTeam.class, "team.json")));
-        final GitHubTeamAccessRestrictionsPayload payload =
-                GitHubTeamAccessRestrictionsPayload.withTeamSlugs(List.of("justice-league"));
+    void deleteBranchProtection_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/branches/branch/protection", GitHubApiStubSupport.noContent());
 
-        final List<GitHubTeam> teams;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            teams = api.api().branchProtection().addTeamAccessRestrictions(OWNER, REPO, BRANCH, payload);
-        }
+        run(api -> api.deleteBranchProtection("owner", "repo", "branch"));
 
-        assertThat(teams).containsExactlyElementsOf(expectedTeams());
-        HTTP.verifyRequested(POST, TEAMS_PATH);
-        HTTP.verifyBody(POST, TEAMS_PATH, new String(CODEC.encode(List.of("justice-league")), StandardCharsets.UTF_8));
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/branches/branch/protection");
     }
 
     @Test
-    void removeTeamAccessRestrictions_shouldReturnTeams_whenResponseIsOk() throws Exception {
-        HTTP.stub(DELETE, TEAMS_PATH, okJson(listJsonBytes(GitHubTeam.class, "team.json")));
-        final GitHubTeamAccessRestrictionsPayload payload =
-                GitHubTeamAccessRestrictionsPayload.withTeams(List.of("justice-league"));
+    void deleteBranchProtection_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/branches/branch/protection", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubBranchesBranchProtectionApi> request =
+                api -> api.deleteBranchProtection("owner", "repo", "branch");
 
-        final List<GitHubTeam> teams;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            teams = api.api().branchProtection().removeTeamAccessRestrictions(OWNER, REPO, BRANCH, payload);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        assertThat(teams).containsExactlyElementsOf(expectedTeams());
-        HTTP.verifyRequested(DELETE, TEAMS_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection");
+    }
+
+    @Test
+    void getAdminBranchProtection_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/enforce_admins",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubProtectedBranchAdminEnforced.class, "protected-branch-admin-enforced.json")));
+
+        final Optional<GitHubProtectedBranchAdminEnforced> result =
+                call(api -> api.getAdminBranchProtection("owner", "repo", "branch"));
+
+        assertThat(result).contains(BranchesCatalogFixtures.protectedBranchAdminEnforced());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/enforce_admins");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/branches/branch/protection/enforce_admins");
+    }
+
+    @Test
+    void getAdminBranchProtection_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/branches/branch/protection/enforce_admins", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubProtectedBranchAdminEnforced> result =
+                call(api -> api.getAdminBranchProtection("owner", "repo", "branch"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/enforce_admins");
+    }
+
+    @Test
+    void setAdminBranchProtection_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/enforce_admins",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubProtectedBranchAdminEnforced.class, "protected-branch-admin-enforced.json")));
+
+        final GitHubProtectedBranchAdminEnforced result =
+                call(api -> api.setAdminBranchProtection("owner", "repo", "branch"));
+
+        assertThat(result).isEqualTo(BranchesCatalogFixtures.protectedBranchAdminEnforced());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/branches/branch/protection/enforce_admins");
+        HTTP.verifyAbsentBody(POST, "/repos/owner/repo/branches/branch/protection/enforce_admins");
+    }
+
+    @Test
+    void setAdminBranchProtection_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/branches/branch/protection/enforce_admins", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBranchesBranchProtectionApi, Object> request =
+                api -> api.setAdminBranchProtection("owner", "repo", "branch");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/branches/branch/protection/enforce_admins");
+    }
+
+    @Test
+    void deleteAdminBranchProtection_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/enforce_admins",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteAdminBranchProtection("owner", "repo", "branch"));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/enforce_admins");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/branches/branch/protection/enforce_admins");
+    }
+
+    @Test
+    void deleteAdminBranchProtection_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE, "/repos/owner/repo/branches/branch/protection/enforce_admins", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubBranchesBranchProtectionApi> request =
+                api -> api.deleteAdminBranchProtection("owner", "repo", "branch");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/enforce_admins");
+    }
+
+    @Test
+    void getPullRequestReviewProtection_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubProtectedBranchPullRequestReview.class, "protected-branch-pull-request-review.json")));
+
+        final Optional<GitHubProtectedBranchPullRequestReview> result =
+                call(api -> api.getPullRequestReviewProtection("owner", "repo", "branch"));
+
+        assertThat(result).contains(BranchesCatalogFixtures.protectedBranchPullRequestReview());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews");
+    }
+
+    @Test
+    void getPullRequestReviewProtection_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews",
+                GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubProtectedBranchPullRequestReview> result =
+                call(api -> api.getPullRequestReviewProtection("owner", "repo", "branch"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews");
+    }
+
+    @Test
+    void updatePullRequestReviewProtection_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubProtectedBranchPullRequestReview.class, "protected-branch-pull-request-review.json")));
+
+        final GitHubProtectedBranchPullRequestReview result = call(api -> api.updatePullRequestReviewProtection(
+                "owner", "repo", "branch", BranchesCatalogFixtures.updatePullRequestReviewProtectionPayload()));
+
+        assertThat(result).isEqualTo(BranchesCatalogFixtures.protectedBranchPullRequestReview());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews");
+        HTTP.verifyBody(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.updatePullRequestReviewProtectionPayload()));
+        HTTP.verifyHeader(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void updatePullRequestReviewProtection_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBranchesBranchProtectionApi, Object> request =
+                api -> api.updatePullRequestReviewProtection(
+                        "owner", "repo", "branch", BranchesCatalogFixtures.updatePullRequestReviewProtectionPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews");
+    }
+
+    @Test
+    void updatePullRequestReviewProtectionWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubProtectedBranchPullRequestReview.class, "protected-branch-pull-request-review.json")));
+
+        final GitHubProtectedBranchPullRequestReview result =
+                call(api -> api.updatePullRequestReviewProtection("owner", "repo", "branch"));
+
+        assertThat(result).isEqualTo(BranchesCatalogFixtures.protectedBranchPullRequestReview());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews");
+        HTTP.verifyAbsentBody(PATCH, "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews");
+    }
+
+    @Test
+    void updatePullRequestReviewProtectionWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBranchesBranchProtectionApi, Object> request =
+                api -> api.updatePullRequestReviewProtection("owner", "repo", "branch");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews");
+    }
+
+    @Test
+    void deletePullRequestReviewProtection_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.deletePullRequestReviewProtection("owner", "repo", "branch"));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews");
+    }
+
+    @Test
+    void deletePullRequestReviewProtection_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubBranchesBranchProtectionApi> request =
+                api -> api.deletePullRequestReviewProtection("owner", "repo", "branch");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/required_pull_request_reviews");
+    }
+
+    @Test
+    void getCommitSignatureProtection_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/required_signatures",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubProtectedBranchAdminEnforced.class, "protected-branch-admin-enforced.json")));
+
+        final Optional<GitHubProtectedBranchAdminEnforced> result =
+                call(api -> api.getCommitSignatureProtection("owner", "repo", "branch"));
+
+        assertThat(result).contains(BranchesCatalogFixtures.protectedBranchAdminEnforced());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/required_signatures");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/branches/branch/protection/required_signatures");
+    }
+
+    @Test
+    void getCommitSignatureProtection_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/required_signatures",
+                GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubProtectedBranchAdminEnforced> result =
+                call(api -> api.getCommitSignatureProtection("owner", "repo", "branch"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/required_signatures");
+    }
+
+    @Test
+    void createCommitSignatureProtection_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/required_signatures",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubProtectedBranchAdminEnforced.class, "protected-branch-admin-enforced.json")));
+
+        final GitHubProtectedBranchAdminEnforced result =
+                call(api -> api.createCommitSignatureProtection("owner", "repo", "branch"));
+
+        assertThat(result).isEqualTo(BranchesCatalogFixtures.protectedBranchAdminEnforced());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/branches/branch/protection/required_signatures");
+        HTTP.verifyAbsentBody(POST, "/repos/owner/repo/branches/branch/protection/required_signatures");
+    }
+
+    @Test
+    void createCommitSignatureProtection_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/required_signatures",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBranchesBranchProtectionApi, Object> request =
+                api -> api.createCommitSignatureProtection("owner", "repo", "branch");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/branches/branch/protection/required_signatures");
+    }
+
+    @Test
+    void deleteCommitSignatureProtection_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/required_signatures",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteCommitSignatureProtection("owner", "repo", "branch"));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/required_signatures");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/branches/branch/protection/required_signatures");
+    }
+
+    @Test
+    void deleteCommitSignatureProtection_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/required_signatures",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubBranchesBranchProtectionApi> request =
+                api -> api.deleteCommitSignatureProtection("owner", "repo", "branch");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/required_signatures");
+    }
+
+    @Test
+    void getStatusChecksProtection_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubStatusCheckPolicy.class, "status-check-policy.json")));
+
+        final Optional<GitHubStatusCheckPolicy> result =
+                call(api -> api.getStatusChecksProtection("owner", "repo", "branch"));
+
+        assertThat(result).contains(BranchesCatalogFixtures.statusCheckPolicy());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/required_status_checks");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/branches/branch/protection/required_status_checks");
+    }
+
+    @Test
+    void getStatusChecksProtection_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks",
+                GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubStatusCheckPolicy> result =
+                call(api -> api.getStatusChecksProtection("owner", "repo", "branch"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/required_status_checks");
+    }
+
+    @Test
+    void updateStatusCheckProtection_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubStatusCheckPolicy.class, "status-check-policy.json")));
+
+        final GitHubStatusCheckPolicy result = call(api -> api.updateStatusCheckProtection(
+                "owner", "repo", "branch", BranchesCatalogFixtures.updateStatusCheckProtectionPayload()));
+
+        assertThat(result).isEqualTo(BranchesCatalogFixtures.statusCheckPolicy());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/branches/branch/protection/required_status_checks");
+        HTTP.verifyBody(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.updateStatusCheckProtectionPayload()));
+        HTTP.verifyHeader(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void updateStatusCheckProtection_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBranchesBranchProtectionApi, Object> request = api -> api.updateStatusCheckProtection(
+                "owner", "repo", "branch", BranchesCatalogFixtures.updateStatusCheckProtectionPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/branches/branch/protection/required_status_checks");
+    }
+
+    @Test
+    void updateStatusCheckProtectionWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubStatusCheckPolicy.class, "status-check-policy.json")));
+
+        final GitHubStatusCheckPolicy result = call(api -> api.updateStatusCheckProtection("owner", "repo", "branch"));
+
+        assertThat(result).isEqualTo(BranchesCatalogFixtures.statusCheckPolicy());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/branches/branch/protection/required_status_checks");
+        HTTP.verifyAbsentBody(PATCH, "/repos/owner/repo/branches/branch/protection/required_status_checks");
+    }
+
+    @Test
+    void updateStatusCheckProtectionWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBranchesBranchProtectionApi, Object> request =
+                api -> api.updateStatusCheckProtection("owner", "repo", "branch");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/branches/branch/protection/required_status_checks");
+    }
+
+    @Test
+    void removeStatusCheckProtection_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeStatusCheckProtection("owner", "repo", "branch"));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/required_status_checks");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/branches/branch/protection/required_status_checks");
+    }
+
+    @Test
+    void removeStatusCheckProtection_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubBranchesBranchProtectionApi> request =
+                api -> api.removeStatusCheckProtection("owner", "repo", "branch");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/required_status_checks");
+    }
+
+    @Test
+    void getAllStatusCheckContexts_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                GitHubApiStubSupport.okJson("[\"x\"]"));
+
+        final List<String> result = call(api -> api.getAllStatusCheckContexts("owner", "repo", "branch"));
+
+        assertThat(result).containsExactly("x");
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts");
+    }
+
+    @Test
+    void addStatusCheckContexts_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                GitHubApiStubSupport.okJson("[\"x\"]"));
+
+        final List<String> result = call(api -> api.addStatusCheckContexts(
+                "owner", "repo", "branch", BranchesCatalogFixtures.statusCheckContextsPayload()));
+
+        assertThat(result).containsExactly("x");
+        HTTP.verifyRequested(POST, "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.statusCheckContextsPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void addStatusCheckContextsWithoutBody_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                GitHubApiStubSupport.okJson("[\"x\"]"));
+
+        final List<String> result = call(api -> api.addStatusCheckContexts("owner", "repo", "branch"));
+
+        assertThat(result).containsExactly("x");
+        HTTP.verifyRequested(POST, "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts");
+        HTTP.verifyAbsentBody(POST, "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts");
+    }
+
+    @Test
+    void setStatusCheckContexts_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                GitHubApiStubSupport.okJson("[\"x\"]"));
+
+        final List<String> result = call(api -> api.setStatusCheckContexts(
+                "owner", "repo", "branch", BranchesCatalogFixtures.statusCheckContextsPayload()));
+
+        assertThat(result).containsExactly("x");
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.statusCheckContextsPayload()));
+        HTTP.verifyHeader(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void setStatusCheckContextsWithoutBody_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                GitHubApiStubSupport.okJson("[\"x\"]"));
+
+        final List<String> result = call(api -> api.setStatusCheckContexts("owner", "repo", "branch"));
+
+        assertThat(result).containsExactly("x");
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts");
+        HTTP.verifyAbsentBody(PUT, "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts");
+    }
+
+    @Test
+    void removeStatusCheckContexts_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                GitHubApiStubSupport.okJson("[\"x\"]"));
+
+        final List<String> result = call(api -> api.removeStatusCheckContexts(
+                "owner", "repo", "branch", BranchesCatalogFixtures.statusCheckContextsPayload()));
+
+        assertThat(result).containsExactly("x");
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts");
         HTTP.verifyBody(
                 DELETE,
-                TEAMS_PATH,
-                new String(CODEC.encode(Map.of("teams", List.of("justice-league"))), StandardCharsets.UTF_8));
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.statusCheckContextsPayload()));
+        HTTP.verifyHeader(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                "Content-Type",
+                "application/json");
     }
 
     @Test
-    void getUsersWithAccessToProtectedBranch_shouldReturnUsers_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, USERS_PATH, okJson(listJsonBytes(GitHubSimpleUser.class, "simple-user-octocat.json")));
+    void removeStatusCheckContextsWithoutBody_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts",
+                GitHubApiStubSupport.okJson("[\"x\"]"));
 
-        final List<GitHubSimpleUser> users;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            users = api.api().branchProtection().getUsersWithAccessToProtectedBranch(OWNER, REPO, BRANCH);
-        }
+        final List<String> result = call(api -> api.removeStatusCheckContexts("owner", "repo", "branch"));
 
-        assertThat(users).containsExactlyElementsOf(expectedUsers());
-        HTTP.verifyRequested(GET, USERS_PATH);
+        assertThat(result).containsExactly("x");
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/branches/branch/protection/required_status_checks/contexts");
     }
 
     @Test
-    void getUsersWithAccessToProtectedBranch_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, USERS_PATH, notFound());
+    void getAccessRestrictions_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/restrictions",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubBranchRestrictionPolicy.class, "branch-restriction-policy.json")));
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            final GitHubBranchesBranchProtectionApi branchProtection = api.api().branchProtection();
+        final Optional<GitHubBranchRestrictionPolicy> result =
+                call(api -> api.getAccessRestrictions("owner", "repo", "branch"));
 
-            thrown = catchThrowable(() -> branchProtection.getUsersWithAccessToProtectedBranch(OWNER, REPO, BRANCH));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, USERS_PATH);
+        assertThat(result).contains(BranchesCatalogFixtures.branchRestrictionPolicy());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/restrictions");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/branches/branch/protection/restrictions");
     }
 
     @Test
-    void setUserAccessRestrictions_shouldReturnUsers_whenResponseIsOk() throws Exception {
-        HTTP.stub(PUT, USERS_PATH, okJson(listJsonBytes(GitHubSimpleUser.class, "simple-user-octocat.json")));
-        final GitHubUserAccessRestrictionsPayload payload = BranchesCatalogFixtures.userAccessRestrictionsPayload();
+    void getAccessRestrictions_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/branches/branch/protection/restrictions", GitHubApiStubSupport.notFound());
 
-        final List<GitHubSimpleUser> users;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            users = api.api().branchProtection().setUserAccessRestrictions(OWNER, REPO, BRANCH, payload);
-        }
+        final Optional<GitHubBranchRestrictionPolicy> result =
+                call(api -> api.getAccessRestrictions("owner", "repo", "branch"));
 
-        assertThat(users).containsExactlyElementsOf(expectedUsers());
-        HTTP.verifyRequested(PUT, USERS_PATH);
-        HTTP.verifyBody(PUT, USERS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/restrictions");
     }
 
     @Test
-    void addUserAccessRestrictions_shouldReturnUsers_whenResponseIsOk() throws Exception {
-        HTTP.stub(POST, USERS_PATH, okJson(listJsonBytes(GitHubSimpleUser.class, "simple-user-octocat.json")));
-        final GitHubUserAccessRestrictionsPayload payload = BranchesCatalogFixtures.userAccessRestrictionsPayload();
+    void deleteAccessRestrictions_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE, "/repos/owner/repo/branches/branch/protection/restrictions", GitHubApiStubSupport.noContent());
 
-        final List<GitHubSimpleUser> users;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            users = api.api().branchProtection().addUserAccessRestrictions(OWNER, REPO, BRANCH, payload);
-        }
+        run(api -> api.deleteAccessRestrictions("owner", "repo", "branch"));
 
-        assertThat(users).containsExactlyElementsOf(expectedUsers());
-        HTTP.verifyRequested(POST, USERS_PATH);
-        HTTP.verifyBody(POST, USERS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/restrictions");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/branches/branch/protection/restrictions");
     }
 
     @Test
-    void removeUserAccessRestrictions_shouldReturnUsers_whenResponseIsOk() throws Exception {
-        HTTP.stub(DELETE, USERS_PATH, okJson(listJsonBytes(GitHubSimpleUser.class, "simple-user-octocat.json")));
-        final GitHubUserAccessRestrictionsPayload payload = BranchesCatalogFixtures.userAccessRestrictionsPayload();
+    void deleteAccessRestrictions_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/branches/branch/protection/restrictions", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubBranchesBranchProtectionApi> request =
+                api -> api.deleteAccessRestrictions("owner", "repo", "branch");
 
-        final List<GitHubSimpleUser> users;
-        try (final GitHubApiWireMockSupport.BranchesApiClient api = branchesApi(HTTP)) {
-            users = api.api().branchProtection().removeUserAccessRestrictions(OWNER, REPO, BRANCH, payload);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        assertThat(users).containsExactlyElementsOf(expectedUsers());
-        HTTP.verifyRequested(DELETE, USERS_PATH);
-        HTTP.verifyBody(DELETE, USERS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/restrictions");
     }
 
-    private static GitHubBranchProtection expectedBranchProtection() {
-        return CODEC.decode(
-                jsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "branch-protection.json"),
-                GitHubBranchProtection.class);
+    @Test
+    void getAppsWithAccessToProtectedBranch_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/restrictions/apps",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubIntegration.class, "integration.json") + "]"));
+
+        final List<GitHubIntegration> result =
+                call(api -> api.getAppsWithAccessToProtectedBranch("owner", "repo", "branch"));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.integration());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/restrictions/apps");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/branches/branch/protection/restrictions/apps");
     }
 
-    private static GitHubProtectedBranch expectedProtectedBranch() {
-        return CODEC.decode(
-                jsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "protected-branch.json"),
-                GitHubProtectedBranch.class);
+    @Test
+    void addAppAccessRestrictions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/restrictions/apps",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubIntegration.class, "integration.json") + "]"));
+
+        final List<GitHubIntegration> result = call(api -> api.addAppAccessRestrictions(
+                "owner", "repo", "branch", BranchesCatalogFixtures.appAccessRestrictionsPayload()));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.integration());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/branches/branch/protection/restrictions/apps");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/restrictions/apps",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.appAccessRestrictionsPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/restrictions/apps",
+                "Content-Type",
+                "application/json");
     }
 
-    private static GitHubProtectedBranchAdminEnforced expectedAdminEnforced() {
-        return CODEC.decode(
-                jsonBytes(
-                        GitHubBranchesBranchProtectionApiIntegrationTest.class, "protected-branch-admin-enforced.json"),
-                GitHubProtectedBranchAdminEnforced.class);
+    @Test
+    void setAppAccessRestrictions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/restrictions/apps",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubIntegration.class, "integration.json") + "]"));
+
+        final List<GitHubIntegration> result = call(api -> api.setAppAccessRestrictions(
+                "owner", "repo", "branch", BranchesCatalogFixtures.appAccessRestrictionsPayload()));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.integration());
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/branches/branch/protection/restrictions/apps");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/restrictions/apps",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.appAccessRestrictionsPayload()));
+        HTTP.verifyHeader(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/restrictions/apps",
+                "Content-Type",
+                "application/json");
     }
 
-    private static GitHubProtectedBranchPullRequestReview expectedPullRequestReview() {
-        return CODEC.decode(
-                jsonBytes(
-                        GitHubBranchesBranchProtectionApiIntegrationTest.class,
-                        "protected-branch-pull-request-review.json"),
-                GitHubProtectedBranchPullRequestReview.class);
+    @Test
+    void removeAppAccessRestrictions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/restrictions/apps",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubIntegration.class, "integration.json") + "]"));
+
+        final List<GitHubIntegration> result = call(api -> api.removeAppAccessRestrictions(
+                "owner", "repo", "branch", BranchesCatalogFixtures.appAccessRestrictionsPayload()));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.integration());
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/restrictions/apps");
+        HTTP.verifyBody(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/restrictions/apps",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.appAccessRestrictionsPayload()));
+        HTTP.verifyHeader(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/restrictions/apps",
+                "Content-Type",
+                "application/json");
     }
 
-    private static GitHubStatusCheckPolicy expectedStatusCheckPolicy() {
-        return CODEC.decode(
-                jsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "status-check-policy.json"),
-                GitHubStatusCheckPolicy.class);
+    @Test
+    void getTeamsWithAccessToProtectedBranch_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final List<GitHubTeam> result = call(api -> api.getTeamsWithAccessToProtectedBranch("owner", "repo", "branch"));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.team());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/restrictions/teams");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/branches/branch/protection/restrictions/teams");
     }
 
-    private static GitHubBranchRestrictionPolicy expectedRestrictionPolicy() {
-        return CODEC.decode(
-                jsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "branch-restriction-policy.json"),
-                GitHubBranchRestrictionPolicy.class);
+    @Test
+    void addTeamAccessRestrictions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final List<GitHubTeam> result = call(api -> api.addTeamAccessRestrictions(
+                "owner", "repo", "branch", BranchesCatalogFixtures.teamAccessRestrictionsPayload()));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.team());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/branches/branch/protection/restrictions/teams");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.teamAccessRestrictionsPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                "Content-Type",
+                "application/json");
     }
 
-    private static List<GitHubIntegration> expectedIntegrations() {
-        return CODEC.decode(
-                listJsonBytes(GitHubBranchesBranchProtectionApiIntegrationTest.class, "integration.json"),
-                INTEGRATIONS_TYPE);
+    @Test
+    void addTeamAccessRestrictionsWithoutBody_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final List<GitHubTeam> result = call(api -> api.addTeamAccessRestrictions("owner", "repo", "branch"));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.team());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/branches/branch/protection/restrictions/teams");
+        HTTP.verifyAbsentBody(POST, "/repos/owner/repo/branches/branch/protection/restrictions/teams");
     }
 
-    private static List<GitHubTeam> expectedTeams() {
-        return CODEC.decode(listJsonBytes(GitHubTeam.class, "team.json"), TEAMS_TYPE);
+    @Test
+    void setTeamAccessRestrictions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final List<GitHubTeam> result = call(api -> api.setTeamAccessRestrictions(
+                "owner", "repo", "branch", BranchesCatalogFixtures.teamAccessRestrictionsPayload()));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.team());
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/branches/branch/protection/restrictions/teams");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.teamAccessRestrictionsPayload()));
+        HTTP.verifyHeader(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                "Content-Type",
+                "application/json");
     }
 
-    private static List<GitHubSimpleUser> expectedUsers() {
-        return CODEC.decode(listJsonBytes(GitHubSimpleUser.class, "simple-user-octocat.json"), USERS_TYPE);
+    @Test
+    void setTeamAccessRestrictionsWithoutBody_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final List<GitHubTeam> result = call(api -> api.setTeamAccessRestrictions("owner", "repo", "branch"));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.team());
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/branches/branch/protection/restrictions/teams");
+        HTTP.verifyAbsentBody(PUT, "/repos/owner/repo/branches/branch/protection/restrictions/teams");
+    }
+
+    @Test
+    void removeTeamAccessRestrictions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final List<GitHubTeam> result = call(api -> api.removeTeamAccessRestrictions(
+                "owner", "repo", "branch", BranchesCatalogFixtures.teamAccessRestrictionsPayload()));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.team());
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/restrictions/teams");
+        HTTP.verifyBody(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.teamAccessRestrictionsPayload()));
+        HTTP.verifyHeader(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void removeTeamAccessRestrictionsWithoutBody_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/restrictions/teams",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubTeam.class, "team.json") + "]"));
+
+        final List<GitHubTeam> result = call(api -> api.removeTeamAccessRestrictions("owner", "repo", "branch"));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.team());
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/restrictions/teams");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/branches/branch/protection/restrictions/teams");
+    }
+
+    @Test
+    void getUsersWithAccessToProtectedBranch_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/branches/branch/protection/restrictions/users",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final List<GitHubSimpleUser> result =
+                call(api -> api.getUsersWithAccessToProtectedBranch("owner", "repo", "branch"));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/branches/branch/protection/restrictions/users");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/branches/branch/protection/restrictions/users");
+    }
+
+    @Test
+    void addUserAccessRestrictions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/restrictions/users",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final List<GitHubSimpleUser> result = call(api -> api.addUserAccessRestrictions(
+                "owner", "repo", "branch", BranchesCatalogFixtures.userAccessRestrictionsPayload()));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/branches/branch/protection/restrictions/users");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/restrictions/users",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.userAccessRestrictionsPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/repos/owner/repo/branches/branch/protection/restrictions/users",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void setUserAccessRestrictions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/restrictions/users",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final List<GitHubSimpleUser> result = call(api -> api.setUserAccessRestrictions(
+                "owner", "repo", "branch", BranchesCatalogFixtures.userAccessRestrictionsPayload()));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/branches/branch/protection/restrictions/users");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/restrictions/users",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.userAccessRestrictionsPayload()));
+        HTTP.verifyHeader(
+                PUT,
+                "/repos/owner/repo/branches/branch/protection/restrictions/users",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void removeUserAccessRestrictions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/restrictions/users",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final List<GitHubSimpleUser> result = call(api -> api.removeUserAccessRestrictions(
+                "owner", "repo", "branch", BranchesCatalogFixtures.userAccessRestrictionsPayload()));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/branches/branch/protection/restrictions/users");
+        HTTP.verifyBody(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/restrictions/users",
+                GitHubApiStubSupport.json(BranchesCatalogFixtures.userAccessRestrictionsPayload()));
+        HTTP.verifyHeader(
+                DELETE,
+                "/repos/owner/repo/branches/branch/protection/restrictions/users",
+                "Content-Type",
+                "application/json");
     }
 }

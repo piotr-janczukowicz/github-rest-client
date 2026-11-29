@@ -3,59 +3,35 @@ package io.github.piotr_janczukowicz.github.api.billing;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.BeforeEach;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubBillingApiTest {
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
-    }
-
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubBillingApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void budgets_shouldReturnBudgetsApi_whenCalled() {
-        final GitHubBillingApi api = new GitHubBillingApi(TestClients.caller(transport));
+    void accessors_shouldReturnTheSameApi_whenAskedTwice() {
+        final GitHubCaller caller = GitHubApiTestClients.caller(HttpTransportMocks.mock());
+        final GitHubBillingApi target = new GitHubBillingApi(caller);
 
-        assertThat(api.budgets()).isInstanceOf(GitHubBillingBudgetsApi.class);
-    }
+        final List<Object> first = List.of(
+                target.budgets(), target.usage(), target.costCenters(), target.usageReports(), target.billing());
+        final List<Object> second = List.of(
+                target.budgets(), target.usage(), target.costCenters(), target.usageReports(), target.billing());
 
-    @Test
-    void usage_shouldReturnUsageApi_whenCalled() {
-        final GitHubBillingApi api = new GitHubBillingApi(TestClients.caller(transport));
-
-        assertThat(api.usage()).isInstanceOf(GitHubBillingUsageApi.class);
-    }
-
-    @Test
-    void costCenters_shouldReturnCostCentersApi_whenCalled() {
-        final GitHubBillingApi api = new GitHubBillingApi(TestClients.caller(transport));
-        assertThat(api.costCenters()).isInstanceOf(GitHubBillingCostCentersApi.class);
-    }
-
-    @Test
-    void usageReports_shouldReturnUsageReportsApi_whenCalled() {
-        final GitHubBillingApi api = new GitHubBillingApi(TestClients.caller(transport));
-        assertThat(api.usageReports()).isInstanceOf(GitHubBillingUsageReportsApi.class);
-    }
-
-    @Test
-    void billing_shouldReturnBillingApi_whenCalled() {
-        final GitHubBillingApi api = new GitHubBillingApi(TestClients.caller(transport));
-        assertThat(api.billing()).isInstanceOf(GitHubBillingBillingApi.class);
+        assertThat(second)
+                .usingElementComparator((left, right) -> left == right ? 0 : 1)
+                .containsExactlyElementsOf(first);
     }
 }

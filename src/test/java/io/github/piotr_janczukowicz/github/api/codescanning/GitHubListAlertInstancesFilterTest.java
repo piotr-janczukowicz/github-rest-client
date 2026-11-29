@@ -10,20 +10,31 @@ import org.junit.jupiter.api.Test;
 class GitHubListAlertInstancesFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters() {
-        assertThat(GitHubListAlertInstancesFilter.empty().toQueryParameters()).isEmpty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListAlertInstancesFilter filter =
+                GitHubListAlertInstancesFilterBuilder.builder().ref("ref").pr(1).build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("ref", "ref"), Map.entry("pr", "1"));
     }
 
     @Test
-    void toQueryParameters_shouldEncodeEveryField() {
-        final GitHubListAlertInstancesFilter filter = GitHubListAlertInstancesFilterBuilder.builder()
-                .ref("refs/heads/main")
-                .pr(123)
-                .build();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListAlertInstancesFilter filter =
+                GitHubListAlertInstancesFilterBuilder.builder().ref("ref").build();
 
-        assertThat(filter.toQueryParameters())
-                .isEqualTo(Map.of(
-                        "ref", "refs/heads/main",
-                        "pr", "123"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("ref", "ref"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListAlertInstancesFilter filter = GitHubListAlertInstancesFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

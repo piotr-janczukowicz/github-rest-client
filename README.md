@@ -153,6 +153,7 @@ The [user guide](docs/guide/README.md) has a chapter for each topic below.
 | [Performance](docs/guide/performance.md) | About 0.1 ms and 90 KB of allocation per call on top of the network round trip, with the measurements |
 | [Generic API](docs/guide/generic-api.md) | `github.generic()` sends any REST call through the same client when a typed method is broken or missing; the API version stays fixed |
 | [Good to know](docs/guide/good-to-know.md) | Newer GitHub data, file uploads, deprecated operations, logging, and the caveats of the schema descriptions |
+| [Known issues](docs/guide/known-issues.md) | Where GitHub's API description is wrong or ambiguous, what this library does about it and what you see |
 | [Live smoke tests](docs/guide/smoke-tests.md) | Running the opt-in tests against api.github.com |
 
 ## Limitations

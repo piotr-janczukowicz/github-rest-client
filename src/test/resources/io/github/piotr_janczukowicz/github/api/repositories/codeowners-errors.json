@@ -1,11 +1,11 @@
 {
   "errors": [
     {
-      "line": 7,
-      "column": 3,
+      "line": 1,
+      "column": 1,
       "source": "* user",
       "kind": "Invalid owner",
-      "suggestion": "* @octocat",
+      "suggestion": "The pattern `/` will never match anything, did you mean `*` instead?",
       "message": "Invalid owner on line 7:\n\n  * user\n    ^",
       "path": ".github/CODEOWNERS"
     }

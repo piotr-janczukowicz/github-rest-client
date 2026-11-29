@@ -1,0 +1,16 @@
+{
+  "budget_amount": 1,
+  "prevent_further_usage": true,
+  "budget_alerting": {
+    "will_alert": true,
+    "alert_recipients": [
+      "alert_recipient"
+    ]
+  },
+  "budget_scope": "user",
+  "budget_entity_name": "budget_entity_name",
+  "budget_type": "BundlePricing",
+  "budget_product_sku": "budget_product_sku",
+  "user": "user",
+  "expires_at": "2026-01-01"
+}

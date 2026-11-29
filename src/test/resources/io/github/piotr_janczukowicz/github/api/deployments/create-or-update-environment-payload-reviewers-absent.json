@@ -1,0 +1,8 @@
+{
+  "wait_timer": 1,
+  "prevent_self_review": true,
+  "deployment_branch_policy": {
+    "protected_branches": true,
+    "custom_branch_policies": true
+  }
+}

@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.deployments;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -14,22 +15,23 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub deployment protection rules REST resource for API version {@code 2026-03-10}. */
 public final class GitHubDeploymentsProtectionRulesApi extends GitHubResourceApi {
-
-    private static final PathTemplate ENVIRONMENT_PROTECTION_RULE_APPS =
-            PathTemplate.of("/repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps");
-    private static final PathTemplate ENVIRONMENT_PROTECTION_RULE = PathTemplate.of(
-            "/repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}");
-    private static final PathTemplate ENVIRONMENT_PROTECTION_RULES =
+    private static final String PARAM_ENVIRONMENTNAME = "environmentName";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate GET_ALL_DEPLOYMENT_PROTECTION_RULES =
             PathTemplate.of("/repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules");
+    private static final PathTemplate LIST_CUSTOM_DEPLOYMENT_RULE_INTEGRATIONS =
+            PathTemplate.of("/repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps");
+    private static final PathTemplate GET_CUSTOM_DEPLOYMENT_PROTECTION_RULE = PathTemplate.of(
+            "/repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}");
+    private static final GitHubListSpec<GitHubCustomDeploymentRuleApp> CUSTOM_DEPLOYMENT_RULE_INTEGRATIONS_PAGE_SPEC =
+            GitHubListSpec.wrapped(
+                    GitHubPageRequestKindValidators.PAGE,
+                    GitHubCustomDeploymentRuleIntegrationsPage.class,
+                    GitHubCustomDeploymentRuleIntegrationsPage::availableCustomDeploymentRuleIntegrations,
+                    GitHubCustomDeploymentRuleIntegrationsPage::totalCount);
 
-    /**
-     * Deployment protection rules resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubDeploymentsProtectionRulesApi(final GitHubCaller caller) {
         super(caller);
     }
@@ -38,64 +40,35 @@ public final class GitHubDeploymentsProtectionRulesApi extends GitHubResourceApi
      * Get all deployment protection rules ({@code GET
      * /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @return deployment protection rules (single unpaged response)
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubDeploymentProtectionRule> getAllDeploymentProtectionRules(
+    public Optional<GitHubDeploymentProtectionRulesPage> getAllDeploymentProtectionRules(
             final String owner, final String repo, final String environmentName) throws IOException {
-
-        return list(
-                ENVIRONMENT_PROTECTION_RULES,
-                Map.of(),
-                GitHubPageRequest.none(),
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubDeploymentProtectionRulesPage.class,
-                        GitHubDeploymentProtectionRulesPage::customDeploymentProtectionRules,
-                        GitHubDeploymentProtectionRulesPage::totalCount),
-                owner,
-                repo,
-                environmentName);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
+        return caller.find(
+                get(GET_ALL_DEPLOYMENT_PROTECTION_RULES, owner, repo, environmentName),
+                GitHubDeploymentProtectionRulesPage.class);
     }
 
     /**
-     * Get a custom deployment protection rule ({@code GET
-     * /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @param protectionRuleId protection rule id
-     * @return deployment protection rule, or empty on HTTP 404
-     * @throws IllegalArgumentException if any argument is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubDeploymentProtectionRule> getCustomDeploymentProtectionRule(
-            final String owner, final String repo, final String environmentName, final long protectionRuleId)
-            throws IOException {
-
-        return caller.fetchOrEmpty(
-                get(ENVIRONMENT_PROTECTION_RULE, owner, repo, environmentName, protectionRuleId),
-                GitHubDeploymentProtectionRule.class);
-    }
-
-    /**
-     * Create a deployment protection rule ({@code POST
+     * Create deployment protection rule ({@code POST
      * /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @param payload protection rule to create
-     * @return created deployment protection rule
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if any argument is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -105,41 +78,24 @@ public final class GitHubDeploymentsProtectionRulesApi extends GitHubResourceApi
             final String environmentName,
             final GitHubCreateDeploymentProtectionRulePayload payload)
             throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(post(ENVIRONMENT_PROTECTION_RULES, owner, repo, environmentName), payload),
+                caller.json(post(GET_ALL_DEPLOYMENT_PROTECTION_RULES, owner, repo, environmentName), payload),
                 GitHubDeploymentProtectionRule.class);
-    }
-
-    /**
-     * Disable a deployment protection rule ({@code DELETE
-     * /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @param protectionRuleId protection rule id
-     * @throws IllegalArgumentException if any argument is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void disableDeploymentProtectionRule(
-            final String owner, final String repo, final String environmentName, final long protectionRuleId)
-            throws IOException {
-
-        caller.send(delete(ENVIRONMENT_PROTECTION_RULE, owner, repo, environmentName, protectionRuleId));
     }
 
     /**
      * List custom deployment rule integrations ({@code GET
      * /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @return first HTTP page of custom deployment rule integrations
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -152,12 +108,12 @@ public final class GitHubDeploymentsProtectionRulesApi extends GitHubResourceApi
      * List custom deployment rule integrations ({@code GET
      * /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param environmentName environment name
-     * @param request pagination token
-     * @return first HTTP page of custom deployment rule integrations
-     * @throws IllegalArgumentException if any argument is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -165,19 +121,62 @@ public final class GitHubDeploymentsProtectionRulesApi extends GitHubResourceApi
     public GitHubPage<GitHubCustomDeploymentRuleApp> listCustomDeploymentRuleIntegrations(
             final String owner, final String repo, final String environmentName, final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ENVIRONMENT_PROTECTION_RULE_APPS,
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
+        requireNonNull(request, "request");
+        return pageList(
+                LIST_CUSTOM_DEPLOYMENT_RULE_INTEGRATIONS,
                 Map.of(),
                 request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubCustomDeploymentRuleIntegrationsPage.class,
-                        GitHubCustomDeploymentRuleIntegrationsPage::availableCustomDeploymentRuleIntegrations,
-                        GitHubCustomDeploymentRuleIntegrationsPage::totalCount),
+                CUSTOM_DEPLOYMENT_RULE_INTEGRATIONS_PAGE_SPEC,
                 owner,
                 repo,
                 environmentName);
+    }
+
+    /**
+     * Get custom deployment protection rule ({@code GET
+     * /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @param protectionRuleId the protection_rule_id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Optional<GitHubDeploymentProtectionRule> getCustomDeploymentProtectionRule(
+            final String owner, final String repo, final String environmentName, final long protectionRuleId)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
+        return caller.find(
+                get(GET_CUSTOM_DEPLOYMENT_PROTECTION_RULE, owner, repo, environmentName, protectionRuleId),
+                GitHubDeploymentProtectionRule.class);
+    }
+
+    /**
+     * Disable deployment protection rule ({@code DELETE
+     * /repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param environmentName the environment_name
+     * @param protectionRuleId the protection_rule_id
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void disableDeploymentProtectionRule(
+            final String owner, final String repo, final String environmentName, final long protectionRuleId)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
+        caller.send(delete(GET_CUSTOM_DEPLOYMENT_PROTECTION_RULE, owner, repo, environmentName, protectionRuleId));
     }
 }

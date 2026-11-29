@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCodeScanningAiScanOrgSettingsTest {
 
     @Test
-    void constructor_shouldThrow_whenPrScanNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningAiScanOrgSettingsBuilder.builder(
+    void constructor_shouldRefuseNull_whenPrScanIsNull() {
+        final GitHubCodeScanningAiScanOrgSettingsBuilder builder = GitHubCodeScanningAiScanOrgSettingsBuilder.builder(
                         CodeScanningCatalogFixtures.codeScanningAiScanOrgSettings())
-                .prScan(null)
-                .build());
+                .prScan(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("prScan");
     }

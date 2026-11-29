@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1billing~1selected_users/delete/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "seats_cancelled": 5
+      }
+    }
+  ]
+}

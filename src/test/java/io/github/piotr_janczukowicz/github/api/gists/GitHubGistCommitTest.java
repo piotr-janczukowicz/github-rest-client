@@ -4,47 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubGistCommitTest {
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubGistCommitBuilder builder = GitHubGistCommitBuilder.builder(GistsCatalogFixtures.gistCommit())
-                .url(null);
 
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static GitHubGistCommitBuilder valid() {
+        return GitHubGistCommitBuilder.builder(GistsCatalogFixtures.gistCommit());
     }
 
-    @Test
-    void constructor_shouldThrow_whenVersionNull() {
-        final GitHubGistCommitBuilder builder = GitHubGistCommitBuilder.builder(GistsCatalogFixtures.gistCommit())
-                .version(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("version");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("version", valid().version(null)),
+                Arguments.of("changeStatus", valid().changeStatus(null)),
+                Arguments.of("committedAt", valid().committedAt(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenChangeStatusNull() {
-        final GitHubGistCommitBuilder builder = GitHubGistCommitBuilder.builder(GistsCatalogFixtures.gistCommit())
-                .changeStatus(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubGistCommitBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("changeStatus");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCommittedAtNull() {
-        final GitHubGistCommitBuilder builder = GitHubGistCommitBuilder.builder(GistsCatalogFixtures.gistCommit())
-                .committedAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("committedAt");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

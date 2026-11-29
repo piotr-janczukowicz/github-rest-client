@@ -7,21 +7,11 @@ import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.json.OptionalNull;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Option.
- *
- * @param name Name of the option.
- * @param description Description of the option.
- * @param color Color for the option.
- * @param priority Priority of the option for ordering.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("components/schemas/user-create-issue-field/properties/options/items")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+@RecordBuilder
 public record GitHubCreateUserIssueFieldOption(
         String name,
         @Nullable OptionalNull<String> description,

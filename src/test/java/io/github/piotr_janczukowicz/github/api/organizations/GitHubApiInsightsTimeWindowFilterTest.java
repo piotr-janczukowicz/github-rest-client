@@ -11,45 +11,42 @@ import org.junit.jupiter.api.Test;
 @UnitTest
 class GitHubApiInsightsTimeWindowFilterTest {
 
-    private static final Instant MIN_TIMESTAMP = Instant.parse("2024-09-11T15:00:00Z");
-    private static final String MIN_TIMESTAMP_TEXT = "2024-09-11T15:00:00Z";
-    private static final Instant MAX_TIMESTAMP = Instant.parse("2024-09-18T15:00:00Z");
-    private static final String MAX_TIMESTAMP_TEXT = "2024-09-18T15:00:00Z";
-
     @Test
-    void of_shouldSetOnlyMinTimestamp_whenCalled() {
-        final GitHubApiInsightsTimeWindowFilter filter = GitHubApiInsightsTimeWindowFilter.of(MIN_TIMESTAMP);
+    void constructor_shouldRefuseNull_whenMinTimestampIsNull() {
+        final GitHubApiInsightsTimeWindowFilterBuilder builder = GitHubApiInsightsTimeWindowFilterBuilder.builder(
+                        GitHubApiInsightsTimeWindowFilterBuilder.builder()
+                                .minTimestamp(Instant.parse("2026-01-01T00:00:00Z"))
+                                .maxTimestamp(Instant.parse("2026-01-01T00:00:00Z"))
+                                .build())
+                .minTimestamp(null);
 
-        assertThat(filter.minTimestamp()).isEqualTo(MIN_TIMESTAMP);
-        assertThat(filter.maxTimestamp()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrow_whenMinTimestampNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubApiInsightsTimeWindowFilter(null, MAX_TIMESTAMP));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("minTimestamp");
     }
 
     @Test
-    void toQueryParameters_shouldIncludeMinTimestampOnly_whenMaxTimestampNull() {
-        final Map<String, String> query =
-                GitHubApiInsightsTimeWindowFilter.of(MIN_TIMESTAMP).toQueryParameters();
-
-        assertThat(query).containsExactly(Map.entry("min_timestamp", MIN_TIMESTAMP_TEXT));
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeMaxTimestamp_whenPresent() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubApiInsightsTimeWindowFilter filter = GitHubApiInsightsTimeWindowFilterBuilder.builder()
-                .minTimestamp(MIN_TIMESTAMP)
-                .maxTimestamp(MAX_TIMESTAMP)
+                .minTimestamp(Instant.parse("2026-01-01T00:00:00Z"))
+                .maxTimestamp(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query)
-                .containsEntry("min_timestamp", MIN_TIMESTAMP_TEXT)
-                .containsEntry("max_timestamp", MAX_TIMESTAMP_TEXT);
+                .containsExactly(
+                        Map.entry("min_timestamp", "2026-01-01T00:00:00Z"),
+                        Map.entry("max_timestamp", "2026-01-01T00:00:00Z"));
+    }
+
+    @Test
+    void toQueryParameters_shouldHoldOnlyTheRequiredParameters_whenBuiltWithOf() {
+        final GitHubApiInsightsTimeWindowFilter filter =
+                GitHubApiInsightsTimeWindowFilter.of(Instant.parse("2026-01-01T00:00:00Z"));
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("min_timestamp", "2026-01-01T00:00:00Z"));
     }
 }

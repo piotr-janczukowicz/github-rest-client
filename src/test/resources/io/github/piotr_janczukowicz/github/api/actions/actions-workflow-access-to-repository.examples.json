@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/actions-workflow-access-to-repository/value",
+      "json": {
+        "access_level": "organization"
+      }
+    }
+  ]
+}

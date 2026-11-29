@@ -4,38 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubGetTaskByIdResponseArtifactTest {
 
-    @Test
-    void constructor_shouldThrow_whenProviderNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGetTaskByIdResponseArtifactBuilder.builder(
-                        AgentTasksCatalogFixtures.getTaskByIdResponseArtifact())
-                .provider(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("provider");
+    private static GitHubGetTaskByIdResponseArtifactBuilder valid() {
+        return GitHubGetTaskByIdResponseArtifactBuilder.builder(
+                AgentTasksCatalogFixtures.getTaskByIdResponseArtifact());
     }
 
-    @Test
-    void constructor_shouldThrow_whenTypeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGetTaskByIdResponseArtifactBuilder.builder(
-                        AgentTasksCatalogFixtures.getTaskByIdResponseArtifact())
-                .type(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("provider", valid().provider(null)),
+                Arguments.of("type", valid().type(null)),
+                Arguments.of("data", valid().data(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenDataNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGetTaskByIdResponseArtifactBuilder.builder(
-                        AgentTasksCatalogFixtures.getTaskByIdResponseArtifact())
-                .data(null)
-                .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubGetTaskByIdResponseArtifactBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("data");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

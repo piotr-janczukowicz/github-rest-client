@@ -1,50 +1,36 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Content file type. */
-@CatalogSchema("components/schemas/content-file/properties/type")
 public enum GitHubContentFileType {
-    FILE("file");
+    FILE("file"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubContentFileType> WIRE_INDEX =
-            EnumUtils.index(GitHubContentFileType.class, GitHubContentFileType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubContentFileType> VALUE_INDEX =
+            EnumUtils.index(GitHubContentFileType.class, GitHubContentFileType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubContentFileType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubContentFileType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Content file type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
      */
     @JsonCreator
-    public static GitHubContentFileType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub content file type: " + value));
+    public static GitHubContentFileType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

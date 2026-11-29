@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations~1{automation_id}~1tasks/post/responses/202/content/application~1json/examples/default/value",
+      "json": {
+        "task_id": "6f7b2fd5-bc70-4f55-befe-8653bd76045f",
+        "automation_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "event": "manual"
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "do_not_enforce_on_create": true,
+  "workflows": [
+    {
+      "path": "path",
+      "ref": "ref",
+      "repository_id": 3000000000,
+      "sha": "sha"
+    }
+  ]
+}

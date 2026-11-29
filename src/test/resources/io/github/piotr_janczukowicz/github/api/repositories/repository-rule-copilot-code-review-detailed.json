@@ -1,0 +1,10 @@
+{
+  "type": "copilot_code_review",
+  "parameters": {
+    "review_draft_pull_requests": true,
+    "review_on_push": true
+  },
+  "ruleset_source_type": "Repository",
+  "ruleset_source": "ruleset_source",
+  "ruleset_id": 3000000000
+}

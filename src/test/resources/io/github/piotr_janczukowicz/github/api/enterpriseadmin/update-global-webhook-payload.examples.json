@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1hooks~1{hook_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "events": [
+          "organization"
+        ],
+        "config": {
+          "url": "https://example.com/webhook"
+        }
+      }
+    }
+  ]
+}

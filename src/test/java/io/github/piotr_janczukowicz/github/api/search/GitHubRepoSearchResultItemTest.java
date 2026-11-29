@@ -1,109 +1,98 @@
 package io.github.piotr_janczukowicz.github.api.search;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
-import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubRepoSearchResultItemTest {
 
-    @Test
-    void compactConstructor_shouldLeaveTopicsNull_whenTopicsNull() {
-        final GitHubRepoSearchResultItem item = minimalItem(null);
-
-        assertThat(item.topics()).isNull();
+    private static GitHubRepoSearchResultItemBuilder valid() {
+        return GitHubRepoSearchResultItemBuilder.builder(SearchCatalogFixtures.repoSearchResultItem());
     }
 
-    private static GitHubRepoSearchResultItem minimalItem(final List<String> topics) {
-        return baseBuilder().topics(topics).build();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("fullName", valid().fullName(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)),
+                Arguments.of("pushedAt", valid().pushedAt(null)),
+                Arguments.of("defaultBranch", valid().defaultBranch(null)),
+                Arguments.of("forksUrl", valid().forksUrl(null)),
+                Arguments.of("keysUrl", valid().keysUrl(null)),
+                Arguments.of("collaboratorsUrl", valid().collaboratorsUrl(null)),
+                Arguments.of("teamsUrl", valid().teamsUrl(null)),
+                Arguments.of("hooksUrl", valid().hooksUrl(null)),
+                Arguments.of("issueEventsUrl", valid().issueEventsUrl(null)),
+                Arguments.of("eventsUrl", valid().eventsUrl(null)),
+                Arguments.of("assigneesUrl", valid().assigneesUrl(null)),
+                Arguments.of("branchesUrl", valid().branchesUrl(null)),
+                Arguments.of("tagsUrl", valid().tagsUrl(null)),
+                Arguments.of("blobsUrl", valid().blobsUrl(null)),
+                Arguments.of("gitTagsUrl", valid().gitTagsUrl(null)),
+                Arguments.of("gitRefsUrl", valid().gitRefsUrl(null)),
+                Arguments.of("treesUrl", valid().treesUrl(null)),
+                Arguments.of("statusesUrl", valid().statusesUrl(null)),
+                Arguments.of("languagesUrl", valid().languagesUrl(null)),
+                Arguments.of("stargazersUrl", valid().stargazersUrl(null)),
+                Arguments.of("contributorsUrl", valid().contributorsUrl(null)),
+                Arguments.of("subscribersUrl", valid().subscribersUrl(null)),
+                Arguments.of("subscriptionUrl", valid().subscriptionUrl(null)),
+                Arguments.of("commitsUrl", valid().commitsUrl(null)),
+                Arguments.of("gitCommitsUrl", valid().gitCommitsUrl(null)),
+                Arguments.of("commentsUrl", valid().commentsUrl(null)),
+                Arguments.of("issueCommentUrl", valid().issueCommentUrl(null)),
+                Arguments.of("contentsUrl", valid().contentsUrl(null)),
+                Arguments.of("compareUrl", valid().compareUrl(null)),
+                Arguments.of("mergesUrl", valid().mergesUrl(null)),
+                Arguments.of("archiveUrl", valid().archiveUrl(null)),
+                Arguments.of("downloadsUrl", valid().downloadsUrl(null)),
+                Arguments.of("issuesUrl", valid().issuesUrl(null)),
+                Arguments.of("pullsUrl", valid().pullsUrl(null)),
+                Arguments.of("milestonesUrl", valid().milestonesUrl(null)),
+                Arguments.of("notificationsUrl", valid().notificationsUrl(null)),
+                Arguments.of("labelsUrl", valid().labelsUrl(null)),
+                Arguments.of("releasesUrl", valid().releasesUrl(null)),
+                Arguments.of("deploymentsUrl", valid().deploymentsUrl(null)),
+                Arguments.of("gitUrl", valid().gitUrl(null)),
+                Arguments.of("sshUrl", valid().sshUrl(null)),
+                Arguments.of("cloneUrl", valid().cloneUrl(null)),
+                Arguments.of("svnUrl", valid().svnUrl(null)));
     }
 
-    private static GitHubRepoSearchResultItemBuilder baseBuilder() {
-        return GitHubRepoSearchResultItemBuilder.builder()
-                .id(1L)
-                .nodeId("node")
-                .name("name")
-                .fullName("owner/name")
-                .isPrivate(false)
-                .htmlUrl("html")
-                .fork(false)
-                .url("url")
-                .createdAt(Instant.parse("2012-01-01T00:31:50Z"))
-                .updatedAt(Instant.parse("2013-01-05T17:58:47Z"))
-                .pushedAt(Instant.parse("2012-01-01T00:37:02Z"))
-                .size(0)
-                .stargazersCount(0)
-                .watchersCount(0)
-                .forksCount(0)
-                .openIssuesCount(0)
-                .defaultBranch("master")
-                .score(1.0d)
-                .forksUrl("forks")
-                .keysUrl("keys")
-                .collaboratorsUrl("collaborators")
-                .teamsUrl("teams")
-                .hooksUrl("hooks")
-                .issueEventsUrl("issue-events")
-                .eventsUrl("events")
-                .assigneesUrl("assignees")
-                .branchesUrl("branches")
-                .tagsUrl("tags")
-                .blobsUrl("blobs")
-                .gitTagsUrl("git-tags")
-                .gitRefsUrl("git-refs")
-                .treesUrl("trees")
-                .statusesUrl("statuses")
-                .languagesUrl("languages")
-                .stargazersUrl("stargazers")
-                .contributorsUrl("contributors")
-                .subscribersUrl("subscribers")
-                .subscriptionUrl("subscription")
-                .commitsUrl("commits")
-                .gitCommitsUrl("git-commits")
-                .commentsUrl("comments")
-                .issueCommentUrl("issue-comment")
-                .contentsUrl("contents")
-                .compareUrl("compare")
-                .mergesUrl("merges")
-                .archiveUrl("archive")
-                .downloadsUrl("downloads")
-                .issuesUrl("issues")
-                .pullsUrl("pulls")
-                .milestonesUrl("milestones")
-                .notificationsUrl("notifications")
-                .labelsUrl("labels")
-                .releasesUrl("releases")
-                .deploymentsUrl("deployments")
-                .gitUrl("git")
-                .sshUrl("ssh")
-                .cloneUrl("clone")
-                .svnUrl("svn")
-                .forks(0)
-                .openIssues(0)
-                .watchers(0)
-                .hasIssues(false)
-                .hasProjects(false)
-                .hasPages(false)
-                .hasWiki(false)
-                .hasDownloads(false)
-                .archived(false)
-                .disabled(false);
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubRepoSearchResultItemBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void toString_shouldHideSecrets() {
-        final GitHubRepoSearchResultItem value = SearchCatalogFixtures.repoSearchTetris();
+    void toString_shouldMaskTheValue_whenTempCloneTokenIsACredential() {
+        final GitHubRepoSearchResultItem value = GitHubRepoSearchResultItemBuilder.builder(
+                        SearchCatalogFixtures.repoSearchResultItem())
+                .tempCloneToken("s3cr3t-pr0be")
+                .build();
 
         final String text = value.toString();
 
         assertSoftly(softly -> {
-            softly.assertThat(text).doesNotContain(value.tempCloneToken());
-            softly.assertThat(text).doesNotContain("tempCloneToken");
-            softly.assertThat(text).startsWith("GitHubRepoSearchResultItem[id=");
+            softly.assertThat(text).contains("tempCloneToken=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.tempCloneToken()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

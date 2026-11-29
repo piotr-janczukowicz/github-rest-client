@@ -10,7 +10,18 @@ import org.junit.jupiter.api.Test;
 class GitHubStarredRepositoryTest {
 
     @Test
-    void constructor_shouldThrow_whenRepoNull() {
+    void constructor_shouldRefuseNull_whenStarredAtIsNull() {
+        final GitHubStarredRepositoryBuilder builder = GitHubStarredRepositoryBuilder.builder(
+                        ActivityCatalogFixtures.starredRepository())
+                .starredAt(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("starredAt");
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenRepoIsNull() {
         final GitHubStarredRepositoryBuilder builder = GitHubStarredRepositoryBuilder.builder(
                         ActivityCatalogFixtures.starredRepository())
                 .repo(null);

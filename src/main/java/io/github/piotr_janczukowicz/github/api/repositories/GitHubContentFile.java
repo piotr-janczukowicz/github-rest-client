@@ -4,48 +4,29 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Content file.
- *
- * @param type Type
- * @param encoding Encoding
- * @param size Size
- * @param name Name
- * @param path Path
- * @param content Content
- * @param sha Sha
- * @param url Url
- * @param gitUrl Git url
- * @param htmlUrl Html url
- * @param downloadUrl Download url
- * @param links Links
- * @param target Target
- * @param submoduleGitUrl Submodule git url
- */
-@CatalogSchema("components/schemas/content-file")
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
 @RecordBuilder
 public record GitHubContentFile(
         GitHubContentFileType type,
         String encoding,
-        int size,
+        long size,
         String name,
         String path,
         String content,
         String sha,
         String url,
-        @Nullable String gitUrl,
-        @Nullable String htmlUrl,
-        @Nullable String downloadUrl,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String gitUrl,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String htmlUrl,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String downloadUrl,
         @JsonProperty("_links") GitHubContentLinks links,
         @Nullable String target,
         @Nullable String submoduleGitUrl)
-        implements GitHubContentResult {
-
+        implements GitHubContentResultDetails {
     public GitHubContentFile {
         requireNonNull(type, "type");
         requireNonNull(encoding, "encoding");

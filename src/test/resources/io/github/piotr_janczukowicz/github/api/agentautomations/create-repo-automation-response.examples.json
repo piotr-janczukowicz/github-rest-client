@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations/post/responses/201/content/application~1json/examples/default/value",
+      "json": {
+        "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "name": "Issue triage",
+        "enabled": true,
+        "type": "personal",
+        "require_actor_write_permission": false,
+        "triggers": {
+          "issue_opened": {
+            "query": "is:open"
+          }
+        },
+        "prompt": "Inspect the new issue and suggest labels, priority, and next steps.",
+        "tools": [
+          "github/get_file_contents",
+          "github/issue_read"
+        ],
+        "model": "gpt-6-sol",
+        "reasoning_effort": "high",
+        "created_at": "2026-05-01T12:00:00Z",
+        "updated_at": "2026-05-01T12:00:00Z",
+        "created_by": {
+          "id": 123
+        }
+      }
+    }
+  ]
+}

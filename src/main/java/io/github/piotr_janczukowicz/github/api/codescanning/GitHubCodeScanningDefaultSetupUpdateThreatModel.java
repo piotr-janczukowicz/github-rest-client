@@ -1,54 +1,39 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Threat model to be used for code scanning analysis. */
-@CatalogSchema("components/schemas/code-scanning-default-setup-update/properties/threat_model")
 public enum GitHubCodeScanningDefaultSetupUpdateThreatModel {
     REMOTE("remote"),
     REMOTE_AND_LOCAL("remote_and_local");
 
-    private static final EnumUtils.WireIndex<GitHubCodeScanningDefaultSetupUpdateThreatModel> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubCodeScanningDefaultSetupUpdateThreatModel> VALUE_INDEX =
             EnumUtils.index(
                     GitHubCodeScanningDefaultSetupUpdateThreatModel.class,
-                    GitHubCodeScanningDefaultSetupUpdateThreatModel::wireValue);
+                    GitHubCodeScanningDefaultSetupUpdateThreatModel::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeScanningDefaultSetupUpdateThreatModel(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeScanningDefaultSetupUpdateThreatModel(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves code scanning default setup update threat model from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodeScanningDefaultSetupUpdateThreatModel
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known code scanning default setup update threat model
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCodeScanningDefaultSetupUpdateThreatModel fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub code scanning default setup update threat model: " + value));
+    public static GitHubCodeScanningDefaultSetupUpdateThreatModel of(final String value) {
+        return VALUE_INDEX.require(value, "code scanning default setup update threat model");
     }
 }

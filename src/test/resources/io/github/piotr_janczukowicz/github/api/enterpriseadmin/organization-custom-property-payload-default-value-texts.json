@@ -1,0 +1,13 @@
+{
+  "value_type": "string",
+  "required": true,
+  "default_value": [
+    "a",
+    "b"
+  ],
+  "description": "description",
+  "allowed_values": [
+    "allowed_value"
+  ],
+  "values_editable_by": "enterprise_actors"
+}

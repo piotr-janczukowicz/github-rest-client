@@ -1,30 +1,86 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitMessage;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitTitle;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitMessage;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitTitle;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCreateForAuthenticatedUserPayloadTest {
 
     @Test
-    void builder_shouldAcceptMergeCommitEnums_whenSet() {
-        final GitHubCreateForAuthenticatedUserPayload payload = GitHubCreateForAuthenticatedUserPayloadBuilder.builder()
-                .name("repo")
-                .squashMergeCommitTitle(GitHubSquashMergeCommitTitle.COMMIT_OR_PR_TITLE)
-                .squashMergeCommitMessage(GitHubSquashMergeCommitMessage.COMMIT_MESSAGES)
-                .mergeCommitTitle(GitHubMergeCommitTitle.PR_TITLE)
-                .mergeCommitMessage(GitHubMergeCommitMessage.PR_TITLE)
-                .build();
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateForAuthenticatedUserPayloadBuilder builder =
+                GitHubCreateForAuthenticatedUserPayloadBuilder.builder(
+                                RepositoriesCatalogFixtures.createForAuthenticatedUserPayload())
+                        .name(null);
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.squashMergeCommitTitle())
-                    .isEqualTo(GitHubSquashMergeCommitTitle.COMMIT_OR_PR_TITLE);
-            softly.assertThat(payload.squashMergeCommitMessage())
-                    .isEqualTo(GitHubSquashMergeCommitMessage.COMMIT_MESSAGES);
-            softly.assertThat(payload.mergeCommitTitle()).isEqualTo(GitHubMergeCommitTitle.PR_TITLE);
-            softly.assertThat(payload.mergeCommitMessage()).isEqualTo(GitHubMergeCommitMessage.PR_TITLE);
-        });
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+    }
+
+    private static GitHubCreateForAuthenticatedUserPayloadBuilder valid() {
+        return GitHubCreateForAuthenticatedUserPayloadBuilder.builder(
+                RepositoriesCatalogFixtures.createForAuthenticatedUserPayload());
+    }
+
+    private static Stream<Arguments> unmetRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "squash merge commit title is missing and squash merge commit message is given",
+                        valid().squashMergeCommitMessage(GitHubSquashMergeCommitMessage.PR_BODY)
+                                .squashMergeCommitTitle(null),
+                        "squashMergeCommitTitle is required when squashMergeCommitMessage is given"),
+                Arguments.of(
+                        "merge commit title is missing and merge commit message is given",
+                        valid().mergeCommitMessage(GitHubMergeCommitMessage.PR_BODY)
+                                .mergeCommitTitle(null),
+                        "mergeCommitTitle is required when mergeCommitMessage is given"));
+    }
+
+    @MethodSource("unmetRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuse_whenARequirementIsNotMet(
+            final String name, final GitHubCreateForAuthenticatedUserPayloadBuilder builder, final String message) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessage(message);
+    }
+
+    private static Stream<Arguments> metRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "squash merge commit message is null and squash merge commit title is null",
+                        valid().squashMergeCommitMessage(null).squashMergeCommitTitle(null)),
+                Arguments.of(
+                        "squash merge commit message and squash merge commit title is given",
+                        valid().squashMergeCommitMessage(GitHubSquashMergeCommitMessage.PR_BODY)
+                                .squashMergeCommitTitle(GitHubSquashMergeCommitTitle.PR_TITLE)),
+                Arguments.of(
+                        "merge commit message is null and merge commit title is null",
+                        valid().mergeCommitMessage(null).mergeCommitTitle(null)),
+                Arguments.of(
+                        "merge commit message and merge commit title is given",
+                        valid().mergeCommitMessage(GitHubMergeCommitMessage.PR_BODY)
+                                .mergeCommitTitle(GitHubMergeCommitTitle.PR_TITLE)));
+    }
+
+    @MethodSource("metRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldAccept_whenRequirementsAreMet(
+            final String name, final GitHubCreateForAuthenticatedUserPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

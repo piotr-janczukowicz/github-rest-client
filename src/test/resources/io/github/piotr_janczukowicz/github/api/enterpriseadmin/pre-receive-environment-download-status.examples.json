@@ -1,0 +1,22 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/components/examples/pre-receive-environment-download-status-default-response/value",
+      "json": {
+        "url": "https://github.example.com/api/v3/admin/pre-receive-environments/3/downloads/latest",
+        "state": "not_started",
+        "downloaded_at": null,
+        "message": null
+      }
+    },
+    {
+      "from": "ghes#/components/examples/pre-receive-environment-download-status/value",
+      "json": {
+        "url": "https://github.example.com/api/v3/admin/pre-receive-environments/3/downloads/latest",
+        "state": "success",
+        "downloaded_at": "2016-05-26T07:42:53-05:00",
+        "message": null
+      }
+    }
+  ]
+}

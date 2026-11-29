@@ -4,53 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubBudgetTest {
 
-    @Test
-    void constructor_shouldThrow_whenIdNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBudgetBuilder.builder(BillingCatalogFixtures.budget())
-                .id(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("id");
+    private static GitHubBudgetBuilder valid() {
+        return GitHubBudgetBuilder.builder(BillingCatalogFixtures.budget());
     }
 
-    @Test
-    void constructor_shouldThrow_whenBudgetTypeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBudgetBuilder.builder(BillingCatalogFixtures.budget())
-                .budgetType(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("budgetType");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("budgetType", valid().budgetType(null)),
+                Arguments.of("budgetScope", valid().budgetScope(null)),
+                Arguments.of("budgetProductSku", valid().budgetProductSku(null)),
+                Arguments.of("budgetAlerting", valid().budgetAlerting(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenBudgetScopeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBudgetBuilder.builder(BillingCatalogFixtures.budget())
-                .budgetScope(null)
-                .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubBudgetBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("budgetScope");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenBudgetProductSkuNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBudgetBuilder.builder(BillingCatalogFixtures.budget())
-                .budgetProductSku(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("budgetProductSku");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenBudgetAlertingNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBudgetBuilder.builder(BillingCatalogFixtures.budget())
-                .budgetAlerting(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("budgetAlerting");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

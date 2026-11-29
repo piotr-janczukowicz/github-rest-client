@@ -11,28 +11,51 @@ import org.junit.jupiter.api.Test;
 class GitHubDeleteActionsCacheByKeyFilterTest {
 
     @Test
-    void of_shouldReturnFilterWithOnlyKey_whenKeyGiven() {
-        final GitHubDeleteActionsCacheByKeyFilter sut = GitHubDeleteActionsCacheByKeyFilter.of("cache-key");
+    void constructor_shouldRefuseNull_whenKeyIsNull() {
+        final GitHubDeleteActionsCacheByKeyFilterBuilder builder = GitHubDeleteActionsCacheByKeyFilterBuilder.builder(
+                        GitHubDeleteActionsCacheByKeyFilterBuilder.builder()
+                                .key("key")
+                                .ref("ref")
+                                .build())
+                .key(null);
 
-        final Map<String, String> query = sut.toQueryParameters();
-
-        assertThat(query).containsExactlyEntriesOf(Map.of("key", "cache-key"));
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeRef_whenSet() {
-        final GitHubDeleteActionsCacheByKeyFilter sut =
-                new GitHubDeleteActionsCacheByKeyFilter("cache-key", "refs/heads/main");
-
-        final Map<String, String> query = sut.toQueryParameters();
-
-        assertThat(query).containsExactlyInAnyOrderEntriesOf(Map.of("key", "cache-key", "ref", "refs/heads/main"));
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenKeyNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubDeleteActionsCacheByKeyFilter(null, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("key");
+    }
+
+    @Test
+    void constructor_shouldRefuseBlank_whenKeyIsBlank() {
+        final GitHubDeleteActionsCacheByKeyFilterBuilder builder = GitHubDeleteActionsCacheByKeyFilterBuilder.builder(
+                        GitHubDeleteActionsCacheByKeyFilterBuilder.builder()
+                                .key("key")
+                                .ref("ref")
+                                .build())
+                .key(" ");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("key");
+    }
+
+    @Test
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubDeleteActionsCacheByKeyFilter filter = GitHubDeleteActionsCacheByKeyFilterBuilder.builder()
+                .key("key")
+                .ref("ref")
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("key", "key"), Map.entry("ref", "ref"));
+    }
+
+    @Test
+    void toQueryParameters_shouldHoldOnlyTheRequiredParameters_whenBuiltWithOf() {
+        final GitHubDeleteActionsCacheByKeyFilter filter = GitHubDeleteActionsCacheByKeyFilter.of("key");
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("key", "key"));
     }
 }

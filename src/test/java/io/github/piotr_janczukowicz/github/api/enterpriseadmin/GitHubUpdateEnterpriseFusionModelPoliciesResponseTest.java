@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateEnterpriseFusionModelPoliciesResponseTest {
 
     @Test
-    void constructor_shouldThrow_whenModelsNull() {
+    void constructor_shouldRefuseNull_whenModelsIsNull() {
         final GitHubUpdateEnterpriseFusionModelPoliciesResponseBuilder builder =
                 GitHubUpdateEnterpriseFusionModelPoliciesResponseBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesResponse())

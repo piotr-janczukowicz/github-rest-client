@@ -10,23 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubRevokeDelegatedCredentialAuthorizationsFilterTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubRevokeDelegatedCredentialAuthorizationsFilter value =
-                EnterpriseAdminCatalogFixtures.revokeDelegatedCredentialAuthorizationsFilter();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubRevokeDelegatedCredentialAuthorizationsFilter filter =
+                GitHubRevokeDelegatedCredentialAuthorizationsFilterBuilder.builder()
+                        .integrationId(3_000_000_000L)
+                        .build();
 
-        assertThat(value.integrationId()).isEqualTo(1L);
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("integration_id", "3000000000"));
     }
 
     @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenFilterNotSet() {
-        assertThat(GitHubRevokeDelegatedCredentialAuthorizationsFilter.empty().toQueryParameters())
-                .isEmpty();
-    }
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubRevokeDelegatedCredentialAuthorizationsFilter filter =
+                GitHubRevokeDelegatedCredentialAuthorizationsFilter.empty();
 
-    @Test
-    void toQueryParameters_shouldSendQueryParameter_whenFilterSet() {
-        assertThat(EnterpriseAdminCatalogFixtures.revokeDelegatedCredentialAuthorizationsFilter()
-                        .toQueryParameters())
-                .containsExactly(Map.entry("integration_id", "1"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

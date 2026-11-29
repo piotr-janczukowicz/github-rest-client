@@ -1,7 +1,7 @@
 {
-  "organization_name": "octo-org",
-  "reviewer": "octocat",
-  "requester": "monalisa",
+  "organization_name": "organization_name",
+  "reviewer": "reviewer",
+  "requester": "requester",
   "time_period": "hour",
-  "request_status": "denied"
+  "request_status": "completed"
 }

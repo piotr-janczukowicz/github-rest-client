@@ -1,57 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.activity;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Wire values of GitHubPullRequestReviewCommentEventCommentUserType. */
-@CatalogSchema(
-        "components/schemas/pull-request-review-comment-event/properties/comment/properties/user/properties/type")
 public enum GitHubPullRequestReviewCommentEventCommentUserType {
-    /** Bot. */
     BOT("Bot"),
-    /** User. */
     USER("User"),
-    /** Organization. */
     ORGANIZATION("Organization"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubPullRequestReviewCommentEventCommentUserType> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubPullRequestReviewCommentEventCommentUserType> VALUE_INDEX =
             EnumUtils.index(
                     GitHubPullRequestReviewCommentEventCommentUserType.class,
-                    GitHubPullRequestReviewCommentEventCommentUserType::wireValue);
+                    GitHubPullRequestReviewCommentEventCommentUserType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubPullRequestReviewCommentEventCommentUserType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubPullRequestReviewCommentEventCommentUserType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * JSON {@code wireValue} of this constant.
-     *
-     * @return wire value
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Parses the wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value wire value
-     * @return constant
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubPullRequestReviewCommentEventCommentUserType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubPullRequestReviewCommentEventCommentUserType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

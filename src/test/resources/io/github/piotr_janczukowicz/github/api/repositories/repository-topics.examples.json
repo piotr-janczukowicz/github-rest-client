@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/topic/value",
+      "json": {
+        "names": [
+          "octocat",
+          "atom",
+          "electron",
+          "api"
+        ]
+      }
+    }
+  ]
+}

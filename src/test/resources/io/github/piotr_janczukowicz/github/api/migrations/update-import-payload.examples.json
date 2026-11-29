@@ -1,0 +1,20 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1import/patch/requestBody/content/application~1json/examples/example-1/value",
+      "json": {
+        "vcs_username": "octocat",
+        "vcs_password": "secret"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1import/patch/requestBody/content/application~1json/examples/example-2/value",
+      "json": {
+        "vcs": "tfvc",
+        "tfvc_project": "project1",
+        "human_name": "project1 (tfs)"
+      },
+      "mismatch": "the example has a property no schema of the type declares"
+    }
+  ]
+}

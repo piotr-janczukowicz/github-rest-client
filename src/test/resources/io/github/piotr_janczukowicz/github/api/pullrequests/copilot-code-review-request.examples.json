@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1copilot-code-review/post/responses/201/content/application~1json/examples/default/value",
+      "json": {
+        "node_id": "RRR_kwDOAA",
+        "state": "PENDING"
+      }
+    }
+  ]
+}

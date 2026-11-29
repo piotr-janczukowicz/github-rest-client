@@ -1,0 +1,19 @@
+{
+  "classification": "classification",
+  "state": "state",
+  "severity": "severity",
+  "ecosystem": "ecosystem",
+  "package": "package",
+  "epss_percentage": "epss_percentage",
+  "artifact_registry_url": "artifact_registry_url",
+  "artifact_registry": "artifact_registry",
+  "has": [
+    "patch"
+  ],
+  "assignee": "assignee",
+  "runtime_risk": "runtime_risk",
+  "scope": "development",
+  "relationship": "relationship",
+  "sort": "created",
+  "direction": "asc"
+}

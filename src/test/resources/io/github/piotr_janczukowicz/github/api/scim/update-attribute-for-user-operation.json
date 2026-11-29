@@ -1,11 +1,11 @@
 {
-  "op": "replace",
-  "path": "name",
+  "op": "add",
+  "path": "path",
   "value": {
-    "active": false,
-    "userName": "mona.octocat@okta.example.com",
-    "externalId": "a7d0f98382",
-    "givenName": "Monalisa",
-    "familyName": "Octocat"
+    "active": true,
+    "userName": "userName",
+    "externalId": "externalId",
+    "givenName": "givenName",
+    "familyName": "familyName"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "base": "main",
-  "head": "feature",
-  "commit_message": "Merge feature into main"
+  "base": "base",
+  "head": "head",
+  "commit_message": "commit_message"
 }

@@ -1,18 +1,18 @@
 {
-  "id": "2066deda-923f-43f9-88d2-62395a28c0cd",
+  "id": "id",
   "budget_scope": "enterprise",
-  "budget_entity_name": "octo-org",
+  "budget_entity_name": "example-repository-name",
   "user": "octocat",
-  "consumed_amount": 120.5,
-  "budget_amount": 500,
+  "consumed_amount": 1.5,
+  "budget_amount": 1,
   "prevent_further_usage": true,
-  "budget_product_sku": "actions",
+  "budget_product_sku": "actions_linux",
   "budget_type": "SkuPricing",
   "budget_alerting": {
-    "will_alert": false,
+    "will_alert": true,
     "alert_recipients": [
-      "octocat"
+      "alert_recipient"
     ]
   },
-  "expires_at": "2027-12-31"
+  "expires_at": "2026-01-01"
 }

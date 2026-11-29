@@ -1,6 +1,6 @@
 {
-  "reviewer": "octocat",
-  "requester": "hubot",
-  "time_period": "day",
-  "request_status": "approved"
+  "reviewer": "reviewer",
+  "requester": "requester",
+  "time_period": "hour",
+  "request_status": "open"
 }

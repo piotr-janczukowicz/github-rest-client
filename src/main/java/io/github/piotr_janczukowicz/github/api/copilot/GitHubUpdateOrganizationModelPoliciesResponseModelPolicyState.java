@@ -1,62 +1,44 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Policy state of a model. */
-@CatalogSchema(
-        "operations/copilot/update-organization-model-policies/200/properties/models/items/properties/policy_state")
 @Flavors(GitHubFlavor.GHEC)
 public enum GitHubUpdateOrganizationModelPoliciesResponseModelPolicyState {
-    /** Enabled. */
     ENABLED("enabled"),
-    /** Disabled. */
     DISABLED("disabled"),
-    /** Delegate to default. */
     DELEGATE_TO_DEFAULT("delegate_to_default"),
-    /** Unconfigured. */
     UNCONFIGURED("unconfigured"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubUpdateOrganizationModelPoliciesResponseModelPolicyState> WIRE_INDEX =
-            EnumUtils.index(
+    private static final EnumUtils.ValueIndex<GitHubUpdateOrganizationModelPoliciesResponseModelPolicyState>
+            VALUE_INDEX = EnumUtils.index(
                     GitHubUpdateOrganizationModelPoliciesResponseModelPolicyState.class,
-                    GitHubUpdateOrganizationModelPoliciesResponseModelPolicyState::wireValue);
+                    GitHubUpdateOrganizationModelPoliciesResponseModelPolicyState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubUpdateOrganizationModelPoliciesResponseModelPolicyState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubUpdateOrganizationModelPoliciesResponseModelPolicyState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Value from a wire string.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubUpdateOrganizationModelPoliciesResponseModelPolicyState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubUpdateOrganizationModelPoliciesResponseModelPolicyState of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

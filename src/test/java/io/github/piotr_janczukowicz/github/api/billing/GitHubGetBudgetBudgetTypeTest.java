@@ -1,44 +1,17 @@
 package io.github.piotr_janczukowicz.github.api.billing;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubGetBudgetBudgetTypeTest {
+class GitHubGetBudgetBudgetTypeTest extends AbstractOpenStringEnumTest<GitHubGetBudgetBudgetType> {
 
-    @ParameterizedTest
-    @CsvSource({"ProductPricing,PRODUCT_PRICING,SkuPricing,SKU_PRICING"})
-    void fromWire_shouldReturnValue_whenKnownValue(final String wire, final GitHubGetBudgetBudgetType value) {
-        final GitHubGetBudgetBudgetType decoded = GitHubGetBudgetBudgetType.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(value);
-            softly.assertThat(decoded.wireValue()).isEqualTo(wire);
-        });
-    }
-
-    @Test
-    void fromWire_shouldThrow_whenNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGetBudgetBudgetType.fromWire(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
-    }
-
-    @Test
-    void fromWire_shouldReturnUnrecognized_whenValueNotKnown() {
-        final String wire = "brand_new_value";
-
-        final GitHubGetBudgetBudgetType decoded = GitHubGetBudgetBudgetType.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(GitHubGetBudgetBudgetType.UNRECOGNIZED);
-            softly.assertThat(decoded.wireValue()).isEqualTo("unrecognized");
-        });
+    GitHubGetBudgetBudgetTypeTest() {
+        super(
+                GitHubGetBudgetBudgetType.class,
+                GitHubGetBudgetBudgetType::of,
+                GitHubGetBudgetBudgetType::value,
+                "unknown-value",
+                GitHubGetBudgetBudgetType.UNRECOGNIZED);
     }
 }

@@ -1,17 +1,19 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.copilotApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -20,271 +22,474 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubCopilotUsageMetricsApiIntegrationTest {
 
-    private static final String ENTERPRISE_1_DAY =
-            "/enterprises/octo-enterprise/copilot/metrics/reports/enterprise-1-day";
-    private static final String ENTERPRISE_28_DAY =
-            "/enterprises/octo-enterprise/copilot/metrics/reports/enterprise-28-day/latest";
-    private static final String ENTERPRISE_REPOS_1_DAY =
-            "/enterprises/octo-enterprise/copilot/metrics/reports/repos-1-day";
-    private static final String ENTERPRISE_USER_TEAMS_1_DAY =
-            "/enterprises/octo-enterprise/copilot/metrics/reports/user-teams-1-day";
-    private static final String ENTERPRISE_USERS_1_DAY =
-            "/enterprises/octo-enterprise/copilot/metrics/reports/users-1-day";
-    private static final String ENTERPRISE_USERS_28_DAY =
-            "/enterprises/octo-enterprise/copilot/metrics/reports/users-28-day/latest";
-    private static final String ORG_1_DAY = "/orgs/octo-org/copilot/metrics/reports/organization-1-day";
-    private static final String ORG_28_DAY = "/orgs/octo-org/copilot/metrics/reports/organization-28-day/latest";
-    private static final String ORG_REPOS_1_DAY = "/orgs/octo-org/copilot/metrics/reports/repos-1-day";
-    private static final String ORG_USER_TEAMS_1_DAY = "/orgs/octo-org/copilot/metrics/reports/user-teams-1-day";
-    private static final String ORG_USERS_1_DAY = "/orgs/octo-org/copilot/metrics/reports/users-1-day";
-    private static final String ORG_USERS_28_DAY = "/orgs/octo-org/copilot/metrics/reports/users-28-day/latest";
-    private static final String ONE_DAY = "copilot-usage-metrics-1-day-report.json";
-    private static final String ENTERPRISE_USAGE_RECORDS = "/enterprises/octo-enterprise/copilot/usage-records";
-    private static final String TWENTY_EIGHT_DAY = "copilot-usage-metrics-28-day-report.json";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void getEnterpriseOneDayUsageMetrics_shouldReturnReport_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ENTERPRISE_1_DAY, ok(ONE_DAY));
-        final GitHubCopilotEnterpriseOneDayUsageMetricsFilter filter =
-                CopilotCatalogFixtures.copilotEnterpriseOneDayUsageMetricsFilter();
-
-        final GitHubCopilotUsageMetrics1DayReport report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api().usageMetrics().getEnterpriseOneDayUsageMetrics("octo-enterprise", filter);
+    private static <R> R call(final IoFunction<GitHubCopilotUsageMetricsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubCopilotUsageMetricsApi(GitHubCaller.of(client)));
         }
-
-        assertThat(report).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
-        HTTP.verifyRequested(GET, ENTERPRISE_1_DAY);
-        HTTP.verifyQueryParam(GET, ENTERPRISE_1_DAY, "day", filter.day().toString());
     }
 
     @Test
-    void getEnterpriseUsageMetrics_shouldReturnReport_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ENTERPRISE_28_DAY, ok(TWENTY_EIGHT_DAY));
-
-        final GitHubCopilotUsageMetrics28DayReport report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api().usageMetrics().getEnterpriseUsageMetrics("octo-enterprise");
-        }
-
-        assertThat(report).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics28DayReport());
-        HTTP.verifyRequested(GET, ENTERPRISE_28_DAY);
-    }
-
-    @Test
-    void getEnterpriseReposOneDayReport_shouldReturnReport_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ENTERPRISE_REPOS_1_DAY, ok(ONE_DAY));
-        final GitHubCopilotEnterpriseReposOneDayReportFilter filter =
-                CopilotCatalogFixtures.copilotEnterpriseReposOneDayReportFilter();
-
-        final Optional<GitHubCopilotUsageMetrics1DayReport> report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api().usageMetrics().getEnterpriseReposOneDayReport("octo-enterprise", filter);
-        }
-
-        assertThat(report).contains(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
-        HTTP.verifyQueryParam(GET, ENTERPRISE_REPOS_1_DAY, "day", filter.day().toString());
-    }
-
-    @Test
-    void getEnterpriseReposOneDayReport_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, ENTERPRISE_REPOS_1_DAY, noContent());
-
-        final Optional<GitHubCopilotUsageMetrics1DayReport> report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api()
-                    .usageMetrics()
-                    .getEnterpriseReposOneDayReport(
-                            "octo-enterprise", CopilotCatalogFixtures.copilotEnterpriseReposOneDayReportFilter());
-        }
-
-        assertThat(report).isEmpty();
-    }
-
-    @Test
-    void getEnterpriseUserTeamsOneDayReport_shouldReturnReport_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ENTERPRISE_USER_TEAMS_1_DAY, ok(ONE_DAY));
-
-        final GitHubCopilotUsageMetrics1DayReport report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api()
-                    .usageMetrics()
-                    .getEnterpriseUserTeamsOneDayReport(
-                            "octo-enterprise", CopilotCatalogFixtures.copilotEnterpriseUserTeamsOneDayReportFilter());
-        }
-
-        assertThat(report).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
-        HTTP.verifyRequested(GET, ENTERPRISE_USER_TEAMS_1_DAY);
-    }
-
-    @Test
-    void getUsersOneDayUsageMetrics_shouldReturnReport_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ENTERPRISE_USERS_1_DAY, ok(ONE_DAY));
-
-        final GitHubCopilotUsageMetrics1DayReport report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api()
-                    .usageMetrics()
-                    .getUsersOneDayUsageMetrics(
-                            "octo-enterprise", CopilotCatalogFixtures.copilotUsersOneDayUsageMetricsFilter());
-        }
-
-        assertThat(report).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
-        HTTP.verifyRequested(GET, ENTERPRISE_USERS_1_DAY);
-    }
-
-    @Test
-    void getUsersUsageMetrics_shouldReturnReport_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ENTERPRISE_USERS_28_DAY, ok(TWENTY_EIGHT_DAY));
-
-        final GitHubCopilotUsageMetrics28DayReport report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api().usageMetrics().getUsersUsageMetrics("octo-enterprise");
-        }
-
-        assertThat(report).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics28DayReport());
-        HTTP.verifyRequested(GET, ENTERPRISE_USERS_28_DAY);
-    }
-
-    @Test
-    void getOrganizationOneDayUsageMetrics_shouldReturnReport_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ORG_1_DAY, ok(ONE_DAY));
-        final GitHubCopilotOrganizationOneDayUsageMetricsFilter filter =
-                CopilotCatalogFixtures.copilotOrganizationOneDayUsageMetricsFilter();
-
-        final Optional<GitHubCopilotUsageMetrics1DayReport> report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api().usageMetrics().getOrganizationOneDayUsageMetrics("octo-org", filter);
-        }
-
-        assertThat(report).contains(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
-        HTTP.verifyQueryParam(GET, ORG_1_DAY, "day", filter.day().toString());
-    }
-
-    @Test
-    void getOrganizationOneDayUsageMetrics_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, ORG_1_DAY, noContent());
-
-        final Optional<GitHubCopilotUsageMetrics1DayReport> report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api()
-                    .usageMetrics()
-                    .getOrganizationOneDayUsageMetrics(
-                            "octo-org", CopilotCatalogFixtures.copilotOrganizationOneDayUsageMetricsFilter());
-        }
-
-        assertThat(report).isEmpty();
-    }
-
-    @Test
-    void getOrganizationUsageMetrics_shouldReturnReport_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ORG_28_DAY, ok(TWENTY_EIGHT_DAY));
-
-        final GitHubCopilotUsageMetrics28DayReport report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api().usageMetrics().getOrganizationUsageMetrics("octo-org");
-        }
-
-        assertThat(report).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics28DayReport());
-        HTTP.verifyRequested(GET, ORG_28_DAY);
-    }
-
-    @Test
-    void getOrganizationReposOneDayReport_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, ORG_REPOS_1_DAY, noContent());
-
-        final Optional<GitHubCopilotUsageMetrics1DayReport> report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api()
-                    .usageMetrics()
-                    .getOrganizationReposOneDayReport(
-                            "octo-org", CopilotCatalogFixtures.copilotOrganizationReposOneDayReportFilter());
-        }
-
-        assertThat(report).isEmpty();
-    }
-
-    @Test
-    void getOrganizationUserTeamsOneDayReport_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, ORG_USER_TEAMS_1_DAY, noContent());
-
-        final Optional<GitHubCopilotUsageMetrics1DayReport> report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api()
-                    .usageMetrics()
-                    .getOrganizationUserTeamsOneDayReport(
-                            "octo-org", CopilotCatalogFixtures.copilotOrganizationUserTeamsOneDayReportFilter());
-        }
-
-        assertThat(report).isEmpty();
-    }
-
-    @Test
-    void getOrganizationUsersOneDayUsageMetrics_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, ORG_USERS_1_DAY, noContent());
-
-        final Optional<GitHubCopilotUsageMetrics1DayReport> report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api()
-                    .usageMetrics()
-                    .getOrganizationUsersOneDayUsageMetrics(
-                            "octo-org", CopilotCatalogFixtures.copilotOrganizationUsersOneDayUsageMetricsFilter());
-        }
-
-        assertThat(report).isEmpty();
-    }
-
-    @Test
-    void getOrganizationUsersUsageMetrics_shouldReturnReport_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ORG_USERS_28_DAY, ok(TWENTY_EIGHT_DAY));
-
-        final GitHubCopilotUsageMetrics28DayReport report;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            report = copilot.api().usageMetrics().getOrganizationUsersUsageMetrics("octo-org");
-        }
-
-        assertThat(report).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics28DayReport());
-        HTTP.verifyRequested(GET, ORG_USERS_28_DAY);
-    }
-
-    private static StubHttpServer.StubResponse ok(final String fileName) {
-        return okJson(jsonBytes(GitHubCopilotUsageMetricsApiIntegrationTest.class, fileName));
-    }
-
-    @Test
-    void getUsageRecords_shouldReturnPage_whenResponseIsOk() throws Exception {
+    void copilotEnterpriseOneDayUsageMetrics_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ENTERPRISE_USAGE_RECORDS,
-                okJson(jsonBytes(
-                        GitHubCopilotUsageMetricsApiIntegrationTest.class, "get-usage-records-response.json")));
+                "/enterprises/enterprise/copilot/metrics/reports/enterprise-1-day",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics1DayReport.class, "copilot-usage-metrics1-day-report.json")));
 
-        final GitHubPage<GitHubGetUsageRecordsItem> page;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            page = copilot.api().usageMetrics().getUsageRecords("octo-enterprise");
-        }
+        final GitHubCopilotUsageMetrics1DayReport result = call(api -> api.copilotEnterpriseOneDayUsageMetrics(
+                "enterprise", GitHubCopilotEnterpriseOneDayUsageMetricsFilter.of(LocalDate.parse("2026-01-01"))));
 
-        assertThat(page.items()).isEqualTo(List.of(CopilotCatalogFixtures.getUsageRecordsItem()));
-        HTTP.verifyRequested(GET, ENTERPRISE_USAGE_RECORDS);
+        assertThat(result).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/enterprise-1-day");
+        HTTP.verifyQueryParam(
+                GET, "/enterprises/enterprise/copilot/metrics/reports/enterprise-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/copilot/metrics/reports/enterprise-1-day");
     }
 
     @Test
-    void getUsageRecords_shouldSendFilter_whenFilterGiven() throws Exception {
+    void copilotEnterpriseOneDayUsageMetrics_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(
                 GET,
-                ENTERPRISE_USAGE_RECORDS,
-                okJson(jsonBytes(
-                        GitHubCopilotUsageMetricsApiIntegrationTest.class, "get-usage-records-response.json")));
-        final GitHubGetUsageRecordsFilter filter = CopilotCatalogFixtures.getUsageRecordsFilter();
+                "/enterprises/enterprise/copilot/metrics/reports/enterprise-1-day",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request = api -> api.copilotEnterpriseOneDayUsageMetrics(
+                "enterprise", GitHubCopilotEnterpriseOneDayUsageMetricsFilter.of(LocalDate.parse("2026-01-01")));
 
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            copilot.api().usageMetrics().getUsageRecords("octo-enterprise", filter, GitHubPageRequest.byCursor());
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(GET, ENTERPRISE_USAGE_RECORDS);
-        HTTP.verifyQueryParam(GET, ENTERPRISE_USAGE_RECORDS, "phrase", "type:request");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/enterprise-1-day");
+    }
+
+    @Test
+    void copilotEnterpriseUsageMetrics_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/copilot/metrics/reports/enterprise-28-day/latest",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics28DayReport.class, "copilot-usage-metrics28-day-report.json")));
+
+        final GitHubCopilotUsageMetrics28DayReport result =
+                call(api -> api.copilotEnterpriseUsageMetrics("enterprise"));
+
+        assertThat(result).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics28DayReport());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/enterprise-28-day/latest");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/copilot/metrics/reports/enterprise-28-day/latest");
+    }
+
+    @Test
+    void copilotEnterpriseUsageMetrics_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/copilot/metrics/reports/enterprise-28-day/latest",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request =
+                api -> api.copilotEnterpriseUsageMetrics("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/enterprise-28-day/latest");
+    }
+
+    @Test
+    void copilotEnterpriseReposOneDayReport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/copilot/metrics/reports/repos-1-day",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics1DayReport.class, "copilot-usage-metrics1-day-report.json")));
+
+        final Optional<GitHubCopilotUsageMetrics1DayReport> result = call(api -> api.copilotEnterpriseReposOneDayReport(
+                "enterprise", GitHubCopilotEnterpriseReposOneDayReportFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).contains(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/repos-1-day");
+        HTTP.verifyQueryParam(GET, "/enterprises/enterprise/copilot/metrics/reports/repos-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/copilot/metrics/reports/repos-1-day");
+    }
+
+    @Test
+    void copilotEnterpriseReposOneDayReport_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/copilot/metrics/reports/repos-1-day", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request = api -> api.copilotEnterpriseReposOneDayReport(
+                "enterprise", GitHubCopilotEnterpriseReposOneDayReportFilter.of(LocalDate.parse("2026-01-01")));
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/repos-1-day");
+    }
+
+    @Test
+    void copilotEnterpriseReposOneDayReport_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(GET, "/enterprises/enterprise/copilot/metrics/reports/repos-1-day", GitHubApiStubSupport.noContent());
+
+        final Optional<GitHubCopilotUsageMetrics1DayReport> result = call(api -> api.copilotEnterpriseReposOneDayReport(
+                "enterprise", GitHubCopilotEnterpriseReposOneDayReportFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/repos-1-day");
+        HTTP.verifyQueryParam(GET, "/enterprises/enterprise/copilot/metrics/reports/repos-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/copilot/metrics/reports/repos-1-day");
+    }
+
+    @Test
+    void copilotEnterpriseUserTeamsOneDayReport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/copilot/metrics/reports/user-teams-1-day",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics1DayReport.class, "copilot-usage-metrics1-day-report.json")));
+
+        final GitHubCopilotUsageMetrics1DayReport result = call(api -> api.copilotEnterpriseUserTeamsOneDayReport(
+                "enterprise", GitHubCopilotEnterpriseUserTeamsOneDayReportFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/user-teams-1-day");
+        HTTP.verifyQueryParam(
+                GET, "/enterprises/enterprise/copilot/metrics/reports/user-teams-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/copilot/metrics/reports/user-teams-1-day");
+    }
+
+    @Test
+    void copilotEnterpriseUserTeamsOneDayReport_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/copilot/metrics/reports/user-teams-1-day",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request =
+                api -> api.copilotEnterpriseUserTeamsOneDayReport(
+                        "enterprise",
+                        GitHubCopilotEnterpriseUserTeamsOneDayReportFilter.of(LocalDate.parse("2026-01-01")));
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/user-teams-1-day");
+    }
+
+    @Test
+    void copilotUsersOneDayUsageMetrics_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/copilot/metrics/reports/users-1-day",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics1DayReport.class, "copilot-usage-metrics1-day-report.json")));
+
+        final GitHubCopilotUsageMetrics1DayReport result = call(api -> api.copilotUsersOneDayUsageMetrics(
+                "enterprise", GitHubCopilotUsersOneDayUsageMetricsFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/users-1-day");
+        HTTP.verifyQueryParam(GET, "/enterprises/enterprise/copilot/metrics/reports/users-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/copilot/metrics/reports/users-1-day");
+    }
+
+    @Test
+    void copilotUsersOneDayUsageMetrics_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/copilot/metrics/reports/users-1-day", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request = api -> api.copilotUsersOneDayUsageMetrics(
+                "enterprise", GitHubCopilotUsersOneDayUsageMetricsFilter.of(LocalDate.parse("2026-01-01")));
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/users-1-day");
+    }
+
+    @Test
+    void copilotUsersUsageMetrics_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/copilot/metrics/reports/users-28-day/latest",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics28DayReport.class, "copilot-usage-metrics28-day-report.json")));
+
+        final GitHubCopilotUsageMetrics28DayReport result = call(api -> api.copilotUsersUsageMetrics("enterprise"));
+
+        assertThat(result).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics28DayReport());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/users-28-day/latest");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/copilot/metrics/reports/users-28-day/latest");
+    }
+
+    @Test
+    void copilotUsersUsageMetrics_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/copilot/metrics/reports/users-28-day/latest",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request =
+                api -> api.copilotUsersUsageMetrics("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/metrics/reports/users-28-day/latest");
+    }
+
+    @Test
+    void copilotOrganizationOneDayUsageMetrics_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/copilot/metrics/reports/organization-1-day",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics1DayReport.class, "copilot-usage-metrics1-day-report.json")));
+
+        final Optional<GitHubCopilotUsageMetrics1DayReport> result =
+                call(api -> api.copilotOrganizationOneDayUsageMetrics(
+                        "org", GitHubCopilotOrganizationOneDayUsageMetricsFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).contains(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/organization-1-day");
+        HTTP.verifyQueryParam(GET, "/orgs/org/copilot/metrics/reports/organization-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/metrics/reports/organization-1-day");
+    }
+
+    @Test
+    void copilotOrganizationOneDayUsageMetrics_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/copilot/metrics/reports/organization-1-day", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request =
+                api -> api.copilotOrganizationOneDayUsageMetrics(
+                        "org", GitHubCopilotOrganizationOneDayUsageMetricsFilter.of(LocalDate.parse("2026-01-01")));
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/organization-1-day");
+    }
+
+    @Test
+    void copilotOrganizationOneDayUsageMetrics_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(GET, "/orgs/org/copilot/metrics/reports/organization-1-day", GitHubApiStubSupport.noContent());
+
+        final Optional<GitHubCopilotUsageMetrics1DayReport> result =
+                call(api -> api.copilotOrganizationOneDayUsageMetrics(
+                        "org", GitHubCopilotOrganizationOneDayUsageMetricsFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/organization-1-day");
+        HTTP.verifyQueryParam(GET, "/orgs/org/copilot/metrics/reports/organization-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/metrics/reports/organization-1-day");
+    }
+
+    @Test
+    void copilotOrganizationUsageMetrics_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/copilot/metrics/reports/organization-28-day/latest",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics28DayReport.class, "copilot-usage-metrics28-day-report.json")));
+
+        final GitHubCopilotUsageMetrics28DayReport result = call(api -> api.copilotOrganizationUsageMetrics("org"));
+
+        assertThat(result).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics28DayReport());
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/organization-28-day/latest");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/metrics/reports/organization-28-day/latest");
+    }
+
+    @Test
+    void copilotOrganizationUsageMetrics_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/copilot/metrics/reports/organization-28-day/latest", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request =
+                api -> api.copilotOrganizationUsageMetrics("org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/organization-28-day/latest");
+    }
+
+    @Test
+    void copilotOrganizationReposOneDayReport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/copilot/metrics/reports/repos-1-day",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics1DayReport.class, "copilot-usage-metrics1-day-report.json")));
+
+        final Optional<GitHubCopilotUsageMetrics1DayReport> result =
+                call(api -> api.copilotOrganizationReposOneDayReport(
+                        "org", GitHubCopilotOrganizationReposOneDayReportFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).contains(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/repos-1-day");
+        HTTP.verifyQueryParam(GET, "/orgs/org/copilot/metrics/reports/repos-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/metrics/reports/repos-1-day");
+    }
+
+    @Test
+    void copilotOrganizationReposOneDayReport_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/copilot/metrics/reports/repos-1-day", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request =
+                api -> api.copilotOrganizationReposOneDayReport(
+                        "org", GitHubCopilotOrganizationReposOneDayReportFilter.of(LocalDate.parse("2026-01-01")));
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/repos-1-day");
+    }
+
+    @Test
+    void copilotOrganizationReposOneDayReport_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(GET, "/orgs/org/copilot/metrics/reports/repos-1-day", GitHubApiStubSupport.noContent());
+
+        final Optional<GitHubCopilotUsageMetrics1DayReport> result =
+                call(api -> api.copilotOrganizationReposOneDayReport(
+                        "org", GitHubCopilotOrganizationReposOneDayReportFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/repos-1-day");
+        HTTP.verifyQueryParam(GET, "/orgs/org/copilot/metrics/reports/repos-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/metrics/reports/repos-1-day");
+    }
+
+    @Test
+    void copilotOrganizationUserTeamsOneDayReport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/copilot/metrics/reports/user-teams-1-day",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics1DayReport.class, "copilot-usage-metrics1-day-report.json")));
+
+        final Optional<GitHubCopilotUsageMetrics1DayReport> result =
+                call(api -> api.copilotOrganizationUserTeamsOneDayReport(
+                        "org", GitHubCopilotOrganizationUserTeamsOneDayReportFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).contains(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/user-teams-1-day");
+        HTTP.verifyQueryParam(GET, "/orgs/org/copilot/metrics/reports/user-teams-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/metrics/reports/user-teams-1-day");
+    }
+
+    @Test
+    void copilotOrganizationUserTeamsOneDayReport_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/copilot/metrics/reports/user-teams-1-day", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request =
+                api -> api.copilotOrganizationUserTeamsOneDayReport(
+                        "org", GitHubCopilotOrganizationUserTeamsOneDayReportFilter.of(LocalDate.parse("2026-01-01")));
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/user-teams-1-day");
+    }
+
+    @Test
+    void copilotOrganizationUserTeamsOneDayReport_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(GET, "/orgs/org/copilot/metrics/reports/user-teams-1-day", GitHubApiStubSupport.noContent());
+
+        final Optional<GitHubCopilotUsageMetrics1DayReport> result =
+                call(api -> api.copilotOrganizationUserTeamsOneDayReport(
+                        "org", GitHubCopilotOrganizationUserTeamsOneDayReportFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/user-teams-1-day");
+        HTTP.verifyQueryParam(GET, "/orgs/org/copilot/metrics/reports/user-teams-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/metrics/reports/user-teams-1-day");
+    }
+
+    @Test
+    void copilotOrganizationUsersOneDayUsageMetrics_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/copilot/metrics/reports/users-1-day",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics1DayReport.class, "copilot-usage-metrics1-day-report.json")));
+
+        final Optional<GitHubCopilotUsageMetrics1DayReport> result =
+                call(api -> api.copilotOrganizationUsersOneDayUsageMetrics(
+                        "org",
+                        GitHubCopilotOrganizationUsersOneDayUsageMetricsFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).contains(CopilotCatalogFixtures.copilotUsageMetrics1DayReport());
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/users-1-day");
+        HTTP.verifyQueryParam(GET, "/orgs/org/copilot/metrics/reports/users-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/metrics/reports/users-1-day");
+    }
+
+    @Test
+    void copilotOrganizationUsersOneDayUsageMetrics_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/copilot/metrics/reports/users-1-day", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request =
+                api -> api.copilotOrganizationUsersOneDayUsageMetrics(
+                        "org",
+                        GitHubCopilotOrganizationUsersOneDayUsageMetricsFilter.of(LocalDate.parse("2026-01-01")));
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/users-1-day");
+    }
+
+    @Test
+    void copilotOrganizationUsersOneDayUsageMetrics_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(GET, "/orgs/org/copilot/metrics/reports/users-1-day", GitHubApiStubSupport.noContent());
+
+        final Optional<GitHubCopilotUsageMetrics1DayReport> result =
+                call(api -> api.copilotOrganizationUsersOneDayUsageMetrics(
+                        "org",
+                        GitHubCopilotOrganizationUsersOneDayUsageMetricsFilter.of(LocalDate.parse("2026-01-01"))));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/users-1-day");
+        HTTP.verifyQueryParam(GET, "/orgs/org/copilot/metrics/reports/users-1-day", "day", "2026-01-01");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/metrics/reports/users-1-day");
+    }
+
+    @Test
+    void copilotOrganizationUsersUsageMetrics_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/copilot/metrics/reports/users-28-day/latest",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCopilotUsageMetrics28DayReport.class, "copilot-usage-metrics28-day-report.json")));
+
+        final GitHubCopilotUsageMetrics28DayReport result =
+                call(api -> api.copilotOrganizationUsersUsageMetrics("org"));
+
+        assertThat(result).isEqualTo(CopilotCatalogFixtures.copilotUsageMetrics28DayReport());
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/users-28-day/latest");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/metrics/reports/users-28-day/latest");
+    }
+
+    @Test
+    void copilotOrganizationUsersUsageMetrics_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/copilot/metrics/reports/users-28-day/latest", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotUsageMetricsApi, Object> request =
+                api -> api.copilotOrganizationUsersUsageMetrics("org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/metrics/reports/users-28-day/latest");
+    }
+
+    @Test
+    void getUsageRecords_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/copilot/usage-records",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubGetUsageRecordsItem.class, "get-usage-records-item.json")
+                                + "]")
+                        .header(
+                                "Link",
+                                "<" + base + "/enterprises/enterprise/copilot/usage-records?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubGetUsageRecordsItem.class, "get-usage-records-item.json") + "]"));
+
+        final List<GitHubGetUsageRecordsItem> items =
+                call(api -> api.getUsageRecords("enterprise").all());
+
+        assertThat(items)
+                .containsExactly(
+                        CopilotCatalogFixtures.getUsageRecordsItem(), CopilotCatalogFixtures.getUsageRecordsItem());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/usage-records", 2);
     }
 }

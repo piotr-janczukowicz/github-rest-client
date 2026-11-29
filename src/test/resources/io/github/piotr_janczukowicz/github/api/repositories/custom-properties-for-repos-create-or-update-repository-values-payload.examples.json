@@ -1,0 +1,23 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/create-or-update-custom-properties-values/value",
+      "json": {
+        "properties": [
+          {
+            "property_name": "environment",
+            "value": "production"
+          },
+          {
+            "property_name": "service",
+            "value": "web"
+          },
+          {
+            "property_name": "team",
+            "value": "octocat"
+          }
+        ]
+      }
+    }
+  ]
+}

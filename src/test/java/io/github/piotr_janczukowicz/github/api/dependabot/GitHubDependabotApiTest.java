@@ -3,88 +3,43 @@ package io.github.piotr_janczukowicz.github.api.dependabot;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.BeforeEach;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubDependabotApiTest {
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
-    }
-
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubDependabotApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void alerts_shouldReturnApi_whenConstructed() {
-        final GitHubDependabotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubDependabotApi(TestClients.caller(client));
-        }
+    void accessors_shouldReturnTheSameApi_whenAskedTwice() {
+        final GitHubCaller caller = GitHubApiTestClients.caller(HttpTransportMocks.mock());
+        final GitHubDependabotApi target = new GitHubDependabotApi(caller);
 
-        final GitHubDependabotAlertsApi alerts = api.alerts();
+        final List<Object> first = List.of(
+                target.alertDismissalRequests(),
+                target.alerts(),
+                target.repositoryAccess(),
+                target.runnerSettings(),
+                target.secrets());
+        final List<Object> second = List.of(
+                target.alertDismissalRequests(),
+                target.alerts(),
+                target.repositoryAccess(),
+                target.runnerSettings(),
+                target.secrets());
 
-        assertThat(alerts).isNotNull();
-    }
-
-    @Test
-    void repositoryAccess_shouldReturnApi_whenConstructed() {
-        final GitHubDependabotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubDependabotApi(TestClients.caller(client));
-        }
-
-        final GitHubDependabotRepositoryAccessApi repositoryAccess = api.repositoryAccess();
-
-        assertThat(repositoryAccess).isNotNull();
-    }
-
-    @Test
-    void secrets_shouldReturnApi_whenConstructed() {
-        final GitHubDependabotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubDependabotApi(TestClients.caller(client));
-        }
-
-        final GitHubDependabotSecretsApi secrets = api.secrets();
-
-        assertThat(secrets).isNotNull();
-    }
-
-    @Test
-    void alertDismissalRequests_shouldReturnApi_whenConstructed() {
-        final GitHubDependabotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubDependabotApi(TestClients.caller(client));
-        }
-
-        final GitHubDependabotAlertDismissalRequestsApi alertDismissalRequests = api.alertDismissalRequests();
-
-        assertThat(alertDismissalRequests).isNotNull();
-    }
-
-    @Test
-    void runnerSettings_shouldReturnApi_whenConstructed() {
-        final GitHubDependabotApi api;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            api = new GitHubDependabotApi(TestClients.caller(client));
-        }
-
-        final GitHubDependabotRunnerSettingsApi runnerSettings = api.runnerSettings();
-
-        assertThat(runnerSettings).isNotNull();
+        assertThat(second)
+                .usingElementComparator((left, right) -> left == right ? 0 : 1)
+                .containsExactlyElementsOf(first);
     }
 }

@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1stacks/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "pull_requests": [
+          101,
+          102,
+          103
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.HashMap;
@@ -11,31 +11,74 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdatePreReceiveHookPayloadTest {
 
     @Test
-    void constructor_shouldCopyMaps_whenCallerChangesThemLater() {
-        final Map<String, Object> repository = new HashMap<>(Map.of("full_name", "DevIns/hooks-repo"));
-        final Map<String, Object> environment = new HashMap<>(Map.of("id", 2));
-
-        final GitHubUpdatePreReceiveHookPayload payload = GitHubUpdatePreReceiveHookPayloadBuilder.builder()
-                .scriptRepository(repository)
-                .environment(environment)
+    void constructor_shouldLeaveScriptRepositoryNull_whenScriptRepositoryIsNull() {
+        final GitHubUpdatePreReceiveHookPayload value = GitHubUpdatePreReceiveHookPayloadBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.updatePreReceiveHookPayload())
+                .scriptRepository(null)
                 .build();
-        repository.put("other", "x");
-        environment.clear();
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.scriptRepository()).containsOnlyKeys("full_name");
-            softly.assertThat(payload.environment()).containsOnlyKeys("id");
-        });
+        assertThat(value.scriptRepository()).isNull();
     }
 
     @Test
-    void constructor_shouldKeepMapsNull_whenNotGiven() {
-        final GitHubUpdatePreReceiveHookPayload payload =
-                GitHubUpdatePreReceiveHookPayloadBuilder.builder().build();
+    void constructor_shouldKeepANullValue_whenScriptRepositoryHasOne() {
+        final Map<String, Object> values = new HashMap<>();
+        values.put("k", null);
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.scriptRepository()).isNull();
-            softly.assertThat(payload.environment()).isNull();
-        });
+        final GitHubUpdatePreReceiveHookPayload value = GitHubUpdatePreReceiveHookPayloadBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.updatePreReceiveHookPayload())
+                .scriptRepository(values)
+                .build();
+
+        assertThat(value.scriptRepository()).containsEntry("k", null);
+    }
+
+    @Test
+    void constructor_shouldCopyScriptRepository_whenSourceChanges() {
+        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final GitHubUpdatePreReceiveHookPayload value = GitHubUpdatePreReceiveHookPayloadBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.updatePreReceiveHookPayload())
+                .scriptRepository(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.scriptRepository()).isEqualTo(Map.of("key", "value"));
+    }
+
+    @Test
+    void constructor_shouldLeaveEnvironmentNull_whenEnvironmentIsNull() {
+        final GitHubUpdatePreReceiveHookPayload value = GitHubUpdatePreReceiveHookPayloadBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.updatePreReceiveHookPayload())
+                .environment(null)
+                .build();
+
+        assertThat(value.environment()).isNull();
+    }
+
+    @Test
+    void constructor_shouldKeepANullValue_whenEnvironmentHasOne() {
+        final Map<String, Object> values = new HashMap<>();
+        values.put("k", null);
+
+        final GitHubUpdatePreReceiveHookPayload value = GitHubUpdatePreReceiveHookPayloadBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.updatePreReceiveHookPayload())
+                .environment(values)
+                .build();
+
+        assertThat(value.environment()).containsEntry("k", null);
+    }
+
+    @Test
+    void constructor_shouldCopyEnvironment_whenSourceChanges() {
+        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final GitHubUpdatePreReceiveHookPayload value = GitHubUpdatePreReceiveHookPayloadBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.updatePreReceiveHookPayload())
+                .environment(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.environment()).isEqualTo(Map.of("key", "value"));
     }
 }

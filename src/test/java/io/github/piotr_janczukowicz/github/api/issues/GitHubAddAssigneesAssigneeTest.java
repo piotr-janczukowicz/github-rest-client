@@ -10,35 +10,16 @@ import org.junit.jupiter.api.Test;
 class GitHubAddAssigneesAssigneeTest {
 
     @Test
-    void ofLogin_shouldStoreValue_whenCalled() {
-        final GitHubAddAssigneesAssignee assignee = GitHubAddAssigneesAssignee.ofLogin("octocat");
+    void of_shouldGiveText() {
+        final GitHubAddAssigneesAssignee value = GitHubAddAssigneesAssignee.of("text");
 
-        assertThat(assignee.assigneeLogin()).isEqualTo("octocat");
+        assertThat(value).isEqualTo(new GitHubAddAssigneesAssignee.Text("text"));
     }
 
     @Test
-    void ofLogin_shouldThrow_whenLoginNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubAddAssigneesAssignee.ofLogin(null));
+    void constructor_shouldRefuseNull_whenTextValueIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubAddAssigneesAssignee.Text(null));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("login");
-    }
-
-    @Test
-    void ofDetails_shouldStoreValue_whenCalled() {
-        final GitHubAddAssigneesAssignee.Details details =
-                new GitHubAddAssigneesAssignee.Details("octocat", null, null, GitHubIssueUpdateConfidence.MEDIUM);
-
-        final GitHubAddAssigneesAssignee assignee = GitHubAddAssigneesAssignee.ofDetails(details);
-
-        assertThat(assignee.assigneeDetails()).isEqualTo(details);
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNoBranchSet() {
-        final Throwable thrown = catchThrowable(() -> new GitHubAddAssigneesAssignee(null, null));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("assigneeLogin or assigneeDetails must have exactly one value present");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }
 }

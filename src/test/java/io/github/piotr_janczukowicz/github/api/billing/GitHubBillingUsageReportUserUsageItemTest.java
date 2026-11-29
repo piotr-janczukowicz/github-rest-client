@@ -4,48 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubBillingUsageReportUserUsageItemTest {
 
-    @Test
-    void constructor_shouldThrow_whenDateNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBillingUsageReportUserUsageItemBuilder.builder(
-                        BillingCatalogFixtures.billingUsageReportUserUsageItem())
-                .date(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("date");
+    private static GitHubBillingUsageReportUserUsageItemBuilder valid() {
+        return GitHubBillingUsageReportUserUsageItemBuilder.builder(
+                BillingCatalogFixtures.billingUsageReportUserUsageItem());
     }
 
-    @Test
-    void constructor_shouldThrow_whenProductNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBillingUsageReportUserUsageItemBuilder.builder(
-                        BillingCatalogFixtures.billingUsageReportUserUsageItem())
-                .product(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("product");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("date", valid().date(null)),
+                Arguments.of("product", valid().product(null)),
+                Arguments.of("sku", valid().sku(null)),
+                Arguments.of("unitType", valid().unitType(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenSkuNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBillingUsageReportUserUsageItemBuilder.builder(
-                        BillingCatalogFixtures.billingUsageReportUserUsageItem())
-                .sku(null)
-                .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubBillingUsageReportUserUsageItemBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sku");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUnitTypeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBillingUsageReportUserUsageItemBuilder.builder(
-                        BillingCatalogFixtures.billingUsageReportUserUsageItem())
-                .unitType(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("unitType");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

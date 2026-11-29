@@ -10,22 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubDeleteAnalysisFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters() {
-        assertThat(GitHubDeleteAnalysisFilter.empty().toQueryParameters()).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldReturnEmpty_whenNull() {
-        assertThat(GitHubDeleteAnalysisFilterBuilder.builder().build().toQueryParameters())
-                .isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldEncodeEveryField() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubDeleteAnalysisFilter filter = GitHubDeleteAnalysisFilterBuilder.builder()
-                .confirmDelete("true")
+                .confirmDelete("confirm_delete")
                 .build();
 
-        assertThat(filter.toQueryParameters()).isEqualTo(Map.of("confirm_delete", "true"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("confirm_delete", "confirm_delete"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubDeleteAnalysisFilter filter = GitHubDeleteAnalysisFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

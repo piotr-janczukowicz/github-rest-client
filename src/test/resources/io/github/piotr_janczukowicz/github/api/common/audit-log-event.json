@@ -1,0 +1,65 @@
+{
+  "@timestamp": 1767225600000,
+  "action": "action",
+  "active": true,
+  "active_was": true,
+  "actor": "actor",
+  "actor_id": 3000000000,
+  "actor_location": {
+    "country_name": "country_name"
+  },
+  "data": {
+    "key": "value"
+  },
+  "org_id": 3000000000,
+  "user_id": 3000000000,
+  "business_id": 3000000000,
+  "blocked_user": "blocked_user",
+  "business": "business",
+  "config": [
+    {
+      "key": "value"
+    }
+  ],
+  "config_was": [
+    {
+      "key": "value"
+    }
+  ],
+  "content_type": "content_type",
+  "operation_type": "operation_type",
+  "created_at": 3000000000,
+  "deploy_key_fingerprint": "deploy_key_fingerprint",
+  "_document_id": "_document_id",
+  "emoji": "emoji",
+  "events": [
+    {
+      "key": "value"
+    }
+  ],
+  "events_were": [
+    {
+      "key": "value"
+    }
+  ],
+  "explanation": "explanation",
+  "fingerprint": "fingerprint",
+  "hook_id": 3000000000,
+  "limited_availability": true,
+  "message": "message",
+  "name": "name",
+  "old_user": "old_user",
+  "openssh_public_key": "openssh_public_key",
+  "org": "org",
+  "previous_visibility": "previous_visibility",
+  "read_only": true,
+  "repo": "repo",
+  "repository": "repository",
+  "repository_public": true,
+  "target_login": "target_login",
+  "team": "team",
+  "transport_protocol": 1,
+  "transport_protocol_name": "transport_protocol_name",
+  "user": "user",
+  "visibility": "visibility"
+}

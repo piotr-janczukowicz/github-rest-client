@@ -1,13 +1,12 @@
 {
   "pluginAssignments": {
-    "code-review@acme-marketplace": {
+    "key": {
       "state": "defaultEnabled"
     }
   },
   "extraKnownMarketplaces": {
-    "acme-marketplace": {
-      "source": "github"
+    "key": {
+      "key": "value"
     }
-  },
-  "futureSetting": "enabled"
+  }
 }

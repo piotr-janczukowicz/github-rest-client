@@ -1,5 +1,5 @@
 {
-  "resource_type": "User",
-  "name": "octocat",
-  "previous_cost_center": "Default"
+  "resource_type": "resource_type",
+  "name": "name",
+  "previous_cost_center": "previous_cost_center"
 }

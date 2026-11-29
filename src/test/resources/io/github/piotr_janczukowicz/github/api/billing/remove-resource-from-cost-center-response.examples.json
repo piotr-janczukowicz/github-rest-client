@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/responses/remove_resource_from_cost_center/content/application~1json/examples/default/value",
+      "json": {
+        "message": "Resources successfully removed from the cost center."
+      }
+    }
+  ]
+}

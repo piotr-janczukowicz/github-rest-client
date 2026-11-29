@@ -1,14 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.collaborators;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Collaborator permission filter. */
-@CatalogSchema("operations/repos/list-collaborators/parameters/3")
 public enum GitHubCollaboratorPermission {
     PULL("pull"),
     TRIAGE("triage"),
@@ -17,39 +12,30 @@ public enum GitHubCollaboratorPermission {
     MAINTAIN("maintain"),
     ADMIN("admin");
 
-    private static final EnumUtils.WireIndex<GitHubCollaboratorPermission> WIRE_INDEX =
-            EnumUtils.index(GitHubCollaboratorPermission.class, GitHubCollaboratorPermission::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCollaboratorPermission> VALUE_INDEX =
+            EnumUtils.index(GitHubCollaboratorPermission.class, GitHubCollaboratorPermission::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCollaboratorPermission(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCollaboratorPermission(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Permission from GitHub's collaborator list {@code permission} parameter.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching permission
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known permission
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCollaboratorPermission fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub collaborator permission: " + value));
+    public static GitHubCollaboratorPermission of(final String value) {
+        return VALUE_INDEX.require(value, "collaborator permission");
     }
 }

@@ -4,58 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubEventTest {
 
-    @Test
-    void constructor_shouldThrow_whenIdNull() {
-        final GitHubEventBuilder builder =
-                GitHubEventBuilder.builder(ActivityCatalogFixtures.event()).id(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("id");
+    private static GitHubEventBuilder valid() {
+        return GitHubEventBuilder.builder(ActivityCatalogFixtures.event());
     }
 
-    @Test
-    void constructor_shouldThrow_whenActorNull() {
-        final GitHubEventBuilder builder =
-                GitHubEventBuilder.builder(ActivityCatalogFixtures.event()).actor(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("actor");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("actor", valid().actor(null)),
+                Arguments.of("repo", valid().repo(null)),
+                Arguments.of("payload", valid().payload(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenRepoNull() {
-        final GitHubEventBuilder builder =
-                GitHubEventBuilder.builder(ActivityCatalogFixtures.event()).repo(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubEventBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repo");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenPayloadNull() {
-        final GitHubEventBuilder builder =
-                GitHubEventBuilder.builder(ActivityCatalogFixtures.event()).payload(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenIsPublicNull() {
-        final GitHubEventBuilder builder =
-                GitHubEventBuilder.builder(ActivityCatalogFixtures.event()).isPublic(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("isPublic");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

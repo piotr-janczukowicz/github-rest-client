@@ -1,58 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Whether all or only selected repositories are accessible. */
-@CatalogSchema(
-        "operations/enterprise-apps/change-installation-repository-access-selection/requestBody/properties/repository_selection")
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
 public enum GitHubChangeRepositoryAccessSelection {
-    /** All. */
     ALL("all"),
-    /** Selected. */
     SELECTED("selected");
 
-    private static final EnumUtils.WireIndex<GitHubChangeRepositoryAccessSelection> WIRE_INDEX = EnumUtils.index(
-            GitHubChangeRepositoryAccessSelection.class, GitHubChangeRepositoryAccessSelection::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubChangeRepositoryAccessSelection> VALUE_INDEX =
+            EnumUtils.index(GitHubChangeRepositoryAccessSelection.class, GitHubChangeRepositoryAccessSelection::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubChangeRepositoryAccessSelection(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubChangeRepositoryAccessSelection(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Value from a wire string.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubChangeRepositoryAccessSelection fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Unknown GitHub change repository access selection: " + value));
+    public static GitHubChangeRepositoryAccessSelection of(final String value) {
+        return VALUE_INDEX.require(value, "change repository access selection");
     }
 }

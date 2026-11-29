@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubRunnerLabelsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenLabelsNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenLabelsIsNull() {
+        final GitHubRunnerLabelsBuilder builder = GitHubRunnerLabelsBuilder.builder(
+                        ActionsCatalogFixtures.runnerLabels())
+                .labels(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubRunnerLabels(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("labels");
     }

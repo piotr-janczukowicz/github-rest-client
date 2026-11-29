@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1check-suites/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "head_sha": "d6fde92930d4715a2b49857d24b940956b26d2d3"
+      }
+    }
+  ]
+}

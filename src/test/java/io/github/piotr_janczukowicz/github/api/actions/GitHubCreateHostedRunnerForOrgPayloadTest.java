@@ -4,53 +4,81 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCreateHostedRunnerForOrgPayloadTest {
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenNameNull() {
-        final GitHubCreateHostedRunnerImage image = ActionsCatalogFixtures.createHostedRunnerImage();
-        final String size = "size-sample";
-        final int runnerGroupId = 1;
-        final Integer maximumRunners = 1;
-        final Boolean enableStaticIp = true;
-        final Boolean imageGen = true;
+    private static GitHubCreateHostedRunnerForOrgPayloadBuilder valid() {
+        return GitHubCreateHostedRunnerForOrgPayloadBuilder.builder(
+                ActionsCatalogFixtures.createHostedRunnerForOrgPayload());
+    }
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateHostedRunnerForOrgPayload(
-                null, image, size, runnerGroupId, maximumRunners, enableStaticIp, imageGen));
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("image", valid().image(null)),
+                Arguments.of("size", valid().size(null)));
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCreateHostedRunnerForOrgPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenImageNull() {
-        final String name = "name-sample";
-        final String size = "size-sample";
-        final int runnerGroupId = 1;
-        final Integer maximumRunners = 1;
-        final Boolean enableStaticIp = true;
-        final Boolean imageGen = true;
+    void constructor_shouldRefuse_whenNameIsTooShort() {
+        final GitHubCreateHostedRunnerForOrgPayloadBuilder builder =
+                GitHubCreateHostedRunnerForOrgPayloadBuilder.builder(
+                                ActionsCatalogFixtures.createHostedRunnerForOrgPayload())
+                        .name("");
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateHostedRunnerForOrgPayload(
-                name, null, size, runnerGroupId, maximumRunners, enableStaticIp, imageGen));
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("image");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenSizeNull() {
-        final String name = "name-sample";
-        final GitHubCreateHostedRunnerImage image = ActionsCatalogFixtures.createHostedRunnerImage();
-        final int runnerGroupId = 1;
-        final Integer maximumRunners = 1;
-        final Boolean enableStaticIp = true;
-        final Boolean imageGen = true;
+    void constructor_shouldAccept_whenNameHasTheMinimumLength() {
+        final GitHubCreateHostedRunnerForOrgPayloadBuilder builder =
+                GitHubCreateHostedRunnerForOrgPayloadBuilder.builder(
+                                ActionsCatalogFixtures.createHostedRunnerForOrgPayload())
+                        .name("x".repeat(1));
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateHostedRunnerForOrgPayload(
-                name, image, null, runnerGroupId, maximumRunners, enableStaticIp, imageGen));
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("size");
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenNameIsTooLong() {
+        final GitHubCreateHostedRunnerForOrgPayloadBuilder builder =
+                GitHubCreateHostedRunnerForOrgPayloadBuilder.builder(
+                                ActionsCatalogFixtures.createHostedRunnerForOrgPayload())
+                        .name("x".repeat(65));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenNameHasTheMaximumLength() {
+        final GitHubCreateHostedRunnerForOrgPayloadBuilder builder =
+                GitHubCreateHostedRunnerForOrgPayloadBuilder.builder(
+                                ActionsCatalogFixtures.createHostedRunnerForOrgPayload())
+                        .name("x".repeat(64));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -19,201 +20,231 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * GitHub Secret Scanning alerts REST resource for API version {@code 2026-03-10}.
- *
- * <p>Read and update secret scanning alerts, push protection bypasses, and scan history for organizations and
- * repositories.
- */
 public final class GitHubSecretScanningAlertsApi extends GitHubResourceApi {
-
-    private static final PathTemplate SECRET_SCANNING_SCAN_HISTORY =
-            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/scan-history");
-    private static final PathTemplate SECRET_SCANNING_ALERT_LOCATIONS =
-            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}/locations");
-    private static final PathTemplate SECRET_SCANNING_PUSH_PROTECTION_BYPASSES =
-            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/push-protection-bypasses");
-    private static final PathTemplate SECRET_SCANNING_ALERT =
-            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}");
-    private static final PathTemplate REPO_SECRET_SCANNING_ALERTS =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST_ALERTS_FOR_ORG = PathTemplate.of("/orgs/{org}/secret-scanning/alerts");
+    private static final PathTemplate LIST_ALERTS_FOR_REPO =
             PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/alerts");
-    private static final PathTemplate ORG_SECRET_SCANNING_ALERTS =
-            PathTemplate.of("/orgs/{org}/secret-scanning/alerts");
-    private static final PathTemplate ENTERPRISE_PUBLIC_MONITORING_ALERTS =
-            PathTemplate.of("/enterprises/{enterprise}/secret-scanning/public-monitoring-alerts");
-    private static final PathTemplate ENTERPRISE_PUBLIC_MONITORING_ALERT =
-            PathTemplate.of("/enterprises/{enterprise}/secret-scanning/public-monitoring-alerts/{alert_number}");
-    private static final PathTemplate ENTERPRISE_SECRET_SCANNING_ALERTS =
+    private static final PathTemplate GET_ALERT =
+            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}");
+    private static final PathTemplate LIST_LOCATIONS_FOR_ALERT =
+            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}/locations");
+    private static final PathTemplate CREATE_PUSH_PROTECTION_BYPASS =
+            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/push-protection-bypasses");
+    private static final PathTemplate GET_SCAN_HISTORY =
+            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/scan-history");
+    private static final PathTemplate LIST_ALERTS_FOR_ENTERPRISE =
             PathTemplate.of("/enterprises/{enterprise}/secret-scanning/alerts");
-
-    private static final JsonType<List<GitHubPublicMonitoringAlert>> PUBLIC_MONITORING_ALERTS_TYPE =
-            JsonTypes.listOf(GitHubPublicMonitoringAlert.class);
-    private static final JsonType<List<GitHubOrganizationSecretScanningAlert>> ORG_ALERTS_TYPE =
-            JsonTypes.listOf(GitHubOrganizationSecretScanningAlert.class);
-    private static final JsonType<List<GitHubSecretScanningAlert>> REPO_ALERTS_TYPE =
+    private static final PathTemplate LIST_PUBLIC_MONITORING_ALERTS_FOR_ENTERP =
+            PathTemplate.of("/enterprises/{enterprise}/secret-scanning/public-monitoring-alerts");
+    private static final PathTemplate GET_PUBLIC_MONITORING_ALERT_FOR_ENTERPRI =
+            PathTemplate.of("/enterprises/{enterprise}/secret-scanning/public-monitoring-alerts/{alert_number}");
+    private static final JsonType<List<GitHubOrganizationSecretScanningAlert>>
+            ORGANIZATION_SECRET_SCANNING_ALERT_LIST_TYPE =
+                    JsonTypes.listOf(GitHubOrganizationSecretScanningAlert.class);
+    private static final JsonType<List<GitHubSecretScanningAlert>> SECRET_SCANNING_ALERT_LIST_TYPE =
             JsonTypes.listOf(GitHubSecretScanningAlert.class);
-    private static final JsonType<List<GitHubSecretScanningLocation>> LOCATIONS_TYPE =
+    private static final JsonType<List<GitHubSecretScanningLocation>> SECRET_SCANNING_LOCATION_LIST_TYPE =
             JsonTypes.listOf(GitHubSecretScanningLocation.class);
+    private static final JsonType<List<GitHubPublicMonitoringAlert>> PUBLIC_MONITORING_ALERT_LIST_TYPE =
+            JsonTypes.listOf(GitHubPublicMonitoringAlert.class);
+    private static final GitHubListSpec<GitHubOrganizationSecretScanningAlert>
+            ORGANIZATION_SECRET_SCANNING_ALERT_CURSOR_SPEC = GitHubListSpec.array(
+                    GitHubPageRequestKindValidators.CURSOR, ORGANIZATION_SECRET_SCANNING_ALERT_LIST_TYPE);
+    private static final GitHubListSpec<GitHubSecretScanningAlert> SECRET_SCANNING_ALERT_CURSOR_SPEC =
+            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, SECRET_SCANNING_ALERT_LIST_TYPE);
+    private static final GitHubListSpec<GitHubSecretScanningLocation> SECRET_SCANNING_LOCATION_SPEC =
+            GitHubListSpec.pages(SECRET_SCANNING_LOCATION_LIST_TYPE);
+    private static final GitHubListSpec<GitHubPublicMonitoringAlert> PUBLIC_MONITORING_ALERT_CURSOR_SPEC =
+            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, PUBLIC_MONITORING_ALERT_LIST_TYPE);
 
-    /**
-     * Secret scanning alerts resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubSecretScanningAlertsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List organization secret scanning alerts ({@code GET /orgs/{org}/secret-scanning/alerts}).
+     * List alerts for org ({@code GET /orgs/{org}/secret-scanning/alerts}).
      *
-     * @param org organization login
-     * @return first HTTP page of organization alerts
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubOrganizationSecretScanningAlert> listOrgAlerts(final String org) throws IOException {
-        return listOrgAlerts(org, GitHubListSecretScanningAlertsFilter.empty(), GitHubPageRequest.byPage());
+    public GitHubPage<GitHubOrganizationSecretScanningAlert> listAlertsForOrg(final String org) throws IOException {
+        return listAlertsForOrg(org, GitHubListSecretScanningAlertsFilter.empty(), GitHubPageRequest.byCursor());
     }
 
     /**
-     * List organization secret scanning alerts ({@code GET /orgs/{org}/secret-scanning/alerts}).
+     * List alerts for org ({@code GET /orgs/{org}/secret-scanning/alerts}).
      *
-     * @param org organization login
-     * @param filter query filters
-     * @return first HTTP page of organization alerts
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubOrganizationSecretScanningAlert> listAlertsForOrg(
+            final String org, final GitHubPageRequest request) throws IOException {
+        return listAlertsForOrg(org, GitHubListSecretScanningAlertsFilter.empty(), request);
+    }
+
+    /**
+     * List alerts for org ({@code GET /orgs/{org}/secret-scanning/alerts}).
+     *
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubOrganizationSecretScanningAlert> listOrgAlerts(
+    public GitHubPage<GitHubOrganizationSecretScanningAlert> listAlertsForOrg(
             final String org, final GitHubListSecretScanningAlertsFilter filter) throws IOException {
-        return listOrgAlerts(org, filter, GitHubPageRequest.byPage());
+        return listAlertsForOrg(org, filter, GitHubPageRequest.byCursor());
     }
 
     /**
-     * List organization secret scanning alerts ({@code GET /orgs/{org}/secret-scanning/alerts}).
+     * List alerts for org ({@code GET /orgs/{org}/secret-scanning/alerts}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest},
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest}, and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest}.
-     *
-     * @param org organization login
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of organization alerts
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since variant
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubOrganizationSecretScanningAlert> listOrgAlerts(
+    public GitHubPage<GitHubOrganizationSecretScanningAlert> listAlertsForOrg(
             final String org, final GitHubListSecretScanningAlertsFilter filter, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(org, "org");
         requireNonNull(filter, PARAM_FILTER);
-
-        return list(
-                ORG_SECRET_SCANNING_ALERTS,
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_ALERTS_FOR_ORG,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.PAGE_OR_CURSOR, ORG_ALERTS_TYPE),
+                ORGANIZATION_SECRET_SCANNING_ALERT_CURSOR_SPEC,
                 org);
     }
 
     /**
-     * List repository secret scanning alerts ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts}).
+     * List alerts for repo ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of repository alerts
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubSecretScanningAlert> listRepoAlerts(final String owner, final String repo)
+    public GitHubPage<GitHubSecretScanningAlert> listAlertsForRepo(final String owner, final String repo)
             throws IOException {
-        return listRepoAlerts(owner, repo, GitHubListSecretScanningAlertsFilter.empty(), GitHubPageRequest.byPage());
+        return listAlertsForRepo(
+                owner, repo, GitHubListSecretScanningAlertsFilter.empty(), GitHubPageRequest.byCursor());
     }
 
     /**
-     * List repository secret scanning alerts ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts}).
+     * List alerts for repo ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @return first HTTP page of repository alerts
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubSecretScanningAlert> listAlertsForRepo(
+            final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        return listAlertsForRepo(owner, repo, GitHubListSecretScanningAlertsFilter.empty(), request);
+    }
+
+    /**
+     * List alerts for repo ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubSecretScanningAlert> listRepoAlerts(
+    public GitHubPage<GitHubSecretScanningAlert> listAlertsForRepo(
             final String owner, final String repo, final GitHubListSecretScanningAlertsFilter filter)
             throws IOException {
-        return listRepoAlerts(owner, repo, filter, GitHubPageRequest.byPage());
+        return listAlertsForRepo(owner, repo, filter, GitHubPageRequest.byCursor());
     }
 
     /**
-     * List repository secret scanning alerts ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts}).
+     * List alerts for repo ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest},
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest}, and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest}.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of repository alerts
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is a since variant
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubSecretScanningAlert> listRepoAlerts(
+    public GitHubPage<GitHubSecretScanningAlert> listAlertsForRepo(
             final String owner,
             final String repo,
             final GitHubListSecretScanningAlertsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
-
-        return list(
-                REPO_SECRET_SCANNING_ALERTS,
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_ALERTS_FOR_REPO,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.PAGE_OR_CURSOR, REPO_ALERTS_TYPE),
+                SECRET_SCANNING_ALERT_CURSOR_SPEC,
                 owner,
                 repo);
     }
 
     /**
-     * Get a secret scanning alert ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}}).
+     * Get alert ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param alertNumber alert number
-     * @return the alert with metadata, or empty if not found (HTTP 404)
+     * @param owner the owner
+     * @param repo the repo
+     * @param alertNumber the alert_number
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubSecretScanningAlertWithMetadata> getAlert(
-            final String owner, final String repo, final int alertNumber) throws IOException {
+            final String owner, final String repo, final long alertNumber) throws IOException {
         return getAlert(owner, repo, alertNumber, GitHubGetSecretScanningAlertFilter.empty());
     }
 
     /**
-     * Get a secret scanning alert ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}}).
+     * Get alert ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param alertNumber alert number
-     * @param filter query filters
-     * @return the alert with metadata, or empty if not found (HTTP 404)
+     * @param owner the owner
+     * @param repo the repo
+     * @param alertNumber the alert_number
+     * @param filter the optional query parameters
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -222,50 +253,90 @@ public final class GitHubSecretScanningAlertsApi extends GitHubResourceApi {
     public Optional<GitHubSecretScanningAlertWithMetadata> getAlert(
             final String owner,
             final String repo,
-            final int alertNumber,
+            final long alertNumber,
             final GitHubGetSecretScanningAlertFilter filter)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
-
-        return caller.fetchOrEmpty(
-                get(SECRET_SCANNING_ALERT, owner, repo, alertNumber).withQuery(filter.toQueryParameters()),
+        return caller.find(
+                get(GET_ALERT, owner, repo, alertNumber).withQuery(filter.toQueryParameters()),
                 GitHubSecretScanningAlertWithMetadata.class);
     }
 
     /**
-     * Update a secret scanning alert ({@code PATCH /repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}}).
+     * Update alert ({@code PATCH /repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param alertNumber alert number
-     * @param payload fields to update
-     * @return the updated alert with metadata
+     * @param owner the owner
+     * @param repo the repo
+     * @param alertNumber the alert_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubSecretScanningAlertWithMetadata updateAlert(
             final String owner,
             final String repo,
-            final int alertNumber,
+            final long alertNumber,
             final GitHubUpdateSecretScanningAlertPayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(SECRET_SCANNING_ALERT, owner, repo, alertNumber), payload),
+                caller.json(patch(GET_ALERT, owner, repo, alertNumber), payload),
                 GitHubSecretScanningAlertWithMetadata.class);
     }
 
     /**
-     * Create a push protection bypass ({@code POST /repos/{owner}/{repo}/secret-scanning/push-protection-bypasses}).
+     * List locations for alert ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}/locations}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload bypass details
-     * @return created bypass
+     * @param owner the owner
+     * @param repo the repo
+     * @param alertNumber the alert_number
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubSecretScanningLocation> listLocationsForAlert(
+            final String owner, final String repo, final long alertNumber) throws IOException {
+        return listLocationsForAlert(owner, repo, alertNumber, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List locations for alert ({@code GET /repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}/locations}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param alertNumber the alert_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubSecretScanningLocation> listLocationsForAlert(
+            final String owner, final String repo, final long alertNumber, final GitHubPageRequest request)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_LOCATIONS_FOR_ALERT, Map.of(), request, SECRET_SCANNING_LOCATION_SPEC, owner, repo, alertNumber);
+    }
+
+    /**
+     * Create push protection bypass ({@code POST /repos/{owner}/{repo}/secret-scanning/push-protection-bypasses}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -274,81 +345,35 @@ public final class GitHubSecretScanningAlertsApi extends GitHubResourceApi {
     public GitHubSecretScanningPushProtectionBypass createPushProtectionBypass(
             final String owner, final String repo, final GitHubCreatePushProtectionBypassPayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(SECRET_SCANNING_PUSH_PROTECTION_BYPASSES, owner, repo), payload),
+                caller.json(post(CREATE_PUSH_PROTECTION_BYPASS, owner, repo), payload),
                 GitHubSecretScanningPushProtectionBypass.class);
     }
 
     /**
-     * List locations for a secret scanning alert ({@code GET
-     * /repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}/locations}).
+     * Get scan history ({@code GET /repos/{owner}/{repo}/secret-scanning/scan-history}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param alertNumber alert number
-     * @return first HTTP page of alert locations
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubSecretScanningLocation> listAlertLocations(
-            final String owner, final String repo, final int alertNumber) throws IOException {
-        return listAlertLocations(owner, repo, alertNumber, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List locations for a secret scanning alert ({@code GET
-     * /repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}/locations}).
-     *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} only.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param alertNumber alert number
-     * @param request pagination token
-     * @return first HTTP page of alert locations
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is a since or
-     *     cursor variant
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubSecretScanningLocation> listAlertLocations(
-            final String owner, final String repo, final int alertNumber, final GitHubPageRequest request)
-            throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(SECRET_SCANNING_ALERT_LOCATIONS, Map.of(), request, LOCATIONS_TYPE, owner, repo, alertNumber);
-    }
-
-    /**
-     * Get secret scanning scan history for a repository ({@code GET
-     * /repos/{owner}/{repo}/secret-scanning/scan-history}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return scan history
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubSecretScanningScanHistory getScanHistory(final String owner, final String repo) throws IOException {
-        return caller.fetch(get(SECRET_SCANNING_SCAN_HISTORY, owner, repo), GitHubSecretScanningScanHistory.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(get(GET_SCAN_HISTORY, owner, repo), GitHubSecretScanningScanHistory.class);
     }
 
     /**
-     * List enterprise secret scanning alerts ({@code GET /enterprises/{enterprise}/secret-scanning/alerts}) with no
-     * filter.
+     * List alerts for enterprise ({@code GET /enterprises/{enterprise}/secret-scanning/alerts}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()}. See {@link #listAlertsForEnterprise(String,
-     * GitHubListAlertsForEnterpriseFilter, GitHubPageRequest)}.
-     *
-     * @param enterprise enterprise slug
-     * @return first HTTP page of enterprise alerts
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -363,13 +388,30 @@ public final class GitHubSecretScanningAlertsApi extends GitHubResourceApi {
     }
 
     /**
-     * List enterprise secret scanning alerts ({@code GET /enterprises/{enterprise}/secret-scanning/alerts}).
+     * List alerts for enterprise ({@code GET /enterprises/{enterprise}/secret-scanning/alerts}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()}.
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubOrganizationSecretScanningAlert> listAlertsForEnterprise(
+            final String enterprise, final GitHubPageRequest request) throws IOException {
+        return listAlertsForEnterprise(enterprise, GitHubListAlertsForEnterpriseFilter.empty(), request);
+    }
+
+    /**
+     * List alerts for enterprise ({@code GET /enterprises/{enterprise}/secret-scanning/alerts}).
      *
-     * @param enterprise enterprise slug
-     * @param filter query filters
-     * @return first HTTP page of enterprise alerts
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -384,16 +426,13 @@ public final class GitHubSecretScanningAlertsApi extends GitHubResourceApi {
     }
 
     /**
-     * List enterprise secret scanning alerts ({@code GET /enterprises/{enterprise}/secret-scanning/alerts}).
+     * List alerts for enterprise ({@code GET /enterprises/{enterprise}/secret-scanning/alerts}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest} only.
-     *
-     * @param enterprise enterprise slug
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of enterprise alerts
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is a page or since variant
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -405,25 +444,23 @@ public final class GitHubSecretScanningAlertsApi extends GitHubResourceApi {
             final String enterprise, final GitHubListAlertsForEnterpriseFilter filter, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ENTERPRISE_SECRET_SCANNING_ALERTS,
+        return pageList(
+                LIST_ALERTS_FOR_ENTERPRISE,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, ORG_ALERTS_TYPE),
+                ORGANIZATION_SECRET_SCANNING_ALERT_CURSOR_SPEC,
                 enterprise);
     }
 
     /**
-     * List public monitoring alerts of an enterprise ({@code GET
+     * List public monitoring alerts for enterprise ({@code GET
      * /enterprises/{enterprise}/secret-scanning/public-monitoring-alerts}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()}.
-     *
-     * @param enterprise enterprise slug
-     * @return first HTTP page of public monitoring alerts
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -437,14 +474,32 @@ public final class GitHubSecretScanningAlertsApi extends GitHubResourceApi {
     }
 
     /**
-     * List public monitoring alerts of an enterprise ({@code GET
+     * List public monitoring alerts for enterprise ({@code GET
      * /enterprises/{enterprise}/secret-scanning/public-monitoring-alerts}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()}.
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public GitHubPage<GitHubPublicMonitoringAlert> listPublicMonitoringAlertsForEnterprise(
+            final String enterprise, final GitHubPageRequest request) throws IOException {
+        return listPublicMonitoringAlertsForEnterprise(
+                enterprise, GitHubListPublicMonitoringAlertsForEnterpriseFilter.empty(), request);
+    }
+
+    /**
+     * List public monitoring alerts for enterprise ({@code GET
+     * /enterprises/{enterprise}/secret-scanning/public-monitoring-alerts}).
      *
-     * @param enterprise enterprise slug
-     * @param filter query filters
-     * @return first HTTP page of public monitoring alerts
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -459,17 +514,14 @@ public final class GitHubSecretScanningAlertsApi extends GitHubResourceApi {
     }
 
     /**
-     * List public monitoring alerts of an enterprise ({@code GET
+     * List public monitoring alerts for enterprise ({@code GET
      * /enterprises/{enterprise}/secret-scanning/public-monitoring-alerts}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest} only.
-     *
-     * @param enterprise enterprise slug
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of public monitoring alerts
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is a page or since variant
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -482,45 +534,47 @@ public final class GitHubSecretScanningAlertsApi extends GitHubResourceApi {
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ENTERPRISE_PUBLIC_MONITORING_ALERTS,
+        return pageList(
+                LIST_PUBLIC_MONITORING_ALERTS_FOR_ENTERP,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, PUBLIC_MONITORING_ALERTS_TYPE),
+                PUBLIC_MONITORING_ALERT_CURSOR_SPEC,
                 enterprise);
     }
 
     /**
-     * Get a public monitoring alert of an enterprise ({@code GET
+     * Get public monitoring alert for enterprise ({@code GET
      * /enterprises/{enterprise}/secret-scanning/public-monitoring-alerts/{alert_number}}).
      *
-     * @param enterprise enterprise slug
-     * @param alertNumber alert number
-     * @return the alert, or empty on HTTP 404
+     * @param enterprise the enterprise
+     * @param alertNumber the alert_number
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubPublicMonitoringAlert> getPublicMonitoringAlertForEnterprise(
-            final String enterprise, final int alertNumber) throws IOException {
+            final String enterprise, final long alertNumber) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(
-                get(ENTERPRISE_PUBLIC_MONITORING_ALERT, enterprise, alertNumber), GitHubPublicMonitoringAlert.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.find(
+                get(GET_PUBLIC_MONITORING_ALERT_FOR_ENTERPRI, enterprise, alertNumber),
+                GitHubPublicMonitoringAlert.class);
     }
 
     /**
-     * Update a public monitoring alert of an enterprise ({@code PATCH
+     * Update public monitoring alert for enterprise ({@code PATCH
      * /enterprises/{enterprise}/secret-scanning/public-monitoring-alerts/{alert_number}}).
      *
-     * @param enterprise enterprise slug
-     * @param alertNumber alert number
-     * @param payload state and resolution to set
-     * @return the updated alert
+     * @param enterprise the enterprise
+     * @param alertNumber the alert_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -530,14 +584,14 @@ public final class GitHubSecretScanningAlertsApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubPublicMonitoringAlert updatePublicMonitoringAlertForEnterprise(
             final String enterprise,
-            final int alertNumber,
+            final long alertNumber,
             final GitHubUpdatePublicMonitoringAlertForEnterprisePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(ENTERPRISE_PUBLIC_MONITORING_ALERT, enterprise, alertNumber), payload),
+                caller.json(patch(GET_PUBLIC_MONITORING_ALERT_FOR_ENTERPRI, enterprise, alertNumber), payload),
                 GitHubPublicMonitoringAlert.class);
     }
 }

@@ -12,25 +12,38 @@ import org.junit.jupiter.api.Test;
 class GitHubCopilotOrganizationReposOneDayReportFilterTest {
 
     @Test
-    void of_shouldSetDay_whenCalled() {
-        final GitHubCopilotOrganizationReposOneDayReportFilter filter =
-                GitHubCopilotOrganizationReposOneDayReportFilter.of(LocalDate.parse("2025-10-13"));
+    void constructor_shouldRefuseNull_whenDayIsNull() {
+        final GitHubCopilotOrganizationReposOneDayReportFilterBuilder builder =
+                GitHubCopilotOrganizationReposOneDayReportFilterBuilder.builder(
+                                GitHubCopilotOrganizationReposOneDayReportFilterBuilder.builder()
+                                        .day(LocalDate.parse("2026-01-01"))
+                                        .build())
+                        .day(null);
 
-        assertThat(filter.day()).isEqualTo(LocalDate.parse("2025-10-13"));
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeDay_whenFilterSet() {
-        final GitHubCopilotOrganizationReposOneDayReportFilter filter =
-                CopilotCatalogFixtures.copilotOrganizationReposOneDayReportFilter();
-
-        assertThat(filter.toQueryParameters()).isEqualTo(Map.of("day", "2025-10-13"));
-    }
-
-    @Test
-    void constructor_shouldThrow_whenDayNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCopilotOrganizationReposOneDayReportFilter(null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("day");
+    }
+
+    @Test
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubCopilotOrganizationReposOneDayReportFilter filter =
+                GitHubCopilotOrganizationReposOneDayReportFilterBuilder.builder()
+                        .day(LocalDate.parse("2026-01-01"))
+                        .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("day", "2026-01-01"));
+    }
+
+    @Test
+    void toQueryParameters_shouldHoldOnlyTheRequiredParameters_whenBuiltWithOf() {
+        final GitHubCopilotOrganizationReposOneDayReportFilter filter =
+                GitHubCopilotOrganizationReposOneDayReportFilter.of(LocalDate.parse("2026-01-01"));
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("day", "2026-01-01"));
     }
 }

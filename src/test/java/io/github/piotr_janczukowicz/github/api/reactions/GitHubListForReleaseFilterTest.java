@@ -10,27 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubListForReleaseFilterTest {
 
     @Test
-    void empty_shouldReturnNullContent_whenCalled() {
-        final GitHubListForReleaseFilter filter = GitHubListForReleaseFilter.empty();
-
-        assertThat(filter.content()).isNull();
-    }
-
-    @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenAllNull() {
-        final Map<String, String> query = GitHubListForReleaseFilter.empty().toQueryParameters();
-
-        assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldPutContent_whenSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListForReleaseFilter filter = GitHubListForReleaseFilterBuilder.builder()
-                .content(GitHubReleaseReactionContent.HEART)
+                .content(GitHubReleaseReactionContent.PLUS_ONE)
                 .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsEntry("content", "heart");
+        assertThat(query).containsExactly(Map.entry("content", "+1"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListForReleaseFilter filter = GitHubListForReleaseFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

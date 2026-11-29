@@ -10,13 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubListCopilotCodingAgentSelectedRepositoriesForOrganizationResponseTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoriesNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubListCopilotCodingAgentSelectedRepositoriesForOrganizationResponseBuilder.builder(
+    void constructor_shouldRefuseNull_whenRepositoriesIsNull() {
+        final GitHubListCopilotCodingAgentSelectedRepositoriesForOrganizationResponseBuilder builder =
+                GitHubListCopilotCodingAgentSelectedRepositoriesForOrganizationResponseBuilder.builder(
                                 CopilotCatalogFixtures
                                         .listCopilotCodingAgentSelectedRepositoriesForOrganizationResponse())
-                        .repositories(null)
-                        .build());
+                        .repositories(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repositories");
     }

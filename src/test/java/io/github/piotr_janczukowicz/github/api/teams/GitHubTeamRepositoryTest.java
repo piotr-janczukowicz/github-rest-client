@@ -5,185 +5,90 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubTeamRepositoryTest {
 
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final GitHubTeamRepository base = sample();
+    private static GitHubTeamRepositoryBuilder valid() {
+        return GitHubTeamRepositoryBuilder.builder(TeamsCatalogFixtures.teamRepository());
+    }
 
-        final Throwable thrown = catchThrowable(() -> copy(base, null, base.topics()));
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("fullName", valid().fullName(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("archiveUrl", valid().archiveUrl(null)),
+                Arguments.of("assigneesUrl", valid().assigneesUrl(null)),
+                Arguments.of("blobsUrl", valid().blobsUrl(null)),
+                Arguments.of("branchesUrl", valid().branchesUrl(null)),
+                Arguments.of("collaboratorsUrl", valid().collaboratorsUrl(null)),
+                Arguments.of("commentsUrl", valid().commentsUrl(null)),
+                Arguments.of("commitsUrl", valid().commitsUrl(null)),
+                Arguments.of("compareUrl", valid().compareUrl(null)),
+                Arguments.of("contentsUrl", valid().contentsUrl(null)),
+                Arguments.of("contributorsUrl", valid().contributorsUrl(null)),
+                Arguments.of("deploymentsUrl", valid().deploymentsUrl(null)),
+                Arguments.of("downloadsUrl", valid().downloadsUrl(null)),
+                Arguments.of("eventsUrl", valid().eventsUrl(null)),
+                Arguments.of("forksUrl", valid().forksUrl(null)),
+                Arguments.of("gitCommitsUrl", valid().gitCommitsUrl(null)),
+                Arguments.of("gitRefsUrl", valid().gitRefsUrl(null)),
+                Arguments.of("gitTagsUrl", valid().gitTagsUrl(null)),
+                Arguments.of("gitUrl", valid().gitUrl(null)),
+                Arguments.of("issueCommentUrl", valid().issueCommentUrl(null)),
+                Arguments.of("issueEventsUrl", valid().issueEventsUrl(null)),
+                Arguments.of("issuesUrl", valid().issuesUrl(null)),
+                Arguments.of("keysUrl", valid().keysUrl(null)),
+                Arguments.of("labelsUrl", valid().labelsUrl(null)),
+                Arguments.of("languagesUrl", valid().languagesUrl(null)),
+                Arguments.of("mergesUrl", valid().mergesUrl(null)),
+                Arguments.of("milestonesUrl", valid().milestonesUrl(null)),
+                Arguments.of("notificationsUrl", valid().notificationsUrl(null)),
+                Arguments.of("pullsUrl", valid().pullsUrl(null)),
+                Arguments.of("releasesUrl", valid().releasesUrl(null)),
+                Arguments.of("sshUrl", valid().sshUrl(null)),
+                Arguments.of("stargazersUrl", valid().stargazersUrl(null)),
+                Arguments.of("statusesUrl", valid().statusesUrl(null)),
+                Arguments.of("subscribersUrl", valid().subscribersUrl(null)),
+                Arguments.of("subscriptionUrl", valid().subscriptionUrl(null)),
+                Arguments.of("tagsUrl", valid().tagsUrl(null)),
+                Arguments.of("teamsUrl", valid().teamsUrl(null)),
+                Arguments.of("treesUrl", valid().treesUrl(null)),
+                Arguments.of("cloneUrl", valid().cloneUrl(null)),
+                Arguments.of("hooksUrl", valid().hooksUrl(null)),
+                Arguments.of("svnUrl", valid().svnUrl(null)),
+                Arguments.of("defaultBranch", valid().defaultBranch(null)));
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubTeamRepositoryBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldKeepNullTopics_whenTopicsNull() {
-        final GitHubTeamRepository base = sample();
-        final GitHubTeamRepository repository = copy(base, base.nodeId(), null);
-
-        assertThat(repository.topics()).isNull();
-    }
-
-    private static GitHubTeamRepository copy(
-            final GitHubTeamRepository base, final String nodeId, final List<String> topics) {
-        return new GitHubTeamRepository(
-                base.id(),
-                nodeId,
-                base.name(),
-                base.fullName(),
-                base.license(),
-                base.forks(),
-                base.permissions(),
-                base.roleName(),
-                base.owner(),
-                base.isPrivate(),
-                base.htmlUrl(),
-                base.description(),
-                base.fork(),
-                base.url(),
-                base.archiveUrl(),
-                base.assigneesUrl(),
-                base.blobsUrl(),
-                base.branchesUrl(),
-                base.collaboratorsUrl(),
-                base.commentsUrl(),
-                base.commitsUrl(),
-                base.compareUrl(),
-                base.contentsUrl(),
-                base.contributorsUrl(),
-                base.deploymentsUrl(),
-                base.downloadsUrl(),
-                base.eventsUrl(),
-                base.forksUrl(),
-                base.gitCommitsUrl(),
-                base.gitRefsUrl(),
-                base.gitTagsUrl(),
-                base.gitUrl(),
-                base.issueCommentUrl(),
-                base.issueEventsUrl(),
-                base.issuesUrl(),
-                base.keysUrl(),
-                base.labelsUrl(),
-                base.languagesUrl(),
-                base.mergesUrl(),
-                base.milestonesUrl(),
-                base.notificationsUrl(),
-                base.pullsUrl(),
-                base.releasesUrl(),
-                base.sshUrl(),
-                base.stargazersUrl(),
-                base.statusesUrl(),
-                base.subscribersUrl(),
-                base.subscriptionUrl(),
-                base.tagsUrl(),
-                base.teamsUrl(),
-                base.treesUrl(),
-                base.cloneUrl(),
-                base.mirrorUrl(),
-                base.hooksUrl(),
-                base.svnUrl(),
-                base.homepage(),
-                base.language(),
-                base.forksCount(),
-                base.stargazersCount(),
-                base.watchersCount(),
-                base.size(),
-                base.defaultBranch(),
-                base.openIssuesCount(),
-                base.isTemplate(),
-                topics,
-                base.hasIssues(),
-                base.hasProjects(),
-                base.hasWiki(),
-                base.hasPages(),
-                base.archived(),
-                base.disabled(),
-                base.visibility(),
-                base.pushedAt(),
-                base.createdAt(),
-                base.updatedAt(),
-                base.allowRebaseMerge(),
-                base.tempCloneToken(),
-                base.allowSquashMerge(),
-                base.allowAutoMerge(),
-                base.deleteBranchOnMerge(),
-                base.allowMergeCommit(),
-                base.allowForking(),
-                base.webCommitSignoffRequired(),
-                base.subscribersCount(),
-                base.networkCount(),
-                base.openIssues(),
-                base.watchers(),
-                base.masterBranch());
-    }
-
-    private static GitHubTeamRepository sample() {
-        final String repo = "https://api.github.com/repos/octocat/Hello-World";
-        return GitHubTeamRepositoryBuilder.builder()
-                .nodeId("MDEwOlJlcG9zaXRvcnkxMjk2MjY5")
-                .name("Hello-World")
-                .fullName("octocat/Hello-World")
-                .htmlUrl("https://github.com/octocat/Hello-World")
-                .url(repo)
-                .archiveUrl("https://api.github.com/repos/octocat/Hello-World/{archive_format}{/ref}")
-                .assigneesUrl("https://api.github.com/repos/octocat/Hello-World/assignees{/user}")
-                .blobsUrl("https://api.github.com/repos/octocat/Hello-World/git/blobs{/sha}")
-                .branchesUrl("https://api.github.com/repos/octocat/Hello-World/branches{/branch}")
-                .collaboratorsUrl("https://api.github.com/repos/octocat/Hello-World/collaborators{/collaborator}")
-                .commentsUrl("https://api.github.com/repos/octocat/Hello-World/comments{/number}")
-                .commitsUrl("https://api.github.com/repos/octocat/Hello-World/commits{/sha}")
-                .compareUrl("https://api.github.com/repos/octocat/Hello-World/compare/{base}...{head}")
-                .contentsUrl("https://api.github.com/repos/octocat/Hello-World/contents/{+path}")
-                .contributorsUrl("https://api.github.com/repos/octocat/Hello-World/contributors")
-                .deploymentsUrl("https://api.github.com/repos/octocat/Hello-World/deployments")
-                .downloadsUrl("https://api.github.com/repos/octocat/Hello-World/downloads")
-                .eventsUrl("https://api.github.com/repos/octocat/Hello-World/events")
-                .forksUrl("https://api.github.com/repos/octocat/Hello-World/forks")
-                .gitCommitsUrl("https://api.github.com/repos/octocat/Hello-World/git/commits{/sha}")
-                .gitRefsUrl("https://api.github.com/repos/octocat/Hello-World/git/refs{/sha}")
-                .gitTagsUrl("https://api.github.com/repos/octocat/Hello-World/git/tags{/sha}")
-                .gitUrl("git:github.com/octocat/Hello-World.git")
-                .issueCommentUrl("https://api.github.com/repos/octocat/Hello-World/issues/comments{/number}")
-                .issueEventsUrl("https://api.github.com/repos/octocat/Hello-World/issues/events{/number}")
-                .issuesUrl("https://api.github.com/repos/octocat/Hello-World/issues{/number}")
-                .keysUrl("https://api.github.com/repos/octocat/Hello-World/keys{/key_id}")
-                .labelsUrl("https://api.github.com/repos/octocat/Hello-World/labels{/name}")
-                .languagesUrl("https://api.github.com/repos/octocat/Hello-World/languages")
-                .mergesUrl("https://api.github.com/repos/octocat/Hello-World/merges")
-                .milestonesUrl("https://api.github.com/repos/octocat/Hello-World/milestones{/number}")
-                .notificationsUrl(
-                        "https://api.github.com/repos/octocat/Hello-World/notifications{?since,all,participating}")
-                .pullsUrl("https://api.github.com/repos/octocat/Hello-World/pulls{/number}")
-                .releasesUrl("https://api.github.com/repos/octocat/Hello-World/releases{/id}")
-                .sshUrl("git@github.com:octocat/Hello-World.git")
-                .stargazersUrl("https://api.github.com/repos/octocat/Hello-World/stargazers")
-                .statusesUrl("https://api.github.com/repos/octocat/Hello-World/statuses/{sha}")
-                .subscribersUrl("https://api.github.com/repos/octocat/Hello-World/subscribers")
-                .subscriptionUrl("https://api.github.com/repos/octocat/Hello-World/subscription")
-                .tagsUrl("https://api.github.com/repos/octocat/Hello-World/tags")
-                .teamsUrl("https://api.github.com/repos/octocat/Hello-World/teams")
-                .treesUrl("https://api.github.com/repos/octocat/Hello-World/git/trees{/sha}")
-                .cloneUrl("https://github.com/octocat/Hello-World.git")
-                .hooksUrl("https://api.github.com/repos/octocat/Hello-World/hooks")
-                .svnUrl("https://svn.github.com/octocat/Hello-World")
-                .defaultBranch("master")
+    void toString_shouldMaskTheValue_whenTempCloneTokenIsACredential() {
+        final GitHubTeamRepository value = GitHubTeamRepositoryBuilder.builder(TeamsCatalogFixtures.teamRepository())
+                .tempCloneToken("s3cr3t-pr0be")
                 .build();
-    }
-
-    @Test
-    void toString_shouldHideSecrets() {
-        final GitHubTeamRepository value = TeamCatalogFixtures.teamRepository();
 
         final String text = value.toString();
 
         assertSoftly(softly -> {
-            softly.assertThat(text).doesNotContain(value.tempCloneToken());
-            softly.assertThat(text).doesNotContain("tempCloneToken");
-            softly.assertThat(text).startsWith("GitHubTeamRepository[id=");
+            softly.assertThat(text).contains("tempCloneToken=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.tempCloneToken()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

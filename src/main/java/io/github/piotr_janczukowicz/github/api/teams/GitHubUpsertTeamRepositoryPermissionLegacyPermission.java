@@ -1,58 +1,42 @@
 package io.github.piotr_janczukowicz.github.api.teams;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * **Closing down notice**. The permission that new repositories will be added to the team with when none is specified.
- */
-@CatalogSchema("operations/teams/add-or-update-repo-permissions-legacy/requestBody/properties/permission")
+@Deprecated
 public enum GitHubUpsertTeamRepositoryPermissionLegacyPermission {
     PULL("pull"),
     MODERATE("moderate"),
     PUSH("push"),
     ADMIN("admin");
 
-    private static final EnumUtils.WireIndex<GitHubUpsertTeamRepositoryPermissionLegacyPermission> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubUpsertTeamRepositoryPermissionLegacyPermission> VALUE_INDEX =
             EnumUtils.index(
                     GitHubUpsertTeamRepositoryPermissionLegacyPermission.class,
-                    GitHubUpsertTeamRepositoryPermissionLegacyPermission::wireValue);
+                    GitHubUpsertTeamRepositoryPermissionLegacyPermission::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubUpsertTeamRepositoryPermissionLegacyPermission(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubUpsertTeamRepositoryPermissionLegacyPermission(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Permission from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching permission
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known permission
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubUpsertTeamRepositoryPermissionLegacyPermission fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub upsert team repository permission legacy permission: " + value));
+    public static GitHubUpsertTeamRepositoryPermissionLegacyPermission of(final String value) {
+        return VALUE_INDEX.require(value, "upsert team repository permission legacy permission");
     }
 }

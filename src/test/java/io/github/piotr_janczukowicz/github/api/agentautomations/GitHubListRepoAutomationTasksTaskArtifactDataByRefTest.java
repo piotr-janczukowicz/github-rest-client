@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListRepoAutomationTasksTaskArtifactDataByRefTest {
 
     @Test
-    void constructor_shouldThrow_whenHeadRefNull() {
+    void constructor_shouldRefuseNull_whenHeadRefIsNull() {
         final GitHubListRepoAutomationTasksTaskArtifactDataByRefBuilder builder =
                 GitHubListRepoAutomationTasksTaskArtifactDataByRefBuilder.builder(
                                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskArtifactDataByRef())
@@ -22,7 +22,7 @@ class GitHubListRepoAutomationTasksTaskArtifactDataByRefTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenBaseRefNull() {
+    void constructor_shouldRefuseNull_whenBaseRefIsNull() {
         final GitHubListRepoAutomationTasksTaskArtifactDataByRefBuilder builder =
                 GitHubListRepoAutomationTasksTaskArtifactDataByRefBuilder.builder(
                                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskArtifactDataByRef())

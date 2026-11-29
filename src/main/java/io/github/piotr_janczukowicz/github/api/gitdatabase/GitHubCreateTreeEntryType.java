@@ -1,52 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.gitdatabase;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Either {@code blob}, {@code tree}, or {@code commit}. */
-@CatalogSchema("operations/git/create-tree/requestBody/properties/tree/items/properties/type")
 public enum GitHubCreateTreeEntryType {
     BLOB("blob"),
     TREE("tree"),
     COMMIT("commit");
 
-    private static final EnumUtils.WireIndex<GitHubCreateTreeEntryType> WIRE_INDEX =
-            EnumUtils.index(GitHubCreateTreeEntryType.class, GitHubCreateTreeEntryType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCreateTreeEntryType> VALUE_INDEX =
+            EnumUtils.index(GitHubCreateTreeEntryType.class, GitHubCreateTreeEntryType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCreateTreeEntryType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCreateTreeEntryType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Tree entry type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCreateTreeEntryType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub create tree entry type: " + value));
+    public static GitHubCreateTreeEntryType of(final String value) {
+        return VALUE_INDEX.require(value, "create tree entry type");
     }
 }

@@ -1,34 +1,17 @@
 {
-  "id": 1,
-  "name": "Restrict workflow modifications",
+  "id": 3000000000,
+  "name": "name",
   "target": "actions",
-  "source_type": "Enterprise",
-  "source": "enterprise",
-  "enforcement": "active",
+  "source_type": "Repository",
+  "source": "source",
+  "enforcement": "disabled",
   "conditions": {
-    "organization_name": {
-      "include": [
-        "octo-org"
-      ],
-      "exclude": [
-        "octo-org-archive"
-      ]
-    },
-    "repository_name": {
-      "include": [
-        "Hello-World"
-      ],
-      "exclude": [
-        "secret-*"
-      ],
-      "protected": false
-    },
     "workflow_path": {
       "include": [
-        ".github/workflows/ci.yml"
+        "include"
       ],
       "exclude": [
-        ".github/workflows/legacy.yml"
+        "exclude"
       ]
     }
   },
@@ -38,31 +21,22 @@
       "parameters": {
         "allowed_actors": [
           {
-            "id": 1234,
-            "type": "Team"
+            "id": 3000000000,
+            "type": "User"
           }
-        ]
-      }
-    },
-    {
-      "type": "restrict_action_events",
-      "parameters": {
-        "allowed_events": [
-          "push",
-          "pull_request"
         ]
       }
     }
   ],
-  "node_id": "RUL_lA",
+  "node_id": "node_id",
   "_links": {
     "self": {
-      "href": "https://api.github.com/enterprises/enterprise/actions/policies/1"
+      "href": "href"
     },
     "html": {
-      "href": "https://github.com/enterprises/enterprise/settings/policies/actions/1"
+      "href": "href"
     }
   },
-  "created_at": "2024-01-15T10:30:00Z",
-  "updated_at": "2024-01-15T11:00:00Z"
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z"
 }

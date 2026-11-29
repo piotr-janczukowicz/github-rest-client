@@ -5,130 +5,268 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubSecretScanningPushProtectionApiTest {
 
-    private static final String ORG = "octo-org";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubSecretScanningPushProtectionApi api() {
+        return new GitHubSecretScanningPushProtectionApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubSecretScanningPushProtectionApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listOrgPatternConfigs_shouldReturnConfiguration_whenResponseIsOk() throws Exception {
+    void listOrgPatternConfigs_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("secret-scanning-pattern-configuration.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubSecretScanningPatternConfiguration.class,
+                                "secret-scanning-pattern-configuration.json")));
 
-        final GitHubSecretScanningPatternConfiguration configuration =
-                new GitHubSecretScanningPushProtectionApi(TestClients.caller(transport)).listOrgPatternConfigs(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubSecretScanningPatternConfiguration result = api().listOrgPatternConfigs("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(configuration)
-                    .isEqualTo(SecretScanningCatalogFixtures.secretScanningPatternConfiguration());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octo-org/secret-scanning/pattern-configurations");
+            softly.assertThat(result).isEqualTo(SecretScanningCatalogFixtures.secretScanningPatternConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/secret-scanning/pattern-configurations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void updateOrgPatternConfigs_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.OK.code(), json("secret-scanning-pattern-configs-update-response.json")));
+    void listOrgPatternConfigs_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubUpdateSecretScanningPatternConfigsResult result = new GitHubSecretScanningPushProtectionApi(
-                        TestClients.caller(transport))
-                .updateOrgPatternConfigs(
-                        ORG, SecretScanningCatalogFixtures.updateSecretScanningPatternConfigsPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().listOrgPatternConfigs("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listOrgPatternConfigs_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningPushProtectionApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgPatternConfigs(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateOrgPatternConfigs_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubUpdateSecretScanningPatternConfigsResult.class,
+                                "update-secret-scanning-pattern-configs-result.json")));
+
+        final GitHubUpdateSecretScanningPatternConfigsResult result = api().updateOrgPatternConfigs(
+                        "org", SecretScanningCatalogFixtures.updateSecretScanningPatternConfigsPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(result)
                     .isEqualTo(SecretScanningCatalogFixtures.updateSecretScanningPatternConfigsResult());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/secret-scanning/pattern-configurations");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /orgs/org/secret-scanning/pattern-configurations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"pattern_config_version\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
-    @ParameterizedTest
-    @MethodSource("blankArgCalls")
-    void call_shouldThrowIllegalArgument_whenInvalid(final PushProtectionCall call, final String messageFragment) {
-        final GitHubSecretScanningPushProtectionApi api =
-                new GitHubSecretScanningPushProtectionApi(TestClients.caller(transport));
+    @Test
+    void updateOrgPatternConfigs_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api().updateOrgPatternConfigs(
+                        "org", SecretScanningCatalogFixtures.updateSecretScanningPatternConfigsPayload()));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @ParameterizedTest
-    @MethodSource("nullPayloadCalls")
-    void validation_shouldThrow_whenPayloadNull(final PushProtectionCall call) {
-        final GitHubSecretScanningPushProtectionApi api =
-                new GitHubSecretScanningPushProtectionApi(TestClients.caller(transport));
+    @Test
+    void updateOrgPatternConfigs_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubSecretScanningPushProtectionApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api.updateOrgPatternConfigs("org", null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubSecretScanningPushProtectionApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
-    }
-
-    private static Stream<Arguments> nullPayloadCalls() {
-        return Stream.of(Arguments.of((PushProtectionCall) api -> api.updateOrgPatternConfigs(ORG, null)));
-    }
-
-    private static Stream<Arguments> blankArgCalls() {
-        final GitHubUpdateSecretScanningPatternConfigsPayload patternConfigsPayload =
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateOrgPatternConfigs_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningPushProtectionApi api = api();
+        final GitHubUpdateSecretScanningPatternConfigsPayload payload =
                 SecretScanningCatalogFixtures.updateSecretScanningPatternConfigsPayload();
-        return Stream.of(
-                Arguments.of((PushProtectionCall) api -> api.listOrgPatternConfigs(" "), "org"),
-                Arguments.of(
-                        (PushProtectionCall) api -> api.updateOrgPatternConfigs(" ", patternConfigsPayload), "org"));
+
+        final Throwable thrown = catchThrowable(() -> api.updateOrgPatternConfigs(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @FunctionalInterface
-    interface PushProtectionCall {
-        void execute(GitHubSecretScanningPushProtectionApi api) throws Exception;
+    @Test
+    void listEnterprisePatternConfigs_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningPushProtectionApi otherFlavor =
+                new GitHubSecretScanningPushProtectionApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listEnterprisePatternConfigs("enterprise"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listEnterprisePatternConfigs_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningPushProtectionApi otherFlavor =
+                new GitHubSecretScanningPushProtectionApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listEnterprisePatternConfigs("enterprise"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listEnterprisePatternConfigs_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubSecretScanningPatternConfiguration.class,
+                                "secret-scanning-pattern-configuration.json")));
+
+        final GitHubSecretScanningPatternConfiguration result = api().listEnterprisePatternConfigs("enterprise");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(SecretScanningCatalogFixtures.secretScanningPatternConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/secret-scanning/pattern-configurations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void listEnterprisePatternConfigs_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().listEnterprisePatternConfigs("enterprise"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listEnterprisePatternConfigs_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningPushProtectionApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listEnterprisePatternConfigs(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateEnterprisePatternConfigs_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningPushProtectionApi otherFlavor =
+                new GitHubSecretScanningPushProtectionApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateEnterprisePatternConfigs(
+                "enterprise", SecretScanningCatalogFixtures.updateEnterprisePatternConfigsPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateEnterprisePatternConfigs_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningPushProtectionApi otherFlavor =
+                new GitHubSecretScanningPushProtectionApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateEnterprisePatternConfigs(
+                "enterprise", SecretScanningCatalogFixtures.updateEnterprisePatternConfigsPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateEnterprisePatternConfigs_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubUpdateEnterprisePatternConfigsResult.class,
+                                "update-enterprise-pattern-configs-result.json")));
+
+        final GitHubUpdateEnterprisePatternConfigsResult result = api().updateEnterprisePatternConfigs(
+                        "enterprise", SecretScanningCatalogFixtures.updateEnterprisePatternConfigsPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(SecretScanningCatalogFixtures.updateEnterprisePatternConfigsResult());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /enterprises/enterprise/secret-scanning/pattern-configurations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"pattern_config_version\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateEnterprisePatternConfigs_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateEnterprisePatternConfigs(
+                        "enterprise", SecretScanningCatalogFixtures.updateEnterprisePatternConfigsPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateEnterprisePatternConfigs_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubSecretScanningPushProtectionApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateEnterprisePatternConfigs("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateEnterprisePatternConfigs_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningPushProtectionApi api = api();
+        final GitHubUpdateEnterprisePatternConfigsPayload payload =
+                SecretScanningCatalogFixtures.updateEnterprisePatternConfigsPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateEnterprisePatternConfigs(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

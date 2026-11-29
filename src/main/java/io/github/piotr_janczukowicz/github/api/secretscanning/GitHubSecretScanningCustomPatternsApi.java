@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -17,44 +18,40 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 
-/**
- * GitHub Secret Scanning custom patterns REST resource for API version {@code 2026-03-10}.
- *
- * <p>Manage custom patterns for organizations and repositories.
- */
 public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceApi {
-
-    private static final PathTemplate REPO_SECRET_SCANNING_CUSTOM_PATTERN =
-            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/custom-patterns/{pattern_id}");
-    private static final PathTemplate ORG_SECRET_SCANNING_CUSTOM_PATTERN =
-            PathTemplate.of("/orgs/{org}/secret-scanning/custom-patterns/{pattern_id}");
-    private static final PathTemplate REPO_SECRET_SCANNING_CUSTOM_PATTERNS =
-            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/custom-patterns");
-    private static final PathTemplate ORG_SECRET_SCANNING_CUSTOM_PATTERNS =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST_ORG_CUSTOM_PATTERNS =
             PathTemplate.of("/orgs/{org}/secret-scanning/custom-patterns");
-    private static final PathTemplate ENTERPRISE_SECRET_SCANNING_CUSTOM_PATTERN =
-            PathTemplate.of("/enterprises/{enterprise}/secret-scanning/custom-patterns/{pattern_id}");
-    private static final PathTemplate ENTERPRISE_SECRET_SCANNING_CUSTOM_PATTERNS =
+    private static final PathTemplate UPDATE_ORG_CUSTOM_PATTERN =
+            PathTemplate.of("/orgs/{org}/secret-scanning/custom-patterns/{pattern_id}");
+    private static final PathTemplate LIST_REPO_CUSTOM_PATTERNS =
+            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/custom-patterns");
+    private static final PathTemplate UPDATE_REPO_CUSTOM_PATTERN =
+            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/custom-patterns/{pattern_id}");
+    private static final PathTemplate LIST_ENTERPRISE_CUSTOM_PATTERNS =
             PathTemplate.of("/enterprises/{enterprise}/secret-scanning/custom-patterns");
-
-    private static final JsonType<List<GitHubSecretScanningCustomPattern>> CUSTOM_PATTERNS_TYPE =
+    private static final PathTemplate UPDATE_ENTERPRISE_CUSTOM_PATTERN =
+            PathTemplate.of("/enterprises/{enterprise}/secret-scanning/custom-patterns/{pattern_id}");
+    private static final JsonType<List<GitHubSecretScanningCustomPattern>> SECRET_SCANNING_CUSTOM_PATTERN_LIST_TYPE =
             JsonTypes.listOf(GitHubSecretScanningCustomPattern.class);
+    private static final GitHubListSpec<GitHubSecretScanningCustomPattern> SECRET_SCANNING_CUSTOM_PATTERN_CURSOR_SPEC =
+            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, SECRET_SCANNING_CUSTOM_PATTERN_LIST_TYPE);
 
-    /**
-     * Secret scanning custom patterns resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubSecretScanningCustomPatternsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List organization custom patterns ({@code GET /orgs/{org}/secret-scanning/custom-patterns}).
+     * List org custom patterns ({@code GET /orgs/{org}/secret-scanning/custom-patterns}).
      *
-     * @param org organization login
-     * @return first HTTP page of custom patterns
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -68,11 +65,30 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     }
 
     /**
-     * List organization custom patterns ({@code GET /orgs/{org}/secret-scanning/custom-patterns}).
+     * List org custom patterns ({@code GET /orgs/{org}/secret-scanning/custom-patterns}).
      *
-     * @param org organization login
-     * @param filter query filters
-     * @return first HTTP page of custom patterns
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubPage<GitHubSecretScanningCustomPattern> listOrgCustomPatterns(
+            final String org, final GitHubPageRequest request) throws IOException {
+        return listOrgCustomPatterns(org, GitHubListSecretScanningCustomPatternsFilter.empty(), request);
+    }
+
+    /**
+     * List org custom patterns ({@code GET /orgs/{org}/secret-scanning/custom-patterns}).
+     *
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -87,16 +103,13 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     }
 
     /**
-     * List organization custom patterns ({@code GET /orgs/{org}/secret-scanning/custom-patterns}).
+     * List org custom patterns ({@code GET /orgs/{org}/secret-scanning/custom-patterns}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization login
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of custom patterns
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a page or since variant
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -110,23 +123,94 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
-
-        return list(
-                ORG_SECRET_SCANNING_CUSTOM_PATTERNS,
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_ORG_CUSTOM_PATTERNS,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, CUSTOM_PATTERNS_TYPE)
-                        .withoutPerPage(),
+                SECRET_SCANNING_CUSTOM_PATTERN_CURSOR_SPEC,
                 org);
     }
 
     /**
-     * List repository custom patterns ({@code GET /repos/{owner}/{repo}/secret-scanning/custom-patterns}).
+     * Bulk create org custom patterns ({@code POST /orgs/{org}/secret-scanning/custom-patterns}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of custom patterns
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubBulkCreateSecretScanningCustomPatternsResult bulkCreateOrgCustomPatterns(
+            final String org, final GitHubBulkCreateSecretScanningCustomPatternsPayload payload) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(post(LIST_ORG_CUSTOM_PATTERNS, org), payload),
+                GitHubBulkCreateSecretScanningCustomPatternsResult.class);
+    }
+
+    /**
+     * Bulk delete org custom patterns ({@code DELETE /orgs/{org}/secret-scanning/custom-patterns}).
+     *
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public void bulkDeleteOrgCustomPatterns(
+            final String org, final GitHubBulkDeleteSecretScanningCustomPatternsPayload payload) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(delete(LIST_ORG_CUSTOM_PATTERNS, org), payload));
+    }
+
+    /**
+     * Update org custom pattern ({@code PATCH /orgs/{org}/secret-scanning/custom-patterns/{pattern_id}}).
+     *
+     * @param org the org
+     * @param patternId the pattern_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubSecretScanningCustomPattern updateOrgCustomPattern(
+            final String org, final long patternId, final GitHubUpdateSecretScanningCustomPatternPayload payload)
+            throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(patch(UPDATE_ORG_CUSTOM_PATTERN, org, patternId), payload),
+                GitHubSecretScanningCustomPattern.class);
+    }
+
+    /**
+     * List repo custom patterns ({@code GET /repos/{owner}/{repo}/secret-scanning/custom-patterns}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -141,12 +225,32 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     }
 
     /**
-     * List repository custom patterns ({@code GET /repos/{owner}/{repo}/secret-scanning/custom-patterns}).
+     * List repo custom patterns ({@code GET /repos/{owner}/{repo}/secret-scanning/custom-patterns}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @return first HTTP page of custom patterns
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubPage<GitHubSecretScanningCustomPattern> listRepoCustomPatterns(
+            final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        return listRepoCustomPatterns(owner, repo, GitHubListSecretScanningCustomPatternsFilter.empty(), request);
+    }
+
+    /**
+     * List repo custom patterns ({@code GET /repos/{owner}/{repo}/secret-scanning/custom-patterns}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -162,18 +266,14 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     }
 
     /**
-     * List repository custom patterns ({@code GET /repos/{owner}/{repo}/secret-scanning/custom-patterns}).
+     * List repo custom patterns ({@code GET /repos/{owner}/{repo}/secret-scanning/custom-patterns}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of custom patterns
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is a page or since
-     *     variant
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -188,49 +288,26 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
-
-        return list(
-                REPO_SECRET_SCANNING_CUSTOM_PATTERNS,
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_REPO_CUSTOM_PATTERNS,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, CUSTOM_PATTERNS_TYPE)
-                        .withoutPerPage(),
+                SECRET_SCANNING_CUSTOM_PATTERN_CURSOR_SPEC,
                 owner,
                 repo);
     }
 
     /**
-     * Bulk create organization custom patterns ({@code POST /orgs/{org}/secret-scanning/custom-patterns}).
+     * Bulk create repo custom patterns ({@code POST /repos/{owner}/{repo}/secret-scanning/custom-patterns}).
      *
-     * @param org organization login
-     * @param payload patterns to create
-     * @return created patterns
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubBulkCreateSecretScanningCustomPatternsResult bulkCreateOrgCustomPatterns(
-            final String org, final GitHubBulkCreateSecretScanningCustomPatternsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(
-                caller.json(post(ORG_SECRET_SCANNING_CUSTOM_PATTERNS, org), payload),
-                GitHubBulkCreateSecretScanningCustomPatternsResult.class);
-    }
-
-    /**
-     * Bulk create repository custom patterns ({@code POST /repos/{owner}/{repo}/secret-scanning/custom-patterns}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload patterns to create
-     * @return created patterns
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -243,40 +320,20 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
             final String owner, final String repo, final GitHubBulkCreateSecretScanningCustomPatternsPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(REPO_SECRET_SCANNING_CUSTOM_PATTERNS, owner, repo), payload),
+                caller.json(post(LIST_REPO_CUSTOM_PATTERNS, owner, repo), payload),
                 GitHubBulkCreateSecretScanningCustomPatternsResult.class);
     }
 
     /**
-     * Bulk delete organization custom patterns ({@code DELETE /orgs/{org}/secret-scanning/custom-patterns}).
+     * Bulk delete repo custom patterns ({@code DELETE /repos/{owner}/{repo}/secret-scanning/custom-patterns}).
      *
-     * @param org organization login
-     * @param payload patterns to delete
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void bulkDeleteOrgCustomPatterns(
-            final String org, final GitHubBulkDeleteSecretScanningCustomPatternsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(delete(ORG_SECRET_SCANNING_CUSTOM_PATTERNS, org), payload));
-    }
-
-    /**
-     * Bulk delete repository custom patterns ({@code DELETE /repos/{owner}/{repo}/secret-scanning/custom-patterns}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload patterns to delete
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -289,51 +346,23 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
             final String owner, final String repo, final GitHubBulkDeleteSecretScanningCustomPatternsPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(delete(REPO_SECRET_SCANNING_CUSTOM_PATTERNS, owner, repo), payload));
+        caller.send(caller.json(delete(LIST_REPO_CUSTOM_PATTERNS, owner, repo), payload));
     }
 
     /**
-     * Update an organization custom pattern ({@code PATCH /orgs/{org}/secret-scanning/custom-patterns/{pattern_id}}).
+     * Update repo custom pattern ({@code PATCH /repos/{owner}/{repo}/secret-scanning/custom-patterns/{pattern_id}}).
      *
-     * @param org organization login
-     * @param patternId custom pattern ID
-     * @param payload fields to update
-     * @return updated custom pattern
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubSecretScanningCustomPattern updateOrgCustomPattern(
-            final String org, final long patternId, final GitHubUpdateSecretScanningCustomPatternPayload payload)
-            throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(
-                caller.json(patch(ORG_SECRET_SCANNING_CUSTOM_PATTERN, org, patternId), payload),
-                GitHubSecretScanningCustomPattern.class);
-    }
-
-    /**
-     * Update a repository custom pattern ({@code PATCH
-     * /repos/{owner}/{repo}/secret-scanning/custom-patterns/{pattern_id}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param patternId custom pattern ID
-     * @param payload fields to update
-     * @return updated custom pattern
+     * @param owner the owner
+     * @param repo the repo
+     * @param patternId the pattern_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
@@ -346,22 +375,19 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
             final GitHubUpdateSecretScanningCustomPatternPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(REPO_SECRET_SCANNING_CUSTOM_PATTERN, owner, repo, patternId), payload),
+                caller.json(patch(UPDATE_REPO_CUSTOM_PATTERN, owner, repo, patternId), payload),
                 GitHubSecretScanningCustomPattern.class);
     }
 
     /**
-     * List enterprise custom patterns ({@code GET /enterprises/{enterprise}/secret-scanning/custom-patterns}) with no
-     * filter.
+     * List enterprise custom patterns ({@code GET /enterprises/{enterprise}/secret-scanning/custom-patterns}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()}. See {@link #listEnterpriseCustomPatterns(String,
-     * GitHubListEnterpriseCustomPatternsFilter, GitHubPageRequest)}.
-     *
-     * @param enterprise enterprise slug
-     * @return first HTTP page of custom patterns
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -377,11 +403,27 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     /**
      * List enterprise custom patterns ({@code GET /enterprises/{enterprise}/secret-scanning/custom-patterns}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()}.
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public GitHubPage<GitHubSecretScanningCustomPattern> listEnterpriseCustomPatterns(
+            final String enterprise, final GitHubPageRequest request) throws IOException {
+        return listEnterpriseCustomPatterns(enterprise, GitHubListEnterpriseCustomPatternsFilter.empty(), request);
+    }
+
+    /**
+     * List enterprise custom patterns ({@code GET /enterprises/{enterprise}/secret-scanning/custom-patterns}).
      *
-     * @param enterprise enterprise slug
-     * @param filter query filters
-     * @return first HTTP page of custom patterns
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -397,14 +439,11 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     /**
      * List enterprise custom patterns ({@code GET /enterprises/{enterprise}/secret-scanning/custom-patterns}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param enterprise enterprise slug
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of custom patterns
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is a page or since variant
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -417,24 +456,23 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ENTERPRISE_SECRET_SCANNING_CUSTOM_PATTERNS,
+        return pageList(
+                LIST_ENTERPRISE_CUSTOM_PATTERNS,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, CUSTOM_PATTERNS_TYPE)
-                        .withoutPerPage(),
+                SECRET_SCANNING_CUSTOM_PATTERN_CURSOR_SPEC,
                 enterprise);
     }
 
     /**
      * Bulk create enterprise custom patterns ({@code POST /enterprises/{enterprise}/secret-scanning/custom-patterns}).
      *
-     * @param enterprise enterprise slug
-     * @param payload patterns to create
-     * @return created patterns
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -445,10 +483,10 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     public GitHubBulkCreateEnterpriseCustomPatternsResult bulkCreateEnterpriseCustomPatterns(
             final String enterprise, final GitHubBulkCreateEnterpriseCustomPatternsPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(ENTERPRISE_SECRET_SCANNING_CUSTOM_PATTERNS, enterprise), payload),
+                caller.json(post(LIST_ENTERPRISE_CUSTOM_PATTERNS, enterprise), payload),
                 GitHubBulkCreateEnterpriseCustomPatternsResult.class);
     }
 
@@ -456,8 +494,8 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * Bulk delete enterprise custom patterns ({@code DELETE
      * /enterprises/{enterprise}/secret-scanning/custom-patterns}).
      *
-     * @param enterprise enterprise slug
-     * @param payload patterns to delete
+     * @param enterprise the enterprise
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -468,23 +506,22 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     public void bulkDeleteEnterpriseCustomPatterns(
             final String enterprise, final GitHubBulkDeleteEnterpriseCustomPatternsPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(delete(ENTERPRISE_SECRET_SCANNING_CUSTOM_PATTERNS, enterprise), payload));
+        caller.send(caller.json(delete(LIST_ENTERPRISE_CUSTOM_PATTERNS, enterprise), payload));
     }
 
     /**
-     * Update an enterprise custom pattern ({@code PATCH
+     * Update enterprise custom pattern ({@code PATCH
      * /enterprises/{enterprise}/secret-scanning/custom-patterns/{pattern_id}}).
      *
-     * @param enterprise enterprise slug
-     * @param patternId custom pattern ID
-     * @param payload fields to update
-     * @return updated custom pattern
+     * @param enterprise the enterprise
+     * @param patternId the pattern_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
@@ -493,10 +530,10 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
             final String enterprise, final long patternId, final GitHubUpdateSecretScanningCustomPatternPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(ENTERPRISE_SECRET_SCANNING_CUSTOM_PATTERN, enterprise, patternId), payload),
+                caller.json(patch(UPDATE_ENTERPRISE_CUSTOM_PATTERN, enterprise, patternId), payload),
                 GitHubSecretScanningCustomPattern.class);
     }
 }

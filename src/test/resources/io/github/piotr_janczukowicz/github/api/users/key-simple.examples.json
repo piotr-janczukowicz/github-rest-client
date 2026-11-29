@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/key-simple-items/value[0]",
+      "json": {
+        "id": 1,
+        "key": "ssh-rsa AAA..."
+      }
+    }
+  ]
+}

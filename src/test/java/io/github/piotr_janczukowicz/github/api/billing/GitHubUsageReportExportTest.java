@@ -1,25 +1,36 @@
 package io.github.piotr_janczukowicz.github.api.billing;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubUsageReportExportTest {
 
-    @Test
-    void fixture_shouldBuildRecord_whenFixtureUsed() {
-        assertThat(BillingCatalogFixtures.usageReportExport()).isNotNull();
+    private static GitHubUsageReportExportBuilder valid() {
+        return GitHubUsageReportExportBuilder.builder(BillingCatalogFixtures.usageReportExport());
     }
 
-    @Test
-    void constructor_shouldLeaveDownloadUrlsNull_whenNull() {
-        final GitHubUsageReportExport value = GitHubUsageReportExportBuilder.builder(
-                        BillingCatalogFixtures.usageReportExport())
-                .downloadUrls(null)
-                .build();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("reportType", valid().reportType(null)),
+                Arguments.of("startDate", valid().startDate(null)),
+                Arguments.of("endDate", valid().endDate(null)),
+                Arguments.of("status", valid().status(null)));
+    }
 
-        assertThat(value.downloadUrls()).isNull();
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubUsageReportExportBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

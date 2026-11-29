@@ -3,32 +3,24 @@ package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubCreateEnterpriseTokenInventoryExportPayloadTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubCreateEnterpriseTokenInventoryExportPayload value =
-                EnterpriseAdminCatalogFixtures.createEnterpriseTokenInventoryExportPayload();
-
-        assertThat(value.tokenTypes()).isNotEmpty();
-        assertThat(value.authorizationState())
-                .isEqualTo(GitHubCreateEnterpriseTokenInventoryExportAuthorizationState.CURRENTLY_AUTHORIZED);
-        assertThat(value.owner()).isEqualTo("sample-owner");
-        assertThat(value.organization()).isEqualTo("sample-organization");
-        assertThat(value.application()).isEqualTo("sample-application");
-    }
-
-    @Test
-    void constructor_shouldLeaveTokenTypesNull_whenNull() {
+    void constructor_shouldCopyTokenTypes_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubCreateEnterpriseTokenInventoryExportPayload value =
                 GitHubCreateEnterpriseTokenInventoryExportPayloadBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.createEnterpriseTokenInventoryExportPayload())
-                        .tokenTypes(null)
+                        .tokenTypes(source)
                         .build();
 
-        assertThat(value.tokenTypes()).isNull();
+        source.clear();
+
+        assertThat(value.tokenTypes()).isEqualTo(List.of("item-0"));
     }
 }

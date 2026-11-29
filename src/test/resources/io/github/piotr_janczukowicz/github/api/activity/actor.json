@@ -1,8 +1,8 @@
 {
-  "id": 1,
-  "login": "octocat",
-  "display_login": "octocat",
-  "gravatar_id": "",
-  "url": "https://api.github.com/users/octocat",
-  "avatar_url": "https://github.com/images/error/octocat_happy.gif"
+  "id": 3000000000,
+  "login": "login",
+  "display_login": "display_login",
+  "gravatar_id": "gravatar_id",
+  "url": "url",
+  "avatar_url": "avatar_url"
 }

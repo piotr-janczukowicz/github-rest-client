@@ -1,18 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.reposIssueTypesApi;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubIssueType;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssueType;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -20,34 +20,27 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubRepositoriesIssueTypesApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String ISSUE_TYPES_PATH = "/repos/octocat/Hello-World/issue-types";
-
-    private static final JsonType<List<GitHubIssueType>> ISSUE_TYPES_TYPE = JsonTypes.listOf(GitHubIssueType.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listIssueTypes_shouldReturnIssueTypes_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                ISSUE_TYPES_PATH,
-                okJson(listJsonBytes(GitHubRepositoriesIssueTypesApiIntegrationTest.class, "issue-type.json")));
-
-        final List<GitHubIssueType> issueTypes;
-        try (final GitHubApiWireMockSupport.ReposIssueTypesApiClient api = reposIssueTypesApi(HTTP)) {
-            issueTypes = api.api().listIssueTypes(OWNER, REPO);
+    private static <R> R call(final IoFunction<GitHubRepositoriesIssueTypesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubRepositoriesIssueTypesApi(GitHubCaller.of(client)));
         }
-
-        assertThat(issueTypes).containsExactlyElementsOf(expectedIssueTypes());
-        HTTP.verifyRequested(GET, ISSUE_TYPES_PATH);
     }
 
-    private static List<GitHubIssueType> expectedIssueTypes() {
-        return CODEC.decode(
-                listJsonBytes(GitHubRepositoriesIssueTypesApiIntegrationTest.class, "issue-type.json"),
-                ISSUE_TYPES_TYPE);
+    @Test
+    void listIssueTypes_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/issue-types",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubIssueType.class, "issue-type.json") + "]"));
+
+        final List<GitHubIssueType> result = call(api -> api.listIssueTypes("owner", "repo"));
+
+        assertThat(result).containsExactly(CommonCatalogFixtures.issueType());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/issue-types");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/issue-types");
     }
 }

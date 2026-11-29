@@ -1,193 +1,403 @@
 package io.github.piotr_janczukowicz.github.api.codespaces;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.GitHubSecretChange;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.http.HttpUpsertOutcome;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubCodespacesRepositorySecretsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final String SECRET = "NPM_TOKEN";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubCodespacesRepositorySecretsApi api() {
+        return new GitHubCodespacesRepositorySecretsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubCodespacesRepositorySecretsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listRepoSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("repo-codespaces-secrets-page.json")));
+    void listRepoSecrets_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespacesRepositorySecretsApi otherFlavor =
+                new GitHubCodespacesRepositorySecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubPage<GitHubRepoCodespacesSecret> page = api().listRepoSecrets(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listRepoSecrets("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listRepoSecrets_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespacesRepositorySecretsApi otherFlavor =
+                new GitHubCodespacesRepositorySecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listRepoSecrets("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listRepoSecrets_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubRepoCodespacesSecretsPage.class, "repo-codespaces-secrets-page.json")));
+
+        final GitHubPage<GitHubRepoCodespacesSecret> page = api().listRepoSecrets("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(CodespacesCatalogFixtures.repoCodespacesSecretsPage()
                             .secrets());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/repos/octocat/hello-world/codespaces/secrets");
-            softly.assertThat(requestUri).hasParameter("page", "1");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/codespaces/secrets");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listRepoSecrets_shouldSendPage_whenPageRequestProvided() throws Exception {
+    void listRepoSecrets_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("repo-codespaces-secrets-page.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubRepoCodespacesSecretsPage.class, "repo-codespaces-secrets-page.json")));
 
-        api().listRepoSecrets(OWNER, REPO, GitHubPageRequest.byPage());
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubRepoCodespacesSecret> page =
+                api().listRepoSecrets("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri).hasParameter("page", "1");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(CodespacesCatalogFixtures.repoCodespacesSecretsPage()
+                            .secrets());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/codespaces/secrets");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void getRepoPublicKey_shouldReturnKey_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("codespaces-public-key.json")));
+    void listRepoSecrets_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodespacesRepositorySecretsApi api = api();
 
-        final GitHubCodespacesPublicKey key = api().getRepoPublicKey(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.listRepoSecrets("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoSecrets_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodespacesRepositorySecretsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoSecrets("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listRepoSecrets_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespacesRepositorySecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoSecrets(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepoPublicKey_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespacesRepositorySecretsApi otherFlavor =
+                new GitHubCodespacesRepositorySecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoPublicKey("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getRepoPublicKey_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespacesRepositorySecretsApi otherFlavor =
+                new GitHubCodespacesRepositorySecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoPublicKey("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getRepoPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubCodespacesPublicKey.class, "codespaces-public-key.json")));
+
+        final GitHubCodespacesPublicKey result = api().getRepoPublicKey("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(key).isEqualTo(CodespacesCatalogFixtures.codespacesPublicKey());
-            softly.assertThat(requestUri.getPath())
-                    .isEqualTo("/repos/octocat/hello-world/codespaces/secrets/public-key");
+            softly.assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespacesPublicKey());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/codespaces/secrets/public-key");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getRepoPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCodespacesRepositorySecretsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getRepoPublicKey(OWNER, REPO));
+        final Throwable thrown = catchThrowable(() -> api().getRepoPublicKey("owner", "repo"));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @Test
-    void getRepoSecret_shouldReturnSecret_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("repo-codespaces-secret.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRepoPublicKey_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespacesRepositorySecretsApi api = api();
 
-        final Optional<GitHubRepoCodespacesSecret> secret = api().getRepoSecret(OWNER, REPO, SECRET);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.getRepoPublicKey(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepoSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespacesRepositorySecretsApi otherFlavor =
+                new GitHubCodespacesRepositorySecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoSecret("owner", "repo", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getRepoSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespacesRepositorySecretsApi otherFlavor =
+                new GitHubCodespacesRepositorySecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoSecret("owner", "repo", "secret_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getRepoSecret_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubRepoCodespacesSecret.class, "repo-codespaces-secret.json")));
+
+        final Optional<GitHubRepoCodespacesSecret> result = api().getRepoSecret("owner", "repo", "secret_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(secret).contains(CodespacesCatalogFixtures.repoCodespacesSecret());
-            softly.assertThat(requestUri.getPath())
-                    .isEqualTo("/repos/octocat/hello-world/codespaces/secrets/NPM_TOKEN");
+            softly.assertThat(result).contains(CodespacesCatalogFixtures.repoCodespacesSecret());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/codespaces/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getRepoSecret_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubRepoCodespacesSecret> secret = api().getRepoSecret(OWNER, REPO, SECRET);
+        final Optional<GitHubRepoCodespacesSecret> result = api().getRepoSecret("owner", "repo", "secret_name");
 
-        assertThat(secret).isEmpty();
-    }
-
-    @Test
-    void createOrUpdateRepoSecret_shouldPutPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), "{}"));
-
-        api().createOrUpdateRepoSecret(
-                        OWNER, REPO, SECRET, CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri().getPath())
-                    .isEqualTo("/repos/octocat/hello-world/codespaces/secrets/NPM_TOKEN");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-        });
+        assertThat(result).isEmpty();
     }
 
     @ParameterizedTest
-    @CsvSource({"201, CREATED", "204, UPDATED"})
-    void createOrUpdateRepoSecret_shouldReturnTheChangeOfTheStatus_whenResponseIsSuccessful(
-            final int status, final GitHubSecretChange expected) throws Exception {
-        when(transport.execute(any())).thenReturn(response(status, null));
-
-        final GitHubSecretChange change = api().createOrUpdateRepoSecret(
-                        OWNER, REPO, SECRET, CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload());
-
-        assertThat(change).isEqualTo(expected);
-    }
-
-    @Test
-    void createOrUpdateRepoSecret_shouldThrow_whenPayloadNull() {
+    @ValueSource(strings = {"", " "})
+    void getRepoSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubCodespacesRepositorySecretsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.createOrUpdateRepoSecret(OWNER, REPO, SECRET, null));
+        final Throwable thrown = catchThrowable(() -> api.getRepoSecret(value, "repo", "secret_name"));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteRepoSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void createOrUpdateRepoSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespacesRepositorySecretsApi otherFlavor =
+                new GitHubCodespacesRepositorySecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        api().deleteRepoSecret(OWNER, REPO, SECRET);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createOrUpdateRepoSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespacesRepositorySecretsApi otherFlavor =
+                new GitHubCodespacesRepositorySecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createOrUpdateRepoSecret_shouldReturnCreated_whenResponseIsCreated() throws Exception {
+        when(transport.execute(any())).thenReturn(response(201, null));
+
+        final HttpUpsertOutcome outcome = api().createOrUpdateRepoSecret(
+                        "owner", "repo", "secret_name", CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri().getPath())
-                    .isEqualTo("/repos/octocat/hello-world/codespaces/secrets/NPM_TOKEN");
+            softly.assertThat(outcome).isEqualTo(HttpUpsertOutcome.CREATED);
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/codespaces/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"encrypted_value\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
-    private GitHubCodespacesRepositorySecretsApi api() {
-        return new GitHubCodespacesRepositorySecretsApi(TestClients.caller(transport));
+    @Test
+    void createOrUpdateRepoSecret_shouldReturnUpdated_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        final HttpUpsertOutcome outcome = api().createOrUpdateRepoSecret(
+                        "owner", "repo", "secret_name", CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(outcome).isEqualTo(HttpUpsertOutcome.UPDATED);
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/codespaces/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"encrypted_value\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubCodespacesRepositorySecretsApiTest.class, fileName);
+    @Test
+    void createOrUpdateRepoSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createOrUpdateRepoSecret(
+                        "owner", "repo", "secret_name", CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void createOrUpdateRepoSecret_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodespacesRepositorySecretsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createOrUpdateRepoSecret("owner", "repo", "secret_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createOrUpdateRepoSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespacesRepositorySecretsApi api = api();
+        final GitHubCreateOrUpdateRepoSecretPayload payload =
+                CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createOrUpdateRepoSecret(value, "repo", "secret_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteRepoSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespacesRepositorySecretsApi otherFlavor =
+                new GitHubCodespacesRepositorySecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteRepoSecret("owner", "repo", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteRepoSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespacesRepositorySecretsApi otherFlavor =
+                new GitHubCodespacesRepositorySecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteRepoSecret("owner", "repo", "secret_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteRepoSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteRepoSecret("owner", "repo", "secret_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/codespaces/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteRepoSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteRepoSecret("owner", "repo", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteRepoSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespacesRepositorySecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteRepoSecret(value, "repo", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

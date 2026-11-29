@@ -4,37 +4,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.stream.Stream;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubCreatePublicSshKeyPayloadTest {
 
-    @ParameterizedTest
-    @MethodSource("invalidConstructors")
-    void constructor_shouldThrow_whenInvalid(
-            final ConstructorCall call, final Class<? extends Throwable> type, final String message) {
-        final Throwable thrown = catchThrowable(call::run);
+    @Test
+    void constructor_shouldRefuseNull_whenKeyIsNull() {
+        final GitHubCreatePublicSshKeyPayloadBuilder builder = GitHubCreatePublicSshKeyPayloadBuilder.builder(
+                        UsersCatalogFixtures.createPublicSshKeyPayload())
+                .key(null);
 
-        assertThat(thrown).isInstanceOf(type).hasMessageContaining(message);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("key");
     }
 
-    private static Stream<Arguments> invalidConstructors() {
-        return Stream.of(
-                Arguments.of(
-                        (ConstructorCall) () -> new GitHubCreatePublicSshKeyPayload(null, null),
-                        NullPointerException.class,
-                        "key"),
-                Arguments.of(
-                        (ConstructorCall) () -> new GitHubCreatePublicSshKeyPayload(null, "not-a-valid-key"),
-                        IllegalArgumentException.class,
-                        "key"));
-    }
+    @Test
+    void constructor_shouldRefuse_whenKeyDoesNotMatchThePattern() {
+        final GitHubCreatePublicSshKeyPayloadBuilder builder = GitHubCreatePublicSshKeyPayloadBuilder.builder(
+                        UsersCatalogFixtures.createPublicSshKeyPayload())
+                .key("x");
 
-    @FunctionalInterface
-    interface ConstructorCall {
-        void run();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("key");
     }
 }

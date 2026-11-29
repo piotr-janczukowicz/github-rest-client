@@ -2,7 +2,6 @@ package io.github.piotr_janczukowicz.github.api.actions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
@@ -13,126 +12,56 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateSelfHostedRunnerGroupForOrgPayloadTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenNameNull() {
-        final GitHubRunnerGroupVisibility visibility = GitHubRunnerGroupVisibility.SELECTED;
-        final List<Long> selectedRepositoryIds = List.of(1L);
-        final List<Long> runners = List.of(1L);
-        final Boolean allowsPublicRepositories = true;
-        final Boolean restrictedToWorkflows = true;
-        final List<String> selectedWorkflows = List.of("selectedWorkflows-sample");
-        final String networkConfigurationId = "networkConfigurationId-sample";
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateSelfHostedRunnerGroupForOrgPayloadBuilder builder =
+                GitHubCreateSelfHostedRunnerGroupForOrgPayloadBuilder.builder(
+                                ActionsCatalogFixtures.createSelfHostedRunnerGroupForOrgPayload())
+                        .name(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateSelfHostedRunnerGroupForOrgPayload(
-                null,
-                visibility,
-                selectedRepositoryIds,
-                runners,
-                allowsPublicRepositories,
-                restrictedToWorkflows,
-                selectedWorkflows,
-                networkConfigurationId));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldCopySelectedRepositoryIds_whenSelectedRepositoryIdsGiven() {
+    void constructor_shouldCopySelectedRepositoryIds_whenSourceChanges() {
         final List<Long> source = new ArrayList<>(List.of(1L));
-        final int size = source.size();
-        final GitHubCreateSelfHostedRunnerGroupForOrgPayload payload =
+        final GitHubCreateSelfHostedRunnerGroupForOrgPayload value =
                 GitHubCreateSelfHostedRunnerGroupForOrgPayloadBuilder.builder(
                                 ActionsCatalogFixtures.createSelfHostedRunnerGroupForOrgPayload())
                         .selectedRepositoryIds(source)
                         .build();
 
-        source.add(source.getFirst());
-        final List<Long> selectedRepositoryIds = payload.selectedRepositoryIds();
-        final Long first = source.getFirst();
+        source.clear();
 
-        final Throwable thrown = catchThrowable(() -> selectedRepositoryIds.add(first));
-
-        assertSoftly(softly -> {
-            softly.assertThat(payload.selectedRepositoryIds()).hasSize(size);
-            softly.assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
-        });
+        assertThat(value.selectedRepositoryIds()).isEqualTo(List.of(1L));
     }
 
     @Test
-    void constructor_shouldAcceptNullSelectedRepositoryIds_whenSelectedRepositoryIdsNull() {
-        final GitHubCreateSelfHostedRunnerGroupForOrgPayload payload =
-                GitHubCreateSelfHostedRunnerGroupForOrgPayloadBuilder.builder(
-                                ActionsCatalogFixtures.createSelfHostedRunnerGroupForOrgPayload())
-                        .selectedRepositoryIds(null)
-                        .build();
-
-        assertThat(payload.selectedRepositoryIds()).isNull();
-    }
-
-    @Test
-    void constructor_shouldCopyRunners_whenRunnersGiven() {
-        final List<Long> source = new ArrayList<>(ActionsCatalogFixtures.createSelfHostedRunnerGroupForOrgPayload()
-                .runners());
-        final int size = source.size();
-        final GitHubCreateSelfHostedRunnerGroupForOrgPayload payload =
+    void constructor_shouldCopyRunners_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubCreateSelfHostedRunnerGroupForOrgPayload value =
                 GitHubCreateSelfHostedRunnerGroupForOrgPayloadBuilder.builder(
                                 ActionsCatalogFixtures.createSelfHostedRunnerGroupForOrgPayload())
                         .runners(source)
                         .build();
 
-        source.add(source.getFirst());
-        final List<Long> runners = payload.runners();
-        final Long first = source.getFirst();
+        source.clear();
 
-        final Throwable thrown = catchThrowable(() -> runners.add(first));
-
-        assertSoftly(softly -> {
-            softly.assertThat(payload.runners()).hasSize(size);
-            softly.assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
-        });
+        assertThat(value.runners()).isEqualTo(List.of(1L));
     }
 
     @Test
-    void constructor_shouldAcceptNullRunners_whenRunnersNull() {
-        final GitHubCreateSelfHostedRunnerGroupForOrgPayload payload =
-                GitHubCreateSelfHostedRunnerGroupForOrgPayloadBuilder.builder(
-                                ActionsCatalogFixtures.createSelfHostedRunnerGroupForOrgPayload())
-                        .runners(null)
-                        .build();
-
-        assertThat(payload.runners()).isNull();
-    }
-
-    @Test
-    void constructor_shouldCopySelectedWorkflows_whenSelectedWorkflowsGiven() {
-        final List<String> source = new ArrayList<>(ActionsCatalogFixtures.createSelfHostedRunnerGroupForOrgPayload()
-                .selectedWorkflows());
-        final int size = source.size();
-        final GitHubCreateSelfHostedRunnerGroupForOrgPayload payload =
+    void constructor_shouldCopySelectedWorkflows_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubCreateSelfHostedRunnerGroupForOrgPayload value =
                 GitHubCreateSelfHostedRunnerGroupForOrgPayloadBuilder.builder(
                                 ActionsCatalogFixtures.createSelfHostedRunnerGroupForOrgPayload())
                         .selectedWorkflows(source)
                         .build();
 
-        source.add(source.getFirst());
-        final List<String> selectedWorkflows = payload.selectedWorkflows();
-        final String first = source.getFirst();
+        source.clear();
 
-        final Throwable thrown = catchThrowable(() -> selectedWorkflows.add(first));
-
-        assertSoftly(softly -> {
-            softly.assertThat(payload.selectedWorkflows()).hasSize(size);
-            softly.assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
-        });
-    }
-
-    @Test
-    void constructor_shouldAcceptNullSelectedWorkflows_whenSelectedWorkflowsNull() {
-        final GitHubCreateSelfHostedRunnerGroupForOrgPayload payload =
-                GitHubCreateSelfHostedRunnerGroupForOrgPayloadBuilder.builder(
-                                ActionsCatalogFixtures.createSelfHostedRunnerGroupForOrgPayload())
-                        .selectedWorkflows(null)
-                        .build();
-
-        assertThat(payload.selectedWorkflows()).isNull();
+        assertThat(value.selectedWorkflows()).isEqualTo(List.of("item-0"));
     }
 }

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubOrgSecretSelectedRepositoriesPageTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoriesNull() {
+    void constructor_shouldRefuseNull_whenRepositoriesIsNull() {
         final GitHubOrgSecretSelectedRepositoriesPageBuilder builder =
                 GitHubOrgSecretSelectedRepositoriesPageBuilder.builder(
                                 AgentsCatalogFixtures.orgSecretSelectedRepositoriesPage())

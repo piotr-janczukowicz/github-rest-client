@@ -5,282 +5,837 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.apps.GitHubAuthorization;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorization;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
-@SuppressWarnings("deprecation")
 class GitHubOauthAuthorizationsApiTest {
 
-    private HttpTransport transport;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubOauthAuthorizationsApi api() {
+        return new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenCallerNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubOauthAuthorizationsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listGrants_shouldReturnPage_whenResponseIsOk() throws Exception {
+    void listGrants_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listGrants);
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listGrants_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listGrants);
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listGrants_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("application-grant.json") + "]"));
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubApplicationGrant.class, "application-grant.json") + "]"));
 
         final GitHubPage<GitHubApplicationGrant> page = api().listGrants();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(page.items()).containsExactly(OauthAuthorizationsCatalogFixtures.applicationGrant());
-        assertThat(captureSingleRequest().uri().toString()).startsWith("https://api.github.com/applications/grants?");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OauthAuthorizationsCatalogFixtures.applicationGrant());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /applications/grants");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
     }
 
     @Test
-    void listGrants_shouldSendClientId_whenFilterGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
-
-        api().listGrants(OauthAuthorizationsCatalogFixtures.listGrantsFilter());
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("client_id", "client_id");
-    }
-
-    @Test
-    void listGrants_shouldThrow_whenRequestNull() {
-        final GitHubOauthAuthorizationsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.listGrants(GitHubListGrantsFilter.empty(), null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-    }
-
-    @Test
-    void listAuthorizations_shouldReturnPage_whenResponseIsOk() throws Exception {
+    void listGrants_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("authorization.json") + "]"));
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubApplicationGrant.class, "application-grant.json") + "]"));
 
-        final GitHubPage<GitHubAuthorization> page = api().listAuthorizations();
+        final GitHubPage<GitHubApplicationGrant> page =
+                api().listGrants(OauthAuthorizationsCatalogFixtures.listGrantsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(page.items()).hasSize(1);
-        assertThat(captureSingleRequest().uri().toString()).startsWith("https://api.github.com/authorizations?");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OauthAuthorizationsCatalogFixtures.applicationGrant());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /applications/grants");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("client_id", "client_id");
+        });
     }
 
     @Test
-    void listAuthorizations_shouldSendClientId_whenFilterGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
+    void listGrants_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubApplicationGrant.class, "application-grant.json") + "]"));
 
-        api().listAuthorizations(OauthAuthorizationsCatalogFixtures.listAuthorizationsFilter());
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubApplicationGrant> page = api().listGrants(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri).hasParameter("client_id", "client_id");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OauthAuthorizationsCatalogFixtures.applicationGrant());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /applications/grants");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void listAuthorizations_shouldThrow_whenRequestNull() {
+    void listGrants_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubApplicationGrant.class, "application-grant.json") + "]"));
+
+        final GitHubPage<GitHubApplicationGrant> page =
+                api().listGrants(OauthAuthorizationsCatalogFixtures.listGrantsFilter(), GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OauthAuthorizationsCatalogFixtures.applicationGrant());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /applications/grants");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("client_id", "client_id");
+        });
+    }
+
+    @Test
+    void listGrants_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubOauthAuthorizationsApi api = api();
 
-        final Throwable thrown =
-                catchThrowable(() -> api.listAuthorizations(GitHubListAuthorizationsFilter.empty(), null));
+        final Throwable thrown = catchThrowable(() -> api.listGrants((GitHubListGrantsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listGrants_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOauthAuthorizationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listGrants((GitHubPageRequest) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getGrant_shouldReturnGrant_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("application-grant.json")));
+    void listGrants_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOauthAuthorizationsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-        final Optional<GitHubApplicationGrant> result = api().getGrant(1L);
+        final Throwable thrown = catchThrowable(() -> api.listGrants(request));
 
-        assertThat(result).contains(OauthAuthorizationsCatalogFixtures.applicationGrant());
-        assertThat(line(captureSingleRequest())).isEqualTo("GET https://api.github.com/applications/grants/1");
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getGrant_shouldBeEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void getGrant_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        final Optional<GitHubApplicationGrant> result = api().getGrant(1L);
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getGrant(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getGrant_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getGrant(3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getGrant_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubApplicationGrant.class, "application-grant.json")));
+
+        final Optional<GitHubApplicationGrant> result = api().getGrant(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(OauthAuthorizationsCatalogFixtures.applicationGrant());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /applications/grants/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getGrant_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubApplicationGrant> result = api().getGrant(3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void deleteGrant_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteGrant_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        api().deleteGrant(1L);
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteGrant(3_000_000_000L));
 
-        assertThat(line(captureSingleRequest())).isEqualTo("DELETE https://api.github.com/applications/grants/1");
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void createAuthorization_shouldPostWithoutBody_whenCalledWithoutPayload() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("authorization.json")));
+    void deleteGrant_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        final GitHubAuthorization result = api().createAuthorization();
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteGrant(3_000_000_000L));
 
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteGrant_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteGrant(3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(result).isNotNull();
-            softly.assertThat(line(request)).isEqualTo("POST https://api.github.com/authorizations");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /applications/grants/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void createAuthorization_shouldPostPayload_whenPayloadGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("authorization.json")));
+    void deleteGrant_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().createAuthorization(OauthAuthorizationsCatalogFixtures.createAuthorizationPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().deleteGrant(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void listAuthorizations_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listAuthorizations);
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listAuthorizations_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listAuthorizations);
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listAuthorizations_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubAuthorization.class, "authorization.json") + "]"));
+
+        final GitHubPage<GitHubAuthorization> page = api().listAuthorizations();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(line(request)).isEqualTo("POST https://api.github.com/authorizations");
-            softly.assertThat(request.body().isAbsent()).isFalse();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /authorizations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void createAuthorization_shouldThrow_whenPayloadNull() {
+    void listAuthorizations_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubAuthorization.class, "authorization.json") + "]"));
+
+        final GitHubPage<GitHubAuthorization> page =
+                api().listAuthorizations(OauthAuthorizationsCatalogFixtures.listAuthorizationsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /authorizations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("client_id", "client_id");
+        });
+    }
+
+    @Test
+    void listAuthorizations_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubAuthorization.class, "authorization.json") + "]"));
+
+        final GitHubPage<GitHubAuthorization> page = api().listAuthorizations(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /authorizations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listAuthorizations_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubAuthorization.class, "authorization.json") + "]"));
+
+        final GitHubPage<GitHubAuthorization> page = api().listAuthorizations(
+                        OauthAuthorizationsCatalogFixtures.listAuthorizationsFilter(), GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /authorizations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("client_id", "client_id");
+        });
+    }
+
+    @Test
+    void listAuthorizations_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOauthAuthorizationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAuthorizations((GitHubListAuthorizationsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAuthorizations_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOauthAuthorizationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAuthorizations((GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAuthorizations_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOauthAuthorizationsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listAuthorizations(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createAuthorization_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.createAuthorization(OauthAuthorizationsCatalogFixtures.createAuthorizationPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createAuthorization_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.createAuthorization(OauthAuthorizationsCatalogFixtures.createAuthorizationPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createAuthorization_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAuthorization.class, "authorization.json")));
+
+        final GitHubAuthorization result =
+                api().createAuthorization(OauthAuthorizationsCatalogFixtures.createAuthorizationPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /authorizations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"scopes\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createAuthorization_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().createAuthorization(OauthAuthorizationsCatalogFixtures.createAuthorizationPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createAuthorization_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubOauthAuthorizationsApi api = api();
 
         final Throwable thrown = catchThrowable(() -> api.createAuthorization(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getOrCreateAuthorizationForApp_shouldPutPayload_whenPayloadGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("authorization.json")));
+    void createAuthorizationWithoutBody_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        api().getOrCreateAuthorizationForApp(
-                        "octoapp", OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppPayload());
+        final Throwable thrown = catchThrowable(otherFlavor::createAuthorization);
 
-        assertThat(line(captureSingleRequest())).isEqualTo("PUT https://api.github.com/authorizations/clients/octoapp");
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void getOrCreateAuthorizationForApp_shouldThrow_whenPayloadNull() {
-        final GitHubOauthAuthorizationsApi api = api();
+    void createAuthorizationWithoutBody_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        final Throwable thrown = catchThrowable(() -> api.getOrCreateAuthorizationForApp("octoapp", null));
+        final Throwable thrown = catchThrowable(otherFlavor::createAuthorization);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
     @Test
-    void getOrCreateAuthorizationForAppAndFingerprint_shouldPutPayload_whenPayloadGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("authorization.json")));
+    void createAuthorizationWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAuthorization.class, "authorization.json")));
 
-        api().getOrCreateAuthorizationForAppAndFingerprint(
-                        "octoapp",
-                        "print",
-                        OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppAndFingerprintPayload());
-
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("PUT https://api.github.com/authorizations/clients/octoapp/print");
-    }
-
-    @Test
-    void getOrCreateAuthorizationForAppAndFingerprint_shouldThrow_whenPayloadNull() {
-        final GitHubOauthAuthorizationsApi api = api();
-
-        final Throwable thrown =
-                catchThrowable(() -> api.getOrCreateAuthorizationForAppAndFingerprint("octoapp", "print", null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void getAuthorization_shouldReturnAuthorization_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("authorization.json")));
-
-        final Optional<GitHubAuthorization> result = api().getAuthorization(1L);
-        final String requestLine = line(captureSingleRequest());
+        final GitHubAuthorization result = api().createAuthorization();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isPresent();
-            softly.assertThat(requestLine).isEqualTo("GET https://api.github.com/authorizations/1");
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /authorizations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void getAuthorization_shouldBeEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void createAuthorizationWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubAuthorization> result = api().getAuthorization(1L);
+        final Throwable thrown = catchThrowable(() -> api().createAuthorization());
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getOrCreateAuthorizationForApp_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrCreateAuthorizationForApp(
+                "client_id", OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getOrCreateAuthorizationForApp_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrCreateAuthorizationForApp(
+                "client_id", OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getOrCreateAuthorizationForApp_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAuthorization.class, "authorization.json")));
+
+        final GitHubAuthorization result = api().getOrCreateAuthorizationForApp(
+                        "client_id", OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /authorizations/clients/client_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"client_secret\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void getOrCreateAuthorizationForApp_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getOrCreateAuthorizationForApp(
+                        "client_id", OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getOrCreateAuthorizationForApp_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOauthAuthorizationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrCreateAuthorizationForApp("client_id", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrCreateAuthorizationForApp_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOauthAuthorizationsApi api = api();
+        final GitHubGetOrCreateAuthorizationForAppPayload payload =
+                OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrCreateAuthorizationForApp(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("clientId");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrCreateAuthorizationForAppAndFingerprint_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrCreateAuthorizationForAppAndFingerprint(
+                "client_id",
+                "fingerprint",
+                OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppAndFingerprintPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getOrCreateAuthorizationForAppAndFingerprint_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrCreateAuthorizationForAppAndFingerprint(
+                "client_id",
+                "fingerprint",
+                OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppAndFingerprintPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getOrCreateAuthorizationForAppAndFingerprint_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAuthorization.class, "authorization.json")));
+
+        final GitHubAuthorization result = api().getOrCreateAuthorizationForAppAndFingerprint(
+                        "client_id",
+                        "fingerprint",
+                        OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppAndFingerprintPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /authorizations/clients/client_id/fingerprint");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"client_secret\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void getOrCreateAuthorizationForAppAndFingerprint_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getOrCreateAuthorizationForAppAndFingerprint(
+                        "client_id",
+                        "fingerprint",
+                        OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppAndFingerprintPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getOrCreateAuthorizationForAppAndFingerprint_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOauthAuthorizationsApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.getOrCreateAuthorizationForAppAndFingerprint("client_id", "fingerprint", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrCreateAuthorizationForAppAndFingerprint_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOauthAuthorizationsApi api = api();
+        final GitHubGetOrCreateAuthorizationForAppAndFingerprintPayload payload =
+                OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppAndFingerprintPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.getOrCreateAuthorizationForAppAndFingerprint(value, "fingerprint", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("clientId");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getAuthorization_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getAuthorization(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getAuthorization_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getAuthorization(3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getAuthorization_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAuthorization.class, "authorization.json")));
+
+        final Optional<GitHubAuthorization> result = api().getAuthorization(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /authorizations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getAuthorization_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubAuthorization> result = api().getAuthorization(3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void updateAuthorization_shouldPatchWithoutBody_whenCalledWithoutPayload() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("authorization.json")));
+    void updateAuthorization_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        api().updateAuthorization(1L);
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateAuthorization(
+                3_000_000_000L, OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload()));
 
-        assertThat(line(captureSingleRequest())).isEqualTo("PATCH https://api.github.com/authorizations/1");
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void updateAuthorization_shouldPatchPayload_whenPayloadGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("authorization.json")));
+    void updateAuthorization_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        api().updateAuthorization(1L, OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateAuthorization(
+                3_000_000_000L, OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload()));
 
-        assertThat(request.body().isAbsent()).isFalse();
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
     @Test
-    void updateAuthorization_shouldThrow_whenPayloadNull() {
+    void updateAuthorization_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAuthorization.class, "authorization.json")));
+
+        final GitHubAuthorization result = api().updateAuthorization(
+                        3_000_000_000L, OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /authorizations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"scopes\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateAuthorization_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateAuthorization(
+                        3_000_000_000L, OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateAuthorization_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubOauthAuthorizationsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.updateAuthorization(1L, null));
+        final Throwable thrown = catchThrowable(() -> api.updateAuthorization(3_000_000_000L, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteAuthorization_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void updateAuthorizationWithoutBody_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        api().deleteAuthorization(1L);
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateAuthorization(3_000_000_000L));
 
-        assertThat(line(captureSingleRequest())).isEqualTo("DELETE https://api.github.com/authorizations/1");
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    private GitHubOauthAuthorizationsApi api() {
-        return new GitHubOauthAuthorizationsApi(TestClients.caller(transport));
+    @Test
+    void updateAuthorizationWithoutBody_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateAuthorization(3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubOauthAuthorizationsApiTest.class, fileName);
+    @Test
+    void updateAuthorizationWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAuthorization.class, "authorization.json")));
+
+        final GitHubAuthorization result = api().updateAuthorization(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.authorization());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /authorizations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void updateAuthorizationWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateAuthorization(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static String line(final HttpRequest request) {
-        return request.method() + " " + request.uri();
+    @Test
+    void deleteAuthorization_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteAuthorization(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteAuthorization_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubOauthAuthorizationsApi otherFlavor =
+                new GitHubOauthAuthorizationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteAuthorization(3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteAuthorization_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteAuthorization(3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /authorizations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteAuthorization_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteAuthorization(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 }

@@ -1,57 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.scim;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Operation recorded on a SCIM user. */
-@CatalogSchema("components/schemas/scim-user/properties/operations/items/properties/op")
 @Flavors(GitHubFlavor.GHEC)
 public enum GitHubScimUserOperationOp {
-    /** Add the attribute. */
     ADD("add"),
-    /** Remove the attribute. */
     REMOVE("remove"),
-    /** Replace the attribute. */
     REPLACE("replace"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubScimUserOperationOp> WIRE_INDEX =
-            EnumUtils.index(GitHubScimUserOperationOp.class, GitHubScimUserOperationOp::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubScimUserOperationOp> VALUE_INDEX =
+            EnumUtils.index(GitHubScimUserOperationOp.class, GitHubScimUserOperationOp::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubScimUserOperationOp(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubScimUserOperationOp(final String value) {
+        this.value = value;
     }
 
-    /**
-     * JSON {@code wireValue} of this operation.
-     *
-     * @return {@code add}, {@code remove} or {@code replace}
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Parses the {@code op} value of a recorded SCIM user operation.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value wire value
-     * @return operation
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubScimUserOperationOp fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubScimUserOperationOp of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

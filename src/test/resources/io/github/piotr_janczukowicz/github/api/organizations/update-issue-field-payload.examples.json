@@ -1,0 +1,44 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1issue-fields~1{issue_field_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Priority",
+        "description": "Level of importance for the issue"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1issue-fields~1{issue_field_id}/patch/requestBody/content/application~1json/examples/update-single-select-options/value",
+      "json": {
+        "name": "Status",
+        "description": "Current status of the issue",
+        "options": [
+          {
+            "name": "Backlog",
+            "description": "Items waiting to be prioritized",
+            "color": "gray",
+            "priority": 1
+          },
+          {
+            "name": "In Progress",
+            "description": "Currently being worked on",
+            "color": "blue",
+            "priority": 2
+          },
+          {
+            "name": "Done",
+            "description": "Completed work",
+            "color": "green",
+            "priority": 3
+          }
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1issue-fields~1{issue_field_id}/patch/requestBody/content/application~1json/examples/update-name-only/value",
+      "json": {
+        "name": "Updated Field Name"
+      }
+    }
+  ]
+}

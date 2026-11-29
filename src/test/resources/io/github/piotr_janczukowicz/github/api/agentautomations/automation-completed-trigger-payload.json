@@ -1,6 +1,6 @@
 {
   "automation_ids": [
-    "automation_ids"
+    "automation_id"
   ],
   "write_scope": "trigger",
   "allow_copilot_triggers": true

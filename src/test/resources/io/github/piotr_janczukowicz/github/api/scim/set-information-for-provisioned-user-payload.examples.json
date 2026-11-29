@@ -1,0 +1,22 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1scim~1v2~1organizations~1{org}~1Users~1{scim_user_id}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "userName": "mona.octocat@okta.example.com",
+        "externalId": "a7d0f98382",
+        "name": {
+          "givenName": "Monalisa",
+          "familyName": "Octocat",
+          "formatted": "Monalisa Octocat"
+        },
+        "emails": [
+          {
+            "value": "mona.octocat@okta.example.com",
+            "primary": true
+          }
+        ]
+      }
+    }
+  ]
+}

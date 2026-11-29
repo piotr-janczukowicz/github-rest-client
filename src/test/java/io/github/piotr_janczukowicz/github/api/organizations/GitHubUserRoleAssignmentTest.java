@@ -3,72 +3,44 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.users.GitHubUserType;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubUserRoleAssignmentTest {
 
-    @Test
-    void constructor_shouldThrow_whenLoginNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUserRoleAssignment(
-                null,
-                null,
-                null,
-                null,
-                null,
-                1L,
-                "MDQ6VXNlcjE=",
-                "https://github.com/images/error/octocat_happy.gif",
-                null,
-                "https://api.github.com/users/octocat",
-                "https://github.com/octocat",
-                "https://api.github.com/users/octocat/followers",
-                "https://api.github.com/users/octocat/following{/other_user}",
-                "https://api.github.com/users/octocat/gists{/gist_id}",
-                "https://api.github.com/users/octocat/starred{/owner}{/repo}",
-                "https://api.github.com/users/octocat/subscriptions",
-                "https://api.github.com/users/octocat/orgs",
-                "https://api.github.com/users/octocat/repos",
-                "https://api.github.com/users/octocat/events{/privacy}",
-                "https://api.github.com/users/octocat/received_events",
-                GitHubUserType.USER,
-                false,
-                null,
-                null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("login");
+    private static GitHubUserRoleAssignmentBuilder valid() {
+        return GitHubUserRoleAssignmentBuilder.builder(OrganizationsCatalogFixtures.userRoleAssignment());
     }
 
-    @Test
-    void constructor_shouldAcceptNullInheritedFrom_whenNotProvided() {
-        final GitHubUserRoleAssignment assignment = new GitHubUserRoleAssignment(
-                GitHubOrganizationRoleAssignment.DIRECT,
-                null,
-                null,
-                null,
-                "octocat",
-                1L,
-                "MDQ6VXNlcjE=",
-                "https://github.com/images/error/octocat_happy.gif",
-                null,
-                "https://api.github.com/users/octocat",
-                "https://github.com/octocat",
-                "https://api.github.com/users/octocat/followers",
-                "https://api.github.com/users/octocat/following{/other_user}",
-                "https://api.github.com/users/octocat/gists{/gist_id}",
-                "https://api.github.com/users/octocat/starred{/owner}{/repo}",
-                "https://api.github.com/users/octocat/subscriptions",
-                "https://api.github.com/users/octocat/orgs",
-                "https://api.github.com/users/octocat/repos",
-                "https://api.github.com/users/octocat/events{/privacy}",
-                "https://api.github.com/users/octocat/received_events",
-                GitHubUserType.USER,
-                false,
-                null,
-                null);
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("login", valid().login(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("avatarUrl", valid().avatarUrl(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("followersUrl", valid().followersUrl(null)),
+                Arguments.of("followingUrl", valid().followingUrl(null)),
+                Arguments.of("gistsUrl", valid().gistsUrl(null)),
+                Arguments.of("starredUrl", valid().starredUrl(null)),
+                Arguments.of("subscriptionsUrl", valid().subscriptionsUrl(null)),
+                Arguments.of("organizationsUrl", valid().organizationsUrl(null)),
+                Arguments.of("reposUrl", valid().reposUrl(null)),
+                Arguments.of("eventsUrl", valid().eventsUrl(null)),
+                Arguments.of("receivedEventsUrl", valid().receivedEventsUrl(null)),
+                Arguments.of("type", valid().type(null)));
+    }
 
-        assertThat(assignment.inheritedFrom()).isNull();
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubUserRoleAssignmentBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

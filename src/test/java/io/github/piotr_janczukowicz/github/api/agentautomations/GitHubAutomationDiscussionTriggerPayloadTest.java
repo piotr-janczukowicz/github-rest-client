@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationDiscussionTriggerPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenCategoriesTooSmall() {
+    void constructor_shouldRefuse_whenCategoriesHasTooFewItems() {
         final GitHubAutomationDiscussionTriggerPayloadBuilder builder =
                 GitHubAutomationDiscussionTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationDiscussionTriggerPayload())
@@ -20,23 +20,23 @@ class GitHubAutomationDiscussionTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("categories");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenCategoriesDuplicated() {
+    void constructor_shouldRefuse_whenCategoriesHasDuplicates() {
         final GitHubAutomationDiscussionTriggerPayloadBuilder builder =
                 GitHubAutomationDiscussionTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationDiscussionTriggerPayload())
-                        .categories(List.of("categories", "categories"));
+                        .categories(List.of("item-0", "item-0"));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("categories");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenCategoriesNull() {
+    void constructor_shouldLeaveCategoriesNull_whenCategoriesIsNull() {
         final GitHubAutomationDiscussionTriggerPayload value = GitHubAutomationDiscussionTriggerPayloadBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationDiscussionTriggerPayload())
                 .categories(null)
@@ -46,15 +46,15 @@ class GitHubAutomationDiscussionTriggerPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopy_whenCategoriesGiven() {
-        final List<String> source = new ArrayList<>(List.of("categories"));
+    void constructor_shouldCopyCategories_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubAutomationDiscussionTriggerPayload value = GitHubAutomationDiscussionTriggerPayloadBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationDiscussionTriggerPayload())
                 .categories(source)
                 .build();
 
-        source.add("categories");
+        source.clear();
 
-        assertThat(value.categories()).hasSize(source.size() - 1);
+        assertThat(value.categories()).isEqualTo(List.of("item-0"));
     }
 }

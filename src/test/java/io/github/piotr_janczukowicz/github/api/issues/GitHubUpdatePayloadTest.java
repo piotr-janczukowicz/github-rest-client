@@ -11,38 +11,39 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdatePayloadTest {
 
     @Test
-    void constructor_shouldCopyLabels_whenPresent() {
-        final List<GitHubUpdateIssueLabel> labels = new ArrayList<>(List.of(GitHubUpdateIssueLabel.ofName("bug")));
-
-        final GitHubUpdatePayload payload =
-                GitHubUpdatePayloadBuilder.builder().labels(labels).build();
-        labels.add(GitHubUpdateIssueLabel.ofName("enhancement"));
-
-        assertThat(payload.labels()).containsExactly(GitHubUpdateIssueLabel.ofName("bug"));
-    }
-
-    @Test
-    void constructor_shouldCopyAssignees_whenPresent() {
-        final List<GitHubUpdateIssueAssignee> assignees =
-                new ArrayList<>(List.of(GitHubUpdateIssueAssignee.ofLogin("octocat")));
-
-        final GitHubUpdatePayload payload =
-                GitHubUpdatePayloadBuilder.builder().assignees(assignees).build();
-        assignees.add(GitHubUpdateIssueAssignee.ofLogin("hubot"));
-
-        assertThat(payload.assignees()).containsExactly(GitHubUpdateIssueAssignee.ofLogin("octocat"));
-    }
-
-    @Test
-    void constructor_shouldCopyIssueFieldValues_whenPresent() {
-        final List<GitHubUpdateIssueFieldValue> fieldValues =
-                new ArrayList<>(List.of(IssuesCatalogFixtures.updateIssueFieldValue()));
-
-        final GitHubUpdatePayload payload = GitHubUpdatePayloadBuilder.builder()
-                .issueFieldValues(fieldValues)
+    void constructor_shouldCopyLabels_whenSourceChanges() {
+        final List<GitHubUpdateIssueLabel> source = new ArrayList<>(List.of(GitHubUpdateIssueLabel.of("text")));
+        final GitHubUpdatePayload value = GitHubUpdatePayloadBuilder.builder(IssuesCatalogFixtures.updatePayload())
+                .labels(source)
                 .build();
-        fieldValues.clear();
 
-        assertThat(payload.issueFieldValues()).hasSize(1);
+        source.clear();
+
+        assertThat(value.labels()).isEqualTo(List.of(GitHubUpdateIssueLabel.of("text")));
+    }
+
+    @Test
+    void constructor_shouldCopyAssignees_whenSourceChanges() {
+        final List<GitHubUpdateIssueAssignee> source = new ArrayList<>(List.of(GitHubUpdateIssueAssignee.of("text")));
+        final GitHubUpdatePayload value = GitHubUpdatePayloadBuilder.builder(IssuesCatalogFixtures.updatePayload())
+                .assignees(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.assignees()).isEqualTo(List.of(GitHubUpdateIssueAssignee.of("text")));
+    }
+
+    @Test
+    void constructor_shouldCopyIssueFieldValues_whenSourceChanges() {
+        final List<GitHubUpdateIssueFieldValue> source =
+                new ArrayList<>(List.of(IssuesCatalogFixtures.updateIssueFieldValue()));
+        final GitHubUpdatePayload value = GitHubUpdatePayloadBuilder.builder(IssuesCatalogFixtures.updatePayload())
+                .issueFieldValues(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.issueFieldValues()).isEqualTo(List.of(IssuesCatalogFixtures.updateIssueFieldValue()));
     }
 }

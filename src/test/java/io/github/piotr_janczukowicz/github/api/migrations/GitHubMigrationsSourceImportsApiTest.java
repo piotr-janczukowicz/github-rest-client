@@ -5,306 +5,684 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.pagination.GitHubSinceRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubMigrationsSourceImportsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "socm";
-    private static final int AUTHOR_ID = 2_268_557;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubMigrationsSourceImportsApi api() {
+        return new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubMigrationsSourceImportsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getImportStatus_shouldReturnImport_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), importJson()));
+    void getImportStatus_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final Optional<GitHubImport> importStatus = callApi(api -> api.getImportStatus(OWNER, REPO));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getImportStatus("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getImportStatus_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getImportStatus("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getImportStatus_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubImport.class, "import.json")));
+
+        final Optional<GitHubImport> result = api().getImportStatus("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(importStatus).contains(MigrationsCatalogFixtures.githubImport());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/socm/import");
+            softly.assertThat(result).contains(MigrationsCatalogFixtures.importValue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/import");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getImportStatus_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubImport> importStatus = callApi(api -> api.getImportStatus(OWNER, REPO));
+        final Optional<GitHubImport> result = api().getImportStatus("owner", "repo");
 
-        assertThat(importStatus).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getImportStatus_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getImportStatus(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void startImport_shouldPutPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), importJson()));
+    void startImport_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.startImport("owner", "repo", MigrationsCatalogFixtures.startImportPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void startImport_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.startImport("owner", "repo", MigrationsCatalogFixtures.startImportPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void startImport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubImport.class, "import.json")));
+
+        final GitHubImport result = api().startImport("owner", "repo", MigrationsCatalogFixtures.startImportPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(MigrationsCatalogFixtures.importValue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /repos/owner/repo/import");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"vcs_url\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void startImport_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().startImport("owner", "repo", MigrationsCatalogFixtures.startImportPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void startImport_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.startImport("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void startImport_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
         final GitHubStartImportPayload payload = MigrationsCatalogFixtures.startImportPayload();
 
-        callApi(api -> api.startImport(OWNER, REPO, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.startImport(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateImport_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.updateImport("owner", "repo", MigrationsCatalogFixtures.updateImportPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateImport_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.updateImport("owner", "repo", MigrationsCatalogFixtures.updateImportPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateImport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubImport.class, "import.json")));
+
+        final GitHubImport result =
+                api().updateImport("owner", "repo", MigrationsCatalogFixtures.updateImportPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/socm/import");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("\"vcs_url\":\"http://svn.example.com/svn/myproject\"");
+            softly.assertThat(result).isEqualTo(MigrationsCatalogFixtures.importValue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /repos/owner/repo/import");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"vcs_username\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void startImport_shouldThrow_whenPayloadNull() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubMigrationsSourceImportsApi api =
-                    new GitHubMigrationsSourceImportsApi(TestClients.caller(client));
+    void updateImport_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-            final Throwable thrown = catchThrowable(() -> api.startImport(OWNER, REPO, null));
+        final Throwable thrown = catchThrowable(
+                () -> api().updateImport("owner", "repo", MigrationsCatalogFixtures.updateImportPayload()));
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void updateImport_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), importJson()));
+    void updateImport_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateImport("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateImport_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
         final GitHubUpdateImportPayload payload = MigrationsCatalogFixtures.updateImportPayload();
 
-        callApi(api -> api.updateImport(OWNER, REPO, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.updateImport(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateImportWithoutBody_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateImport("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateImportWithoutBody_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateImport("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateImportWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubImport.class, "import.json")));
+
+        final GitHubImport result = api().updateImport("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/socm/import");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("\"vcs_username\":\"octocat\"");
+            softly.assertThat(result).isEqualTo(MigrationsCatalogFixtures.importValue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /repos/owner/repo/import");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void updateImport_shouldPatchWithoutBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), importJson()));
+    void updateImportWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        callApi(api -> api.updateImport(OWNER, REPO, null));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().updateImport("owner", "repo"));
 
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateImportWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateImport(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void cancelImport_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.cancelImport("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void cancelImport_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.cancelImport("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void cancelImport_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().cancelImport("owner", "repo");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.body().isAbsent()).isTrue();
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /repos/owner/repo/import");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void cancelImport_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void cancelImport_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        runApi(api -> api.cancelImport(OWNER, REPO));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().cancelImport("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void cancelImport_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.cancelImport(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getCommitAuthors_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getCommitAuthors("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getCommitAuthors_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getCommitAuthors("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getCommitAuthors_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubPorterAuthor.class, "porter-author.json") + "]"));
+
+        final GitHubPage<GitHubPorterAuthor> page = api().getCommitAuthors("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/socm/import");
+            softly.assertThat(page.items()).containsExactly(MigrationsCatalogFixtures.porterAuthor());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/import/authors");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void getCommitAuthors_shouldReturnAuthors_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), porterAuthorItemsJson()));
+    void getCommitAuthors_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubPorterAuthor.class, "porter-author.json") + "]"));
 
-        final List<GitHubPorterAuthor> authors = callApi(api -> api.getCommitAuthors(OWNER, REPO));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubPorterAuthor> page = api().getCommitAuthors("owner", "repo", GitHubSinceRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(authors).containsExactlyElementsOf(MigrationsCatalogFixtures.porterAuthorItems());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/socm/import/authors");
+            softly.assertThat(page.items()).containsExactly(MigrationsCatalogFixtures.porterAuthor());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/import/authors");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("since", "2");
         });
     }
 
     @Test
-    void getCommitAuthors_shouldSendSinceQuery_whenSinceProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), porterAuthorItemsJson()));
+    void getCommitAuthors_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
 
-        callApi(api -> api.getCommitAuthors(OWNER, REPO, 1));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getCommitAuthors("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getCommitAuthors_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.getCommitAuthors("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getCommitAuthors_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getCommitAuthors(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void mapCommitAuthor_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.mapCommitAuthor(
+                "owner", "repo", 3_000_000_000L, MigrationsCatalogFixtures.mapCommitAuthorPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void mapCommitAuthor_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.mapCommitAuthor(
+                "owner", "repo", 3_000_000_000L, MigrationsCatalogFixtures.mapCommitAuthorPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void mapCommitAuthor_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubPorterAuthor.class, "porter-author.json")));
+
+        final GitHubPorterAuthor result = api().mapCommitAuthor(
+                        "owner", "repo", 3_000_000_000L, MigrationsCatalogFixtures.mapCommitAuthorPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/socm/import/authors");
-            softly.assertThat(request.uri()).hasParameter("since", "1");
+            softly.assertThat(result).isEqualTo(MigrationsCatalogFixtures.porterAuthor());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/import/authors/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"email\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void getCommitAuthors_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void mapCommitAuthor_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> callApi(api -> api.getCommitAuthors(OWNER, REPO)));
+        final Throwable thrown = catchThrowable(() -> api().mapCommitAuthor(
+                        "owner", "repo", 3_000_000_000L, MigrationsCatalogFixtures.mapCommitAuthorPayload()));
 
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void mapCommitAuthor_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), porterAuthorJson()));
+    void mapCommitAuthor_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.mapCommitAuthor("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void mapCommitAuthor_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
         final GitHubMapCommitAuthorPayload payload = MigrationsCatalogFixtures.mapCommitAuthorPayload();
 
-        callApi(api -> api.mapCommitAuthor(OWNER, REPO, AUTHOR_ID, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.mapCommitAuthor(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void mapCommitAuthorWithoutBody_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.mapCommitAuthor("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void mapCommitAuthorWithoutBody_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.mapCommitAuthor("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void mapCommitAuthorWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubPorterAuthor.class, "porter-author.json")));
+
+        final GitHubPorterAuthor result = api().mapCommitAuthor("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/socm/import/authors/2268557");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("\"email\":\"hubot@github.com\"");
+            softly.assertThat(result).isEqualTo(MigrationsCatalogFixtures.porterAuthor());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/import/authors/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void mapCommitAuthor_shouldPatchWithoutBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), porterAuthorJson()));
+    void mapCommitAuthorWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        callApi(api -> api.mapCommitAuthor(OWNER, REPO, AUTHOR_ID, null));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().mapCommitAuthor("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void mapCommitAuthorWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.mapCommitAuthor(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getLargeFiles_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getLargeFiles("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getLargeFiles_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getLargeFiles("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getLargeFiles_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubPorterLargeFile.class, "porter-large-file.json") + "]"));
+
+        final List<GitHubPorterLargeFile> result = api().getLargeFiles("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.body().isAbsent()).isTrue();
+            softly.assertThat(result).containsExactly(MigrationsCatalogFixtures.porterLargeFile());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/import/large_files");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getLargeFiles_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getLargeFiles(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setLfsPreference_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.setLfsPreference("owner", "repo", MigrationsCatalogFixtures.setLfsPreferencePayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setLfsPreference_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsSourceImportsApi otherFlavor =
+                new GitHubMigrationsSourceImportsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.setLfsPreference("owner", "repo", MigrationsCatalogFixtures.setLfsPreferencePayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setLfsPreference_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubImport.class, "import.json")));
+
+        final GitHubImport result =
+                api().setLfsPreference("owner", "repo", MigrationsCatalogFixtures.setLfsPreferencePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(MigrationsCatalogFixtures.importValue());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /repos/owner/repo/import/lfs");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"use_lfs\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void mapCommitAuthor_shouldPutLongIdInPath_whenIdExceedsIntRange() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), porterAuthorJson()));
+    void setLfsPreference_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        callApi(api ->
-                api.mapCommitAuthor(OWNER, REPO, 3_000_000_000L, MigrationsCatalogFixtures.mapCommitAuthorPayload()));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(
+                () -> api().setLfsPreference("owner", "repo", MigrationsCatalogFixtures.setLfsPreferencePayload()));
 
-        assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/socm/import/authors/3000000000");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void getLargeFiles_shouldReturnFiles_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), porterLargeFileItemsJson()));
+    void setLfsPreference_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
 
-        final List<GitHubPorterLargeFile> largeFiles = callApi(api -> api.getLargeFiles(OWNER, REPO));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.setLfsPreference("owner", "repo", null));
 
-        assertSoftly(softly -> {
-            softly.assertThat(largeFiles).containsExactlyElementsOf(MigrationsCatalogFixtures.porterLargeFileItems());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/socm/import/large_files");
-        });
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @Test
-    void setLfsPreference_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), importJson()));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setLfsPreference_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsSourceImportsApi api = api();
         final GitHubSetLfsPreferencePayload payload = MigrationsCatalogFixtures.setLfsPreferencePayload();
 
-        callApi(api -> api.setLfsPreference(OWNER, REPO, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.setLfsPreference(value, "repo", payload));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/socm/import/lfs");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("\"use_lfs\":\"opt_in\"");
-        });
-    }
-
-    @Test
-    void setLfsPreference_shouldThrow_whenPayloadNull() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubMigrationsSourceImportsApi api =
-                    new GitHubMigrationsSourceImportsApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.setLfsPreference(OWNER, REPO, null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
-    }
-
-    @FunctionalInterface
-    private interface SourceImportsApiAction<T> {
-        T apply(GitHubMigrationsSourceImportsApi api) throws Exception;
-    }
-
-    @FunctionalInterface
-    private interface SourceImportsApiVoid {
-        void accept(GitHubMigrationsSourceImportsApi api) throws Exception;
-    }
-
-    private <T> T callApi(final SourceImportsApiAction<T> action) throws Exception {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubMigrationsSourceImportsApi(TestClients.caller(client)));
-        }
-    }
-
-    private void runApi(final SourceImportsApiVoid action) throws Exception {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            action.accept(new GitHubMigrationsSourceImportsApi(TestClients.caller(client)));
-        }
-    }
-
-    private static String importJson() {
-        return FileUtils.readString(GitHubImport.class, "import.json");
-    }
-
-    private static String porterAuthorJson() {
-        return FileUtils.readString(GitHubPorterAuthor.class, "porter-author.json");
-    }
-
-    private static String porterAuthorItemsJson() {
-        return FileUtils.readString(GitHubMigrationsSourceImportsApiTest.class, "porter-author-items.json");
-    }
-
-    private static String porterLargeFileItemsJson() {
-        return FileUtils.readString(GitHubMigrationsSourceImportsApiTest.class, "porter-large-file-items.json");
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

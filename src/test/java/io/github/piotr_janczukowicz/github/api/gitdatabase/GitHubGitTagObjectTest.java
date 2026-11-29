@@ -4,38 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubGitTagObjectTest {
 
-    @Test
-    void constructor_shouldThrow_whenShaNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitTagObjectBuilder.builder(GitDatabaseCatalogFixtures.gitTagObject())
-                        .sha(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sha");
+    private static GitHubGitTagObjectBuilder valid() {
+        return GitHubGitTagObjectBuilder.builder(GitDatabaseCatalogFixtures.gitTagObject());
     }
 
-    @Test
-    void constructor_shouldThrow_whenTypeNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitTagObjectBuilder.builder(GitDatabaseCatalogFixtures.gitTagObject())
-                        .type(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("sha", valid().sha(null)),
+                Arguments.of("type", valid().type(null)),
+                Arguments.of("url", valid().url(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitTagObjectBuilder.builder(GitDatabaseCatalogFixtures.gitTagObject())
-                        .url(null)
-                        .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubGitTagObjectBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

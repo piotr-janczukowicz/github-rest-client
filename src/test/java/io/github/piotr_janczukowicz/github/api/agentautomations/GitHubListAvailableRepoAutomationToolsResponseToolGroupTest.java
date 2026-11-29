@@ -4,44 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubListAvailableRepoAutomationToolsResponseToolGroupTest {
 
-    @Test
-    void constructor_shouldThrow_whenIdNull() {
-        final GitHubListAvailableRepoAutomationToolsResponseToolGroupBuilder builder =
-                GitHubListAvailableRepoAutomationToolsResponseToolGroupBuilder.builder(
-                                AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponseToolGroup())
-                        .id(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("id");
+    private static GitHubListAvailableRepoAutomationToolsResponseToolGroupBuilder valid() {
+        return GitHubListAvailableRepoAutomationToolsResponseToolGroupBuilder.builder(
+                AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponseToolGroup());
     }
 
-    @Test
-    void constructor_shouldThrow_whenTitleNull() {
-        final GitHubListAvailableRepoAutomationToolsResponseToolGroupBuilder builder =
-                GitHubListAvailableRepoAutomationToolsResponseToolGroupBuilder.builder(
-                                AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponseToolGroup())
-                        .title(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("title");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("title", valid().title(null)),
+                Arguments.of("tools", valid().tools(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenToolsNull() {
-        final GitHubListAvailableRepoAutomationToolsResponseToolGroupBuilder builder =
-                GitHubListAvailableRepoAutomationToolsResponseToolGroupBuilder.builder(
-                                AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponseToolGroup())
-                        .tools(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubListAvailableRepoAutomationToolsResponseToolGroupBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("tools");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

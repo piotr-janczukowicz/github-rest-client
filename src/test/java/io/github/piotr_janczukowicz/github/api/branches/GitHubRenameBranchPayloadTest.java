@@ -10,9 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubRenameBranchPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNewNameNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubRenameBranchPayloadBuilder.builder().newName(null).build());
+    void constructor_shouldRefuseNull_whenNewNameIsNull() {
+        final GitHubRenameBranchPayloadBuilder builder = GitHubRenameBranchPayloadBuilder.builder(
+                        BranchesCatalogFixtures.renameBranchPayload())
+                .newName(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("newName");
     }

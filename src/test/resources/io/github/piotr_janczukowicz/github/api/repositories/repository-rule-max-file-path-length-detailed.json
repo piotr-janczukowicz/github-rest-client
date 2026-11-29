@@ -1,0 +1,9 @@
+{
+  "type": "max_file_path_length",
+  "parameters": {
+    "max_file_path_length": 1
+  },
+  "ruleset_source_type": "Repository",
+  "ruleset_source": "ruleset_source",
+  "ruleset_id": 3000000000
+}

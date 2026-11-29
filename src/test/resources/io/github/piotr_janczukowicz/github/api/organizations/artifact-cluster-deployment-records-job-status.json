@@ -1,0 +1,11 @@
+{
+  "job_id": 3000000000,
+  "status": "pending",
+  "started_at": "2026-01-01T00:00:00Z",
+  "total_count": 1,
+  "errors": [
+    {
+      "key": "value"
+    }
+  ]
+}

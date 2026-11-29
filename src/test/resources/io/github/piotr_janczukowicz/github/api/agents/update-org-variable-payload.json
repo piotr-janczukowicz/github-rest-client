@@ -1,9 +1,8 @@
 {
-  "name": "USERNAME",
-  "value": "octocat",
-  "visibility": "selected",
+  "name": "name",
+  "value": "value",
+  "visibility": "all",
   "selected_repository_ids": [
-    1296269,
-    1296280
+    3000000000
   ]
 }

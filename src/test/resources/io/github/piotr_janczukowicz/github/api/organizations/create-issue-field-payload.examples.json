@@ -1,0 +1,33 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1issue-fields/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Priority",
+        "description": "Level of importance for the issue",
+        "data_type": "single_select",
+        "visibility": "all",
+        "options": [
+          {
+            "name": "High",
+            "description": "High priority",
+            "color": "red",
+            "priority": 1
+          },
+          {
+            "name": "Medium",
+            "description": "Medium priority",
+            "color": "yellow",
+            "priority": 2
+          },
+          {
+            "name": "Low",
+            "description": "Low priority",
+            "color": "green",
+            "priority": 3
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.net.URI;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -14,157 +13,336 @@ import org.junit.jupiter.params.provider.MethodSource;
 @UnitTest
 class GitHubCreateArtifactStorageRecordPayloadTest {
 
-    private static final String DIGEST = "sha256:1bb1e949e55dcefc6353e7b36c8897d2a107d8e8dca49d4e3c0ea8493fc0bc72";
-
-    @Test
-    void constructor_shouldAcceptPayload_whenRequiredFieldsPresent() {
-        final GitHubCreateArtifactStorageRecordPayload payload =
-                validPayloadBuilder().build();
-
-        assertThat(payload.registryUrl()).hasToString("https://reg.example.com/artifactory/");
+    private static GitHubCreateArtifactStorageRecordPayloadBuilder valid() {
+        return GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload());
     }
 
-    @Test
-    void constructor_shouldAcceptOptionalFields_whenPresent() {
-        final GitHubCreateArtifactStorageRecordPayload payload = validPayloadBuilder()
-                .version("1.2.3")
-                .artifactUrl(URI.create("https://reg.example.com/artifactory/bar/libfoo-1.2.3"))
-                .path(URI.create("bar/libfoo"))
-                .repository("bar")
-                .status(GitHubArtifactStorageStatus.ACTIVE)
-                .githubRepository("my-github-repo")
-                .returnRecords(true)
-                .build();
-
-        assertThat(payload.status()).isEqualTo(GitHubArtifactStorageStatus.ACTIVE);
-    }
-
-    @ParameterizedTest
-    @MethodSource("invalidConstructors")
-    void constructor_shouldThrow_whenInvalid(
-            final ConstructorCall call, final Class<? extends Throwable> type, final String message) {
-        final Throwable thrown = catchThrowable(call::run);
-
-        assertThat(thrown).isInstanceOf(type).hasMessageContaining(message);
-    }
-
-    private static Stream<Arguments> invalidConstructors() {
+    private static Stream<Arguments> requiredComponents() {
         return Stream.of(
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubCreateArtifactStorageRecordPayloadBuilder.builder()
-                                .digest(DIGEST)
-                                .registryUrl(URI.create("https://reg.example.com/artifactory/"))
-                                .build(),
-                        NullPointerException.class,
-                        "name"),
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubCreateArtifactStorageRecordPayloadBuilder.builder()
-                                .name("libfoo")
-                                .registryUrl(URI.create("https://reg.example.com/artifactory/"))
-                                .build(),
-                        NullPointerException.class,
-                        "digest"),
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubCreateArtifactStorageRecordPayloadBuilder.builder()
-                                .name("libfoo")
-                                .digest(DIGEST)
-                                .build(),
-                        NullPointerException.class,
-                        "registryUrl"),
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubCreateArtifactStorageRecordPayloadBuilder.builder()
-                                .name("libfoo")
-                                .digest("sha256:invalid")
-                                .registryUrl(URI.create("https://reg.example.com/artifactory/"))
-                                .build(),
-                        IllegalArgumentException.class,
-                        "digest"),
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubCreateArtifactStorageRecordPayloadBuilder.builder()
-                                .name("libfoo")
-                                .digest(DIGEST)
-                                .registryUrl(URI.create("http://reg.example.com/artifactory/"))
-                                .build(),
-                        IllegalArgumentException.class,
-                        "registryUrl"),
-                Arguments.of(
-                        (ConstructorCall) () -> validPayloadBuilder()
-                                .artifactUrl(URI.create("http://reg.example.com/artifactory/bar"))
-                                .build(),
-                        IllegalArgumentException.class,
-                        "artifactUrl"),
-                Arguments.of(
-                        (ConstructorCall) () -> validPayloadBuilder()
-                                .githubRepository("invalid repo")
-                                .build(),
-                        IllegalArgumentException.class,
-                        "githubRepository"));
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("digest", valid().digest(null)),
+                Arguments.of("registryUrl", valid().registryUrl(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCreateArtifactStorageRecordPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldAcceptWhitespace_whenMinLengthOneFieldsAreBlank() {
-        final GitHubCreateArtifactStorageRecordPayload payload =
+    void constructor_shouldRefuse_whenNameIsTooShort() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
                 GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
                                 OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
-                        .name(" ")
-                        .version(" ")
-                        .githubRepository(null)
-                        .build();
+                        .name("");
 
-        assertThat(payload.name()).isEqualTo(" ");
-        assertThat(payload.version()).isEqualTo(" ");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldLeaveGithubRepositoryNull_whenNull() {
-        final GitHubCreateArtifactStorageRecordPayload payload =
+    void constructor_shouldAccept_whenNameHasTheMinimumLength() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
                 GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
                                 OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
-                        .githubRepository(null)
-                        .build();
+                        .name("x".repeat(1));
 
-        assertThat(payload.githubRepository()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 
-    @ParameterizedTest
-    @MethodSource("emptyMinLengthFields")
-    void constructor_shouldThrow_whenMinLengthFieldEmpty(final ConstructorCall call, final String field) {
-        final Throwable thrown = catchThrowable(call::run);
+    @Test
+    void constructor_shouldRefuse_whenNameIsTooLong() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .name("x".repeat(257));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(field);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
-    private static Stream<Arguments> emptyMinLengthFields() {
-        return Stream.of(
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
-                                        OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
-                                .name("")
-                                .build(),
-                        "name"),
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
-                                        OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
-                                .version("")
-                                .build(),
-                        "version"),
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
-                                        OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
-                                .githubRepository("")
-                                .build(),
-                        "githubRepository"));
+    @Test
+    void constructor_shouldAccept_whenNameHasTheMaximumLength() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .name("x".repeat(256));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 
-    private static GitHubCreateArtifactStorageRecordPayloadBuilder validPayloadBuilder() {
-        return GitHubCreateArtifactStorageRecordPayloadBuilder.builder()
-                .name("libfoo")
-                .digest(DIGEST)
-                .registryUrl(URI.create("https://reg.example.com/artifactory/"));
+    @Test
+    void constructor_shouldRefuse_whenDigestDoesNotMatchThePattern() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .digest("x");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("digest");
     }
 
-    @FunctionalInterface
-    interface ConstructorCall {
-        void run();
+    @Test
+    void constructor_shouldRefuse_whenVersionIsTooShort() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .version("");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenVersionHasTheMinimumLength() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .version("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenVersionIsTooLong() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .version("x".repeat(101));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenVersionHasTheMaximumLength() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .version("x".repeat(100));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenArtifactUrlDoesNotMatchThePattern() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .artifactUrl("x");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("artifactUrl");
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenPathIsTooLong() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .path("x".repeat(513));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenPathHasTheMaximumLength() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .path("x".repeat(512));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenRegistryUrlDoesNotMatchThePattern() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .registryUrl("x");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("registryUrl");
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenRepositoryIsTooLong() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .repository("x".repeat(129));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenRepositoryHasTheMaximumLength() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .repository("x".repeat(128));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenGithubRepositoryIsTooShort() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .githubRepository("");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenGithubRepositoryIsTooLong() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .githubRepository("x".repeat(101));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenGithubRepositoryDoesNotMatchThePattern() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .githubRepository("!");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("githubRepository");
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenDigestIsTooShort() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .digest("sha256:" + "a".repeat(63));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenDigestHasTheExactLength() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .digest("sha256:" + "a".repeat(64));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenDigestIsTooLong() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .digest("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaax");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenArtifactUrlIsTooLong() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .artifactUrl("https://" + "x".repeat(145));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenArtifactUrlHasTheMaximumLength() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .artifactUrl("https://" + "x".repeat(144));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenRegistryUrlIsTooShort() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .registryUrl("");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenRegistryUrlIsTooLong() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .registryUrl("https://" + "x".repeat(249));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenRegistryUrlHasTheMaximumLength() {
+        final GitHubCreateArtifactStorageRecordPayloadBuilder builder =
+                GitHubCreateArtifactStorageRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactStorageRecordPayload())
+                        .registryUrl("https://" + "x".repeat(248));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

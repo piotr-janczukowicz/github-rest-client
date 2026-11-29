@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,11 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubGetEnterpriseModelPoliciesResponseTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubGetEnterpriseModelPoliciesResponse value =
-                EnterpriseAdminCatalogFixtures.getEnterpriseModelPoliciesResponse();
+    void constructor_shouldRefuseNull_whenModelsIsNull() {
+        final GitHubGetEnterpriseModelPoliciesResponseBuilder builder =
+                GitHubGetEnterpriseModelPoliciesResponseBuilder.builder(
+                                EnterpriseAdminCatalogFixtures.getEnterpriseModelPoliciesResponse())
+                        .models(null);
 
-        assertThat(value.defaultAvailability()).isNotNull();
-        assertThat(value.models()).isNotEmpty();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("models");
     }
 }

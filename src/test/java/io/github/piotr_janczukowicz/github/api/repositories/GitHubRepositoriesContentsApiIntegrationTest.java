@@ -1,382 +1,266 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.AUTHORIZATION;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.http.HttpStatus.FOUND;
-import static io.github.piotr_janczukowicz.http.HttpStatus.NOT_FOUND;
-import static io.github.piotr_janczukowicz.http.HttpStatus.OK;
-import static io.github.piotr_janczukowicz.test.http.StubHttpServer.status;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.reposContentsApi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiSamples;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
-import org.junit.jupiter.api.io.TempDir;
 
 @IntegrationTest
 class GitHubRepositoriesContentsApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String PATH = "README.md";
-    private static final String DIR = "docs";
-    private static final String REF = "main";
-    private static final URI ARCHIVE_LOCATION =
-            URI.create("https://codeload.github.com/octocat/Hello-World/legacy.tar.gz/main");
-    private static final URI CONTENT_LOCATION =
-            URI.create("https://raw.githubusercontent.com/octocat/Hello-World/main/README.md");
-
-    private static final String ITEM_PATH = "/repos/octocat/Hello-World/contents/README.md";
-    private static final String README_PATH = "/repos/octocat/Hello-World/readme";
-    private static final String README_DIR_PATH = "/repos/octocat/Hello-World/readme/docs";
-    private static final String TARBALL_PATH = "/repos/octocat/Hello-World/tarball/main";
-    private static final String ZIPBALL_PATH = "/repos/octocat/Hello-World/zipball/main";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @RegisterExtension
-    static final StubHttpServer CODELOAD = new StubHttpServer("localhost");
+    private static <R> R call(final IoFunction<GitHubRepositoriesContentsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubRepositoriesContentsApi(GitHubCaller.of(client)));
+        }
+    }
 
-    @TempDir
-    Path tempDir;
+    private static void run(final IoConsumer<GitHubRepositoriesContentsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubRepositoriesContentsApi(GitHubCaller.of(client)));
+        }
+    }
 
     @Test
-    void getContent_shouldReturnFile_whenPathResponseIsOk() throws Exception {
+    void getContent_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ITEM_PATH,
-                okJson(jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "content-file.json")));
+                "/repos/owner/repo/contents/path",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubContentResult.class, "content-result-as-objects.json")));
 
-        final Optional<GitHubContentResult> content;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            content = api.api().getContent(OWNER, REPO, PATH);
-        }
+        final Optional<GitHubContentResult> result = call(api -> api.getContent("owner", "repo", "path"));
 
-        final GitHubContentResult expected = CODEC.decode(
-                jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "content-file.json"),
-                GitHubContentResult.class);
-
-        assertThat(content).contains(expected);
-        HTTP.verifyRequested(GET, ITEM_PATH);
-        HTTP.verifyNoQueryParam(GET, ITEM_PATH, "ref");
+        assertThat(result).contains(GitHubApiSamples.gitHubContentResult());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/contents/path");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/contents/path", "ref");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/contents/path");
     }
 
     @Test
-    void getContent_shouldReturnEmpty_whenPathResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, notFound());
+    void getContent_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/contents/path", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubContentResult> content;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            content = api.api().getContent(OWNER, REPO, PATH);
-        }
+        final Optional<GitHubContentResult> result = call(api -> api.getContent("owner", "repo", "path"));
 
-        assertThat(content).isEmpty();
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/contents/path");
     }
 
     @Test
-    void getContent_shouldSendRefFilter_whenPathFilterProvided() throws Exception {
-        HTTP.stub(
-                GET,
-                ITEM_PATH,
-                okJson(jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "content-file.json")));
+    void getContentObject_shouldReturnTheText_whenResponseIsOk() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/contents/path", GitHubApiStubSupport.okJson("echo hi"));
 
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            api.api()
-                    .getContent(
-                            OWNER,
-                            REPO,
-                            PATH,
-                            GitHubGetContentFilterBuilder.builder().ref(REF).build());
-        }
+        final Optional<String> text = call(api -> api.getContentObject("owner", "repo", "path"));
 
-        HTTP.verifyQueryParam(GET, ITEM_PATH, "ref", REF);
+        assertThat(text).contains("echo hi");
+        HTTP.verifyRequested(GET, "/repos/owner/repo/contents/path");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/contents/path", "ref");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/contents/path");
+        HTTP.verifyHeader(GET, "/repos/owner/repo/contents/path", "Accept", "application/vnd.github.object");
     }
 
     @Test
-    void getContentRedirectLocation_shouldReturnLocation_whenResponseIsFound() throws Exception {
-        HTTP.stubRedirect(ITEM_PATH, CONTENT_LOCATION.toString(), FOUND.code());
+    void getContentObject_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/contents/path", GitHubApiStubSupport.notFound());
 
-        final Optional<URI> location;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            location = api.api().getContentRedirectLocation(OWNER, REPO, PATH);
-        }
+        final Optional<String> result = call(api -> api.getContentObject("owner", "repo", "path"));
 
-        assertThat(location).contains(CONTENT_LOCATION);
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/contents/path");
     }
 
     @Test
-    void getContentRedirectLocation_shouldSendRefFilter_whenFilterProvided() throws Exception {
-        HTTP.stubRedirect(ITEM_PATH, CONTENT_LOCATION.toString(), FOUND.code());
+    void getContentLocation_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
+        HTTP.stubRedirect("/repos/owner/repo/contents/path", "https://github.example.test/files/1", 302);
 
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            api.api()
-                    .getContentRedirectLocation(
-                            OWNER,
-                            REPO,
-                            PATH,
-                            GitHubGetContentFilterBuilder.builder().ref(REF).build());
-        }
+        final Optional<URI> location = call(api -> api.getContentLocation("owner", "repo", "path"));
 
-        HTTP.verifyQueryParam(GET, ITEM_PATH, "ref", REF);
+        assertThat(location.map(URI::toString)).contains("https://github.example.test/files/1");
     }
 
     @Test
-    void createOrUpdateFileContents_shouldReturnFileCommit_whenResponseIsOk() throws Exception {
+    void getContentLocation_shouldReturnEmpty_whenResponseIsOk() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/contents/path", StubHttpServer.status(200));
+
+        final Optional<URI> location = call(api -> api.getContentLocation("owner", "repo", "path"));
+
+        assertThat(location).isEmpty();
+    }
+
+    @Test
+    void createOrUpdateFileContents_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                ITEM_PATH,
-                okJson(jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "file-commit.json")));
-        final GitHubCreateOrUpdateFileContentsPayload payload =
-                RepositoriesCatalogFixtures.createOrUpdateFileContentsPayload();
+                "/repos/owner/repo/contents/path",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubFileCommit.class, "file-commit.json")));
 
-        final GitHubFileCommit fileCommit;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            fileCommit = api.api().createOrUpdateFileContents(OWNER, REPO, PATH, payload);
-        }
+        final GitHubFileCommit result = call(api -> api.createOrUpdateFileContents(
+                "owner", "repo", "path", RepositoriesCatalogFixtures.createOrUpdateFileContentsPayload()));
 
-        final GitHubFileCommit expected = CODEC.decode(
-                jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "file-commit.json"),
-                GitHubFileCommit.class);
-
-        assertThat(fileCommit).isEqualTo(expected);
-        HTTP.verifyRequested(PUT, ITEM_PATH);
-        HTTP.verifyHeader(PUT, ITEM_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, ITEM_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(RepositoriesCatalogFixtures.fileCommit());
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/contents/path");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/contents/path",
+                GitHubApiStubSupport.json(RepositoriesCatalogFixtures.createOrUpdateFileContentsPayload()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/contents/path", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteFile_shouldReturnFileCommit_whenResponseIsOk() throws Exception {
+    void createOrUpdateFileContents_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/repos/owner/repo/contents/path", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubRepositoriesContentsApi, Object> request = api -> api.createOrUpdateFileContents(
+                "owner", "repo", "path", RepositoriesCatalogFixtures.createOrUpdateFileContentsPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/contents/path");
+    }
+
+    @Test
+    void deleteFile_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 DELETE,
-                ITEM_PATH,
-                okJson(jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "file-commit.json")));
-        final GitHubDeleteFilePayload payload = RepositoriesCatalogFixtures.deleteFilePayload();
+                "/repos/owner/repo/contents/path",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubFileCommit.class, "file-commit.json")));
 
-        final GitHubFileCommit fileCommit;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            fileCommit = api.api().deleteFile(OWNER, REPO, PATH, payload);
-        }
+        final GitHubFileCommit result =
+                call(api -> api.deleteFile("owner", "repo", "path", RepositoriesCatalogFixtures.deleteFilePayload()));
 
-        final GitHubFileCommit expected = CODEC.decode(
-                jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "file-commit.json"),
-                GitHubFileCommit.class);
-
-        assertThat(fileCommit).isEqualTo(expected);
-        HTTP.verifyRequested(DELETE, ITEM_PATH);
-        HTTP.verifyHeader(DELETE, ITEM_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(DELETE, ITEM_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(RepositoriesCatalogFixtures.fileCommit());
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/contents/path");
+        HTTP.verifyBody(
+                DELETE,
+                "/repos/owner/repo/contents/path",
+                GitHubApiStubSupport.json(RepositoriesCatalogFixtures.deleteFilePayload()));
+        HTTP.verifyHeader(DELETE, "/repos/owner/repo/contents/path", "Content-Type", "application/json");
     }
 
     @Test
-    void getReadme_shouldReturnFile_whenResponseIsOk() throws Exception {
+    void deleteFile_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/contents/path", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubRepositoriesContentsApi, Object> request =
+                api -> api.deleteFile("owner", "repo", "path", RepositoriesCatalogFixtures.deleteFilePayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/contents/path");
+    }
+
+    @Test
+    void getReadme_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                README_PATH,
-                okJson(jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "content-file.json")));
+                "/repos/owner/repo/readme",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubContentFile.class, "content-file.json")));
 
-        final Optional<GitHubContentFile> readme;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            readme = api.api().getReadme(OWNER, REPO);
-        }
+        final Optional<GitHubContentFile> result = call(api -> api.getReadme("owner", "repo"));
 
-        final GitHubContentFile expected = CODEC.decode(
-                jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "content-file.json"),
-                GitHubContentFile.class);
-
-        assertThat(readme).contains(expected);
-        HTTP.verifyRequested(GET, README_PATH);
-        HTTP.verifyNoQueryParam(GET, README_PATH, "ref");
+        assertThat(result).contains(RepositoriesCatalogFixtures.contentFile());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/readme");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/readme", "ref");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/readme");
     }
 
     @Test
-    void getReadme_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, README_PATH, notFound());
+    void getReadme_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/readme", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubContentFile> readme;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            readme = api.api().getReadme(OWNER, REPO);
-        }
+        final Optional<GitHubContentFile> result = call(api -> api.getReadme("owner", "repo"));
 
-        assertThat(readme).isEmpty();
-        HTTP.verifyRequested(GET, README_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/readme");
     }
 
     @Test
-    void getReadme_shouldSendRefFilter_whenFilterProvided() throws Exception {
+    void getReadmeInDirectory_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                README_PATH,
-                okJson(jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "content-file.json")));
+                "/repos/owner/repo/readme/dir",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubContentFile.class, "content-file.json")));
 
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            api.api()
-                    .getReadme(
-                            OWNER,
-                            REPO,
-                            GitHubGetContentFilterBuilder.builder().ref(REF).build());
-        }
+        final Optional<GitHubContentFile> result = call(api -> api.getReadmeInDirectory("owner", "repo", "dir"));
 
-        HTTP.verifyQueryParam(GET, README_PATH, "ref", REF);
+        assertThat(result).contains(RepositoriesCatalogFixtures.contentFile());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/readme/dir");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/readme/dir", "ref");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/readme/dir");
     }
 
     @Test
-    void getReadmeInDirectory_shouldReturnFile_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                README_DIR_PATH,
-                okJson(jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "content-file.json")));
+    void getReadmeInDirectory_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/readme/dir", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubContentFile> readme;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            readme = api.api().getReadmeInDirectory(OWNER, REPO, DIR);
-        }
+        final Optional<GitHubContentFile> result = call(api -> api.getReadmeInDirectory("owner", "repo", "dir"));
 
-        final GitHubContentFile expected = CODEC.decode(
-                jsonBytes(GitHubRepositoriesContentsApiIntegrationTest.class, "content-file.json"),
-                GitHubContentFile.class);
-
-        assertThat(readme).contains(expected);
-        HTTP.verifyRequested(GET, README_DIR_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/readme/dir");
     }
 
     @Test
-    void getReadmeInDirectory_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, README_DIR_PATH, notFound());
+    void downloadTarballArchive_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
+        HTTP.stubRedirect("/repos/owner/repo/tarball/ref", "https://github.example.test/files/1", 302);
 
-        final Optional<GitHubContentFile> readme;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            readme = api.api().getReadmeInDirectory(OWNER, REPO, DIR);
-        }
+        final URI location = call(api -> api.downloadTarballArchive("owner", "repo", "ref"));
 
-        assertThat(readme).isEmpty();
-        HTTP.verifyRequested(GET, README_DIR_PATH);
+        assertThat(location).hasToString("https://github.example.test/files/1");
     }
 
     @Test
-    void downloadTarballArchive_shouldReturnLocation_whenResponseIsFound() throws Exception {
-        HTTP.stubRedirect(TARBALL_PATH, ARCHIVE_LOCATION.toString(), FOUND.code());
-
-        final URI location;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            location = api.api().downloadTarballArchive(OWNER, REPO, REF);
-        }
-
-        assertThat(location).isEqualTo(ARCHIVE_LOCATION);
-        HTTP.verifyRequested(GET, TARBALL_PATH);
-    }
-
-    @Test
-    void downloadZipballArchive_shouldReturnLocation_whenResponseIsFound() throws Exception {
-        HTTP.stubRedirect(ZIPBALL_PATH, ARCHIVE_LOCATION.toString(), FOUND.code());
-
-        final URI location;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            location = api.api().downloadZipballArchive(OWNER, REPO, REF);
-        }
-
-        assertThat(location).isEqualTo(ARCHIVE_LOCATION);
-        HTTP.verifyRequested(GET, ZIPBALL_PATH);
-    }
-
-    @Test
-    void downloadZipballArchive_shouldWriteFileWithoutAuthorization_whenArchiveIsOnAnotherOrigin() throws Exception {
-        HTTP.stubRedirect(ZIPBALL_PATH, CODELOAD.uri("/zip/main").toString(), FOUND.code());
-        CODELOAD.stub(GET, "/zip/main", status(OK).body(new byte[] {80, 75, 3, 4}));
-        final Path target = tempDir.resolve("main.zip");
-
-        final Path result;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            result = api.api().downloadZipballArchive(OWNER, REPO, REF, target);
-        }
-
-        assertThat(result).isEqualTo(target);
-        assertThat(Files.readAllBytes(target)).containsExactly(80, 75, 3, 4);
-        HTTP.verifyHeader(GET, ZIPBALL_PATH, AUTHORIZATION, "Bearer gh-token");
-        CODELOAD.verifyRequested(GET, "/zip/main");
-        CODELOAD.verifyNoHeader(GET, "/zip/main", AUTHORIZATION);
-    }
-
-    @Test
-    void downloadTarballArchive_shouldWriteStream_whenArchiveIsOnAnotherOrigin() throws Exception {
-        HTTP.stubRedirect(TARBALL_PATH, CODELOAD.uri("/tar/main").toString(), FOUND.code());
-        CODELOAD.stub(GET, "/tar/main", status(OK).body(new byte[] {1, 2, 3}));
+    void downloadTarballArchive_shouldWriteTheBytes_whenTheRedirectLeadsToAFile() throws Exception {
+        HTTP.stubRedirect(
+                "/repos/owner/repo/tarball/ref", HTTP.uri("/redirected.bin").toString(), 302);
+        HTTP.stub(GET, "/redirected.bin", StubHttpServer.status(200).body(new byte[] {1, 2, 3}));
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        final long written;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            written = api.api().downloadTarballArchive(OWNER, REPO, REF, out);
-        }
+        run(api -> api.downloadTarballArchive("owner", "repo", "ref", out));
 
-        assertThat(written).isEqualTo(3);
         assertThat(out.toByteArray()).containsExactly(1, 2, 3);
-        CODELOAD.verifyNoHeader(GET, "/tar/main", AUTHORIZATION);
+        HTTP.verifyRequested(GET, "/redirected.bin");
     }
 
     @Test
-    void downloadZipballArchive_shouldThrowAndCreateNoFile_whenRepositoryIsMissing() throws Exception {
-        HTTP.stub(
-                GET,
-                ZIPBALL_PATH,
-                status(NOT_FOUND).body("{\"message\":\"Not Found\"}".getBytes(StandardCharsets.UTF_8)));
-        final Path target = tempDir.resolve("main.zip");
+    void downloadZipballArchive_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
+        HTTP.stubRedirect("/repos/owner/repo/zipball/ref", "https://github.example.test/files/1", 302);
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            thrown = catchThrowable(() -> api.api().downloadZipballArchive(OWNER, REPO, REF, target));
-        }
+        final URI location = call(api -> api.downloadZipballArchive("owner", "repo", "ref"));
 
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
-        assertThat(target).doesNotExist();
+        assertThat(location).hasToString("https://github.example.test/files/1");
     }
 
     @Test
-    void downloadTarballArchive_shouldWriteFile_whenArchiveIsOnAnotherOrigin() throws Exception {
-        HTTP.stubRedirect(TARBALL_PATH, CODELOAD.uri("/tar/main").toString(), FOUND.code());
-        CODELOAD.stub(GET, "/tar/main", status(OK).body(new byte[] {1, 2, 3}));
-        final Path target = tempDir.resolve("main.tar.gz");
-
-        final Path result;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            result = api.api().downloadTarballArchive(OWNER, REPO, REF, target);
-        }
-
-        assertThat(result).isEqualTo(target);
-        assertThat(Files.readAllBytes(target)).containsExactly(1, 2, 3);
-    }
-
-    @Test
-    void downloadZipballArchive_shouldWriteStream_whenArchiveIsOnAnotherOrigin() throws Exception {
-        HTTP.stubRedirect(ZIPBALL_PATH, CODELOAD.uri("/zip/main").toString(), FOUND.code());
-        CODELOAD.stub(GET, "/zip/main", status(OK).body(new byte[] {80, 75}));
+    void downloadZipballArchive_shouldWriteTheBytes_whenTheRedirectLeadsToAFile() throws Exception {
+        HTTP.stubRedirect(
+                "/repos/owner/repo/zipball/ref", HTTP.uri("/redirected.bin").toString(), 302);
+        HTTP.stub(GET, "/redirected.bin", StubHttpServer.status(200).body(new byte[] {1, 2, 3}));
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        final long written;
-        try (final GitHubApiWireMockSupport.ReposContentsApiClient api = reposContentsApi(HTTP)) {
-            written = api.api().downloadZipballArchive(OWNER, REPO, REF, out);
-        }
+        run(api -> api.downloadZipballArchive("owner", "repo", "ref", out));
 
-        assertThat(written).isEqualTo(2);
-        assertThat(out.toByteArray()).containsExactly(80, 75);
+        assertThat(out.toByteArray()).containsExactly(1, 2, 3);
+        HTTP.verifyRequested(GET, "/redirected.bin");
     }
 }

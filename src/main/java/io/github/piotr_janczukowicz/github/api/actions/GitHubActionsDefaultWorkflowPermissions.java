@@ -1,52 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Default workflow permissions granted to the GITHUB_TOKEN when running workflows. */
-@CatalogSchema("components/schemas/actions-default-workflow-permissions")
 public enum GitHubActionsDefaultWorkflowPermissions {
     READ("read"),
-    WRITE("write");
+    WRITE("write"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubActionsDefaultWorkflowPermissions> WIRE_INDEX = EnumUtils.index(
-            GitHubActionsDefaultWorkflowPermissions.class, GitHubActionsDefaultWorkflowPermissions::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubActionsDefaultWorkflowPermissions> VALUE_INDEX = EnumUtils.index(
+            GitHubActionsDefaultWorkflowPermissions.class, GitHubActionsDefaultWorkflowPermissions::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubActionsDefaultWorkflowPermissions(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubActionsDefaultWorkflowPermissions(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
      */
     @JsonCreator
-    public static GitHubActionsDefaultWorkflowPermissions fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHubActionsDefaultWorkflowPermissions value: " + value));
+    public static GitHubActionsDefaultWorkflowPermissions of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

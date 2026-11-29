@@ -1,12 +1,10 @@
 {
-  "organization_id": 1,
-  "organization_login": "octo-org",
+  "organization_id": 3000000000,
+  "organization_login": "Hello-World",
   "properties": [
     {
-      "property_name": "environment",
-      "value": [
-        "production"
-      ]
+      "property_name": "property_name",
+      "value": "text"
     }
   ]
 }

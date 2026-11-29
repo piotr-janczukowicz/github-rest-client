@@ -1,9 +1,10 @@
 package io.github.piotr_janczukowicz.github.api.activity;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 
-/** Public event payload. The payload is an empty object. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@CatalogSchema("components/schemas/public-event")
+@JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
+@RecordBuilder
 public record GitHubPublicEvent() implements GitHubEventPayload {}

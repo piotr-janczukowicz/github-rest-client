@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1enterprise~1stats~1pulls/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "total_pulls": 1200,
+        "merged_pulls": 1100,
+        "mergeable_pulls": 90,
+        "unmergeable_pulls": 10
+      }
+    }
+  ]
+}

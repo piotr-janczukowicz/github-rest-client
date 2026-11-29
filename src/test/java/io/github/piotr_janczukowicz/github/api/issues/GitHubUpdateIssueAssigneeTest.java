@@ -10,54 +10,16 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateIssueAssigneeTest {
 
     @Test
-    void ofLogin_shouldStoreValue_whenCalled() {
-        final GitHubUpdateIssueAssignee assignee = GitHubUpdateIssueAssignee.ofLogin("octocat");
+    void of_shouldGiveText() {
+        final GitHubUpdateIssueAssignee value = GitHubUpdateIssueAssignee.of("text");
 
-        assertThat(assignee.assigneeLogin()).isEqualTo("octocat");
+        assertThat(value).isEqualTo(new GitHubUpdateIssueAssignee.Text("text"));
     }
 
     @Test
-    void ofLogin_shouldThrow_whenLoginNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubUpdateIssueAssignee.ofLogin(null));
+    void constructor_shouldRefuseNull_whenTextValueIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubUpdateIssueAssignee.Text(null));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("login");
-    }
-
-    @Test
-    void ofDetails_shouldStoreValue_whenCalled() {
-        final GitHubUpdateIssueAssignee.Details details =
-                new GitHubUpdateIssueAssignee.Details("octocat", null, null, GitHubIssueUpdateConfidence.MEDIUM);
-
-        final GitHubUpdateIssueAssignee assignee = GitHubUpdateIssueAssignee.ofDetails(details);
-
-        assertThat(assignee.assigneeDetails()).isEqualTo(details);
-    }
-
-    @Test
-    void ofDetails_shouldThrow_whenDetailsNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubUpdateIssueAssignee.ofDetails(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("details");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNoBranchSet() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUpdateIssueAssignee(null, null));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of assigneeLogin or assigneeDetails is required");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenBothBranchesSet() {
-        final GitHubUpdateIssueAssignee.Details details =
-                new GitHubUpdateIssueAssignee.Details("octocat", null, null, null);
-
-        final Throwable thrown = catchThrowable(() -> new GitHubUpdateIssueAssignee("octocat", details));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of assigneeLogin or assigneeDetails is required");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }
 }

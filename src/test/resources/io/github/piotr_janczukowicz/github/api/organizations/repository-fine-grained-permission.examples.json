@@ -1,0 +1,25 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/examples/repository-fine-grained-permission-example/value[0]",
+      "json": {
+        "name": "add_assignee",
+        "description": "Assign or remove a user"
+      }
+    },
+    {
+      "from": "ghec#/components/examples/repository-fine-grained-permission-example/value[1]",
+      "json": {
+        "name": "remove_assignee",
+        "description": "Remove an assigned user"
+      }
+    },
+    {
+      "from": "ghec#/components/examples/repository-fine-grained-permission-example/value[2]",
+      "json": {
+        "name": "add_label",
+        "description": "Add or remove a label"
+      }
+    }
+  ]
+}
