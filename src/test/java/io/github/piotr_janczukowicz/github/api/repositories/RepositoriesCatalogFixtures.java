@@ -311,6 +311,7 @@ public final class RepositoriesCatalogFixtures {
                 .description("description")
                 .includeAllBranches(true)
                 .isPrivate(true)
+                .customProperties(Map.of("key", "value"))
                 .build();
     }
 

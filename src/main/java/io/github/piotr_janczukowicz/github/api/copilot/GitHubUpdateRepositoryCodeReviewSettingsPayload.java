@@ -13,4 +13,5 @@ public record GitHubUpdateRepositoryCodeReviewSettingsPayload(
         @Nullable String reviewEffort,
         @Nullable GitHubUpdateRepositoryCodeReviewSettingsSeverityFilter severityFilter,
         @Nullable Boolean customInstructionsEnabled,
-        @Nullable Boolean mcpEnabled) {}
+        @Nullable Boolean mcpEnabled,
+        @Nullable Boolean crossRepoContextEnabled) {}

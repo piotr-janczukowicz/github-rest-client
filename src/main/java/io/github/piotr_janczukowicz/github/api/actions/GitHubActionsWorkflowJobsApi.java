@@ -4,6 +4,7 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
+import io.github.piotr_janczukowicz.github.api.GhesVersions;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
+    private static final String GHES_VERSIONS_SINCE_3_23 = "3.23";
     private static final String PARAM_OWNER = "owner";
     private static final String PARAM_REPO = "repo";
     private static final PathTemplate GET_JOB_FOR_WORKFLOW_RUN =
@@ -126,13 +128,13 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public URI downloadStepLogsForWorkflowRunJob(
             final String owner, final String repo, final long jobId, final long stepNumber) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.location(get(DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, owner, repo, jobId, stepNumber));
@@ -150,14 +152,14 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public long downloadStepLogsForWorkflowRunJob(
             final String owner, final String repo, final long jobId, final long stepNumber, final OutputStream out)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(out, "out");
@@ -176,14 +178,14 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public Path downloadStepLogsForWorkflowRunJob(
             final String owner, final String repo, final long jobId, final long stepNumber, final Path target)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(target, "target");

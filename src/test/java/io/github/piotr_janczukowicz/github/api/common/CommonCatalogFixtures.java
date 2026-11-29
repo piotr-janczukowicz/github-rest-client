@@ -1365,6 +1365,7 @@ public final class CommonCatalogFixtures {
     public static GitHubPullRequestReviewComment pullRequestReviewComment() {
         return GitHubPullRequestReviewCommentBuilder.builder()
                 .isCopilotCodeReview(true)
+                .copilotCodeReviewSeverity(GitHubPullRequestReviewCommentCopilotCodeReviewSeverity.LOW)
                 .copilotCodeReviewSources(List.of(pullRequestReviewCommentCopilotCodeReviewSource()))
                 .url("https://api.github.com/repos/octocat/Hello-World/pulls/comments/1")
                 .pullRequestReviewId(3_000_000_000L)

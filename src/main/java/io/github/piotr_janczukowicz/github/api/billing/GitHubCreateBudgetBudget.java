@@ -16,6 +16,8 @@ public record GitHubCreateBudgetBudget(
         @Nullable String id,
         @Nullable GitHubBudgetBudgetScope budgetScope,
         @Nullable String budgetEntityName,
+        @Nullable String user,
+        @Nullable Double consumedAmount,
         @Nullable Integer budgetAmount,
         @Nullable Boolean preventFurtherUsage,
         @Nullable String budgetProductSku,

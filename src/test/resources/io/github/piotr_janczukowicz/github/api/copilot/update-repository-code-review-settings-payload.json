@@ -2,5 +2,6 @@
   "review_effort": "review_effort",
   "severity_filter": "no_filter",
   "custom_instructions_enabled": true,
-  "mcp_enabled": true
+  "mcp_enabled": true,
+  "cross_repo_context_enabled": true
 }

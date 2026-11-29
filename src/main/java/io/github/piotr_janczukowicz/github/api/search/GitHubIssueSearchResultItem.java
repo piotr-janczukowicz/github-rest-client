@@ -39,6 +39,7 @@ public record GitHubIssueSearchResultItem(
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubSimpleUser user,
         List<GitHubIssueSearchResultItemLabel> labels,
         @Nullable GitHubSubIssuesSummary subIssuesSummary,
+        @Nullable String parentIssueUrl,
         @Nullable GitHubIssueDependenciesSummary issueDependenciesSummary,
         @Nullable List<GitHubIssueFieldValue> issueFieldValues,
         String state,

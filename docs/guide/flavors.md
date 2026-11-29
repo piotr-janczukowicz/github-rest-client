@@ -5,7 +5,7 @@ This page is part of the [user guide](README.md). The [README](../../README.md) 
 ## Flavors
 
 The library follows three OpenAPI descriptions of the REST API, one per *flavor*: github.com (`api.github.com`, called
-*cloud* here), GitHub Enterprise Cloud (*GHEC*) and GitHub Enterprise Server (*GHES*, releases 3.21 and 3.22). Most
+*cloud* here), GitHub Enterprise Cloud (*GHEC*) and GitHub Enterprise Server (*GHES*, releases 3.21 to 3.23). Most
 operations and schemas are in all three. Some exist in two or in one only: the enterprise-scoped ones (enterprise
 administration, enterprise teams, SCIM, announcement banners and others) are in GHEC, most of them also in GHES; the
 server administration (management console, statistics, pre-receive hooks and others) is in GHES only; a few
@@ -57,7 +57,7 @@ GitHubClient client = GitHubClients.create(AuthenticationProviders.bearer(token)
 
 Pass the API base URI of the server, which must end in `/api/v3/`, select the `GHES` flavor and name the server's
 release. The release is always explicit: there is no default, `build()` rejects a release that the library does not
-support (3.21 and 3.22) and lists the supported ones, and a server that is newer than the library needs a library
+support (3.21 to 3.23) and lists the supported ones, and a server that is newer than the library needs a library
 release first. A method that only some releases carry fails fast with `UnsupportedOperationException` on a client of
 another release, and so does a method of another flavor. For installation auth, give the same `clientConfiguration` to
 `GitHubInstallationAuthenticationProviders.create(...)`, so the token requests go to the same host. Uploads go to the

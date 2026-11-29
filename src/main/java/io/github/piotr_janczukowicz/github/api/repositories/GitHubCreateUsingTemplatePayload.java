@@ -5,6 +5,8 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
+import io.github.piotr_janczukowicz.util.MapUtils;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -14,8 +16,10 @@ public record GitHubCreateUsingTemplatePayload(
         String name,
         @Nullable String description,
         @Nullable Boolean includeAllBranches,
-        @JsonProperty("private") @Nullable Boolean isPrivate) {
+        @JsonProperty("private") @Nullable Boolean isPrivate,
+        @Nullable Map<String, Object> customProperties) {
     public GitHubCreateUsingTemplatePayload {
         requireNonNull(name, "name");
+        customProperties = MapUtils.copyWithNullValues(customProperties);
     }
 }

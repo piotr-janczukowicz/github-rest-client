@@ -21,7 +21,6 @@ import java.util.Map;
 
 public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi {
     private static final String GHES_VERSIONS_SINCE_3_22 = "3.22";
-    private static final String PARAM_3_22 = "3.22";
     private static final String PARAM_CREDENTIALS = "credentials";
     private static final String PARAM_FILTER = "filter";
     private static final String PARAM_PAYLOAD = "payload";
@@ -618,7 +617,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
             final GitHubManagementCredentials credentials, final GitHubManageApplyUpgradePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        requireGhesVersion(PARAM_3_22, "");
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_22, "");
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(payload, PARAM_PAYLOAD);
         final GitHubCaller console = caller.management();
@@ -645,7 +644,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
             final GitHubManagementCredentials credentials, final GitHubManageDownloadUpgradePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        requireGhesVersion(PARAM_3_22, "");
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_22, "");
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(payload, PARAM_PAYLOAD);
         final GitHubCaller console = caller.management();
@@ -676,7 +675,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     public GitHubManageDownloadUpgradeResult downloadManageUpgrade(final GitHubManagementCredentials credentials)
             throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        requireGhesVersion(PARAM_3_22, "");
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_22, "");
         requireNonNull(credentials, PARAM_CREDENTIALS);
         final GitHubCaller console = caller.management();
         return console.<GitHubManageDownloadUpgradeResult>fetchByStatus(
@@ -723,7 +722,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
             final GitHubManagementCredentials credentials, final GitHubGetManageUpgradeDownloadStatusFilter filter)
             throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        requireGhesVersion(PARAM_3_22, "");
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_22, "");
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(filter, PARAM_FILTER);
         final GitHubCaller console = caller.management();
@@ -767,7 +766,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
             final GitHubManagementCredentials credentials, final GitHubGetManageUpgradeStatusFilter filter)
             throws IOException {
         requireFlavor(GitHubFlavor.GHES);
-        requireGhesVersion(PARAM_3_22, "");
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_22, "");
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(filter, PARAM_FILTER);
         final GitHubCaller console = caller.management();

@@ -417,6 +417,7 @@ public final class PullrequestsCatalogFixtures {
     public static GitHubReviewComment reviewComment() {
         return GitHubReviewCommentBuilder.builder()
                 .isCopilotCodeReview(true)
+                .copilotCodeReviewSeverity(GitHubReviewCommentCopilotCodeReviewSeverity.LOW)
                 .copilotCodeReviewSources(List.of(reviewCommentCopilotCodeReviewSource()))
                 .url("https://api.github.com/repos/octocat/Hello-World/pulls/comments/1")
                 .pullRequestReviewId(3_000_000_000L)

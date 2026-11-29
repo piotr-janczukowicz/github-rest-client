@@ -2,6 +2,8 @@
   "id": "id",
   "budget_scope": "enterprise",
   "budget_entity_name": "example-repository-name",
+  "user": "octocat",
+  "consumed_amount": 1.5,
   "budget_amount": 1,
   "prevent_further_usage": true,
   "budget_product_sku": "actions_linux",

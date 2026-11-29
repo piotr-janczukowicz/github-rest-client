@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import io.github.piotr_janczukowicz.github.api.common.GitHubEnterpriseTeam;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.client.GhesVersion;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
@@ -61,6 +62,27 @@ class GitHubEnterpriseTeamsEnterpriseTeamMembersApiTest {
                         GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
         final Throwable thrown = catchThrowable(() -> otherFlavor.listTeamsForUser("enterprise", "username"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listTeamsForUser_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubEnterpriseTeamsEnterpriseTeamMembersApi oldGhes = new GitHubEnterpriseTeamsEnterpriseTeamMembersApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.listTeamsForUser("enterprise", "username"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listTeamsForUser_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubEnterpriseTeamsEnterpriseTeamMembersApi oldGhes = new GitHubEnterpriseTeamsEnterpriseTeamMembersApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.listTeamsForUser("enterprise", "username"));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();

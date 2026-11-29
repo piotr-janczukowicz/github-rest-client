@@ -492,6 +492,7 @@ public final class CopilotCatalogFixtures {
                 .severityFilter(GitHubRepositoryCopilotCodeReviewSettingsSeverityFilter.NO_FILTER)
                 .customInstructionsEnabled(true)
                 .mcpEnabled(true)
+                .crossRepoContextEnabled(true)
                 .build();
     }
 
@@ -713,6 +714,7 @@ public final class CopilotCatalogFixtures {
                 .severityFilter(GitHubUpdateRepositoryCodeReviewSettingsSeverityFilter.NO_FILTER)
                 .customInstructionsEnabled(true)
                 .mcpEnabled(true)
+                .crossRepoContextEnabled(true)
                 .build();
     }
 }

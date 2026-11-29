@@ -117,6 +117,7 @@ public final class SearchCatalogFixtures {
                 .user(CommonCatalogFixtures.simpleUser())
                 .labels(List.of(issueSearchResultItemLabel()))
                 .subIssuesSummary(CommonCatalogFixtures.subIssuesSummary())
+                .parentIssueUrl("parent_issue_url")
                 .issueDependenciesSummary(CommonCatalogFixtures.issueDependenciesSummary())
                 .issueFieldValues(List.of(CommonCatalogFixtures.issueFieldValue()))
                 .state("state")
