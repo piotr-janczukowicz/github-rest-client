@@ -81,6 +81,9 @@
         "packages": [
           "192.0.2.1"
         ],
+        "commit_signing_keys": [
+          "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        ],
         "domains": {
           "website": [
             "*.example.com"
@@ -95,7 +98,7 @@
             "*.example.com"
           ]
         },
-        "installed_version": "3.22.0"
+        "installed_version": "3.23.0"
       }
     }
   ]

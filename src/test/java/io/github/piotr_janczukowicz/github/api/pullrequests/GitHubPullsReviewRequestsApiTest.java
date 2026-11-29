@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestSimple;
-import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GhesVersion;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
@@ -218,22 +218,22 @@ class GitHubPullsReviewRequestsApiTest {
     }
 
     @Test
-    void rerequestReviewers_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubPullsReviewRequestsApi otherFlavor =
-                new GitHubPullsReviewRequestsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void rerequestReviewers_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubPullsReviewRequestsApi oldGhes =
+                new GitHubPullsReviewRequestsApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.rerequestReviewers(
+        final Throwable thrown = catchThrowable(() -> oldGhes.rerequestReviewers(
                 "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.rerequestReviewersPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void rerequestReviewers_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubPullsReviewRequestsApi otherFlavor =
-                new GitHubPullsReviewRequestsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void rerequestReviewers_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubPullsReviewRequestsApi oldGhes =
+                new GitHubPullsReviewRequestsApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.rerequestReviewers(
+        final Throwable thrown = catchThrowable(() -> oldGhes.rerequestReviewers(
                 "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.rerequestReviewersPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -292,21 +292,21 @@ class GitHubPullsReviewRequestsApiTest {
     }
 
     @Test
-    void rerequestReviewersWithoutBody_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubPullsReviewRequestsApi otherFlavor =
-                new GitHubPullsReviewRequestsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void rerequestReviewersWithoutBody_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubPullsReviewRequestsApi oldGhes =
+                new GitHubPullsReviewRequestsApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.rerequestReviewers("owner", "repo", 3_000_000_000L));
+        final Throwable thrown = catchThrowable(() -> oldGhes.rerequestReviewers("owner", "repo", 3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void rerequestReviewersWithoutBody_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubPullsReviewRequestsApi otherFlavor =
-                new GitHubPullsReviewRequestsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void rerequestReviewersWithoutBody_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubPullsReviewRequestsApi oldGhes =
+                new GitHubPullsReviewRequestsApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.rerequestReviewers("owner", "repo", 3_000_000_000L));
+        final Throwable thrown = catchThrowable(() -> oldGhes.rerequestReviewers("owner", "repo", 3_000_000_000L));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();

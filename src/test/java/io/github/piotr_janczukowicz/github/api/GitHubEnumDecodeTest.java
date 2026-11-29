@@ -167,6 +167,7 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubNetworkConfiguration
 import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationActionsSecretVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationActionsVariableVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestCreationPolicy;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentCopilotCodeReviewSeverity;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentCopilotCodeReviewSourceKind;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentSide;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentSubjectType;
@@ -385,6 +386,7 @@ import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPullRequestMer
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPullRequestMergeAsyncStatus;
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPullRequestStackState;
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPutAgentMergeEnrollmentResponseAllowedAction;
+import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubReviewCommentCopilotCodeReviewSeverity;
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubReviewCommentCopilotCodeReviewSourceKind;
 import io.github.piotr_janczukowicz.github.api.reactions.GitHubReactionContent;
 import io.github.piotr_janczukowicz.github.api.repositories.GitHubContentDirectoryEntryType;
@@ -409,6 +411,7 @@ import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanni
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternPushProtectionSetting;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternState;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternValidationErrorCode;
+import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternWithDryRunState;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningDismissalRequestReason;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningDismissalRequestStatus;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningLocationType;
@@ -1270,6 +1273,11 @@ class GitHubEnumDecodeTest extends GitHubMappingTest {
                         GitHubPullRequestCreationPolicy.class,
                         "\"__unknown__\"",
                         GitHubPullRequestCreationPolicy.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentCopilotCodeReviewSeverity",
+                        GitHubPullRequestReviewCommentCopilotCodeReviewSeverity.class,
+                        "\"__unknown__\"",
+                        GitHubPullRequestReviewCommentCopilotCodeReviewSeverity.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentCopilotCodeReviewSourceKind",
                         GitHubPullRequestReviewCommentCopilotCodeReviewSourceKind.class,
@@ -2366,6 +2374,11 @@ class GitHubEnumDecodeTest extends GitHubMappingTest {
                         "\"__unknown__\"",
                         GitHubPutAgentMergeEnrollmentResponseAllowedAction.UNRECOGNIZED),
                 Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.pullrequests.GitHubReviewCommentCopilotCodeReviewSeverity",
+                        GitHubReviewCommentCopilotCodeReviewSeverity.class,
+                        "\"__unknown__\"",
+                        GitHubReviewCommentCopilotCodeReviewSeverity.UNRECOGNIZED),
+                Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.pullrequests.GitHubReviewCommentCopilotCodeReviewSourceKind",
                         GitHubReviewCommentCopilotCodeReviewSourceKind.class,
                         "\"__unknown__\"",
@@ -2485,6 +2498,11 @@ class GitHubEnumDecodeTest extends GitHubMappingTest {
                         GitHubSecretScanningCustomPatternValidationErrorCode.class,
                         "\"__unknown__\"",
                         GitHubSecretScanningCustomPatternValidationErrorCode.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternWithDryRunState",
+                        GitHubSecretScanningCustomPatternWithDryRunState.class,
+                        "\"__unknown__\"",
+                        GitHubSecretScanningCustomPatternWithDryRunState.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningDismissalRequestReason",
                         GitHubSecretScanningDismissalRequestReason.class,

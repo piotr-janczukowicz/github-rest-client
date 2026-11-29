@@ -20,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 @RecordBuilder
 public record GitHubReviewComment(
         @Nullable Boolean isCopilotCodeReview,
+        @Nullable GitHubReviewCommentCopilotCodeReviewSeverity copilotCodeReviewSeverity,
         @Nullable List<GitHubReviewCommentCopilotCodeReviewSource> copilotCodeReviewSources,
         String url,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Long pullRequestReviewId,

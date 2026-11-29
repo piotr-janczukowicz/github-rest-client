@@ -1,5 +1,6 @@
 {
   "is_copilot_code_review": true,
+  "copilot_code_review_severity": "low",
   "copilot_code_review_sources": [
     {
       "kind": "SKILL",

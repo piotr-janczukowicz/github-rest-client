@@ -107,6 +107,7 @@
     "completed": 1,
     "percent_completed": 1
   },
+  "parent_issue_url": "parent_issue_url",
   "issue_dependencies_summary": {
     "blocked_by": 1,
     "blocking": 1,

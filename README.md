@@ -10,13 +10,13 @@ GitHub Enterprise Cloud and GitHub Enterprise Server, with pagination and rate-l
 [![Codacy Coverage](https://app.codacy.com/project/badge/Coverage/b1f7def0919f47b88374ae4bd4fdc531)](https://app.codacy.com/gh/piotr-janczukowicz/github-rest-client/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_coverage)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/b1f7def0919f47b88374ae4bd4fdc531)](https://app.codacy.com/gh/piotr-janczukowicz/github-rest-client/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 
-**API version:** `2026-03-10` · **Last updated:** 2026-11-15
+**API version:** `2026-03-10` · **Last updated:** 2026-11-29
 
 ## Why this library
 
 - **Generated from GitHub's own descriptions.** Every resource has a typed `GitHub*Api` class, built from the official
   [OpenAPI descriptions](https://github.com/github/rest-api-description/tree/main/descriptions-next).
-- **One client for three products.** github.com, GitHub Enterprise Cloud and GitHub Enterprise Server 3.21 and 3.22, with
+- **One client for three products.** github.com, GitHub Enterprise Cloud and GitHub Enterprise Server 3.21 to 3.23, with
   an optional check that rejects a call a product lacks before it is sent.
 - **Safe when GitHub adds values.** A response value the library does not know decodes to `UNRECOGNIZED` instead of
   throwing, so a new enum value on GitHub's side does not break your code.
@@ -109,7 +109,7 @@ with the flavors that have it. Give the client a flavor to reject a call its pro
 |---|---|---|
 | GitHub.com | `GitHubFlavor.CLOUD`, or unset | `https://api.github.com/` (default) |
 | GitHub Enterprise Cloud | `GitHubFlavor.GHEC`, recommended: it shares the base URI with github.com | `https://api.github.com/`, or `https://api.SUBDOMAIN.ghe.com/` with data residency |
-| GitHub Enterprise Server | `GitHubFlavor.GHES`, required, with the release (3.21 or 3.22) | `https://HOST/api/v3/` |
+| GitHub Enterprise Server | `GitHubFlavor.GHES`, required, with the release (3.21, 3.22 or 3.23) | `https://HOST/api/v3/` |
 
 ```java
 GitHubClientConfiguration clientConfiguration = GitHubClientConfiguration.builder()

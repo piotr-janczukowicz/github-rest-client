@@ -481,6 +481,8 @@ public final class BillingCatalogFixtures {
                 .id("id")
                 .budgetScope(GitHubBudgetBudgetScope.ENTERPRISE)
                 .budgetEntityName("example-repository-name")
+                .user("octocat")
+                .consumedAmount(1.5)
                 .budgetAmount(1)
                 .preventFurtherUsage(true)
                 .budgetProductSku("actions_linux")

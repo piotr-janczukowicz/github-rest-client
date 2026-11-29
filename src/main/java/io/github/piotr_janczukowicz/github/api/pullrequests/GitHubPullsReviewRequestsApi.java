@@ -4,6 +4,7 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
+import io.github.piotr_janczukowicz.github.api.GhesVersions;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestSimple;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
@@ -13,6 +14,7 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 
 public final class GitHubPullsReviewRequestsApi extends GitHubResourceApi {
+    private static final String GHES_VERSIONS_SINCE_3_23 = "3.23";
     private static final String PARAM_OWNER = "owner";
     private static final String PARAM_PAYLOAD = "payload";
     private static final String PARAM_REPO = "repo";
@@ -122,14 +124,14 @@ public final class GitHubPullsReviewRequestsApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPullRequestSimple rerequestReviewers(
             final String owner, final String repo, final long pullNumber, final GitHubRerequestReviewersPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -148,13 +150,13 @@ public final class GitHubPullsReviewRequestsApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPullRequestSimple rerequestReviewers(final String owner, final String repo, final long pullNumber)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(post(REREQUEST_REVIEWERS, owner, repo, pullNumber), GitHubPullRequestSimple.class);

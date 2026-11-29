@@ -514,6 +514,24 @@ public final class SecretScanningCatalogFixtures {
                 .build();
     }
 
+    public static GitHubSecretScanningCustomPatternWithDryRun secretScanningCustomPatternWithDryRun() {
+        return GitHubSecretScanningCustomPatternWithDryRunBuilder.builder()
+                .id(3_000_000_000L)
+                .name("name")
+                .pattern("pattern")
+                .slug("slug")
+                .state(GitHubSecretScanningCustomPatternWithDryRunState.PUBLISHED)
+                .pushProtectionEnabled(true)
+                .startDelimiter("start_delimiter")
+                .endDelimiter("end_delimiter")
+                .mustMatch(List.of("must_match"))
+                .mustNotMatch(List.of("must_not_match"))
+                .customPatternVersion("custom_pattern_version")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
     public static GitHubSecretScanningDismissalRequest secretScanningDismissalRequest() {
         return GitHubSecretScanningDismissalRequestBuilder.builder()
                 .id(3_000_000_000L)

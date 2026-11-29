@@ -7,6 +7,7 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.GhesVersion;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
@@ -40,21 +41,21 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
-    void getOrgActionsPolicies_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void getOrgActionsPolicies_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrgActionsPolicies("org"));
+        final Throwable thrown = catchThrowable(() -> oldGhes.getOrgActionsPolicies("org"));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void getOrgActionsPolicies_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void getOrgActionsPolicies_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrgActionsPolicies("org"));
+        final Throwable thrown = catchThrowable(() -> oldGhes.getOrgActionsPolicies("org"));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -182,23 +183,23 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
-    void createOrgActionsPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void createOrgActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() ->
-                otherFlavor.createOrgActionsPolicy("org", ActionsCatalogFixtures.createOrgActionsPolicyPayload()));
+        final Throwable thrown = catchThrowable(
+                () -> oldGhes.createOrgActionsPolicy("org", ActionsCatalogFixtures.createOrgActionsPolicyPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void createOrgActionsPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void createOrgActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() ->
-                otherFlavor.createOrgActionsPolicy("org", ActionsCatalogFixtures.createOrgActionsPolicyPayload()));
+        final Throwable thrown = catchThrowable(
+                () -> oldGhes.createOrgActionsPolicy("org", ActionsCatalogFixtures.createOrgActionsPolicyPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -254,21 +255,21 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
-    void getOrgActionsPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void getOrgActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrgActionsPolicy("org", 3_000_000_000L));
+        final Throwable thrown = catchThrowable(() -> oldGhes.getOrgActionsPolicy("org", 3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void getOrgActionsPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void getOrgActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrgActionsPolicy("org", 3_000_000_000L));
+        final Throwable thrown = catchThrowable(() -> oldGhes.getOrgActionsPolicy("org", 3_000_000_000L));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -311,22 +312,22 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
-    void updateOrgActionsPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void updateOrgActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.updateOrgActionsPolicy(
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateOrgActionsPolicy(
                 "org", 3_000_000_000L, ActionsCatalogFixtures.updateOrgActionsPolicyPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void updateOrgActionsPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void updateOrgActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.updateOrgActionsPolicy(
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateOrgActionsPolicy(
                 "org", 3_000_000_000L, ActionsCatalogFixtures.updateOrgActionsPolicyPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -384,21 +385,21 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
-    void deleteOrgActionsPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void deleteOrgActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteOrgActionsPolicy("org", 3_000_000_000L));
+        final Throwable thrown = catchThrowable(() -> oldGhes.deleteOrgActionsPolicy("org", 3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void deleteOrgActionsPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void deleteOrgActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteOrgActionsPolicy("org", 3_000_000_000L));
+        final Throwable thrown = catchThrowable(() -> oldGhes.deleteOrgActionsPolicy("org", 3_000_000_000L));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -439,21 +440,21 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
-    void getRepoActionsPolicies_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void getRepoActionsPolicies_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoActionsPolicies("owner", "repo"));
+        final Throwable thrown = catchThrowable(() -> oldGhes.getRepoActionsPolicies("owner", "repo"));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void getRepoActionsPolicies_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void getRepoActionsPolicies_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoActionsPolicies("owner", "repo"));
+        final Throwable thrown = catchThrowable(() -> oldGhes.getRepoActionsPolicies("owner", "repo"));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -586,22 +587,22 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
-    void createRepoActionsPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void createRepoActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.createRepoActionsPolicy(
+        final Throwable thrown = catchThrowable(() -> oldGhes.createRepoActionsPolicy(
                 "owner", "repo", ActionsCatalogFixtures.createRepoActionsPolicyPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void createRepoActionsPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void createRepoActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.createRepoActionsPolicy(
+        final Throwable thrown = catchThrowable(() -> oldGhes.createRepoActionsPolicy(
                 "owner", "repo", ActionsCatalogFixtures.createRepoActionsPolicyPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -658,23 +659,21 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
-    void getRepoActionsPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void getRepoActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown =
-                catchThrowable(() -> otherFlavor.getRepoActionsPolicy("owner", "repo", 3_000_000_000L));
+        final Throwable thrown = catchThrowable(() -> oldGhes.getRepoActionsPolicy("owner", "repo", 3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void getRepoActionsPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void getRepoActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown =
-                catchThrowable(() -> otherFlavor.getRepoActionsPolicy("owner", "repo", 3_000_000_000L));
+        final Throwable thrown = catchThrowable(() -> oldGhes.getRepoActionsPolicy("owner", "repo", 3_000_000_000L));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -717,22 +716,22 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
-    void updateRepoActionsPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void updateRepoActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.updateRepoActionsPolicy(
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateRepoActionsPolicy(
                 "owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.updateRepoActionsPolicyPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void updateRepoActionsPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void updateRepoActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.updateRepoActionsPolicy(
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateRepoActionsPolicy(
                 "owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.updateRepoActionsPolicyPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -792,23 +791,21 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
-    void deleteRepoActionsPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void deleteRepoActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown =
-                catchThrowable(() -> otherFlavor.deleteRepoActionsPolicy("owner", "repo", 3_000_000_000L));
+        final Throwable thrown = catchThrowable(() -> oldGhes.deleteRepoActionsPolicy("owner", "repo", 3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void deleteRepoActionsPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubActionsPoliciesApi otherFlavor =
-                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void deleteRepoActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown =
-                catchThrowable(() -> otherFlavor.deleteRepoActionsPolicy("owner", "repo", 3_000_000_000L));
+        final Throwable thrown = catchThrowable(() -> oldGhes.deleteRepoActionsPolicy("owner", "repo", 3_000_000_000L));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -864,6 +861,27 @@ class GitHubActionsPoliciesApiTest {
                 new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
         final Throwable thrown = catchThrowable(() -> otherFlavor.getEnterpriseActionsPolicies("enterprise"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getEnterpriseActionsPolicies_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.getEnterpriseActionsPolicies("enterprise"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getEnterpriseActionsPolicies_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.getEnterpriseActionsPolicies("enterprise"));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -972,6 +990,29 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
+    void createEnterpriseActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.createEnterpriseActionsPolicy(
+                "enterprise", ActionsCatalogFixtures.createEnterpriseActionsPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createEnterpriseActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.createEnterpriseActionsPolicy(
+                "enterprise", ActionsCatalogFixtures.createEnterpriseActionsPolicyPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
     void createEnterpriseActionsPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubActionsPolicy.class, "actions-policy.json")));
@@ -1046,6 +1087,27 @@ class GitHubActionsPoliciesApiTest {
     }
 
     @Test
+    void getEnterpriseActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.getEnterpriseActionsPolicy("enterprise", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getEnterpriseActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.getEnterpriseActionsPolicy("enterprise", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
     void getEnterpriseActionsPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubActionsPolicy.class, "actions-policy.json")));
@@ -1098,6 +1160,29 @@ class GitHubActionsPoliciesApiTest {
                 new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
         final Throwable thrown = catchThrowable(() -> otherFlavor.updateEnterpriseActionsPolicy(
+                "enterprise", 3_000_000_000L, ActionsCatalogFixtures.updateEnterpriseActionsPolicyPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateEnterpriseActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateEnterpriseActionsPolicy(
+                "enterprise", 3_000_000_000L, ActionsCatalogFixtures.updateEnterpriseActionsPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateEnterpriseActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateEnterpriseActionsPolicy(
                 "enterprise", 3_000_000_000L, ActionsCatalogFixtures.updateEnterpriseActionsPolicyPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -1175,6 +1260,29 @@ class GitHubActionsPoliciesApiTest {
 
         final Throwable thrown =
                 catchThrowable(() -> otherFlavor.deleteEnterpriseActionsPolicy("enterprise", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteEnterpriseActionsPolicy_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown =
+                catchThrowable(() -> oldGhes.deleteEnterpriseActionsPolicy("enterprise", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteEnterpriseActionsPolicy_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsPoliciesApi oldGhes =
+                new GitHubActionsPoliciesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown =
+                catchThrowable(() -> oldGhes.deleteEnterpriseActionsPolicy("enterprise", 3_000_000_000L));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();

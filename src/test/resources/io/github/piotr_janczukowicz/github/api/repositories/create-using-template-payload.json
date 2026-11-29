@@ -3,5 +3,8 @@
   "name": "name",
   "description": "description",
   "include_all_branches": true,
-  "private": true
+  "private": true,
+  "custom_properties": {
+    "key": "value"
+  }
 }

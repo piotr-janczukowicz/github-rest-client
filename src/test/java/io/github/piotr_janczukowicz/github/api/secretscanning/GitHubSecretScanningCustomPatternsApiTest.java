@@ -7,6 +7,7 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.GhesVersion;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
@@ -39,21 +40,21 @@ class GitHubSecretScanningCustomPatternsApiTest {
     }
 
     @Test
-    void listOrgCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void listOrgCustomPatterns_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.listOrgCustomPatterns("org"));
+        final Throwable thrown = catchThrowable(() -> oldGhes.listOrgCustomPatterns("org"));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void listOrgCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void listOrgCustomPatterns_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.listOrgCustomPatterns("org"));
+        final Throwable thrown = catchThrowable(() -> oldGhes.listOrgCustomPatterns("org"));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -66,15 +67,16 @@ class GitHubSecretScanningCustomPatternsApiTest {
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page = api().listOrgCustomPatterns("org");
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page = api().listOrgCustomPatterns("org");
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /orgs/org/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -88,16 +90,17 @@ class GitHubSecretScanningCustomPatternsApiTest {
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page = api().listOrgCustomPatterns(
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page = api().listOrgCustomPatterns(
                         "org", SecretScanningCatalogFixtures.listSecretScanningCustomPatternsFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /orgs/org/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -112,16 +115,17 @@ class GitHubSecretScanningCustomPatternsApiTest {
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page =
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page =
                 api().listOrgCustomPatterns("org", GitHubCursorRequest.after("c"));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /orgs/org/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -136,10 +140,11 @@ class GitHubSecretScanningCustomPatternsApiTest {
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page = api().listOrgCustomPatterns(
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page = api().listOrgCustomPatterns(
                         "org",
                         SecretScanningCatalogFixtures.listSecretScanningCustomPatternsFilter(),
                         GitHubCursorRequest.after("c"));
@@ -147,7 +152,7 @@ class GitHubSecretScanningCustomPatternsApiTest {
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /orgs/org/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -202,22 +207,22 @@ class GitHubSecretScanningCustomPatternsApiTest {
     }
 
     @Test
-    void bulkCreateOrgCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void bulkCreateOrgCustomPatterns_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkCreateOrgCustomPatterns(
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkCreateOrgCustomPatterns(
                 "org", SecretScanningCatalogFixtures.bulkCreateSecretScanningCustomPatternsPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void bulkCreateOrgCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void bulkCreateOrgCustomPatterns_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkCreateOrgCustomPatterns(
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkCreateOrgCustomPatterns(
                 "org", SecretScanningCatalogFixtures.bulkCreateSecretScanningCustomPatternsPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -281,22 +286,22 @@ class GitHubSecretScanningCustomPatternsApiTest {
     }
 
     @Test
-    void bulkDeleteOrgCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void bulkDeleteOrgCustomPatterns_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkDeleteOrgCustomPatterns(
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkDeleteOrgCustomPatterns(
                 "org", SecretScanningCatalogFixtures.bulkDeleteSecretScanningCustomPatternsPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void bulkDeleteOrgCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void bulkDeleteOrgCustomPatterns_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkDeleteOrgCustomPatterns(
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkDeleteOrgCustomPatterns(
                 "org", SecretScanningCatalogFixtures.bulkDeleteSecretScanningCustomPatternsPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -353,22 +358,22 @@ class GitHubSecretScanningCustomPatternsApiTest {
     }
 
     @Test
-    void updateOrgCustomPattern_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void updateOrgCustomPattern_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.updateOrgCustomPattern(
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateOrgCustomPattern(
                 "org", 3_000_000_000L, SecretScanningCatalogFixtures.updateSecretScanningCustomPatternPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void updateOrgCustomPattern_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void updateOrgCustomPattern_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.updateOrgCustomPattern(
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateOrgCustomPattern(
                 "org", 3_000_000_000L, SecretScanningCatalogFixtures.updateSecretScanningCustomPatternPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -434,21 +439,21 @@ class GitHubSecretScanningCustomPatternsApiTest {
     }
 
     @Test
-    void listRepoCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void listRepoCustomPatterns_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.listRepoCustomPatterns("owner", "repo"));
+        final Throwable thrown = catchThrowable(() -> oldGhes.listRepoCustomPatterns("owner", "repo"));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void listRepoCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void listRepoCustomPatterns_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.listRepoCustomPatterns("owner", "repo"));
+        final Throwable thrown = catchThrowable(() -> oldGhes.listRepoCustomPatterns("owner", "repo"));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -461,15 +466,17 @@ class GitHubSecretScanningCustomPatternsApiTest {
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page = api().listRepoCustomPatterns("owner", "repo");
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page =
+                api().listRepoCustomPatterns("owner", "repo");
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -483,16 +490,17 @@ class GitHubSecretScanningCustomPatternsApiTest {
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page = api().listRepoCustomPatterns(
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page = api().listRepoCustomPatterns(
                         "owner", "repo", SecretScanningCatalogFixtures.listSecretScanningCustomPatternsFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -507,16 +515,17 @@ class GitHubSecretScanningCustomPatternsApiTest {
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page =
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page =
                 api().listRepoCustomPatterns("owner", "repo", GitHubCursorRequest.after("c"));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -531,10 +540,11 @@ class GitHubSecretScanningCustomPatternsApiTest {
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page = api().listRepoCustomPatterns(
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page = api().listRepoCustomPatterns(
                         "owner",
                         "repo",
                         SecretScanningCatalogFixtures.listSecretScanningCustomPatternsFilter(),
@@ -543,7 +553,7 @@ class GitHubSecretScanningCustomPatternsApiTest {
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -599,22 +609,22 @@ class GitHubSecretScanningCustomPatternsApiTest {
     }
 
     @Test
-    void bulkCreateRepoCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void bulkCreateRepoCustomPatterns_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkCreateRepoCustomPatterns(
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkCreateRepoCustomPatterns(
                 "owner", "repo", SecretScanningCatalogFixtures.bulkCreateSecretScanningCustomPatternsPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void bulkCreateRepoCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void bulkCreateRepoCustomPatterns_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkCreateRepoCustomPatterns(
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkCreateRepoCustomPatterns(
                 "owner", "repo", SecretScanningCatalogFixtures.bulkCreateSecretScanningCustomPatternsPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -680,22 +690,22 @@ class GitHubSecretScanningCustomPatternsApiTest {
     }
 
     @Test
-    void bulkDeleteRepoCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void bulkDeleteRepoCustomPatterns_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkDeleteRepoCustomPatterns(
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkDeleteRepoCustomPatterns(
                 "owner", "repo", SecretScanningCatalogFixtures.bulkDeleteSecretScanningCustomPatternsPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void bulkDeleteRepoCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void bulkDeleteRepoCustomPatterns_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkDeleteRepoCustomPatterns(
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkDeleteRepoCustomPatterns(
                 "owner", "repo", SecretScanningCatalogFixtures.bulkDeleteSecretScanningCustomPatternsPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -754,11 +764,11 @@ class GitHubSecretScanningCustomPatternsApiTest {
     }
 
     @Test
-    void updateRepoCustomPattern_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void updateRepoCustomPattern_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.updateRepoCustomPattern(
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateRepoCustomPattern(
                 "owner",
                 "repo",
                 3_000_000_000L,
@@ -768,11 +778,11 @@ class GitHubSecretScanningCustomPatternsApiTest {
     }
 
     @Test
-    void updateRepoCustomPattern_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubSecretScanningCustomPatternsApi otherFlavor =
-                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void updateRepoCustomPattern_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.updateRepoCustomPattern(
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateRepoCustomPattern(
                 "owner",
                 "repo",
                 3_000_000_000L,
@@ -866,21 +876,44 @@ class GitHubSecretScanningCustomPatternsApiTest {
     }
 
     @Test
+    void listEnterpriseCustomPatterns_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.listEnterpriseCustomPatterns("enterprise"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listEnterpriseCustomPatterns_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.listEnterpriseCustomPatterns("enterprise"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
     void listEnterpriseCustomPatterns_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page = api().listEnterpriseCustomPatterns("enterprise");
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page =
+                api().listEnterpriseCustomPatterns("enterprise");
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /enterprises/enterprise/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -894,16 +927,17 @@ class GitHubSecretScanningCustomPatternsApiTest {
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page = api().listEnterpriseCustomPatterns(
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page = api().listEnterpriseCustomPatterns(
                         "enterprise", SecretScanningCatalogFixtures.listEnterpriseCustomPatternsFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /enterprises/enterprise/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -918,16 +952,17 @@ class GitHubSecretScanningCustomPatternsApiTest {
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page =
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page =
                 api().listEnterpriseCustomPatterns("enterprise", GitHubCursorRequest.after("c"));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /enterprises/enterprise/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -942,10 +977,11 @@ class GitHubSecretScanningCustomPatternsApiTest {
                         200,
                         "["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]"));
 
-        final GitHubPage<GitHubSecretScanningCustomPattern> page = api().listEnterpriseCustomPatterns(
+        final GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> page = api().listEnterpriseCustomPatterns(
                         "enterprise",
                         SecretScanningCatalogFixtures.listEnterpriseCustomPatternsFilter(),
                         GitHubCursorRequest.after("c"));
@@ -953,7 +989,7 @@ class GitHubSecretScanningCustomPatternsApiTest {
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
-                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                    .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /enterprises/enterprise/secret-scanning/custom-patterns");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -1025,6 +1061,29 @@ class GitHubSecretScanningCustomPatternsApiTest {
                 new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
         final Throwable thrown = catchThrowable(() -> otherFlavor.bulkCreateEnterpriseCustomPatterns(
+                "enterprise", SecretScanningCatalogFixtures.bulkCreateEnterpriseCustomPatternsPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void bulkCreateEnterpriseCustomPatterns_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkCreateEnterpriseCustomPatterns(
+                "enterprise", SecretScanningCatalogFixtures.bulkCreateEnterpriseCustomPatternsPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void bulkCreateEnterpriseCustomPatterns_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkCreateEnterpriseCustomPatterns(
                 "enterprise", SecretScanningCatalogFixtures.bulkCreateEnterpriseCustomPatternsPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -1111,6 +1170,29 @@ class GitHubSecretScanningCustomPatternsApiTest {
     }
 
     @Test
+    void bulkDeleteEnterpriseCustomPatterns_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkDeleteEnterpriseCustomPatterns(
+                "enterprise", SecretScanningCatalogFixtures.bulkDeleteEnterpriseCustomPatternsPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void bulkDeleteEnterpriseCustomPatterns_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.bulkDeleteEnterpriseCustomPatterns(
+                "enterprise", SecretScanningCatalogFixtures.bulkDeleteEnterpriseCustomPatternsPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
     void bulkDeleteEnterpriseCustomPatterns_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
         when(transport.execute(any())).thenReturn(response(204, null));
 
@@ -1178,6 +1260,33 @@ class GitHubSecretScanningCustomPatternsApiTest {
                 new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
         final Throwable thrown = catchThrowable(() -> otherFlavor.updateEnterpriseCustomPattern(
+                "enterprise",
+                3_000_000_000L,
+                SecretScanningCatalogFixtures.updateSecretScanningCustomPatternPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateEnterpriseCustomPattern_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateEnterpriseCustomPattern(
+                "enterprise",
+                3_000_000_000L,
+                SecretScanningCatalogFixtures.updateSecretScanningCustomPatternPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateEnterpriseCustomPattern_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi oldGhes = new GitHubSecretScanningCustomPatternsApi(
+                GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.updateEnterpriseCustomPattern(
                 "enterprise",
                 3_000_000_000L,
                 SecretScanningCatalogFixtures.updateSecretScanningCustomPatternPayload()));

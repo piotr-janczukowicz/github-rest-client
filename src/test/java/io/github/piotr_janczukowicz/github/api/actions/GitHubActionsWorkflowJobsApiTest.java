@@ -7,7 +7,7 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GhesVersion;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
@@ -124,23 +124,23 @@ class GitHubActionsWorkflowJobsApiTest {
     }
 
     @Test
-    void downloadStepLogsForWorkflowRunJob_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
-        final GitHubActionsWorkflowJobsApi otherFlavor =
-                new GitHubActionsWorkflowJobsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void downloadStepLogsForWorkflowRunJob_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubActionsWorkflowJobsApi oldGhes =
+                new GitHubActionsWorkflowJobsApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
         final Throwable thrown = catchThrowable(
-                () -> otherFlavor.downloadStepLogsForWorkflowRunJob("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+                () -> oldGhes.downloadStepLogsForWorkflowRunJob("owner", "repo", 3_000_000_000L, 3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void downloadStepLogsForWorkflowRunJob_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
-        final GitHubActionsWorkflowJobsApi otherFlavor =
-                new GitHubActionsWorkflowJobsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+    void downloadStepLogsForWorkflowRunJob_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubActionsWorkflowJobsApi oldGhes =
+                new GitHubActionsWorkflowJobsApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 22)));
 
         final Throwable thrown = catchThrowable(
-                () -> otherFlavor.downloadStepLogsForWorkflowRunJob("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+                () -> oldGhes.downloadStepLogsForWorkflowRunJob("owner", "repo", 3_000_000_000L, 3_000_000_000L));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();

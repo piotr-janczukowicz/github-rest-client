@@ -3,10 +3,12 @@ package io.github.piotr_janczukowicz.github.api.enterpriseteams;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
+import io.github.piotr_janczukowicz.github.api.GhesVersions;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-@Flavors(GitHubFlavor.GHEC)
+@Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+@GhesVersions(since = "3.23")
 public enum GitHubEnterpriseTeamWithMemberCountNotificationSetting {
     NOTIFICATIONS_ENABLED("notifications_enabled"),
     NOTIFICATIONS_DISABLED("notifications_disabled"),

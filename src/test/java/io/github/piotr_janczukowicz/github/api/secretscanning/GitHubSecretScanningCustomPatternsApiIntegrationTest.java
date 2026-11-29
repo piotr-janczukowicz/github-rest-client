@@ -47,21 +47,23 @@ class GitHubSecretScanningCustomPatternsApiIntegrationTest {
                 "/orgs/org/secret-scanning/custom-patterns",
                 GitHubApiStubSupport.okJson("["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]")
                         .header("Link", "<" + base + "/orgs/org/secret-scanning/custom-patterns?page=2>; rel=\"next\""),
                 GitHubApiStubSupport.okJson("["
                         + FileUtils.readString(
-                                GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                GitHubSecretScanningCustomPatternWithDryRun.class,
+                                "secret-scanning-custom-pattern-with-dry-run.json")
                         + "]"));
 
-        final List<GitHubSecretScanningCustomPattern> items =
+        final List<GitHubSecretScanningCustomPatternWithDryRun> items =
                 call(api -> api.listOrgCustomPatterns("org").all());
 
         assertThat(items)
                 .containsExactly(
-                        SecretScanningCatalogFixtures.secretScanningCustomPattern(),
-                        SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                        SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun(),
+                        SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
         HTTP.verifyRequested(GET, "/orgs/org/secret-scanning/custom-patterns", 2);
     }
 
@@ -169,23 +171,25 @@ class GitHubSecretScanningCustomPatternsApiIntegrationTest {
                 "/repos/owner/repo/secret-scanning/custom-patterns",
                 GitHubApiStubSupport.okJson("["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]")
                         .header(
                                 "Link",
                                 "<" + base + "/repos/owner/repo/secret-scanning/custom-patterns?page=2>; rel=\"next\""),
                 GitHubApiStubSupport.okJson("["
                         + FileUtils.readString(
-                                GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                GitHubSecretScanningCustomPatternWithDryRun.class,
+                                "secret-scanning-custom-pattern-with-dry-run.json")
                         + "]"));
 
-        final List<GitHubSecretScanningCustomPattern> items =
+        final List<GitHubSecretScanningCustomPatternWithDryRun> items =
                 call(api -> api.listRepoCustomPatterns("owner", "repo").all());
 
         assertThat(items)
                 .containsExactly(
-                        SecretScanningCatalogFixtures.secretScanningCustomPattern(),
-                        SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                        SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun(),
+                        SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
         HTTP.verifyRequested(GET, "/repos/owner/repo/secret-scanning/custom-patterns", 2);
     }
 
@@ -305,7 +309,8 @@ class GitHubSecretScanningCustomPatternsApiIntegrationTest {
                 "/enterprises/enterprise/secret-scanning/custom-patterns",
                 GitHubApiStubSupport.okJson("["
                                 + FileUtils.readString(
-                                        GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                        GitHubSecretScanningCustomPatternWithDryRun.class,
+                                        "secret-scanning-custom-pattern-with-dry-run.json")
                                 + "]")
                         .header(
                                 "Link",
@@ -313,16 +318,17 @@ class GitHubSecretScanningCustomPatternsApiIntegrationTest {
                                         + "/enterprises/enterprise/secret-scanning/custom-patterns?page=2>; rel=\"next\""),
                 GitHubApiStubSupport.okJson("["
                         + FileUtils.readString(
-                                GitHubSecretScanningCustomPattern.class, "secret-scanning-custom-pattern.json")
+                                GitHubSecretScanningCustomPatternWithDryRun.class,
+                                "secret-scanning-custom-pattern-with-dry-run.json")
                         + "]"));
 
-        final List<GitHubSecretScanningCustomPattern> items =
+        final List<GitHubSecretScanningCustomPatternWithDryRun> items =
                 call(api -> api.listEnterpriseCustomPatterns("enterprise").all());
 
         assertThat(items)
                 .containsExactly(
-                        SecretScanningCatalogFixtures.secretScanningCustomPattern(),
-                        SecretScanningCatalogFixtures.secretScanningCustomPattern());
+                        SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun(),
+                        SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
         HTTP.verifyRequested(GET, "/enterprises/enterprise/secret-scanning/custom-patterns", 2);
     }
 

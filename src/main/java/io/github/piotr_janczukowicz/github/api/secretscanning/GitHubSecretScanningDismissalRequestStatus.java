@@ -13,6 +13,7 @@ public enum GitHubSecretScanningDismissalRequestStatus {
     APPROVED("approved"),
     CANCELLED("cancelled"),
     EXPIRED("expired"),
+    DELETED("deleted"),
     UNRECOGNIZED("unrecognized");
 
     private static final EnumUtils.ValueIndex<GitHubSecretScanningDismissalRequestStatus> VALUE_INDEX = EnumUtils.index(

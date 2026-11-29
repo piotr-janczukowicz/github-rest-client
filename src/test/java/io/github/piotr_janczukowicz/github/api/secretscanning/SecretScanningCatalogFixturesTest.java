@@ -386,6 +386,16 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
+    void secretScanningCustomPatternWithDryRun_shouldEqualItsBuilderCopy() {
+        final GitHubSecretScanningCustomPatternWithDryRun fixture =
+                SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun();
+
+        assertThat(GitHubSecretScanningCustomPatternWithDryRunBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void secretScanningDismissalRequest_shouldEqualItsBuilderCopy() {
         final GitHubSecretScanningDismissalRequest fixture =
                 SecretScanningCatalogFixtures.secretScanningDismissalRequest();

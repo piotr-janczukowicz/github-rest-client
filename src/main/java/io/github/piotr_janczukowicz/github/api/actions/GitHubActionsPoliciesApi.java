@@ -4,6 +4,7 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
+import io.github.piotr_janczukowicz.github.api.GhesVersions;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
+    private static final String GHES_VERSIONS_SINCE_3_23 = "3.23";
     private static final String PARAM_ENTERPRISE = "enterprise";
     private static final String PARAM_ORG = "org";
     private static final String PARAM_OWNER = "owner";
@@ -59,10 +61,9 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getOrgActionsPolicies(final String org) throws IOException {
         return getOrgActionsPolicies(org, GitHubGetOrgActionsPoliciesFilter.empty(), GitHubPageRequest.byPage());
     }
@@ -77,10 +78,9 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getOrgActionsPolicies(final String org, final GitHubPageRequest request)
             throws IOException {
         return getOrgActionsPolicies(org, GitHubGetOrgActionsPoliciesFilter.empty(), request);
@@ -96,10 +96,9 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getOrgActionsPolicies(
             final String org, final GitHubGetOrgActionsPoliciesFilter filter) throws IOException {
         return getOrgActionsPolicies(org, filter, GitHubPageRequest.byPage());
@@ -116,14 +115,14 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getOrgActionsPolicies(
             final String org, final GitHubGetOrgActionsPoliciesFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
@@ -140,13 +139,13 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubActionsPolicy createOrgActionsPolicy(
             final String org, final GitHubCreateOrgActionsPolicyPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(caller.json(post(GET_ORG_ACTIONS_POLICIES, org), payload), GitHubActionsPolicy.class);
@@ -161,12 +160,12 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public Optional<GitHubActionsPolicy> getOrgActionsPolicy(final String org, final long policyId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         return caller.find(get(GET_ORG_ACTIONS_POLICY, org, policyId), GitHubActionsPolicy.class);
     }
@@ -182,14 +181,14 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubActionsPolicy updateOrgActionsPolicy(
             final String org, final long policyId, final GitHubUpdateOrgActionsPolicyPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -204,12 +203,12 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public void deleteOrgActionsPolicy(final String org, final long policyId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(GET_ORG_ACTIONS_POLICY, org, policyId));
     }
@@ -223,10 +222,9 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getRepoActionsPolicies(final String owner, final String repo)
             throws IOException {
         return getRepoActionsPolicies(
@@ -244,10 +242,9 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getRepoActionsPolicies(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
         return getRepoActionsPolicies(owner, repo, GitHubGetRepoActionsPoliciesFilter.empty(), request);
@@ -264,10 +261,9 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getRepoActionsPolicies(
             final String owner, final String repo, final GitHubGetRepoActionsPoliciesFilter filter) throws IOException {
         return getRepoActionsPolicies(owner, repo, filter, GitHubPageRequest.byPage());
@@ -285,17 +281,17 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getRepoActionsPolicies(
             final String owner,
             final String repo,
             final GitHubGetRepoActionsPoliciesFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
@@ -315,14 +311,14 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubActionsPolicy createRepoActionsPolicy(
             final String owner, final String repo, final GitHubCreateRepoActionsPolicyPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -340,13 +336,13 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public Optional<GitHubActionsPolicy> getRepoActionsPolicy(
             final String owner, final String repo, final long policyId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.find(get(GET_REPO_ACTIONS_POLICY, owner, repo, policyId), GitHubActionsPolicy.class);
@@ -364,17 +360,17 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubActionsPolicy updateRepoActionsPolicy(
             final String owner,
             final String repo,
             final long policyId,
             final GitHubUpdateRepoActionsPolicyPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -391,12 +387,12 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public void deleteRepoActionsPolicy(final String owner, final String repo, final long policyId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(delete(GET_REPO_ACTIONS_POLICY, owner, repo, policyId));
@@ -410,9 +406,11 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
      */
-    @Flavors(GitHubFlavor.GHEC)
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getEnterpriseActionsPolicies(final String enterprise) throws IOException {
         return getEnterpriseActionsPolicies(enterprise, GitHubPageRequest.byPage());
     }
@@ -427,12 +425,15 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
      */
-    @Flavors(GitHubFlavor.GHEC)
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getEnterpriseActionsPolicies(
             final String enterprise, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, PARAM_REQUEST);
         return pageList(
@@ -449,12 +450,15 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
      */
-    @Flavors(GitHubFlavor.GHEC)
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubActionsPolicy createEnterpriseActionsPolicy(
             final String enterprise, final GitHubCreateEnterpriseActionsPolicyPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -470,12 +474,15 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
      */
-    @Flavors(GitHubFlavor.GHEC)
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public Optional<GitHubActionsPolicy> getEnterpriseActionsPolicy(final String enterprise, final long policyId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.find(get(GET_ENTERPRISE_ACTIONS_POLICY, enterprise, policyId), GitHubActionsPolicy.class);
     }
@@ -491,13 +498,16 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
      */
-    @Flavors(GitHubFlavor.GHEC)
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubActionsPolicy updateEnterpriseActionsPolicy(
             final String enterprise, final long policyId, final GitHubUpdateEnterpriseActionsPolicyPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -513,11 +523,14 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
      */
-    @Flavors(GitHubFlavor.GHEC)
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public void deleteEnterpriseActionsPolicy(final String enterprise, final long policyId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         caller.send(delete(GET_ENTERPRISE_ACTIONS_POLICY, enterprise, policyId));
     }

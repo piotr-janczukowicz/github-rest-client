@@ -4,6 +4,7 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
+import io.github.piotr_janczukowicz.github.api.GhesVersions;
 import io.github.piotr_janczukowicz.github.api.common.GitHubEnterpriseTeam;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -22,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class GitHubEnterpriseTeamsEnterpriseTeamMembersApi extends GitHubResourceApi {
+    private static final String GHES_VERSIONS_SINCE_3_23 = "3.23";
     private static final String PARAM_ENTERPRISE = "enterprise";
     private static final String PARAM_ENTERPRISETEAM = "enterpriseTeam";
     private static final String PARAM_USERNAME = "username";
@@ -57,9 +59,11 @@ public final class GitHubEnterpriseTeamsEnterpriseTeamMembersApi extends GitHubR
      * @throws IllegalArgumentException if {@code enterprise} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
      */
-    @Flavors(GitHubFlavor.GHEC)
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubEnterpriseTeam> listTeamsForUser(final String enterprise, final String username)
             throws IOException {
         return listTeamsForUser(enterprise, username, GitHubPageRequest.byPage());
@@ -76,12 +80,15 @@ public final class GitHubEnterpriseTeamsEnterpriseTeamMembersApi extends GitHubR
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
      */
-    @Flavors(GitHubFlavor.GHEC)
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubEnterpriseTeam> listTeamsForUser(
             final String enterprise, final String username, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, "request");

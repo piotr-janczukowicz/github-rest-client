@@ -16,7 +16,8 @@ public record GitHubRepositoryCopilotCodeReviewSettings(
         List<String> availableReviewEfforts,
         GitHubRepositoryCopilotCodeReviewSettingsSeverityFilter severityFilter,
         boolean customInstructionsEnabled,
-        boolean mcpEnabled) {
+        boolean mcpEnabled,
+        boolean crossRepoContextEnabled) {
     public GitHubRepositoryCopilotCodeReviewSettings {
         requireNonNull(reviewEffort, "reviewEffort");
         requireNonNull(availableReviewEfforts, "availableReviewEfforts");

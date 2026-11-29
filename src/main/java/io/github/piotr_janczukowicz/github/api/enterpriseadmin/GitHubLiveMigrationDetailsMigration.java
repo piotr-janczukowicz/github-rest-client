@@ -19,6 +19,7 @@ public record GitHubLiveMigrationDetailsMigration(
         String sourceOrganizationLogin,
         String targetOrganizationLogin,
         String sourceRepositoryName,
+        @Nullable Boolean sourceRepositoryArchived,
         String targetRepositoryName,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String targetVisibility,
         String targetApiEndpoint,

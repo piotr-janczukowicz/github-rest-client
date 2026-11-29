@@ -27,7 +27,7 @@ public final class MetaCatalogFixtures {
                 .copilot(List.of("copilot"))
                 .commitSigningKeys(List.of("commit_signing_key"))
                 .domains(apiOverviewDomains())
-                .installedVersion("3.22.0")
+                .installedVersion("3.23.0")
                 .build();
     }
 

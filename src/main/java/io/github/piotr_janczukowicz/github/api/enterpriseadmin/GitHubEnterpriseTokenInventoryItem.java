@@ -31,6 +31,7 @@ public record GitHubEnterpriseTokenInventoryItem(
         GitHubEnterpriseTokenInventoryItemEffectiveAccessState effectiveAccessState,
         @Nullable String stateReason,
         @Nullable Instant createdAt,
+        @Nullable Instant firstCreatedAt,
         @Nullable Instant lastUsedAt,
         @Nullable Instant expiresAt,
         @Nullable Instant nextExpiresAt,
