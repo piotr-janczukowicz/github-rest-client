@@ -1,5 +1,5 @@
 {
-  "title": "octocat@octomac",
-  "key": "ssh-rsa AAA...",
+  "title": "title",
+  "key": "key",
   "read_only": true
 }

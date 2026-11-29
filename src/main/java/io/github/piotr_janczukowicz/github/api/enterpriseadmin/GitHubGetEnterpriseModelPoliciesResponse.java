@@ -6,24 +6,15 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Copilot model policies of the enterprise.
- *
- * @param defaultAvailability Default availability of the models
- * @param models Model policies
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("operations/enterprise-admin/get-enterprise-model-policies/200")
 @Flavors(GitHubFlavor.GHEC)
+@RecordBuilder
 public record GitHubGetEnterpriseModelPoliciesResponse(
         @Nullable GitHubGetEnterpriseModelPoliciesResponseDefaultAvailability defaultAvailability,
         List<GitHubGetEnterpriseModelPoliciesResponseModel> models) {
-
     public GitHubGetEnterpriseModelPoliciesResponse {
         requireNonNull(models, "models");
     }

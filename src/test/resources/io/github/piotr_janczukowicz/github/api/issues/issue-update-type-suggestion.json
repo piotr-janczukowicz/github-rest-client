@@ -1,8 +1,8 @@
 {
-  "value": "Bug",
-  "rationale": "looks like a bug",
+  "value": "value",
+  "rationale": "rationale",
   "suggest": true,
-  "confidence": "high",
-  "ignored": false,
+  "confidence": "low",
+  "ignored": true,
   "ignored_reason": "already_applied"
 }

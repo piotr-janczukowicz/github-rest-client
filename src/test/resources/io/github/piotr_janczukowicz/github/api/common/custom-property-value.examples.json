@@ -1,0 +1,25 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/custom-property-values/value[0]",
+      "json": {
+        "property_name": "environment",
+        "value": "production"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/custom-property-values/value[1]",
+      "json": {
+        "property_name": "service",
+        "value": "web"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/custom-property-values/value[2]",
+      "json": {
+        "property_name": "team",
+        "value": "octocat"
+      }
+    }
+  ]
+}

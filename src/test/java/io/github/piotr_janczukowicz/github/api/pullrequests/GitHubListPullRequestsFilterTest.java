@@ -3,33 +3,50 @@ package io.github.piotr_janczukowicz.github.api.pullrequests;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubListPullRequestsFilterTest {
 
     @Test
-    void empty_shouldReturnFilter_whenCalled() {
-        final GitHubListPullRequestsFilter filter = GitHubListPullRequestsFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListPullRequestsFilter filter = GitHubListPullRequestsFilterBuilder.builder()
+                .state(GitHubListPullRequestsState.OPEN)
+                .head("head")
+                .base("base")
+                .sort(GitHubListPullRequestsSort.CREATED)
+                .direction(GitHubListPullRequestsDirection.ASC)
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("state", "open"),
+                        Map.entry("head", "head"),
+                        Map.entry("base", "base"),
+                        Map.entry("sort", "created"),
+                        Map.entry("direction", "asc"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeSetFields_whenFilterSet() {
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
         final GitHubListPullRequestsFilter filter = GitHubListPullRequestsFilterBuilder.builder()
                 .state(GitHubListPullRequestsState.OPEN)
-                .head("octocat:main")
-                .base("master")
-                .sort(GitHubListPullRequestsSort.UPDATED)
-                .direction(GitHubListPullRequestsDirection.DESC)
                 .build();
 
-        assertThat(filter.toQueryParameters())
-                .containsEntry("state", "open")
-                .containsEntry("head", "octocat:main")
-                .containsEntry("base", "master")
-                .containsEntry("sort", "updated")
-                .containsEntry("direction", "desc");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("state", "open"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListPullRequestsFilter filter = GitHubListPullRequestsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

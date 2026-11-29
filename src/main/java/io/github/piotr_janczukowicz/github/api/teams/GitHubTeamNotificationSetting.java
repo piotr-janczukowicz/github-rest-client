@@ -1,56 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.teams;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The notification setting the team has set. */
-@CatalogSchema({
-    "components/schemas/team-full/properties/notification_setting",
-    "operations/teams/create/requestBody/properties/notification_setting",
-    "operations/teams/update-in-org/requestBody/properties/notification_setting",
-    "operations/teams/update-legacy/requestBody/properties/notification_setting"
-})
 public enum GitHubTeamNotificationSetting {
     NOTIFICATIONS_ENABLED("notifications_enabled"),
-    NOTIFICATIONS_DISABLED("notifications_disabled");
+    NOTIFICATIONS_DISABLED("notifications_disabled"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubTeamNotificationSetting> WIRE_INDEX =
-            EnumUtils.index(GitHubTeamNotificationSetting.class, GitHubTeamNotificationSetting::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubTeamNotificationSetting> VALUE_INDEX =
+            EnumUtils.index(GitHubTeamNotificationSetting.class, GitHubTeamNotificationSetting::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubTeamNotificationSetting(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubTeamNotificationSetting(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Notification setting from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching setting
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known setting
      */
     @JsonCreator
-    public static GitHubTeamNotificationSetting fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub team notification setting: " + value));
+    public static GitHubTeamNotificationSetting of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

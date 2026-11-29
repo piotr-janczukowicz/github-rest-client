@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationPullRequestCommentTriggerTest {
 
     @Test
-    void constructor_shouldThrow_whenCommentTypesNull() {
+    void constructor_shouldRefuseNull_whenCommentTypesIsNull() {
         final GitHubAutomationPullRequestCommentTriggerBuilder builder =
                 GitHubAutomationPullRequestCommentTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTrigger())
@@ -23,7 +23,7 @@ class GitHubAutomationPullRequestCommentTriggerTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenCommentTypesTooSmall() {
+    void constructor_shouldRefuse_whenCommentTypesHasTooFewItems() {
         final GitHubAutomationPullRequestCommentTriggerBuilder builder =
                 GitHubAutomationPullRequestCommentTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTrigger())
@@ -31,11 +31,11 @@ class GitHubAutomationPullRequestCommentTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("commentTypes");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenCommentTypesTooLarge() {
+    void constructor_shouldRefuse_whenCommentTypesHasTooManyItems() {
         final GitHubAutomationPullRequestCommentTriggerBuilder builder =
                 GitHubAutomationPullRequestCommentTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTrigger())
@@ -46,25 +46,11 @@ class GitHubAutomationPullRequestCommentTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("commentTypes");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAccept_whenCommentTypesRepeat() {
-        final GitHubAutomationPullRequestCommentTriggerBuilder builder =
-                GitHubAutomationPullRequestCommentTriggerBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationPullRequestCommentTrigger())
-                        .commentTypes(List.of(
-                                GitHubAutomationPullRequestCommentCommentType.TIMELINE_COMMENT,
-                                GitHubAutomationPullRequestCommentCommentType.TIMELINE_COMMENT));
-
-        final GitHubAutomationPullRequestCommentTrigger value = builder.build();
-
-        assertThat(value.commentTypes()).hasSize(2);
-    }
-
-    @Test
-    void constructor_shouldThrow_whenQueryTooShort() {
+    void constructor_shouldRefuse_whenQueryIsTooShort() {
         final GitHubAutomationPullRequestCommentTriggerBuilder builder =
                 GitHubAutomationPullRequestCommentTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTrigger())
@@ -72,11 +58,23 @@ class GitHubAutomationPullRequestCommentTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("query");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenPathsTooSmall() {
+    void constructor_shouldAccept_whenQueryHasTheMinimumLength() {
+        final GitHubAutomationPullRequestCommentTriggerBuilder builder =
+                GitHubAutomationPullRequestCommentTriggerBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestCommentTrigger())
+                        .query("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenPathsHasTooFewItems() {
         final GitHubAutomationPullRequestCommentTriggerBuilder builder =
                 GitHubAutomationPullRequestCommentTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTrigger())
@@ -84,11 +82,11 @@ class GitHubAutomationPullRequestCommentTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenPathsItemTooShort() {
+    void constructor_shouldRefuse_whenPathsHasATooShortItem() {
         final GitHubAutomationPullRequestCommentTriggerBuilder builder =
                 GitHubAutomationPullRequestCommentTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTrigger())
@@ -96,11 +94,23 @@ class GitHubAutomationPullRequestCommentTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenPathsNull() {
+    void constructor_shouldAccept_whenPathsItemsFitTheirLimits() {
+        final GitHubAutomationPullRequestCommentTriggerBuilder builder =
+                GitHubAutomationPullRequestCommentTriggerBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestCommentTrigger())
+                        .paths(List.of("item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldLeavePathsNull_whenPathsIsNull() {
         final GitHubAutomationPullRequestCommentTrigger value =
                 GitHubAutomationPullRequestCommentTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTrigger())

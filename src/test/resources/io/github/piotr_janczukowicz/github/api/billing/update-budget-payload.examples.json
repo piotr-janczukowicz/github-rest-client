@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1settings~1billing~1budgets~1{budget_id}/patch/requestBody/content/application~1json/examples/update-budget/value",
+      "json": {
+        "prevent_further_usage": false,
+        "budget_amount": 10,
+        "budget_alerting": {
+          "will_alert": false,
+          "alert_recipients": []
+        }
+      }
+    }
+  ]
+}

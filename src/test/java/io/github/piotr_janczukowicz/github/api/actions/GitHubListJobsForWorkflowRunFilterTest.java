@@ -10,20 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubListJobsForWorkflowRunFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubListJobsForWorkflowRunFilter sut = GitHubListJobsForWorkflowRunFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListJobsForWorkflowRunFilter filter = GitHubListJobsForWorkflowRunFilterBuilder.builder()
+                .filter(GitHubJobFilterMode.LATEST)
+                .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).isEmpty();
+        assertThat(query).containsExactly(Map.entry("filter", "latest"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeFilter_whenSet() {
-        final GitHubListJobsForWorkflowRunFilter sut = new GitHubListJobsForWorkflowRunFilter(GitHubJobFilterMode.ALL);
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListJobsForWorkflowRunFilter filter = GitHubListJobsForWorkflowRunFilter.empty();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactlyEntriesOf(Map.of("filter", "all"));
+        assertThat(query).isEmpty();
     }
 }

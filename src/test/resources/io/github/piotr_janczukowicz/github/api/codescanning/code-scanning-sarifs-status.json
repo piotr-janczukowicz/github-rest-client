@@ -1,7 +1,7 @@
 {
   "processing_status": "pending",
-  "analyses_url": "https://api.github.com/repos/octo-org/octo-repo/code-scanning/analyses",
+  "analyses_url": "analyses_url",
   "errors": [
-    "Upload failed"
+    "error"
   ]
 }

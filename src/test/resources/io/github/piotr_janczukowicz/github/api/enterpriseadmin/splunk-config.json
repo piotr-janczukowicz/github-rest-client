@@ -1,7 +1,7 @@
 {
-  "domain": "splunk.example.com",
-  "port": 8088,
-  "key_id": "key-1",
-  "encrypted_token": "encrypted-token",
+  "domain": "domain",
+  "port": 1,
+  "key_id": "key_id",
+  "encrypted_token": "encrypted_token",
   "ssl_verify": true
 }

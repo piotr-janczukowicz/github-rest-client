@@ -10,8 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateDeploymentBranchPolicyPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUpdateDeploymentBranchPolicyPayload(null));
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubUpdateDeploymentBranchPolicyPayloadBuilder builder =
+                GitHubUpdateDeploymentBranchPolicyPayloadBuilder.builder(
+                                DeploymentsCatalogFixtures.updateDeploymentBranchPolicyPayload())
+                        .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }

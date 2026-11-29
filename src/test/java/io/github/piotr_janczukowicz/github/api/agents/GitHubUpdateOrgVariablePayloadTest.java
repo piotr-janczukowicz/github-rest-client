@@ -11,26 +11,15 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateOrgVariablePayloadTest {
 
     @Test
-    void constructor_shouldCopySelectedRepositoryIds_whenMutableList() {
-        final GitHubUpdateOrgVariablePayload source = AgentsCatalogFixtures.updateOrgVariablePayload();
-        final int size = source.selectedRepositoryIds().size();
-        final List<Long> mutable = new ArrayList<>(source.selectedRepositoryIds());
-        final GitHubUpdateOrgVariablePayload sut = GitHubUpdateOrgVariablePayloadBuilder.builder(source)
-                .selectedRepositoryIds(mutable)
-                .build();
-        mutable.clear();
-
-        assertThat(sut.selectedRepositoryIds()).hasSize(size);
-    }
-
-    @Test
-    void constructor_shouldLeaveSelectedRepositoryIdsNull_whenNull() {
-        final GitHubUpdateOrgVariablePayloadBuilder builder = GitHubUpdateOrgVariablePayloadBuilder.builder(
+    void constructor_shouldCopySelectedRepositoryIds_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubUpdateOrgVariablePayload value = GitHubUpdateOrgVariablePayloadBuilder.builder(
                         AgentsCatalogFixtures.updateOrgVariablePayload())
-                .selectedRepositoryIds(null);
+                .selectedRepositoryIds(source)
+                .build();
 
-        final GitHubUpdateOrgVariablePayload sut = builder.build();
+        source.clear();
 
-        assertThat(sut.selectedRepositoryIds()).isNull();
+        assertThat(value.selectedRepositoryIds()).isEqualTo(List.of(1L));
     }
 }

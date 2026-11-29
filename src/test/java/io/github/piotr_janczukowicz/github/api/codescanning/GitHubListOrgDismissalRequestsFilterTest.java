@@ -2,6 +2,8 @@ package io.github.piotr_janczukowicz.github.api.codescanning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubAlertDismissalRequestStatus;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAlertDismissalTimePeriod;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -10,23 +12,43 @@ import org.junit.jupiter.api.Test;
 class GitHubListOrgDismissalRequestsFilterTest {
 
     @Test
-    void empty_shouldOmitQueryParameters() {
-        final GitHubListOrgDismissalRequestsFilter filter = GitHubListOrgDismissalRequestsFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListOrgDismissalRequestsFilter filter = GitHubListOrgDismissalRequestsFilterBuilder.builder()
+                .reviewer("reviewer")
+                .requester("requester")
+                .timePeriod(GitHubAlertDismissalTimePeriod.HOUR)
+                .requestStatus(GitHubAlertDismissalRequestStatus.OPEN)
+                .repositoryName("repository_name")
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("reviewer", "reviewer"),
+                        Map.entry("requester", "requester"),
+                        Map.entry("time_period", "hour"),
+                        Map.entry("request_status", "open"),
+                        Map.entry("repository_name", "repository_name"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeEveryQuery_whenSet() {
-        final GitHubListOrgDismissalRequestsFilter filter =
-                CodeScanningCatalogFixtures.listOrgDismissalRequestsFilter();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListOrgDismissalRequestsFilter filter = GitHubListOrgDismissalRequestsFilterBuilder.builder()
+                .reviewer("reviewer")
+                .build();
 
-        assertThat(filter.toQueryParameters())
-                .containsExactly(
-                        Map.entry("reviewer", "octocat"),
-                        Map.entry("requester", "hubot"),
-                        Map.entry("time_period", "week"),
-                        Map.entry("request_status", "open"),
-                        Map.entry("repository_name", "octo-repo"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("reviewer", "reviewer"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListOrgDismissalRequestsFilter filter = GitHubListOrgDismissalRequestsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

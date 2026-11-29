@@ -6,23 +6,16 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
-/**
- * GitHubLiveMigrationDetailsMessage
- *
- * @param messageType message type
- * @param message message
- * @param createdAt created at
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("operations/enterprise-admin/live-migration-get/200/properties/messages/items")
 @Flavors(GitHubFlavor.GHES)
+@RecordBuilder
 public record GitHubLiveMigrationDetailsMessage(
-        String messageType, String message, @Nullable Instant createdAt) {
+        String messageType,
+        String message,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant createdAt) {
     public GitHubLiveMigrationDetailsMessage {
         requireNonNull(messageType, "messageType");
         requireNonNull(message, "message");

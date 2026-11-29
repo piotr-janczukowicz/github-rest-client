@@ -5,177 +5,270 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.nio.charset.StandardCharsets;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubGistsCommentsApiTest {
 
-    private static final String GIST_ID = "aa5a315d61ae9438b18d";
-    private static final long COMMENT_ID = 1L;
-    private static final String COMMENT_URI = "https://api.github.com/gists/aa5a315d61ae9438b18d/comments/1";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubGistsCommentsApi api() {
+        return new GitHubGistsCommentsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubGistsCommentsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listComments_shouldReturnItems_whenResponseIsOk() throws Exception {
+    void listComments_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("gist-comment.json") + "]"));
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubGistComment.class, "gist-comment.json") + "]"));
 
-        final GitHubPage<GitHubGistComment> page = api().listComments(GIST_ID);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubGistComment> page = api().listComments("gist_id");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(GistsCatalogFixtures.gistComment());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/gists/aa5a315d61ae9438b18d/comments?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists/gist_id/comments");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listComments_shouldSendPageAndPerPage_whenPageRequestProvided() throws Exception {
+    void listComments_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("gist-comment.json") + "]"));
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubGistComment.class, "gist-comment.json") + "]"));
 
-        api().listComments(GIST_ID, GitHubPageNumberRequest.of(2, 10));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubGistComment> page = api().listComments("gist_id", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(GistsCatalogFixtures.gistComment());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists/gist_id/comments");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("page", "2");
-            softly.assertThat(request.uri()).hasParameter("per_page", "10");
         });
     }
 
     @Test
-    void createComment_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("gist-comment.json")));
-
-        final GitHubGistComment comment = api().createComment(GIST_ID, GistsCatalogFixtures.createCommentPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(comment).isEqualTo(GistsCatalogFixtures.gistComment());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/gists/aa5a315d61ae9438b18d/comments");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("This is a comment to a gist");
-        });
-    }
-
-    @Test
-    void createComment_shouldThrow_whenPayloadNull() {
+    void listComments_shouldRefuseNull_whenRequestIsNull() throws Exception {
         final GitHubGistsCommentsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.createComment(GIST_ID, null));
+        final Throwable thrown = catchThrowable(() -> api.listComments("gist_id", null));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getComment_shouldReturnComment_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("gist-comment.json")));
+    void listComments_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubGistsCommentsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-        final Optional<GitHubGistComment> comment = api().getComment(GIST_ID, COMMENT_ID);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listComments("gist_id", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listComments_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubGistsCommentsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listComments(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("gistId");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubGistComment.class, "gist-comment.json")));
+
+        final GitHubGistComment result = api().createComment("gist_id", GistsCatalogFixtures.createCommentPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(comment).contains(GistsCatalogFixtures.gistComment());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(COMMENT_URI);
+            softly.assertThat(result).isEqualTo(GistsCatalogFixtures.gistComment());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /gists/gist_id/comments");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"body\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createComment_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().createComment("gist_id", GistsCatalogFixtures.createCommentPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createComment_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubGistsCommentsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createComment("gist_id", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createComment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubGistsCommentsApi api = api();
+        final GitHubCreateCommentPayload payload = GistsCatalogFixtures.createCommentPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createComment(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("gistId");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubGistComment.class, "gist-comment.json")));
+
+        final Optional<GitHubGistComment> result = api().getComment("gist_id", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(GistsCatalogFixtures.gistComment());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists/gist_id/comments/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getComment_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubGistComment> comment = api().getComment(GIST_ID, COMMENT_ID);
+        final Optional<GitHubGistComment> result = api().getComment("gist_id", 3_000_000_000L);
 
-        assertThat(comment).isEmpty();
+        assertThat(result).isEmpty();
     }
 
-    @Test
-    void updateComment_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("gist-comment.json")));
-
-        final GitHubGistComment comment =
-                api().updateComment(GIST_ID, COMMENT_ID, GistsCatalogFixtures.updateCommentPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(comment).isEqualTo(GistsCatalogFixtures.gistComment());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString(COMMENT_URI);
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("This is an update to a comment in a gist");
-        });
-    }
-
-    @Test
-    void updateComment_shouldThrow_whenPayloadNull() {
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getComment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubGistsCommentsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.updateComment(GIST_ID, COMMENT_ID, null));
+        final Throwable thrown = catchThrowable(() -> api.getComment(value, 3_000_000_000L));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("gistId");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteComment_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void updateComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubGistComment.class, "gist-comment.json")));
 
-        api().deleteComment(GIST_ID, COMMENT_ID);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubGistComment result =
+                api().updateComment("gist_id", 3_000_000_000L, GistsCatalogFixtures.updateCommentPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString(COMMENT_URI);
+            softly.assertThat(result).isEqualTo(GistsCatalogFixtures.gistComment());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /gists/gist_id/comments/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"body\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
-    private GitHubGistsCommentsApi api() {
-        return new GitHubGistsCommentsApi(TestClients.caller(transport));
+    @Test
+    void updateComment_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().updateComment("gist_id", 3_000_000_000L, GistsCatalogFixtures.updateCommentPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubGistsCommentsApiTest.class, fileName);
+    @Test
+    void updateComment_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubGistsCommentsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateComment("gist_id", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateComment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubGistsCommentsApi api = api();
+        final GitHubUpdateCommentPayload payload = GistsCatalogFixtures.updateCommentPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateComment(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("gistId");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteComment_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteComment("gist_id", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /gists/gist_id/comments/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteComment_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteComment("gist_id", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteComment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubGistsCommentsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteComment(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("gistId");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

@@ -1,20 +1,20 @@
 {
-  "title": "n",
-  "body": "Issue body",
+  "title": "text",
+  "body": "body",
   "status": "In progress",
-  "milestone": 1,
+  "milestone": "text",
   "labels": [
-    "bug"
+    "text"
   ],
   "assignees": [
-    "octocat"
+    "assignee"
   ],
   "issue_field_values": [
     {
-      "field_id": 1,
-      "value": "value"
+      "field_id": 3000000000,
+      "value": "text"
     }
   ],
-  "type": "Bug",
-  "parent_issue_id": 1000
+  "type": "Epic",
+  "parent_issue_id": 3000000000
 }

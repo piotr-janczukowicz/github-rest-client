@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubListTasksResponseTest {
 
     @Test
-    void constructor_shouldThrow_whenTasksNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubListTasksResponseBuilder.builder(AgentTasksCatalogFixtures.listTasksResponse())
-                        .tasks(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenTasksIsNull() {
+        final GitHubListTasksResponseBuilder builder = GitHubListTasksResponseBuilder.builder(
+                        AgentTasksCatalogFixtures.listTasksResponse())
+                .tasks(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("tasks");
     }

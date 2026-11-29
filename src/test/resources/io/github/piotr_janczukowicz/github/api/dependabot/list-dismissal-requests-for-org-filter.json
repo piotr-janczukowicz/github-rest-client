@@ -1,7 +1,7 @@
 {
-  "repository_name": "octo-repo",
-  "reviewer": "octocat",
-  "requester": "hubot",
-  "time_period": "day",
-  "request_status": "approved"
+  "repository_name": "repository_name",
+  "reviewer": "reviewer",
+  "requester": "requester",
+  "time_period": "hour",
+  "request_status": "completed"
 }

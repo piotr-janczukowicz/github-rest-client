@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,11 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubVisualStudioSubscriptionsPageTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubVisualStudioSubscriptionsPage value =
-                EnterpriseAdminCatalogFixtures.visualStudioSubscriptionsPage();
+    void constructor_shouldRefuseNull_whenVisualStudioSubscriptionsIsNull() {
+        final GitHubVisualStudioSubscriptionsPageBuilder builder = GitHubVisualStudioSubscriptionsPageBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.visualStudioSubscriptionsPage())
+                .visualStudioSubscriptions(null);
 
-        assertThat(value.totalCount()).isEqualTo(1);
-        assertThat(value.visualStudioSubscriptions()).isNotEmpty();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("visualStudioSubscriptions");
     }
 }

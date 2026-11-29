@@ -5,229 +5,309 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.http.client.HttpAcceptedPolling;
+import io.github.piotr_janczukowicz.http.client.HttpComputed;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
+import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubMetricsStatisticsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubMetricsStatisticsApi api() {
+        return new GitHubMetricsStatisticsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubMetricsStatisticsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getCodeFrequencyStats_shouldReturnStats_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("code-frequency-stats.json")));
+    void getCodeFrequencyStats_shouldReturnTheResult_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "[[1]]"));
 
-        final Optional<GitHubCodeFrequencyStats> stats = api().getCodeFrequencyStats(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final List<List<Integer>> result = api().getCodeFrequencyStats("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(stats).contains(MetricsCatalogFixtures.codeFrequencyStats());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/stats/code_frequency");
+            softly.assertThat(result).containsExactly(List.of(1));
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/stats/code_frequency");
         });
     }
 
     @Test
-    void getCodeFrequencyStats_shouldReturnEmpty_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), null));
+    void getCodeFrequencyStats_shouldReturnNothing_whenResponseIsAccepted() throws Exception {
+        when(transport.execute(any())).thenReturn(response(202, null));
 
-        final Optional<GitHubCodeFrequencyStats> stats = api().getCodeFrequencyStats(OWNER, REPO);
+        final List<List<Integer>> result = api().getCodeFrequencyStats("owner", "repo");
 
-        assertThat(stats).isEmpty();
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void getCommitActivityStats_shouldReturnStats_whenResponseIsOk() throws Exception {
+    void getCodeFrequencyStats_shouldReturnReady_whenResponseIsOkAndPollingIsGiven() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "[[1]]"));
+
+        final HttpComputed<List<List<Integer>>> result =
+                api().getCodeFrequencyStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO));
+
+        assertThat(result).isEqualTo(new HttpComputed.Ready<>(List.of(List.of(1))));
+    }
+
+    @Test
+    void getCodeFrequencyStats_shouldReturnNotReady_whenResponseStaysAccepted() throws Exception {
+        when(transport.execute(any())).thenReturn(response(202, null));
+
+        final HttpComputed<List<List<Integer>>> result =
+                api().getCodeFrequencyStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO));
+
+        assertThat(result).isInstanceOf(HttpComputed.NotReady.class);
+    }
+
+    @Test
+    void getCodeFrequencyStats_shouldRefuseNull_whenPollingIsNull() throws Exception {
+        final GitHubMetricsStatisticsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getCodeFrequencyStats("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("polling");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getCodeFrequencyStats_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMetricsStatisticsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getCodeFrequencyStats(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getCommitActivityStats_shouldReturnTheResult_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("commit-activity.json") + "]"));
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubCommitActivity.class, "commit-activity.json") + "]"));
 
-        final List<GitHubCommitActivity> stats = api().getCommitActivityStats(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final List<GitHubCommitActivity> result = api().getCommitActivityStats("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(stats).containsExactly(MetricsCatalogFixtures.commitActivity());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/stats/commit_activity");
+            softly.assertThat(result).containsExactly(MetricsCatalogFixtures.commitActivity());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/stats/commit_activity");
         });
     }
 
     @Test
-    void getCommitActivityStats_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getCommitActivityStats_shouldReturnNothing_whenResponseIsAccepted() throws Exception {
+        when(transport.execute(any())).thenReturn(response(202, null));
 
-        final List<GitHubCommitActivity> stats = api().getCommitActivityStats(OWNER, REPO);
+        final List<GitHubCommitActivity> result = api().getCommitActivityStats("owner", "repo");
 
-        assertThat(stats).isEmpty();
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void getContributorsStats_shouldReturnEmpty_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), null));
+    void getCommitActivityStats_shouldReturnReady_whenResponseIsOkAndPollingIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubCommitActivity.class, "commit-activity.json") + "]"));
 
-        final List<GitHubContributorActivity> stats = api().getContributorsStats(OWNER, REPO);
+        final HttpComputed<List<GitHubCommitActivity>> result =
+                api().getCommitActivityStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO));
 
-        assertThat(stats).isEmpty();
+        assertThat(result).isEqualTo(new HttpComputed.Ready<>(List.of(MetricsCatalogFixtures.commitActivity())));
     }
 
     @Test
-    void getContributorsStats_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getCommitActivityStats_shouldReturnNotReady_whenResponseStaysAccepted() throws Exception {
+        when(transport.execute(any())).thenReturn(response(202, null));
 
-        final List<GitHubContributorActivity> stats = api().getContributorsStats(OWNER, REPO);
+        final HttpComputed<List<GitHubCommitActivity>> result =
+                api().getCommitActivityStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO));
 
-        assertThat(stats).isEmpty();
+        assertThat(result).isInstanceOf(HttpComputed.NotReady.class);
     }
 
     @Test
-    void getParticipationStats_shouldReturnStats_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("participation-stats.json")));
+    void getCommitActivityStats_shouldRefuseNull_whenPollingIsNull() throws Exception {
+        final GitHubMetricsStatisticsApi api = api();
 
-        final GitHubParticipationStats stats = api().getParticipationStats(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getCommitActivityStats("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("polling");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getCommitActivityStats_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMetricsStatisticsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getCommitActivityStats(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getContributorsStats_shouldReturnTheResult_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubContributorActivity.class, "contributor-activity.json")
+                                + "]"));
+
+        final List<GitHubContributorActivity> result = api().getContributorsStats("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(stats).isEqualTo(MetricsCatalogFixtures.participationStats());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/stats/participation");
+            softly.assertThat(result).containsExactly(MetricsCatalogFixtures.contributorActivity());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/stats/contributors");
+        });
+    }
+
+    @Test
+    void getContributorsStats_shouldReturnNothing_whenResponseIsAccepted() throws Exception {
+        when(transport.execute(any())).thenReturn(response(202, null));
+
+        final List<GitHubContributorActivity> result = api().getContributorsStats("owner", "repo");
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void getContributorsStats_shouldReturnReady_whenResponseIsOkAndPollingIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubContributorActivity.class, "contributor-activity.json")
+                                + "]"));
+
+        final HttpComputed<List<GitHubContributorActivity>> result =
+                api().getContributorsStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO));
+
+        assertThat(result).isEqualTo(new HttpComputed.Ready<>(List.of(MetricsCatalogFixtures.contributorActivity())));
+    }
+
+    @Test
+    void getContributorsStats_shouldReturnNotReady_whenResponseStaysAccepted() throws Exception {
+        when(transport.execute(any())).thenReturn(response(202, null));
+
+        final HttpComputed<List<GitHubContributorActivity>> result =
+                api().getContributorsStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO));
+
+        assertThat(result).isInstanceOf(HttpComputed.NotReady.class);
+    }
+
+    @Test
+    void getContributorsStats_shouldRefuseNull_whenPollingIsNull() throws Exception {
+        final GitHubMetricsStatisticsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getContributorsStats("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("polling");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getContributorsStats_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMetricsStatisticsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getContributorsStats(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getParticipationStats_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubParticipationStats.class, "participation-stats.json")));
+
+        final GitHubParticipationStats result = api().getParticipationStats("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(MetricsCatalogFixtures.participationStats());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/stats/participation");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getParticipationStats_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubMetricsStatisticsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getParticipationStats(OWNER, REPO));
+        final Throwable thrown = catchThrowable(() -> api().getParticipationStats("owner", "repo"));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @Test
-    void getPunchCardStats_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getParticipationStats_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMetricsStatisticsApi api = api();
 
-        final Optional<GitHubPunchCardStats> stats = api().getPunchCardStats(OWNER, REPO);
+        final Throwable thrown = catchThrowable(() -> api.getParticipationStats(value, "repo"));
 
-        assertThat(stats).isEmpty();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getCodeFrequencyStats_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getPunchCardStats_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "[[1]]"));
 
-        final Optional<GitHubCodeFrequencyStats> stats = api().getCodeFrequencyStats(OWNER, REPO);
-
-        assertThat(stats).isEmpty();
-    }
-
-    @Test
-    void getCommitActivityStats_shouldReturnEmpty_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), null));
-
-        final List<GitHubCommitActivity> stats = api().getCommitActivityStats(OWNER, REPO);
-
-        assertThat(stats).isEmpty();
-    }
-
-    @Test
-    void getContributorsStats_shouldReturnStats_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("contributor-activity.json") + "]"));
-
-        final List<GitHubContributorActivity> stats = api().getContributorsStats(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final List<List<Integer>> result = api().getPunchCardStats("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(stats).containsExactly(MetricsCatalogFixtures.contributorActivity());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/stats/contributors");
+            softly.assertThat(result).containsExactly(List.of(1));
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/stats/punch_card");
         });
     }
 
     @Test
-    void getPunchCardStats_shouldReturnStats_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("punch-card-stats.json")));
+    void getPunchCardStats_shouldReturnNoItems_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final Optional<GitHubPunchCardStats> stats = api().getPunchCardStats(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final List<List<Integer>> result = api().getPunchCardStats("owner", "repo");
 
-        assertSoftly(softly -> {
-            softly.assertThat(stats).contains(MetricsCatalogFixtures.punchCardStats());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/stats/punch_card");
-        });
+        assertThat(result).isEmpty();
     }
 
-    @Test
-    void getCodeFrequencyStats_shouldThrow_whenOwnerBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubMetricsStatisticsApi statisticsApi = new GitHubMetricsStatisticsApi(TestClients.caller(client));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getPunchCardStats_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMetricsStatisticsApi api = api();
 
-            final Throwable thrown = catchThrowable(() -> statisticsApi.getCodeFrequencyStats(" ", REPO));
+        final Throwable thrown = catchThrowable(() -> api.getPunchCardStats(value, "repo"));
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
-        }
-    }
-
-    @Test
-    void getCodeFrequencyStats_shouldThrow_whenRepoBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubMetricsStatisticsApi statisticsApi = new GitHubMetricsStatisticsApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> statisticsApi.getCodeFrequencyStats(OWNER, " "));
-
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("repo");
-        }
-    }
-
-    private GitHubMetricsStatisticsApi api() {
-        return new GitHubMetricsStatisticsApi(TestClients.caller(transport));
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubMetricsStatisticsApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

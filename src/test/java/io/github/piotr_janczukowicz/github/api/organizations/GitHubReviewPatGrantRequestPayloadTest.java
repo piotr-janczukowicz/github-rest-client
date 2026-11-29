@@ -11,31 +11,45 @@ import org.junit.jupiter.api.Test;
 class GitHubReviewPatGrantRequestPayloadTest {
 
     @Test
-    void constructor_shouldAcceptPayload_whenActionPresent() {
-        final GitHubReviewPatGrantRequestPayload payload = GitHubReviewPatGrantRequestPayloadBuilder.builder()
-                .action(GitHubOrganizationPatGrantReviewAction.APPROVE)
-                .reason(OptionalNull.of("Approved."))
-                .build();
+    void constructor_shouldRefuseNull_whenActionIsNull() {
+        final GitHubReviewPatGrantRequestPayloadBuilder builder = GitHubReviewPatGrantRequestPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.reviewPatGrantRequestPayload())
+                .action(null);
 
-        assertThat(payload.reason().value()).isEqualTo("Approved.");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenActionNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubReviewPatGrantRequestPayloadBuilder.builder()
-                .reason(OptionalNull.of("Denied."))
-                .build());
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("action");
     }
 
     @Test
-    void constructor_shouldThrow_whenReasonExceedsMaxLength() {
-        final Throwable thrown = catchThrowable(() -> GitHubReviewPatGrantRequestPayloadBuilder.builder()
-                .action(GitHubOrganizationPatGrantReviewAction.DENY)
-                .reason(OptionalNull.of("x".repeat(1025)))
-                .build());
+    void constructor_shouldRefuse_whenReasonIsTooLong() {
+        final GitHubReviewPatGrantRequestPayloadBuilder builder = GitHubReviewPatGrantRequestPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.reviewPatGrantRequestPayload())
+                .reason(OptionalNull.of("x".repeat(1025)));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("reason");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenReasonHasTheMaximumLength() {
+        final GitHubReviewPatGrantRequestPayloadBuilder builder = GitHubReviewPatGrantRequestPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.reviewPatGrantRequestPayload())
+                .reason(OptionalNull.of("x".repeat(1024)));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldLeaveReasonNull_whenReasonIsNull() {
+        final GitHubReviewPatGrantRequestPayload value = GitHubReviewPatGrantRequestPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.reviewPatGrantRequestPayload())
+                .reason(null)
+                .build();
+
+        assertThat(value.reason()).isNull();
     }
 }

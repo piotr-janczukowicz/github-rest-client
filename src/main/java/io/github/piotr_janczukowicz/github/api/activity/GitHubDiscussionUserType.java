@@ -1,57 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.activity;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Wire values of GitHubDiscussionUserType. */
-@CatalogSchema("components/schemas/discussion/properties/user/properties/type")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubDiscussionUserType {
-    /** Bot. */
     BOT("Bot"),
-    /** User. */
     USER("User"),
-    /** Organization. */
     ORGANIZATION("Organization"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubDiscussionUserType> WIRE_INDEX =
-            EnumUtils.index(GitHubDiscussionUserType.class, GitHubDiscussionUserType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDiscussionUserType> VALUE_INDEX =
+            EnumUtils.index(GitHubDiscussionUserType.class, GitHubDiscussionUserType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDiscussionUserType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDiscussionUserType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * JSON {@code wireValue} of this constant.
-     *
-     * @return wire value
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Parses the wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value wire value
-     * @return constant
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubDiscussionUserType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubDiscussionUserType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

@@ -1,337 +1,403 @@
 package io.github.piotr_janczukowicz.github.api.migrations;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LOCATION;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubSimpleRepository;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubForbiddenException;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleRepository;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpBody;
-import io.github.piotr_janczukowicz.http.HttpHeaders;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpResponse;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.http.HttpStreamResponse;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Map;
+import java.nio.file.Path;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubMigrationsUsersApiTest {
 
-    private static final URI ARCHIVE_LOCATION =
-            URI.create("https://codeload.github.com/github/Hello-World/legacy.tar.gz/main");
-    private static final long MIGRATION_ID = 79L;
-    private static final String REPO_NAME = "Hello-World";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubMigrationsUsersApi api() {
+        return new GitHubMigrationsUsersApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubMigrationsUsersApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listUserMigrations_shouldReturnMigrations_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), migrationsJson()));
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubMigration.class, "migration.json") + "]"));
 
-        final GitHubPage<GitHubMigration> page = callApi(GitHubMigrationsUsersApi::listUserMigrations);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubMigration> page = api().listForAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(MigrationsCatalogFixtures.migration());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/user/migrations?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/migrations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listUserMigrations_shouldOmitPageQuery_whenNoneRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), migrationsJson()));
-
-        callApi(api -> api.listUserMigrations(GitHubPageRequest.none()));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/migrations");
-        });
-    }
-
-    @Test
-    void listUserMigrations_shouldThrow_whenRequestNull() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubMigrationsUsersApi api = new GitHubMigrationsUsersApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.listUserMigrations(null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-        }
-    }
-
-    @Test
-    void startUserMigration_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), migrationJson()));
-        final GitHubStartForAuthenticatedUserPayload payload =
-                MigrationsCatalogFixtures.startForAuthenticatedUserPayload();
-
-        final GitHubMigration expected = MigrationsCatalogFixtures.migration();
-
-        final GitHubMigration created = callApi(api -> api.startUserMigration(payload));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(created).isEqualTo(expected);
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/migrations");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("\"repositories\":[\"Hello-World\"]");
-        });
-    }
-
-    @Test
-    void startUserMigration_shouldThrow_whenPayloadNull() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubMigrationsUsersApi api = new GitHubMigrationsUsersApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.startUserMigration(null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
-    }
-
-    @Test
-    void getUserMigrationStatus_shouldReturnMigration_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), migrationJson()));
-
-        final Optional<GitHubMigration> migration = callApi(api -> api.getUserMigrationStatus(MIGRATION_ID));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(migration).contains(MigrationsCatalogFixtures.migration());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/migrations/79");
-        });
-    }
-
-    @Test
-    void getUserMigrationStatus_shouldSendExcludeQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), migrationJson()));
-
-        callApi(api -> api.getUserMigrationStatus(MIGRATION_ID, repositoriesExcludeFilter()));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/user/migrations/79");
-            softly.assertThat(request.uri()).hasParameter("exclude", "repositories");
-        });
-    }
-
-    @Test
-    void getUserMigrationStatus_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final Optional<GitHubMigration> migration = callApi(api -> api.getUserMigrationStatus(MIGRATION_ID));
-
-        assertThat(migration).isEmpty();
-    }
-
-    @Test
-    void getUserMigrationStatus_shouldThrow_whenFilterNull() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubMigrationsUsersApi api = new GitHubMigrationsUsersApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.getUserMigrationStatus(MIGRATION_ID, null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-        }
-    }
-
-    @Test
-    void downloadUserMigrationArchive_shouldReturnLocation_whenResponseIsFound() throws Exception {
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(redirectResponse(HttpStatus.FOUND.code(), ARCHIVE_LOCATION.toString()));
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubMigration.class, "migration.json") + "]"));
 
-        final URI location = callApi(api -> api.downloadUserMigrationArchive(MIGRATION_ID));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubMigration> page = api().listForAuthenticatedUser(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(location).isEqualTo(ARCHIVE_LOCATION);
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/migrations/79/archive");
+            softly.assertThat(page.items()).containsExactly(MigrationsCatalogFixtures.migration());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/migrations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void downloadUserMigrationArchive_shouldThrow_whenResponseIsForbidden() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.FORBIDDEN.code(), null));
+    void listForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubMigrationsUsersApi api = api();
 
-        final Throwable thrown;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubMigrationsUsersApi api = new GitHubMigrationsUsersApi(TestClients.caller(client));
-            thrown = catchThrowable(() -> api.downloadUserMigrationArchive(MIGRATION_ID));
-        }
+        final Throwable thrown = catchThrowable(() -> api.listForAuthenticatedUser(null));
 
-        assertThat(thrown).isInstanceOf(GitHubForbiddenException.class);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void downloadUserMigrationArchive_shouldThrow_whenResponseIsNotModified() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_MODIFIED.code(), null));
+    void listForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubMigrationsUsersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-        final Throwable thrown;
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubMigrationsUsersApi api = new GitHubMigrationsUsersApi(TestClients.caller(client));
-            thrown = catchThrowable(() -> api.downloadUserMigrationArchive(MIGRATION_ID));
-        }
+        final Throwable thrown = catchThrowable(() -> api.listForAuthenticatedUser(request));
 
-        assertThat(thrown).isExactlyInstanceOf(GitHubApiException.class);
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteUserMigrationArchive_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void startForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubMigration.class, "migration.json")));
 
-        runApi(api -> api.deleteUserMigrationArchive(MIGRATION_ID));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubMigration result =
+                api().startForAuthenticatedUser(MigrationsCatalogFixtures.startForAuthenticatedUserPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/migrations/79/archive");
+            softly.assertThat(result).isEqualTo(MigrationsCatalogFixtures.migration());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /user/migrations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"lock_repositories\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void unlockUserRepo_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void startForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        runApi(api -> api.unlockUserRepo(MIGRATION_ID, REPO_NAME));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(
+                () -> api().startForAuthenticatedUser(MigrationsCatalogFixtures.startForAuthenticatedUserPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void startForAuthenticatedUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubMigrationsUsersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.startForAuthenticatedUser(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getStatusForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsUsersApi otherFlavor =
+                new GitHubMigrationsUsersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getStatusForAuthenticatedUser(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getStatusForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsUsersApi otherFlavor =
+                new GitHubMigrationsUsersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getStatusForAuthenticatedUser(3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getStatusForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubMigration.class, "migration.json")));
+
+        final Optional<GitHubMigration> result = api().getStatusForAuthenticatedUser(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/user/migrations/79/repos/Hello-World/lock");
+            softly.assertThat(result).contains(MigrationsCatalogFixtures.migration());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/migrations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void unlockUserRepo_shouldThrow_whenRepoNameBlank() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubMigrationsUsersApi api = new GitHubMigrationsUsersApi(TestClients.caller(client));
+    void getStatusForAuthenticatedUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-            final Throwable thrown = catchThrowable(() -> api.unlockUserRepo(MIGRATION_ID, "  "));
+        final Optional<GitHubMigration> result = api().getStatusForAuthenticatedUser(3_000_000_000L);
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("{repo_name}");
-        }
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void listUserMigrationRepositories_shouldReturnRepositories_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), repositoriesJson()));
+    void getStatusForAuthenticatedUser_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubMigration.class, "migration.json")));
 
-        final GitHubPage<GitHubSimpleRepository> page = callApi(api -> api.listUserMigrationRepositories(MIGRATION_ID));
-        final HttpRequest request = captureSingleRequest();
+        api().getStatusForAuthenticatedUser(
+                        3_000_000_000L, MigrationsCatalogFixtures.getStatusForAuthenticatedUserFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("exclude", "exclude");
+    }
+
+    @Test
+    void getStatusForAuthenticatedUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubMigrationsUsersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getStatusForAuthenticatedUser(3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getArchiveForAuthenticatedUser_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(302, null, "Location", "https://github.example.test/files/1"));
+
+        final URI location = api().getArchiveForAuthenticatedUser(3_000_000_000L);
+
+        assertThat(location).hasToString("https://github.example.test/files/1");
+    }
+
+    @Test
+    void getArchiveForAuthenticatedUser_shouldWriteTheBytes_whenResponseIsOk() throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        final long written = api().getArchiveForAuthenticatedUser(3_000_000_000L, out);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(RepositoriesCatalogFixtures.helloWorldSimpleRepository());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/user/migrations/79/repositories?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(written).isEqualTo(3L);
+            softly.assertThat(out).hasToString("abc");
         });
     }
 
     @Test
-    void listUserMigrationRepositories_shouldThrow_whenRequestNull() {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            final GitHubMigrationsUsersApi api = new GitHubMigrationsUsersApi(TestClients.caller(client));
+    void getArchiveForAuthenticatedUser_shouldWriteTheFile_whenTheTargetIsAPath(@TempDir final Path directory)
+            throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final Path target = directory.resolve("download.bin");
 
-            final Throwable thrown = catchThrowable(() -> api.listUserMigrationRepositories(MIGRATION_ID, null));
+        final Path written = api().getArchiveForAuthenticatedUser(3_000_000_000L, target);
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-        }
+        assertThat(written).hasContent("abc");
     }
 
-    @FunctionalInterface
-    private interface UsersApiAction<T> {
-        T apply(GitHubMigrationsUsersApi api) throws Exception;
+    @Test
+    void deleteArchiveForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsUsersApi otherFlavor =
+                new GitHubMigrationsUsersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteArchiveForAuthenticatedUser(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    @FunctionalInterface
-    private interface UsersApiVoid {
-        void accept(GitHubMigrationsUsersApi api) throws Exception;
+    @Test
+    void deleteArchiveForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsUsersApi otherFlavor =
+                new GitHubMigrationsUsersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteArchiveForAuthenticatedUser(3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private <T> T callApi(final UsersApiAction<T> action) throws Exception {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubMigrationsUsersApi(TestClients.caller(client)));
-        }
+    @Test
+    void deleteArchiveForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteArchiveForAuthenticatedUser(3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /user/migrations/3000000000/archive");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    private void runApi(final UsersApiVoid action) throws Exception {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            action.accept(new GitHubMigrationsUsersApi(TestClients.caller(client)));
-        }
+    @Test
+    void deleteArchiveForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteArchiveForAuthenticatedUser(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static GitHubGetStatusForAuthenticatedUserFilter repositoriesExcludeFilter() {
-        return GitHubGetStatusForAuthenticatedUserFilterBuilder.builder()
-                .exclude(List.of("repositories"))
-                .build();
+    @Test
+    void unlockRepoForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMigrationsUsersApi otherFlavor =
+                new GitHubMigrationsUsersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.unlockRepoForAuthenticatedUser(3_000_000_000L, "repo_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    private static HttpResponse redirectResponse(final int statusCode, final String location) {
-        return new HttpResponse(statusCode, HttpHeaders.of(Map.of(LOCATION, location)), HttpBody.absent());
+    @Test
+    void unlockRepoForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMigrationsUsersApi otherFlavor =
+                new GitHubMigrationsUsersApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.unlockRepoForAuthenticatedUser(3_000_000_000L, "repo_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private static String migrationJson() {
-        return FileUtils.readString(GitHubMigration.class, "migration.json");
+    @Test
+    void unlockRepoForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().unlockRepoForAuthenticatedUser(3_000_000_000L, "repo_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /user/migrations/3000000000/repos/repo_name/lock");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    private static String migrationsJson() {
-        return "[" + migrationJson() + "]";
+    @Test
+    void unlockRepoForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().unlockRepoForAuthenticatedUser(3_000_000_000L, "repo_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static String repositoriesJson() {
-        return "[" + FileUtils.readString(GitHubSimpleRepository.class, "simple-repository.json") + "]";
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void unlockRepoForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsUsersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.unlockRepoForAuthenticatedUser(3_000_000_000L, value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("repoName");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void listReposForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubSimpleRepository.class, "simple-repository.json") + "]"));
+
+        final GitHubPage<GitHubSimpleRepository> page = api().listReposForAuthenticatedUser(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleRepository());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /user/migrations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listReposForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubSimpleRepository.class, "simple-repository.json") + "]"));
+
+        final GitHubPage<GitHubSimpleRepository> page =
+                api().listReposForAuthenticatedUser(3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleRepository());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /user/migrations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listReposForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubMigrationsUsersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposForAuthenticatedUser(3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubMigrationsUsersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposForAuthenticatedUser(3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

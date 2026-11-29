@@ -5,101 +5,85 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCodeOfConduct;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubCodeOfConductApiTest {
 
-    private static final String KEY = "contributor_covenant";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubCodeOfConductApi api() {
+        return new GitHubCodeOfConductApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubCodeOfConductApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getAllCodesOfConduct_shouldReturnCodesOfConduct_whenResponseIsOk() throws Exception {
+    void getAllCodesOfConduct_shouldReturnTheItems_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("code-of-conduct.json") + "]"));
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubCodeOfConduct.class, "code-of-conduct.json") + "]"));
 
-        final List<GitHubCodeOfConduct> codes = api().getAllCodesOfConduct();
-        final HttpRequest request = captureSingleRequest();
+        final List<GitHubCodeOfConduct> result = api().getAllCodesOfConduct();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(codes).containsExactly(RepositoriesCatalogFixtures.contributorCovenantWithBody());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/codes_of_conduct");
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.codeOfConduct());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /codes_of_conduct");
         });
     }
 
     @Test
-    void getConductCode_shouldReturnCodeOfConduct_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("code-of-conduct.json")));
+    void getConductCode_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodeOfConduct.class, "code-of-conduct.json")));
 
-        final Optional<GitHubCodeOfConduct> code = api().getConductCode(KEY);
-        final URI requestUri = captureSingleRequest().uri();
+        final Optional<GitHubCodeOfConduct> result = api().getConductCode("key");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(code).contains(RepositoriesCatalogFixtures.contributorCovenantWithBody());
-            softly.assertThat(requestUri).hasToString("https://api.github.com/codes_of_conduct/contributor_covenant");
+            softly.assertThat(result).contains(CommonCatalogFixtures.codeOfConduct());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /codes_of_conduct/key");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getConductCode_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCodeOfConduct> code = api().getConductCode(KEY);
+        final Optional<GitHubCodeOfConduct> result = api().getConductCode("key");
 
-        assertThat(code).isEmpty();
+        assertThat(result).isEmpty();
     }
 
-    @Test
-    void getConductCode_shouldThrow_whenKeyBlank() {
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getConductCode_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubCodeOfConductApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.getConductCode(" "));
+        final Throwable thrown = catchThrowable(() -> api.getConductCode(value));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    private GitHubCodeOfConductApi api() {
-        return new GitHubCodeOfConductApi(TestClients.caller(transport));
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubCodeOfConductApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("key");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

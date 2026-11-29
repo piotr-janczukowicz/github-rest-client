@@ -1,20 +1,21 @@
 package io.github.piotr_janczukowicz.github.api.interactions;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.interactionsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -22,88 +23,112 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubInteractionsUserApiIntegrationTest {
 
-    private static final String LIMITS_PATH = "/user/interaction-limits";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubInteractionsUserApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubInteractionsUserApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubInteractionsUserApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubInteractionsUserApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void getRestrictionsForAuthenticatedUser_shouldReturnRestrictions_whenResponseIsOk() throws Exception {
+    void getRestrictionsForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                LIMITS_PATH,
-                okJson(jsonBytes(GitHubInteractionsUserApiIntegrationTest.class, "interaction-limit-response.json")));
+                "/user/interaction-limits",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            restrictions = api.api().user().getRestrictionsForAuthenticatedUser();
-        }
+        final Optional<GitHubInteractionLimitResponse> result =
+                call(GitHubInteractionsUserApi::getRestrictionsForAuthenticatedUser);
 
-        final GitHubInteractionLimitResponse expected = CODEC.decode(
-                jsonBytes(GitHubInteractionsUserApiIntegrationTest.class, "interaction-limit-response.json"),
-                GitHubInteractionLimitResponse.class);
-
-        assertThat(restrictions).contains(expected);
-        HTTP.verifyRequested(GET, LIMITS_PATH);
+        assertThat(result).contains(InteractionsCatalogFixtures.interactionLimitResponse());
+        HTTP.verifyRequested(GET, "/user/interaction-limits");
+        HTTP.verifyAbsentBody(GET, "/user/interaction-limits");
     }
 
     @Test
-    void getRestrictionsForAuthenticatedUser_shouldReturnEmpty_whenBodyIsEmptyObject() throws Exception {
-        HTTP.stub(GET, LIMITS_PATH, okJson("  {}\n".getBytes(StandardCharsets.UTF_8)));
+    void getRestrictionsForAuthenticatedUser_shouldReturnEmpty_whenResponseIsTheEmptyObject() throws Exception {
+        HTTP.stub(GET, "/user/interaction-limits", GitHubApiStubSupport.okJson("{}"));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            restrictions = api.api().user().getRestrictionsForAuthenticatedUser();
-        }
+        final Optional<GitHubInteractionLimitResponse> result =
+                call(GitHubInteractionsUserApi::getRestrictionsForAuthenticatedUser);
 
-        assertThat(restrictions).isEmpty();
-        HTTP.verifyRequested(GET, LIMITS_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/user/interaction-limits");
+        HTTP.verifyAbsentBody(GET, "/user/interaction-limits");
     }
 
     @Test
-    void getRestrictionsForAuthenticatedUser_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, LIMITS_PATH, noContent());
+    void getRestrictionsForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/user/interaction-limits", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubInteractionsUserApi, Object> request =
+                GitHubInteractionsUserApi::getRestrictionsForAuthenticatedUser;
 
-        final Optional<GitHubInteractionLimitResponse> restrictions;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            restrictions = api.api().user().getRestrictionsForAuthenticatedUser();
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(restrictions).isEmpty();
-        HTTP.verifyRequested(GET, LIMITS_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/user/interaction-limits");
     }
 
     @Test
-    void setRestrictionsForAuthenticatedUser_shouldReturnRestrictions_whenResponseIsOk() throws Exception {
+    void setRestrictionsForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                LIMITS_PATH,
-                okJson(jsonBytes(GitHubInteractionsUserApiIntegrationTest.class, "interaction-limit-response.json")));
-        final GitHubInteractionLimit payload = InteractionsCatalogFixtures.interactionLimit();
+                "/user/interaction-limits",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
 
-        final GitHubInteractionLimitResponse restrictions;
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            restrictions = api.api().user().setRestrictionsForAuthenticatedUser(payload);
-        }
+        final GitHubInteractionLimitResponse result =
+                call(api -> api.setRestrictionsForAuthenticatedUser(InteractionsCatalogFixtures.interactionLimit()));
 
-        final GitHubInteractionLimitResponse expected = CODEC.decode(
-                jsonBytes(GitHubInteractionsUserApiIntegrationTest.class, "interaction-limit-response.json"),
-                GitHubInteractionLimitResponse.class);
-
-        assertThat(restrictions).isEqualTo(expected);
-        HTTP.verifyRequested(PUT, LIMITS_PATH);
-        HTTP.verifyHeader(PUT, LIMITS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, LIMITS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(InteractionsCatalogFixtures.interactionLimitResponse());
+        HTTP.verifyRequested(PUT, "/user/interaction-limits");
+        HTTP.verifyBody(
+                PUT,
+                "/user/interaction-limits",
+                GitHubApiStubSupport.json(InteractionsCatalogFixtures.interactionLimit()));
+        HTTP.verifyHeader(PUT, "/user/interaction-limits", "Content-Type", "application/json");
     }
 
     @Test
-    void removeRestrictionsForAuthenticatedUser_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, LIMITS_PATH, noContent());
+    void setRestrictionsForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/user/interaction-limits", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubInteractionsUserApi, Object> request =
+                api -> api.setRestrictionsForAuthenticatedUser(InteractionsCatalogFixtures.interactionLimit());
 
-        try (final GitHubApiWireMockSupport.InteractionsApiClient api = interactionsApi(HTTP)) {
-            api.api().user().removeRestrictionsForAuthenticatedUser();
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, LIMITS_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/user/interaction-limits");
+    }
+
+    @Test
+    void removeRestrictionsForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/user/interaction-limits", GitHubApiStubSupport.noContent());
+
+        run(GitHubInteractionsUserApi::removeRestrictionsForAuthenticatedUser);
+
+        HTTP.verifyRequested(DELETE, "/user/interaction-limits");
+        HTTP.verifyAbsentBody(DELETE, "/user/interaction-limits");
+    }
+
+    @Test
+    void removeRestrictionsForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/user/interaction-limits", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubInteractionsUserApi> request =
+                GitHubInteractionsUserApi::removeRestrictionsForAuthenticatedUser;
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/user/interaction-limits");
     }
 }

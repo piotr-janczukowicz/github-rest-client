@@ -10,8 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsHostedRunnerLimitsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenPublicIpsNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsHostedRunnerLimits(null));
+    void constructor_shouldRefuseNull_whenPublicIpsIsNull() {
+        final GitHubActionsHostedRunnerLimitsBuilder builder = GitHubActionsHostedRunnerLimitsBuilder.builder(
+                        ActionsCatalogFixtures.actionsHostedRunnerLimits())
+                .publicIps(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("publicIps");
     }

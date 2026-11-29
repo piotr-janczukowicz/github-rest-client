@@ -1,0 +1,22 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1teams~1{team_slug}~1copilot~1customizations/put/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "pluginAssignments": {
+          "code-review@acme-marketplace": {
+            "state": "defaultEnabled"
+          }
+        },
+        "extraKnownMarketplaces": {
+          "acme-marketplace": {
+            "source": {
+              "source": "github",
+              "repo": "acme/copilot-marketplace"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,12 +1,14 @@
 package io.github.piotr_janczukowicz.github.api.markdown;
 
-final class MarkdownCatalogFixtures {
+public final class MarkdownCatalogFixtures {
 
     private MarkdownCatalogFixtures() {}
 
-    static GitHubRenderMarkdownPayload renderMarkdownPayload() {
+    public static GitHubRenderMarkdownPayload renderMarkdownPayload() {
         return GitHubRenderMarkdownPayloadBuilder.builder()
-                .text("Hello **world**")
+                .text("text")
+                .mode(GitHubMarkdownMode.MARKDOWN)
+                .context("context")
                 .build();
     }
 }

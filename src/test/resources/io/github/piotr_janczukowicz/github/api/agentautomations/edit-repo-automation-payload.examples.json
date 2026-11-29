@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations~1{automation_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Issue triage and prioritization",
+        "enabled": true,
+        "model": "gpt-5.4",
+        "reasoning_effort": "high",
+        "triggers": {
+          "issue_opened": {
+            "query": "is:open label:auto-triage"
+          }
+        }
+      }
+    }
+  ]
+}

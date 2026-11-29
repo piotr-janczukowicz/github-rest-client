@@ -1,0 +1,20 @@
+{
+  "name": "name",
+  "description": "description",
+  "managers": [
+    "manager"
+  ],
+  "team_managers": [
+    "team_manager"
+  ],
+  "ends_at": "2026-01-01T00:00:00Z",
+  "code_scanning_alerts": [
+    {
+      "repository_id": 3000000000,
+      "alert_numbers": [
+        1
+      ]
+    }
+  ],
+  "generate_issues": true
+}

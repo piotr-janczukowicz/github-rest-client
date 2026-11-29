@@ -1,0 +1,285 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/authorization-with-user/value",
+      "json": {
+        "id": 1,
+        "url": "https://api.github.com/authorizations/1",
+        "scopes": [
+          "public_repo",
+          "user"
+        ],
+        "token": "ghu_16C7e42F292c6912E7710c838347Ae178B4a",
+        "token_last_eight": "Ae178B4a",
+        "hashed_token": "25f94a2a5c7fbaf499c665bc73d67c1c87e496da8985131633ee0a95819db2e8",
+        "app": {
+          "url": "https://example.com",
+          "name": "my github app",
+          "client_id": "Iv1.8a61f9b3a7aba766"
+        },
+        "note": "optional note",
+        "note_url": "https://example.com/optional/note/url",
+        "updated_at": "2011-09-06T20:39:23Z",
+        "created_at": "2011-09-06T17:26:27Z",
+        "fingerprint": "jklmnop12345678",
+        "expires_at": "2011-09-08T17:26:27Z",
+        "user": {
+          "login": "octocat",
+          "id": 1,
+          "node_id": "MDQ6VXNlcjE=",
+          "avatar_url": "https://github.com/images/error/octocat_happy.gif",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/octocat",
+          "html_url": "https://github.com/octocat",
+          "followers_url": "https://api.github.com/users/octocat/followers",
+          "following_url": "https://api.github.com/users/octocat/following{/other_user}",
+          "gists_url": "https://api.github.com/users/octocat/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/octocat/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/octocat/subscriptions",
+          "organizations_url": "https://api.github.com/users/octocat/orgs",
+          "repos_url": "https://api.github.com/users/octocat/repos",
+          "events_url": "https://api.github.com/users/octocat/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/octocat/received_events",
+          "type": "User",
+          "site_admin": false
+        }
+      }
+    },
+    {
+      "from": "cloud#/components/examples/scope-token/value",
+      "json": {
+        "id": 1,
+        "url": "https://api.github.com/authorizations/1",
+        "scopes": [],
+        "token": "ghu_16C7e42F292c6912E7710c838347Ae178B4a",
+        "token_last_eight": "Ae178B4a",
+        "hashed_token": "25f94a2a5c7fbaf499c665bc73d67c1c87e496da8985131633ee0a95819db2e8",
+        "app": {
+          "url": "https://example.com",
+          "name": "my github app",
+          "client_id": "Iv1.8a61f9b3a7aba766"
+        },
+        "note": "optional note",
+        "note_url": "https://example.com/optional/note/url",
+        "updated_at": "2011-09-06T20:39:23Z",
+        "created_at": "2011-09-06T17:26:27Z",
+        "fingerprint": "jklmnop12345678",
+        "expires_at": "2011-09-08T17:26:27Z",
+        "user": {
+          "login": "octocat",
+          "id": 1,
+          "node_id": "MDQ6VXNlcjE=",
+          "avatar_url": "https://github.com/images/error/octocat_happy.gif",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/octocat",
+          "html_url": "https://github.com/octocat",
+          "followers_url": "https://api.github.com/users/octocat/followers",
+          "following_url": "https://api.github.com/users/octocat/following{/other_user}",
+          "gists_url": "https://api.github.com/users/octocat/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/octocat/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/octocat/subscriptions",
+          "organizations_url": "https://api.github.com/users/octocat/orgs",
+          "repos_url": "https://api.github.com/users/octocat/repos",
+          "events_url": "https://api.github.com/users/octocat/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/octocat/received_events",
+          "type": "User",
+          "site_admin": false
+        },
+        "installation": {
+          "permissions": {
+            "metadata": "read",
+            "issues": "write",
+            "contents": "read"
+          },
+          "repository_selection": "selected",
+          "single_file_name": ".github/workflow.yml",
+          "repositories_url": "https://api.github.com/user/repos",
+          "account": {
+            "login": "octocat",
+            "id": 1,
+            "node_id": "MDQ6VXNlcjE=",
+            "avatar_url": "https://github.com/images/error/octocat_happy.gif",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/octocat",
+            "html_url": "https://github.com/octocat",
+            "followers_url": "https://api.github.com/users/octocat/followers",
+            "following_url": "https://api.github.com/users/octocat/following{/other_user}",
+            "gists_url": "https://api.github.com/users/octocat/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/octocat/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/octocat/subscriptions",
+            "organizations_url": "https://api.github.com/users/octocat/orgs",
+            "repos_url": "https://api.github.com/users/octocat/repos",
+            "events_url": "https://api.github.com/users/octocat/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/octocat/received_events",
+            "type": "User",
+            "site_admin": false
+          },
+          "has_multiple_single_files": false,
+          "single_file_paths": []
+        }
+      }
+    },
+    {
+      "from": "ghes#/components/examples/classic-personal-access-tokens/value[0]",
+      "json": {
+        "id": 2,
+        "url": "https://enterprise.octocat.com/api/v3/authorizations/2",
+        "app": {
+          "name": "My personal access token",
+          "url": "https://docs.github.com/enterprise/rest/enterprise-admin/users#list-personal-access-tokens",
+          "client_id": "00000000000000000000"
+        },
+        "token": "ghp_16C7e42F292c6912E7710c838347Ae178B4a",
+        "hashed_token": "23cffb2fab1b0a62747863eba88cb9327e561f2f7a0c8661c0d9b83146cb8d45",
+        "token_last_eight": "Ae178B4a",
+        "note": "My personal access token",
+        "note_url": null,
+        "created_at": "2019-04-24T21:49:02Z",
+        "updated_at": "2019-04-24T21:49:02Z",
+        "scopes": [
+          "admin:business",
+          "admin:gpg_key",
+          "admin:org",
+          "admin:org_hook",
+          "admin:pre_receive_hook",
+          "admin:public_key",
+          "admin:repo_hook",
+          "delete_repo",
+          "gist",
+          "notifications",
+          "repo",
+          "user",
+          "write:discussion"
+        ],
+        "fingerprint": null,
+        "user": {
+          "login": "octocat",
+          "id": 1,
+          "node_id": "MDQ6VXNlcjE=",
+          "avatar_url": "https://github.com/images/error/octocat_happy.gif",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/octocat",
+          "html_url": "https://github.com/octocat",
+          "followers_url": "https://api.github.com/users/octocat/followers",
+          "following_url": "https://api.github.com/users/octocat/following{/other_user}",
+          "gists_url": "https://api.github.com/users/octocat/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/octocat/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/octocat/subscriptions",
+          "organizations_url": "https://api.github.com/users/octocat/orgs",
+          "repos_url": "https://api.github.com/users/octocat/repos",
+          "events_url": "https://api.github.com/users/octocat/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/octocat/received_events",
+          "type": "User",
+          "site_admin": false
+        }
+      }
+    },
+    {
+      "from": "ghes#/components/examples/authorization/value",
+      "json": {
+        "id": 1,
+        "url": "https://api.github.com/authorizations/1",
+        "scopes": [
+          "public_repo"
+        ],
+        "token": "ghu_16C7e42F292c6912E7710c838347Ae178B4a",
+        "token_last_eight": "Ae178B4a",
+        "hashed_token": "25f94a2a5c7fbaf499c665bc73d67c1c87e496da8985131633ee0a95819db2e8",
+        "app": {
+          "url": "https://example.com",
+          "name": "my github app",
+          "client_id": "abcde12345fghij67890"
+        },
+        "note": "optional note",
+        "note_url": "https://example.com/optional/note/url",
+        "updated_at": "2011-09-06T20:39:23Z",
+        "created_at": "2011-09-06T17:26:27Z",
+        "expires_at": "2011-10-06T17:26:27Z",
+        "fingerprint": "jklmnop12345678"
+      }
+    },
+    {
+      "from": "ghes#/components/examples/authorization-items/value[0]",
+      "json": {
+        "id": 2,
+        "url": "https://enterprise.octocat.com/api/v3/authorizations/2",
+        "app": {
+          "name": "My personal access token",
+          "url": "https://docs.github.com/enterprise/rest/enterprise-admin/users#list-personal-access-tokens",
+          "client_id": "00000000000000000000"
+        },
+        "token": "ghp_16C7e42F292c6912E7710c838347Ae178B4a",
+        "hashed_token": "23cffb2fab1b0a62747863eba88cb9327e561f2f7a0c8661c0d9b83146cb8d45",
+        "token_last_eight": "Ae178B4a",
+        "note": "My personal access token",
+        "note_url": null,
+        "created_at": "2019-04-24T21:49:02Z",
+        "updated_at": "2019-04-24T21:49:02Z",
+        "scopes": [
+          "admin:business",
+          "admin:gpg_key",
+          "admin:org",
+          "admin:org_hook",
+          "admin:pre_receive_hook",
+          "admin:public_key",
+          "admin:repo_hook",
+          "delete_repo",
+          "gist",
+          "notifications",
+          "repo",
+          "user",
+          "write:discussion"
+        ],
+        "fingerprint": null
+      }
+    },
+    {
+      "from": "ghes#/components/examples/authorization-response-if-returning-an-existing-token-2/value",
+      "json": {
+        "id": 1,
+        "url": "https://api.github.com/authorizations/1",
+        "scopes": [
+          "public_repo"
+        ],
+        "token": "ghu_16C7e42F292c6912E7710c838347Ae178B4a",
+        "token_last_eight": "Ae178B4a",
+        "hashed_token": "25f94a2a5c7fbaf499c665bc73d67c1c87e496da8985131633ee0a95819db2e8",
+        "app": {
+          "url": "https://example.com",
+          "name": "my github app",
+          "client_id": "abcde12345fghij67890"
+        },
+        "note": "optional note",
+        "note_url": "https://example.com/optional/note/url",
+        "updated_at": "2011-09-06T20:39:23Z",
+        "created_at": "2011-09-06T17:26:27Z",
+        "expires_at": "2011-10-06T17:26:27Z",
+        "fingerprint": ""
+      }
+    },
+    {
+      "from": "ghes#/components/examples/authorization-3/value",
+      "json": {
+        "id": 1,
+        "url": "https://api.github.com/authorizations/1",
+        "scopes": [
+          "public_repo"
+        ],
+        "token": "ghu_16C7e42F292c6912E7710c838347Ae178B4a",
+        "token_last_eight": "Ae178B4a",
+        "hashed_token": "25f94a2a5c7fbaf499c665bc73d67c1c87e496da8985131633ee0a95819db2e8",
+        "app": {
+          "url": "https://example.com",
+          "name": "my github app",
+          "client_id": "abcde12345fghij67890"
+        },
+        "note": "optional note",
+        "note_url": "https://example.com/optional/note/url",
+        "updated_at": "2011-09-06T20:39:23Z",
+        "created_at": "2011-09-06T17:26:27Z",
+        "expires_at": "2012-10-06T17:26:27Z",
+        "fingerprint": "jklmnop12345678"
+      }
+    }
+  ]
+}

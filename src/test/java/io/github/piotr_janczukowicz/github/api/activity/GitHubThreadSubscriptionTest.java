@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubThreadSubscriptionTest {
 
     @Test
-    void constructor_shouldThrow_whenUrlNull() {
+    void constructor_shouldRefuseNull_whenUrlIsNull() {
         final GitHubThreadSubscriptionBuilder builder = GitHubThreadSubscriptionBuilder.builder(
                         ActivityCatalogFixtures.threadSubscription())
                 .url(null);

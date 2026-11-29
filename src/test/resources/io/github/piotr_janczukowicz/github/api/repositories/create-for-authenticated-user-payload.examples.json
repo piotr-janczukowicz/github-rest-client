@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1user~1repos/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Hello-World",
+        "description": "This is your first repo!",
+        "homepage": "https://github.com",
+        "private": false,
+        "is_template": true
+      }
+    }
+  ]
+}

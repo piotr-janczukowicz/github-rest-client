@@ -1,9 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.codespaces;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.GitHubSecretChange;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -12,54 +12,52 @@ import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.http.HttpUpsertOutcome;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub Codespaces user secrets REST resource for API version {@code 2026-03-10}. */
 public final class GitHubCodespacesSecretsApi extends GitHubResourceApi {
-
-    private static final PathTemplate USER_CODESPACES_SECRETS = PathTemplate.of("/user/codespaces/secrets");
-    private static final PathTemplate USER_CODESPACES_SECRETS_PUBLIC_KEY =
+    private static final String PARAM_SECRETNAME = "secretName";
+    private static final PathTemplate LIST_SECRETS_FOR_AUTHENTICATED_USER = PathTemplate.of("/user/codespaces/secrets");
+    private static final PathTemplate GET_PUBLIC_KEY_FOR_AUTHENTICATED_USER =
             PathTemplate.of("/user/codespaces/secrets/public-key");
-    private static final PathTemplate USER_CODESPACES_SECRET =
+    private static final PathTemplate GET_SECRET_FOR_AUTHENTICATED_USER =
             PathTemplate.of("/user/codespaces/secrets/{secret_name}");
-    private static final PathTemplate USER_CODESPACES_SECRET_REPOSITORIES =
+    private static final PathTemplate LIST_REPOSITORIES_FOR_SECRET_FOR_AUTHENT =
             PathTemplate.of("/user/codespaces/secrets/{secret_name}/repositories");
-    private static final PathTemplate USER_CODESPACES_SECRET_REPOSITORY =
+    private static final PathTemplate ADD_REPOSITORY_FOR_SECRET_FOR_AUTHENTICA =
             PathTemplate.of("/user/codespaces/secrets/{secret_name}/repositories/{repository_id}");
+    private static final GitHubListSpec<GitHubCodespacesSecret> CODESPACES_SECRETS_PAGE_SPEC = GitHubListSpec.wrapped(
+            GitHubPageRequestKindValidators.PAGE,
+            GitHubCodespacesSecretsPage.class,
+            GitHubCodespacesSecretsPage::secrets,
+            GitHubCodespacesSecretsPage::totalCount);
 
-    /**
-     * Codespaces user secrets resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubCodespacesSecretsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List secrets for the authenticated user ({@code GET /user/codespaces/secrets}).
+     * List secrets for authenticated user ({@code GET /user/codespaces/secrets}).
      *
-     * @return first HTTP page of user secrets
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubCodespacesSecret> listForAuthenticatedUser() throws IOException {
-        return listForAuthenticatedUser(GitHubPageRequest.byPage());
+    public GitHubPage<GitHubCodespacesSecret> listSecretsForAuthenticatedUser() throws IOException {
+        return listSecretsForAuthenticatedUser(GitHubPageRequest.byPage());
     }
 
     /**
-     * List secrets for the authenticated user ({@code GET /user/codespaces/secrets}).
+     * List secrets for authenticated user ({@code GET /user/codespaces/secrets}).
      *
-     * @param request pagination token
-     * @return first HTTP page of user secrets
-     * @throws IllegalArgumentException if {@code request} is invalid
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -67,26 +65,17 @@ public final class GitHubCodespacesSecretsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubCodespacesSecret> listForAuthenticatedUser(final GitHubPageRequest request)
+    public GitHubPage<GitHubCodespacesSecret> listSecretsForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                USER_CODESPACES_SECRETS,
-                Map.of(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubCodespacesSecretsPage.class,
-                        GitHubCodespacesSecretsPage::secrets,
-                        GitHubCodespacesSecretsPage::totalCount));
+        requireNonNull(request, "request");
+        return pageList(LIST_SECRETS_FOR_AUTHENTICATED_USER, Map.of(), request, CODESPACES_SECRETS_PAGE_SPEC);
     }
 
     /**
-     * Get public key for the authenticated user ({@code GET /user/codespaces/secrets/public-key}).
+     * Get public key for authenticated user ({@code GET /user/codespaces/secrets/public-key}).
      *
-     * @return public key used to encrypt secrets
+     * @return the resource
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -95,35 +84,34 @@ public final class GitHubCodespacesSecretsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespacesUserPublicKey getPublicKeyForAuthenticatedUser() throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(USER_CODESPACES_SECRETS_PUBLIC_KEY), GitHubCodespacesUserPublicKey.class);
+        return caller.fetch(get(GET_PUBLIC_KEY_FOR_AUTHENTICATED_USER), GitHubCodespacesUserPublicKey.class);
     }
 
     /**
-     * Get a secret for the authenticated user ({@code GET /user/codespaces/secrets/{secret_name}}).
+     * Get secret for authenticated user ({@code GET /user/codespaces/secrets/{secret_name}}).
      *
-     * @param secretName secret name
-     * @return user secret metadata, or empty on HTTP 404
+     * @param secretName the secret_name
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code secretName} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubCodespacesSecret> getSecretForAuthenticatedUser(final String secretName) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(get(USER_CODESPACES_SECRET, secretName), GitHubCodespacesSecret.class);
+        requireNotBlank(secretName, PARAM_SECRETNAME);
+        return caller.find(get(GET_SECRET_FOR_AUTHENTICATED_USER, secretName), GitHubCodespacesSecret.class);
     }
 
     /**
-     * Create or update a secret for the authenticated user ({@code PUT /user/codespaces/secrets/{secret_name}}).
+     * Create or update secret for authenticated user ({@code PUT /user/codespaces/secrets/{secret_name}}).
      *
-     * <p>GitHub answers HTTP 201 when the secret is created and HTTP 204 when it is updated.
-     *
-     * @param secretName secret name
-     * @param payload encrypted value, key ID and selected repositories
-     * @return {@link GitHubSecretChange#CREATED} when GitHub created the secret (HTTP 201),
-     *     {@link GitHubSecretChange#UPDATED} when it replaced an existing one (HTTP 204)
+     * @param secretName the secret_name
+     * @param payload the request body
+     * @return {@link HttpUpsertOutcome#CREATED} when GitHub created the resource (HTTP 201),
+     *     {@link HttpUpsertOutcome#UPDATED} when it replaced an existing one (HTTP 204)
      * @throws IllegalArgumentException if {@code secretName} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -132,20 +120,19 @@ public final class GitHubCodespacesSecretsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubSecretChange createOrUpdateSecretForAuthenticatedUser(
+    public HttpUpsertOutcome createOrUpdateSecretForAuthenticatedUser(
             final String secretName, final GitHubCreateOrUpdateSecretForAuthenticatedUserPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return GitHubSecretChange.fromStatus(caller.send(caller.json(put(USER_CODESPACES_SECRET, secretName), payload))
-                .statusCode());
+        requireNotBlank(secretName, PARAM_SECRETNAME);
+        requireNonNull(payload, "payload");
+        return caller.upsert(caller.json(put(GET_SECRET_FOR_AUTHENTICATED_USER, secretName), payload));
     }
 
     /**
-     * Delete a secret for the authenticated user ({@code DELETE /user/codespaces/secrets/{secret_name}}).
+     * Delete secret for authenticated user ({@code DELETE /user/codespaces/secrets/{secret_name}}).
      *
-     * @param secretName secret name
+     * @param secretName the secret_name
      * @throws IllegalArgumentException if {@code secretName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -155,14 +142,16 @@ public final class GitHubCodespacesSecretsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteSecretForAuthenticatedUser(final String secretName) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(USER_CODESPACES_SECRET, secretName));
+        requireNotBlank(secretName, PARAM_SECRETNAME);
+        caller.send(delete(GET_SECRET_FOR_AUTHENTICATED_USER, secretName));
     }
 
     /**
-     * List selected repositories for a user secret ({@code GET /user/codespaces/secrets/{secret_name}/repositories}).
+     * List repositories for secret for authenticated user ({@code GET
+     * /user/codespaces/secrets/{secret_name}/repositories}).
      *
-     * @param secretName secret name
-     * @return selected repositories with their total count
+     * @param secretName the secret_name
+     * @return the resource
      * @throws IllegalArgumentException if {@code secretName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -173,15 +162,18 @@ public final class GitHubCodespacesSecretsApi extends GitHubResourceApi {
     public GitHubCodespacesSelectedRepositoriesPage listRepositoriesForSecretForAuthenticatedUser(
             final String secretName) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(secretName, PARAM_SECRETNAME);
         return caller.fetch(
-                get(USER_CODESPACES_SECRET_REPOSITORIES, secretName), GitHubCodespacesSelectedRepositoriesPage.class);
+                get(LIST_REPOSITORIES_FOR_SECRET_FOR_AUTHENT, secretName),
+                GitHubCodespacesSelectedRepositoriesPage.class);
     }
 
     /**
-     * Set selected repositories for a user secret ({@code PUT /user/codespaces/secrets/{secret_name}/repositories}).
+     * Set repositories for secret for authenticated user ({@code PUT
+     * /user/codespaces/secrets/{secret_name}/repositories}).
      *
-     * @param secretName secret name
-     * @param payload repository IDs that can access the secret
+     * @param secretName the secret_name
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code secretName} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -194,17 +186,17 @@ public final class GitHubCodespacesSecretsApi extends GitHubResourceApi {
             final String secretName, final GitHubSetRepositoriesForSecretForAuthenticatedUserPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(USER_CODESPACES_SECRET_REPOSITORIES, secretName), payload));
+        requireNotBlank(secretName, PARAM_SECRETNAME);
+        requireNonNull(payload, "payload");
+        caller.send(caller.json(put(LIST_REPOSITORIES_FOR_SECRET_FOR_AUTHENT, secretName), payload));
     }
 
     /**
-     * Add a selected repository to a user secret ({@code PUT
+     * Add repository for secret for authenticated user ({@code PUT
      * /user/codespaces/secrets/{secret_name}/repositories/{repository_id}}).
      *
-     * @param secretName secret name
-     * @param repositoryId repository ID
+     * @param secretName the secret_name
+     * @param repositoryId the repository_id
      * @throws IllegalArgumentException if {@code secretName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -215,15 +207,16 @@ public final class GitHubCodespacesSecretsApi extends GitHubResourceApi {
     public void addRepositoryForSecretForAuthenticatedUser(final String secretName, final long repositoryId)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(put(USER_CODESPACES_SECRET_REPOSITORY, secretName, repositoryId));
+        requireNotBlank(secretName, PARAM_SECRETNAME);
+        caller.send(put(ADD_REPOSITORY_FOR_SECRET_FOR_AUTHENTICA, secretName, repositoryId));
     }
 
     /**
-     * Remove a selected repository from a user secret ({@code DELETE
+     * Remove repository for secret for authenticated user ({@code DELETE
      * /user/codespaces/secrets/{secret_name}/repositories/{repository_id}}).
      *
-     * @param secretName secret name
-     * @param repositoryId repository ID
+     * @param secretName the secret_name
+     * @param repositoryId the repository_id
      * @throws IllegalArgumentException if {@code secretName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -234,6 +227,7 @@ public final class GitHubCodespacesSecretsApi extends GitHubResourceApi {
     public void removeRepositoryForSecretForAuthenticatedUser(final String secretName, final long repositoryId)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(USER_CODESPACES_SECRET_REPOSITORY, secretName, repositoryId));
+        requireNotBlank(secretName, PARAM_SECRETNAME);
+        caller.send(delete(ADD_REPOSITORY_FOR_SECRET_FOR_AUTHENTICA, secretName, repositoryId));
     }
 }

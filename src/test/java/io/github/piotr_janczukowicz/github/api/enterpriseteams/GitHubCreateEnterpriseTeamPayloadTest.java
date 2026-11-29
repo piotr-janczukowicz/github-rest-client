@@ -10,17 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateEnterpriseTeamPayloadTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubCreateEnterpriseTeamPayload payload = EnterpriseTeamsCatalogFixtures.createEnterpriseTeamPayload();
-
-        assertThat(payload.name()).isEqualTo("Justice League");
-        assertThat(payload.syncToOrganizations()).isEqualTo(GitHubCreateEnterpriseTeamSyncToOrganizations.DISABLED);
-        assertThat(payload.organizationSelectionType())
-                .isEqualTo(GitHubCreateEnterpriseTeamOrganizationSelectionType.SELECTED);
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubCreateEnterpriseTeamPayloadBuilder builder = GitHubCreateEnterpriseTeamPayloadBuilder.builder(
                         EnterpriseTeamsCatalogFixtures.createEnterpriseTeamPayload())
                 .name(null);

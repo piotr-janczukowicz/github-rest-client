@@ -1,11 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.activity;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.ACCEPT;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRepository;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -21,88 +21,127 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-/** GitHub activity starring REST resource for API version {@code 2026-03-10}. */
 public final class GitHubActivityStarringApi extends GitHubResourceApi {
-
-    private static final PathTemplate STARGAZERS = PathTemplate.of("/repos/{owner}/{repo}/stargazers");
-    private static final PathTemplate STARGAZERS_COUNT = PathTemplate.of("/repos/{owner}/{repo}/stargazers/count");
-    private static final PathTemplate STARGAZERS_HISTORY = PathTemplate.of("/repos/{owner}/{repo}/stargazers/history");
-    private static final PathTemplate USER_STARRED = PathTemplate.of("/user/starred");
-    private static final PathTemplate USER_STARRED_REPO = PathTemplate.of("/user/starred/{owner}/{repo}");
-    private static final PathTemplate USERS_STARRED = PathTemplate.of("/users/{username}/starred");
-
-    private static final String STAR_MEDIA_TYPE = "application/vnd.github.star+json";
-
-    private static final JsonType<List<GitHubSimpleUser>> SIMPLE_USERS_TYPE = JsonTypes.listOf(GitHubSimpleUser.class);
-    private static final JsonType<List<GitHubRepository>> REPOSITORIES_TYPE = JsonTypes.listOf(GitHubRepository.class);
-    private static final JsonType<List<GitHubStargazer>> STARGAZERS_TYPE = JsonTypes.listOf(GitHubStargazer.class);
-    private static final JsonType<List<GitHubStarredRepository>> STARRED_REPOSITORIES_TYPE =
-            JsonTypes.listOf(GitHubStarredRepository.class);
-    private static final JsonType<List<GitHubStargazerHistory>> STARGAZER_HISTORY_TYPE =
+    private static final String PARAM_ACCEPT = "Accept";
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final String MEDIA_APPLICATION_VND_GITHUB_V3_STAR_JSON = "application/vnd.github.v3.star+json";
+    private static final PathTemplate LIST_STARGAZERS_FOR_REPO = PathTemplate.of("/repos/{owner}/{repo}/stargazers");
+    private static final PathTemplate GET_STARGAZER_COUNT_FOR_REPO =
+            PathTemplate.of("/repos/{owner}/{repo}/stargazers/count");
+    private static final PathTemplate GET_STARGAZER_HISTORY_FOR_REPO =
+            PathTemplate.of("/repos/{owner}/{repo}/stargazers/history");
+    private static final PathTemplate LIST_REPOS_STARRED_BY_AUTHENTICATED_USER = PathTemplate.of("/user/starred");
+    private static final PathTemplate CHECK_REPO_IS_STARRED_BY_AUTHENTICATED_U =
+            PathTemplate.of("/user/starred/{owner}/{repo}");
+    private static final PathTemplate LIST_REPOS_STARRED_BY_USER = PathTemplate.of("/users/{username}/starred");
+    private static final JsonType<List<GitHubSimpleUser>> SIMPLE_USER_LIST_TYPE =
+            JsonTypes.listOf(GitHubSimpleUser.class);
+    private static final JsonType<List<GitHubStargazer>> STARGAZER_LIST_TYPE = JsonTypes.listOf(GitHubStargazer.class);
+    private static final JsonType<List<GitHubStargazerHistory>> STARGAZER_HISTORY_LIST_TYPE =
             JsonTypes.listOf(GitHubStargazerHistory.class);
-
-    /** Endpoint maximum for {@code per_page} on the stargazer history list. */
-    private static final int STARGAZER_HISTORY_MAX_PER_PAGE = 30;
-
+    private static final JsonType<List<GitHubRepository>> REPOSITORY_LIST_TYPE =
+            JsonTypes.listOf(GitHubRepository.class);
+    private static final JsonType<List<GitHubStarredRepository>> STARRED_REPOSITORY_LIST_TYPE =
+            JsonTypes.listOf(GitHubStarredRepository.class);
+    private static final GitHubListSpec<GitHubSimpleUser> SIMPLE_USER_SPEC =
+            GitHubListSpec.pages(SIMPLE_USER_LIST_TYPE);
+    private static final GitHubListSpec<GitHubStargazer> STARGAZER_SPEC = GitHubListSpec.pages(STARGAZER_LIST_TYPE);
     private static final GitHubListSpec<GitHubStargazerHistory> STARGAZER_HISTORY_SPEC =
-            GitHubListSpec.pages(STARGAZER_HISTORY_TYPE).withMaxPerPage(STARGAZER_HISTORY_MAX_PER_PAGE);
+            GitHubListSpec.pages(STARGAZER_HISTORY_LIST_TYPE);
+    private static final GitHubListSpec<GitHubRepository> REPOSITORY_SPEC = GitHubListSpec.pages(REPOSITORY_LIST_TYPE);
+    private static final GitHubListSpec<GitHubStarredRepository> STARRED_REPOSITORY_SPEC =
+            GitHubListSpec.pages(STARRED_REPOSITORY_LIST_TYPE);
 
-    /**
-     * Starring resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubActivityStarringApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List stargazers with starred-at timestamps ({@code GET /repos/{owner}/{repo}/stargazers}) using the
-     * {@code application/vnd.github.star+json} media type.
+     * List stargazers for repo ({@code GET /repos/{owner}/{repo}/stargazers}).
      *
-     * <p>Sends {@code Accept: application/vnd.github.star+json} so each item carries {@code starred_at}. See
-     * {@link #listStargazersWithStarredAt(String, String, GitHubPageRequest)}.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of stargazers
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubStargazer> listStargazersWithStarredAt(final String owner, final String repo)
+    public GitHubPage<GitHubSimpleUser> listStargazersForRepo(final String owner, final String repo)
             throws IOException {
-        return listStargazersWithStarredAt(owner, repo, GitHubPageRequest.byPage());
+        return listStargazersForRepo(owner, repo, GitHubPageRequest.byPage());
     }
 
     /**
-     * List stargazers with starred-at timestamps ({@code GET /repos/{owner}/{repo}/stargazers}) using the
-     * {@code application/vnd.github.star+json} media type.
+     * List stargazers for repo ({@code GET /repos/{owner}/{repo}/stargazers}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return HTTP page of stargazers
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubStargazer> listStargazersWithStarredAt(
+    public GitHubPage<GitHubSimpleUser> listStargazersForRepo(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                STARGAZERS, Map.of(), request, GitHubListSpec.pages(STARGAZERS_TYPE), starMediaHeaders(), owner, repo);
+        return pageList(LIST_STARGAZERS_FOR_REPO, Map.of(), request, SIMPLE_USER_SPEC, owner, repo);
     }
 
     /**
-     * Get the stargazer count of a repository ({@code GET /repos/{owner}/{repo}/stargazers/count}).
+     * List stargazers for repo with starred at ({@code GET /repos/{owner}/{repo}/stargazers}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return stargazer count
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubStargazer> listStargazersForRepoWithStarredAt(final String owner, final String repo)
+            throws IOException {
+        return listStargazersForRepoWithStarredAt(owner, repo, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List stargazers for repo with starred at ({@code GET /repos/{owner}/{repo}/stargazers}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubStargazer> listStargazersForRepoWithStarredAt(
+            final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, PARAM_REQUEST);
+        return list(
+                LIST_STARGAZERS_FOR_REPO,
+                Map.of(),
+                request,
+                STARGAZER_SPEC,
+                HttpHeaders.of(PARAM_ACCEPT, MEDIA_APPLICATION_VND_GITHUB_V3_STAR_JSON),
+                owner,
+                repo);
+    }
+
+    /**
+     * Get stargazer count for repo ({@code GET /repos/{owner}/{repo}/stargazers/count}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -113,17 +152,18 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
     public GitHubGetStargazerCountForRepoResponse getStargazerCountForRepo(final String owner, final String repo)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(STARGAZERS_COUNT, owner, repo), GitHubGetStargazerCountForRepoResponse.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(
+                get(GET_STARGAZER_COUNT_FOR_REPO, owner, repo), GitHubGetStargazerCountForRepoResponse.class);
     }
 
     /**
-     * Get the star history of a repository ({@code GET /repos/{owner}/{repo}/stargazers/history}).
+     * Get stargazer history for repo ({@code GET /repos/{owner}/{repo}/stargazers/history}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of weekly star history
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -137,13 +177,13 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
     }
 
     /**
-     * Get the star history of a repository ({@code GET /repos/{owner}/{repo}/stargazers/history}).
+     * Get stargazer history for repo ({@code GET /repos/{owner}/{repo}/stargazers/history}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return HTTP page of weekly star history
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -154,15 +194,16 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
     public GitHubPage<GitHubStargazerHistory> getStargazerHistoryForRepo(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(STARGAZERS_HISTORY, Map.of(), request, STARGAZER_HISTORY_SPEC, owner, repo);
+        return pageList(GET_STARGAZER_HISTORY_FOR_REPO, Map.of(), request, STARGAZER_HISTORY_SPEC, owner, repo);
     }
 
     /**
-     * List repositories starred by the authenticated user ({@code GET /user/starred}).
+     * List repos starred by authenticated user ({@code GET /user/starred}).
      *
-     * @return first HTTP page of repositories
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -172,10 +213,24 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
     }
 
     /**
-     * List repositories starred by the authenticated user ({@code GET /user/starred}).
+     * List repos starred by authenticated user ({@code GET /user/starred}).
      *
-     * @param filter query filters
-     * @return first HTTP page of repositories
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRepository> listReposStarredByAuthenticatedUser(final GitHubPageRequest request)
+            throws IOException {
+        return listReposStarredByAuthenticatedUser(GitHubListReposStarredByAuthenticatedUserFilter.empty(), request);
+    }
+
+    /**
+     * List repos starred by authenticated user ({@code GET /user/starred}).
+     *
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -186,28 +241,12 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
     }
 
     /**
-     * List repositories starred by the authenticated user ({@code GET /user/starred}).
+     * List repos starred by authenticated user ({@code GET /user/starred}).
      *
-     * @param request pagination token
-     * @return HTTP page of repositories
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is invalid
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubRepository> listReposStarredByAuthenticatedUser(final GitHubPageRequest request)
-            throws IOException {
-        return listReposStarredByAuthenticatedUser(GitHubListReposStarredByAuthenticatedUserFilter.empty(), request);
-    }
-
-    /**
-     * List repositories starred by the authenticated user ({@code GET /user/starred}).
-     *
-     * @param filter query filters
-     * @param request pagination token
-     * @return HTTP page of repositories
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is invalid
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -216,30 +255,27 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
             throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USER_STARRED, filter.toQueryParameters(), request, REPOSITORIES_TYPE);
+        return pageList(LIST_REPOS_STARRED_BY_AUTHENTICATED_USER, filter.toQueryParameters(), request, REPOSITORY_SPEC);
     }
 
     /**
-     * List repositories starred by the authenticated user with starred-at timestamps ({@code GET /user/starred}) using
-     * the {@code application/vnd.github.star+json} media type.
+     * List repos starred by authenticated user with starred at ({@code GET /user/starred}).
      *
-     * @return HTTP page of starred repositories
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubStarredRepository> listReposStarredByAuthenticatedUserWithStarredAt() throws IOException {
-        return listReposStarredByAuthenticatedUserWithStarredAt(GitHubPageRequest.byPage());
+        return listReposStarredByAuthenticatedUserWithStarredAt(
+                GitHubListReposStarredByAuthenticatedUserFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
-     * List repositories starred by the authenticated user with starred-at timestamps ({@code GET /user/starred}) using
-     * the {@code application/vnd.github.star+json} media type.
+     * List repos starred by authenticated user with starred at ({@code GET /user/starred}).
      *
-     * @param request pagination token
-     * @return HTTP page of starred repositories
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is invalid
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -250,14 +286,26 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
     }
 
     /**
-     * List repositories starred by the authenticated user with starred-at timestamps ({@code GET /user/starred}) using
-     * the {@code application/vnd.github.star+json} media type.
+     * List repos starred by authenticated user with starred at ({@code GET /user/starred}).
      *
-     * @param filter query filters
-     * @param request pagination token
-     * @return HTTP page of starred repositories
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubStarredRepository> listReposStarredByAuthenticatedUserWithStarredAt(
+            final GitHubListReposStarredByAuthenticatedUserFilter filter) throws IOException {
+        return listReposStarredByAuthenticatedUserWithStarredAt(filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List repos starred by authenticated user with starred at ({@code GET /user/starred}).
+     *
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is invalid
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -266,61 +314,131 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
             throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
         return list(
-                USER_STARRED,
+                LIST_REPOS_STARRED_BY_AUTHENTICATED_USER,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.pages(STARRED_REPOSITORIES_TYPE),
-                starMediaHeaders());
+                STARRED_REPOSITORY_SPEC,
+                HttpHeaders.of(PARAM_ACCEPT, MEDIA_APPLICATION_VND_GITHUB_V3_STAR_JSON));
     }
 
     /**
-     * Check if a repository is starred by the authenticated user ({@code GET /user/starred/{owner}/{repo}}).
+     * Check repo is starred by authenticated user ({@code GET /user/starred/{owner}/{repo}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return {@code true} on HTTP 204, {@code false} on HTTP 404
+     * @param owner the owner
+     * @param repo the repo
+     * @return whether the resource exists
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public boolean checkRepoIsStarredByAuthenticatedUser(final String owner, final String repo) throws IOException {
-        return caller.isExisting(get(USER_STARRED_REPO, owner, repo));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.exists(get(CHECK_REPO_IS_STARRED_BY_AUTHENTICATED_U, owner, repo));
     }
 
     /**
-     * Star a repository for the authenticated user ({@code PUT /user/starred/{owner}/{repo}}).
+     * Star repo for authenticated user ({@code PUT /user/starred/{owner}/{repo}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
+     * @param owner the owner
+     * @param repo the repo
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void starRepoForAuthenticatedUser(final String owner, final String repo) throws IOException {
-        caller.send(put(USER_STARRED_REPO, owner, repo));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(put(CHECK_REPO_IS_STARRED_BY_AUTHENTICATED_U, owner, repo));
     }
 
     /**
-     * Unstar a repository for the authenticated user ({@code DELETE /user/starred/{owner}/{repo}}).
+     * Unstar repo for authenticated user ({@code DELETE /user/starred/{owner}/{repo}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
+     * @param owner the owner
+     * @param repo the repo
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void unstarRepoForAuthenticatedUser(final String owner, final String repo) throws IOException {
-        caller.send(delete(USER_STARRED_REPO, owner, repo));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(delete(CHECK_REPO_IS_STARRED_BY_AUTHENTICATED_U, owner, repo));
     }
 
     /**
-     * List repositories starred by a user with starred-at timestamps ({@code GET /users/{username}/starred}) using the
-     * {@code application/vnd.github.star+json} media type.
+     * List repos starred by user ({@code GET /users/{username}/starred}).
      *
-     * @param username user login
-     * @return first HTTP page of starred repositories
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRepository> listReposStarredByUser(final String username) throws IOException {
+        return listReposStarredByUser(username, GitHubListReposStarredByUserFilter.empty(), GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List repos starred by user ({@code GET /users/{username}/starred}).
+     *
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRepository> listReposStarredByUser(final String username, final GitHubPageRequest request)
+            throws IOException {
+        return listReposStarredByUser(username, GitHubListReposStarredByUserFilter.empty(), request);
+    }
+
+    /**
+     * List repos starred by user ({@code GET /users/{username}/starred}).
+     *
+     * @param username the username
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRepository> listReposStarredByUser(
+            final String username, final GitHubListReposStarredByUserFilter filter) throws IOException {
+        return listReposStarredByUser(username, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List repos starred by user ({@code GET /users/{username}/starred}).
+     *
+     * @param username the username
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRepository> listReposStarredByUser(
+            final String username, final GitHubListReposStarredByUserFilter filter, final GitHubPageRequest request)
+            throws IOException {
+        requireNotBlank(username, "username");
+        requireNonNull(filter, PARAM_FILTER);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_REPOS_STARRED_BY_USER, filter.toQueryParameters(), request, REPOSITORY_SPEC, username);
+    }
+
+    /**
+     * List repos starred by user with starred at ({@code GET /users/{username}/starred}).
+     *
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -332,13 +450,12 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
     }
 
     /**
-     * List repositories starred by a user with starred-at timestamps ({@code GET /users/{username}/starred}) using the
-     * {@code application/vnd.github.star+json} media type.
+     * List repos starred by user with starred at ({@code GET /users/{username}/starred}).
      *
-     * @param username user login
-     * @param request pagination token
-     * @return HTTP page of starred repositories
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is invalid
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -349,118 +466,45 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
     }
 
     /**
-     * List repositories starred by a user with starred-at timestamps ({@code GET /users/{username}/starred}) using the
-     * {@code application/vnd.github.star+json} media type.
+     * List repos starred by user with starred at ({@code GET /users/{username}/starred}).
      *
-     * @param username user login
-     * @param filter query filters
-     * @param request pagination token
-     * @return HTTP page of starred repositories
+     * @param username the username
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubStarredRepository> listReposStarredByUserWithStarredAt(
+            final String username, final GitHubListReposStarredByUserFilter filter) throws IOException {
+        return listReposStarredByUserWithStarredAt(username, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List repos starred by user with starred at ({@code GET /users/{username}/starred}).
+     *
+     * @param username the username
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is invalid
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubStarredRepository> listReposStarredByUserWithStarredAt(
             final String username, final GitHubListReposStarredByUserFilter filter, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(username, "username");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
         return list(
-                USERS_STARRED,
+                LIST_REPOS_STARRED_BY_USER,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.pages(STARRED_REPOSITORIES_TYPE),
-                starMediaHeaders(),
+                STARRED_REPOSITORY_SPEC,
+                HttpHeaders.of(PARAM_ACCEPT, MEDIA_APPLICATION_VND_GITHUB_V3_STAR_JSON),
                 username);
-    }
-
-    /**
-     * List stargazers ({@code GET /repos/{owner}/{repo}/stargazers}) without the star+json media type.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of users
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubSimpleUser> listStargazersForRepo(final String owner, final String repo)
-            throws IOException {
-        return listStargazersForRepo(owner, repo, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List stargazers ({@code GET /repos/{owner}/{repo}/stargazers}) without the star+json media type.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return HTTP page of users
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubSimpleUser> listStargazersForRepo(
-            final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(STARGAZERS, Map.of(), request, SIMPLE_USERS_TYPE, owner, repo);
-    }
-
-    /**
-     * List repositories starred by a user ({@code GET /users/{username}/starred}) without the star+json media type.
-     *
-     * @param username user login
-     * @return first HTTP page of repositories
-     * @throws IllegalArgumentException if {@code username} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubRepository> listReposStarredByUser(final String username) throws IOException {
-        return listReposStarredByUser(username, GitHubListReposStarredByUserFilter.empty(), GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List repositories starred by a user ({@code GET /users/{username}/starred}) without the star+json media type.
-     *
-     * @param username user login
-     * @param request pagination token
-     * @return HTTP page of repositories
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is invalid
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubRepository> listReposStarredByUser(final String username, final GitHubPageRequest request)
-            throws IOException {
-        return listReposStarredByUser(username, GitHubListReposStarredByUserFilter.empty(), request);
-    }
-
-    /**
-     * List repositories starred by a user ({@code GET /users/{username}/starred}) without the star+json media type.
-     *
-     * @param username user login
-     * @param filter query filters
-     * @param request pagination token
-     * @return HTTP page of repositories
-     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is invalid
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubRepository> listReposStarredByUser(
-            final String username, final GitHubListReposStarredByUserFilter filter, final GitHubPageRequest request)
-            throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USERS_STARRED, filter.toQueryParameters(), request, REPOSITORIES_TYPE, username);
-    }
-
-    private static HttpHeaders starMediaHeaders() {
-        return HttpHeaders.of(ACCEPT, STAR_MEDIA_TYPE);
     }
 }

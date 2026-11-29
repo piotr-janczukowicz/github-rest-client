@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCodeQualityFindingLocationTest {
 
     @Test
-    void constructor_shouldThrow_whenPathNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeQualityFindingLocationBuilder.builder(
+    void constructor_shouldRefuseNull_whenPathIsNull() {
+        final GitHubCodeQualityFindingLocationBuilder builder = GitHubCodeQualityFindingLocationBuilder.builder(
                         CodeQualityCatalogFixtures.codeQualityFindingLocation())
-                .path(null)
-                .build());
+                .path(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("path");
     }

@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1statuses~1{sha}/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "state": "success",
+        "target_url": "https://example.com/build/status",
+        "description": "The build succeeded!",
+        "context": "continuous-integration/jenkins"
+      }
+    }
+  ]
+}

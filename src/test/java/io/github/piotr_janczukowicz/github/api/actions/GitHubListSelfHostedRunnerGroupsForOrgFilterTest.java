@@ -10,21 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubListSelfHostedRunnerGroupsForOrgFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubListSelfHostedRunnerGroupsForOrgFilter sut = GitHubListSelfHostedRunnerGroupsForOrgFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListSelfHostedRunnerGroupsForOrgFilter filter =
+                GitHubListSelfHostedRunnerGroupsForOrgFilterBuilder.builder()
+                        .visibleToRepository("visible_to_repository")
+                        .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).isEmpty();
+        assertThat(query).containsExactly(Map.entry("visible_to_repository", "visible_to_repository"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeVisibleToRepository_whenSet() {
-        final GitHubListSelfHostedRunnerGroupsForOrgFilter sut =
-                new GitHubListSelfHostedRunnerGroupsForOrgFilter("octo-repo");
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListSelfHostedRunnerGroupsForOrgFilter filter =
+                GitHubListSelfHostedRunnerGroupsForOrgFilter.empty();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactlyEntriesOf(Map.of("visible_to_repository", "octo-repo"));
+        assertThat(query).isEmpty();
     }
 }

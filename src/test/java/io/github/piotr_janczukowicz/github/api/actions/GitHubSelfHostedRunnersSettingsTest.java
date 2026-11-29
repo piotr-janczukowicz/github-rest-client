@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubSelfHostedRunnersSettingsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenEnabledRepositoriesNull() {
-        final String selectedRepositoriesUrl = "https://api.github.com/example";
+    void constructor_shouldRefuseNull_whenEnabledRepositoriesIsNull() {
+        final GitHubSelfHostedRunnersSettingsBuilder builder = GitHubSelfHostedRunnersSettingsBuilder.builder(
+                        ActionsCatalogFixtures.selfHostedRunnersSettings())
+                .enabledRepositories(null);
 
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubSelfHostedRunnersSettings(null, selectedRepositoriesUrl));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("enabledRepositories");
     }

@@ -1,94 +1,92 @@
 {
   "verifiable_password_authentication": true,
   "ssh_key_fingerprints": {
-    "SHA256_RSA": "uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s",
-    "SHA256_DSA": "br9IjFspm1vxR3iA35FWE+4VTyz1hYVLIE2t1/CeyWQ",
-    "SHA256_ECDSA": "p2QAMXNIC1TJYWeIOttrVc98/R1BUFWu3/LiyKgUfQM",
-    "SHA256_ED25519": "+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU"
+    "SHA256_RSA": "SHA256_RSA",
+    "SHA256_DSA": "SHA256_DSA",
+    "SHA256_ECDSA": "SHA256_ECDSA",
+    "SHA256_ED25519": "SHA256_ED25519"
   },
   "ssh_keys": [
-    "ssh-ed25519 ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-    "ecdsa-sha2-nistp256 ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-    "ssh-rsa ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    "ssh_key"
   ],
   "hooks": [
-    "192.0.2.1"
+    "hook"
   ],
   "github_enterprise_importer": [
-    "192.0.2.1"
+    "github_enterprise_importer"
   ],
   "web": [
-    "192.0.2.1"
+    "web"
+  ],
+  "shared_ingress": [
+    "shared_ingress"
   ],
   "api": [
-    "192.0.2.1"
+    "api"
   ],
   "git": [
-    "192.0.2.1"
+    "git"
   ],
   "packages": [
-    "192.0.2.1"
+    "package"
   ],
   "pages": [
-    "192.0.2.1"
+    "page"
   ],
   "importer": [
-    "192.0.2.1"
+    "importer"
   ],
   "actions": [
-    "192.0.2.1"
+    "action"
   ],
   "actions_macos": [
-    "192.0.2.1"
+    "actions_maco"
   ],
   "codespaces": [
-    "192.0.2.1"
+    "codespace"
   ],
   "dependabot": [
-    "192.0.2.1"
+    "dependabot"
   ],
   "copilot": [
-    "192.0.2.1"
+    "copilot"
   ],
   "commit_signing_keys": [
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    "commit_signing_key"
   ],
   "domains": {
     "website": [
-      "*.example.com"
+      "example.com"
     ],
     "codespaces": [
-      "*.example.com"
+      "example.com"
     ],
     "copilot": [
-      "*.example.com"
+      "example.com"
     ],
     "packages": [
-      "*.example.com"
+      "example.com"
     ],
     "storage": [
-      "*.example.com"
+      "example.com"
     ],
     "actions": [
-      "*.example.com"
+      "example.com"
     ],
     "actions_inbound": {
       "full_domains": [
-        "actions.example.com"
+        "example.com"
       ],
       "wildcard_domains": [
-        "*.actions.example.com"
+        "example.com"
       ]
     },
     "artifact_attestations": {
       "trust_domain": "example",
       "services": [
-        "attestations.example.com"
+        "example.com"
       ]
     }
   },
-  "installed_version": "3.22.0",
-  "shared_ingress": [
-    "192.0.2.1"
-  ]
+  "installed_version": "3.22.0"
 }

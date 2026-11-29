@@ -10,26 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsGetDefaultWorkflowPermissionsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenDefaultWorkflowPermissionsNull() {
-        final GitHubActionsCanApprovePullRequestReviews canApprovePullRequestReviews =
-                ActionsCatalogFixtures.actionsCanApprovePullRequestReviews();
+    void constructor_shouldRefuseNull_whenDefaultWorkflowPermissionsIsNull() {
+        final GitHubActionsGetDefaultWorkflowPermissionsBuilder builder =
+                GitHubActionsGetDefaultWorkflowPermissionsBuilder.builder(
+                                ActionsCatalogFixtures.actionsGetDefaultWorkflowPermissions())
+                        .defaultWorkflowPermissions(null);
 
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubActionsGetDefaultWorkflowPermissions(null, canApprovePullRequestReviews));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("defaultWorkflowPermissions");
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenCanApprovePullRequestReviewsNull() {
-        final GitHubActionsDefaultWorkflowPermissions defaultWorkflowPermissions =
-                GitHubActionsDefaultWorkflowPermissions.READ;
-
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubActionsGetDefaultWorkflowPermissions(defaultWorkflowPermissions, null));
-
-        assertThat(thrown)
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("canApprovePullRequestReviews");
     }
 }

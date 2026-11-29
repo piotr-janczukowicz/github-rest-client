@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{template_owner}~1{template_repo}~1generate/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "owner": "octocat",
+        "name": "Hello-World",
+        "description": "This is your first repository",
+        "include_all_branches": false,
+        "private": false
+      }
+    }
+  ]
+}

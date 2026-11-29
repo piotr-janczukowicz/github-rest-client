@@ -4,366 +4,382 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.billingBudgetsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubBillingBudgetsApiIntegrationTest {
 
-    private static final String ORG = "octo-org";
-    private static final String BUDGET_ID = "2066deda-923f-43f9-88d2-62395a28c0cd";
-    private static final String COLLECTION_PATH = "/organizations/octo-org/settings/billing/budgets";
-    private static final String ITEM_PATH = COLLECTION_PATH + "/" + BUDGET_ID;
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubBillingBudgetsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubBillingBudgetsApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listBudgets_shouldReturnBudgets_whenResponseIsOk() throws Exception {
+    void getAllBudgetsOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                COLLECTION_PATH,
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-all-budgets.json")));
+                "/organizations/org/settings/billing/budgets",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGetAllBudgets.class, "get-all-budgets.json")));
 
-        final GitHubPage<GitHubBudget> page;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            page = api.api().listBudgets(ORG);
-        }
+        final GitHubGetAllBudgets result = call(api -> api.getAllBudgetsOrg("org"));
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactlyElementsOf(expectedGetAllBudgets().budgets());
-            softly.assertThat(page.totalCount())
-                    .isEqualTo(expectedGetAllBudgets().totalCount());
-        });
-        HTTP.verifyRequested(GET, COLLECTION_PATH);
-        HTTP.verifyQueryParam(GET, COLLECTION_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, COLLECTION_PATH, "per_page", "100");
+        assertThat(result).isEqualTo(BillingCatalogFixtures.getAllBudgets());
+        HTTP.verifyRequested(GET, "/organizations/org/settings/billing/budgets");
+        HTTP.verifyNoQueryParam(GET, "/organizations/org/settings/billing/budgets", "page");
+        HTTP.verifyNoQueryParam(GET, "/organizations/org/settings/billing/budgets", "per_page");
+        HTTP.verifyNoQueryParam(GET, "/organizations/org/settings/billing/budgets", "scope");
+        HTTP.verifyNoQueryParam(GET, "/organizations/org/settings/billing/budgets", "user");
+        HTTP.verifyAbsentBody(GET, "/organizations/org/settings/billing/budgets");
     }
 
     @Test
-    void listBudgets_shouldReturnNullTotalCount_whenResponseOmitsTotalCount() throws Exception {
-        HTTP.stub(GET, COLLECTION_PATH, okJson("{\"budgets\":[]}".getBytes(StandardCharsets.UTF_8)));
+    void getAllBudgetsOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/organizations/org/settings/billing/budgets", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingBudgetsApi, Object> request = api -> api.getAllBudgetsOrg("org");
 
-        final GitHubPage<GitHubBudget> page;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            page = api.api().listBudgets(ORG);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).isEmpty();
-            softly.assertThat(page.totalCount()).isNull();
-        });
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/organizations/org/settings/billing/budgets");
     }
 
     @Test
-    void createOrganizationBudget_shouldReturnCreatedBudget_whenResponseIsOk() throws Exception {
+    void createOrganizationBudget_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                COLLECTION_PATH,
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "create-budget.json")));
+                "/organizations/org/settings/billing/budgets",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCreateBudget.class, "create-budget.json")));
 
-        final GitHubCreateBudget created;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            created = api.api().createOrganizationBudget(ORG, BillingCatalogFixtures.createOrganizationBudgetPayload());
-        }
+        final GitHubCreateBudget result = call(
+                api -> api.createOrganizationBudget("org", BillingCatalogFixtures.createOrganizationBudgetPayload()));
 
-        assertThat(created)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "create-budget.json"),
-                        GitHubCreateBudget.class));
+        assertThat(result).isEqualTo(BillingCatalogFixtures.createBudget());
+        HTTP.verifyRequested(POST, "/organizations/org/settings/billing/budgets");
         HTTP.verifyBody(
                 POST,
-                COLLECTION_PATH,
-                new String(
-                        CODEC.encode(BillingCatalogFixtures.createOrganizationBudgetPayload()),
-                        StandardCharsets.UTF_8));
+                "/organizations/org/settings/billing/budgets",
+                GitHubApiStubSupport.json(BillingCatalogFixtures.createOrganizationBudgetPayload()));
+        HTTP.verifyHeader(POST, "/organizations/org/settings/billing/budgets", "Content-Type", "application/json");
     }
 
     @Test
-    void getBudget_shouldReturnBudget_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-budget.json")));
+    void createOrganizationBudget_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/organizations/org/settings/billing/budgets", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingBudgetsApi, Object> request =
+                api -> api.createOrganizationBudget("org", BillingCatalogFixtures.createOrganizationBudgetPayload());
 
-        final GitHubGetBudget budget;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            budget = api.api().getBudget(ORG, BUDGET_ID).orElseThrow();
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(budget)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-budget.json"),
-                        GitHubGetBudget.class));
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/organizations/org/settings/billing/budgets");
     }
 
     @Test
-    void updateBudget_shouldReturnUpdatedBudget_whenResponseIsOk() throws Exception {
+    void createOrganizationBudgetWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/organizations/org/settings/billing/budgets",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCreateBudget.class, "create-budget.json")));
+
+        final GitHubCreateBudget result = call(api -> api.createOrganizationBudget("org"));
+
+        assertThat(result).isEqualTo(BillingCatalogFixtures.createBudget());
+        HTTP.verifyRequested(POST, "/organizations/org/settings/billing/budgets");
+        HTTP.verifyAbsentBody(POST, "/organizations/org/settings/billing/budgets");
+    }
+
+    @Test
+    void createOrganizationBudgetWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/organizations/org/settings/billing/budgets", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingBudgetsApi, Object> request = api -> api.createOrganizationBudget("org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/organizations/org/settings/billing/budgets");
+    }
+
+    @Test
+    void getBudgetOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/organizations/org/settings/billing/budgets/budget_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGetBudget.class, "get-budget.json")));
+
+        final Optional<GitHubGetBudget> result = call(api -> api.getBudgetOrg("org", "budget_id"));
+
+        assertThat(result).contains(BillingCatalogFixtures.getBudget());
+        HTTP.verifyRequested(GET, "/organizations/org/settings/billing/budgets/budget_id");
+        HTTP.verifyAbsentBody(GET, "/organizations/org/settings/billing/budgets/budget_id");
+    }
+
+    @Test
+    void getBudgetOrg_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/organizations/org/settings/billing/budgets/budget_id", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubGetBudget> result = call(api -> api.getBudgetOrg("org", "budget_id"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/organizations/org/settings/billing/budgets/budget_id");
+    }
+
+    @Test
+    void updateBudgetOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                ITEM_PATH,
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "update-budget.json")));
+                "/organizations/org/settings/billing/budgets/budget_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubUpdateBudget.class, "update-budget.json")));
 
-        final GitHubUpdateBudget updated;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            updated = api.api().updateBudget(ORG, BUDGET_ID, BillingCatalogFixtures.updateBudgetOrgPayload());
-        }
+        final GitHubUpdateBudget result =
+                call(api -> api.updateBudgetOrg("org", "budget_id", BillingCatalogFixtures.updateBudgetOrgPayload()));
 
-        assertThat(updated)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "update-budget.json"),
-                        GitHubUpdateBudget.class));
+        assertThat(result).isEqualTo(BillingCatalogFixtures.updateBudget());
+        HTTP.verifyRequested(PATCH, "/organizations/org/settings/billing/budgets/budget_id");
         HTTP.verifyBody(
                 PATCH,
-                ITEM_PATH,
-                new String(CODEC.encode(BillingCatalogFixtures.updateBudgetOrgPayload()), StandardCharsets.UTF_8));
+                "/organizations/org/settings/billing/budgets/budget_id",
+                GitHubApiStubSupport.json(BillingCatalogFixtures.updateBudgetOrgPayload()));
+        HTTP.verifyHeader(
+                PATCH, "/organizations/org/settings/billing/budgets/budget_id", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteBudget_shouldReturnDeletionResult_whenResponseIsOk() throws Exception {
+    void updateBudgetOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/organizations/org/settings/billing/budgets/budget_id", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingBudgetsApi, Object> request =
+                api -> api.updateBudgetOrg("org", "budget_id", BillingCatalogFixtures.updateBudgetOrgPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/organizations/org/settings/billing/budgets/budget_id");
+    }
+
+    @Test
+    void deleteBudgetOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 DELETE,
-                ITEM_PATH,
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "delete-budget.json")));
+                "/organizations/org/settings/billing/budgets/budget_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubDeleteBudget.class, "delete-budget.json")));
 
-        final GitHubDeleteBudget deleted;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            deleted = api.api().deleteBudget(ORG, BUDGET_ID);
-        }
+        final GitHubDeleteBudget result = call(api -> api.deleteBudgetOrg("org", "budget_id"));
 
-        assertThat(deleted)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "delete-budget.json"),
-                        GitHubDeleteBudget.class));
-        HTTP.verifyRequested(DELETE, ITEM_PATH);
+        assertThat(result).isEqualTo(BillingCatalogFixtures.deleteBudget());
+        HTTP.verifyRequested(DELETE, "/organizations/org/settings/billing/budgets/budget_id");
+        HTTP.verifyAbsentBody(DELETE, "/organizations/org/settings/billing/budgets/budget_id");
     }
 
     @Test
-    void listEnterpriseBudgets_shouldReturnItems_whenResponseIsOk() throws Exception {
+    void deleteBudgetOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/organizations/org/settings/billing/budgets/budget_id", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingBudgetsApi, Object> request = api -> api.deleteBudgetOrg("org", "budget_id");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/organizations/org/settings/billing/budgets/budget_id");
+    }
+
+    @Test
+    void getAllBudgets_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                "/enterprises/octo-enterprise/settings/billing/budgets",
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-all-budgets.json")));
+                "/enterprises/enterprise/settings/billing/budgets",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGetAllBudgets.class, "get-all-budgets.json")));
 
-        final GitHubPage<GitHubBudget> page;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            page = api.api()
-                    .listEnterpriseBudgets(
-                            "octo-enterprise",
-                            BillingCatalogFixtures.getAllBudgetsFilter(),
-                            GitHubPageRequest.byPage());
-        }
+        final GitHubGetAllBudgets result = call(api -> api.getAllBudgets("enterprise"));
 
-        assertThat(page.items())
-                .isEqualTo(CODEC.decode(
-                                jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-all-budgets.json"),
-                                GitHubGetAllBudgets.class)
-                        .budgets());
-        HTTP.verifyRequested(GET, "/enterprises/octo-enterprise/settings/billing/budgets");
-        HTTP.verifyQueryParam(GET, "/enterprises/octo-enterprise/settings/billing/budgets", "scope", "enterprise");
+        assertThat(result).isEqualTo(BillingCatalogFixtures.getAllBudgets());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/budgets");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/settings/billing/budgets", "page");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/settings/billing/budgets", "per_page");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/settings/billing/budgets", "scope");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/settings/billing/budgets", "user");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/settings/billing/budgets");
     }
 
     @Test
-    void createEnterpriseBudget_shouldReturnValue_whenResponseIsOk() throws Exception {
+    void getAllBudgets_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/settings/billing/budgets", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingBudgetsApi, Object> request = api -> api.getAllBudgets("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/budgets");
+    }
+
+    @Test
+    void createBudget_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                "/enterprises/octo-enterprise/settings/billing/budgets",
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "create-budget.json")));
+                "/enterprises/enterprise/settings/billing/budgets",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCreateBudget.class, "create-budget.json")));
 
-        final GitHubCreateBudget result;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            result = api.api().createEnterpriseBudget("octo-enterprise", BillingCatalogFixtures.createBudgetPayload());
-        }
+        final GitHubCreateBudget result =
+                call(api -> api.createBudget("enterprise", BillingCatalogFixtures.createBudgetPayload()));
 
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "create-budget.json"),
-                        GitHubCreateBudget.class));
+        assertThat(result).isEqualTo(BillingCatalogFixtures.createBudget());
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/settings/billing/budgets");
         HTTP.verifyBody(
                 POST,
-                "/enterprises/octo-enterprise/settings/billing/budgets",
-                new String(CODEC.encode(BillingCatalogFixtures.createBudgetPayload()), StandardCharsets.UTF_8));
+                "/enterprises/enterprise/settings/billing/budgets",
+                GitHubApiStubSupport.json(BillingCatalogFixtures.createBudgetPayload()));
+        HTTP.verifyHeader(POST, "/enterprises/enterprise/settings/billing/budgets", "Content-Type", "application/json");
     }
 
     @Test
-    void getEnterpriseBudget_shouldReturnValue_whenResponseIsOk() throws Exception {
+    void createBudget_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/enterprises/enterprise/settings/billing/budgets", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingBudgetsApi, Object> request =
+                api -> api.createBudget("enterprise", BillingCatalogFixtures.createBudgetPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/settings/billing/budgets");
+    }
+
+    @Test
+    void getBudget_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                "/enterprises/octo-enterprise/settings/billing/budgets/2066deda-923f-43f9-88d2-62395a28c0cd",
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-budget.json")));
+                "/enterprises/enterprise/settings/billing/budgets/budget_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGetBudget.class, "get-budget.json")));
 
-        final GitHubGetBudget result;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            result = api.api()
-                    .getEnterpriseBudget("octo-enterprise", "2066deda-923f-43f9-88d2-62395a28c0cd")
-                    .orElseThrow();
-        }
+        final Optional<GitHubGetBudget> result = call(api -> api.getBudget("enterprise", "budget_id"));
 
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-budget.json"),
-                        GitHubGetBudget.class));
-        HTTP.verifyRequested(
-                GET, "/enterprises/octo-enterprise/settings/billing/budgets/2066deda-923f-43f9-88d2-62395a28c0cd");
+        assertThat(result).contains(BillingCatalogFixtures.getBudget());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/budgets/budget_id");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/settings/billing/budgets/budget_id");
     }
 
     @Test
-    void updateEnterpriseBudget_shouldReturnValue_whenResponseIsOk() throws Exception {
+    void getBudget_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/enterprises/enterprise/settings/billing/budgets/budget_id", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubGetBudget> result = call(api -> api.getBudget("enterprise", "budget_id"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/budgets/budget_id");
+    }
+
+    @Test
+    void updateBudget_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                "/enterprises/octo-enterprise/settings/billing/budgets/2066deda-923f-43f9-88d2-62395a28c0cd",
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "update-budget.json")));
+                "/enterprises/enterprise/settings/billing/budgets/budget_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubUpdateBudget.class, "update-budget.json")));
 
-        final GitHubUpdateBudget result;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            result = api.api()
-                    .updateEnterpriseBudget(
-                            "octo-enterprise",
-                            "2066deda-923f-43f9-88d2-62395a28c0cd",
-                            BillingCatalogFixtures.updateBudgetPayload());
-        }
+        final GitHubUpdateBudget result =
+                call(api -> api.updateBudget("enterprise", "budget_id", BillingCatalogFixtures.updateBudgetPayload()));
 
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "update-budget.json"),
-                        GitHubUpdateBudget.class));
+        assertThat(result).isEqualTo(BillingCatalogFixtures.updateBudget());
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/settings/billing/budgets/budget_id");
         HTTP.verifyBody(
                 PATCH,
-                "/enterprises/octo-enterprise/settings/billing/budgets/2066deda-923f-43f9-88d2-62395a28c0cd",
-                new String(CODEC.encode(BillingCatalogFixtures.updateBudgetPayload()), StandardCharsets.UTF_8));
+                "/enterprises/enterprise/settings/billing/budgets/budget_id",
+                GitHubApiStubSupport.json(BillingCatalogFixtures.updateBudgetPayload()));
+        HTTP.verifyHeader(
+                PATCH,
+                "/enterprises/enterprise/settings/billing/budgets/budget_id",
+                "Content-Type",
+                "application/json");
     }
 
     @Test
-    void deleteEnterpriseBudget_shouldReturnValue_whenResponseIsOk() throws Exception {
+    void updateBudget_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/enterprises/enterprise/settings/billing/budgets/budget_id", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingBudgetsApi, Object> request =
+                api -> api.updateBudget("enterprise", "budget_id", BillingCatalogFixtures.updateBudgetPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/settings/billing/budgets/budget_id");
+    }
+
+    @Test
+    void deleteBudget_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 DELETE,
-                "/enterprises/octo-enterprise/settings/billing/budgets/2066deda-923f-43f9-88d2-62395a28c0cd",
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "delete-budget.json")));
+                "/enterprises/enterprise/settings/billing/budgets/budget_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubDeleteBudget.class, "delete-budget.json")));
 
-        final GitHubDeleteBudget result;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            result = api.api().deleteEnterpriseBudget("octo-enterprise", "2066deda-923f-43f9-88d2-62395a28c0cd");
-        }
+        final GitHubDeleteBudget result = call(api -> api.deleteBudget("enterprise", "budget_id"));
 
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "delete-budget.json"),
-                        GitHubDeleteBudget.class));
-        HTTP.verifyRequested(
-                DELETE, "/enterprises/octo-enterprise/settings/billing/budgets/2066deda-923f-43f9-88d2-62395a28c0cd");
+        assertThat(result).isEqualTo(BillingCatalogFixtures.deleteBudget());
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/settings/billing/budgets/budget_id");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/settings/billing/budgets/budget_id");
     }
 
     @Test
-    void listEnterpriseBudgetUserStates_shouldReturnValue_whenResponseIsOk() throws Exception {
+    void deleteBudget_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(
-                GET,
-                "/enterprises/octo-enterprise/settings/billing/budgets/2066deda-923f-43f9-88d2-62395a28c0cd/user-states",
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-budget-user-states.json")));
+                DELETE, "/enterprises/enterprise/settings/billing/budgets/budget_id", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubBillingBudgetsApi, Object> request = api -> api.deleteBudget("enterprise", "budget_id");
 
-        final GitHubGetBudgetUserStates result;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            result = api.api()
-                    .listEnterpriseBudgetUserStates(
-                            "octo-enterprise",
-                            "2066deda-923f-43f9-88d2-62395a28c0cd",
-                            BillingCatalogFixtures.getBudgetUserStatesFilter(),
-                            GitHubPageRequest.byPage())
-                    .orElseThrow();
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-budget-user-states.json"),
-                        GitHubGetBudgetUserStates.class));
-        HTTP.verifyRequested(
-                GET,
-                "/enterprises/octo-enterprise/settings/billing/budgets/2066deda-923f-43f9-88d2-62395a28c0cd/user-states");
-        HTTP.verifyQueryParam(
-                GET,
-                "/enterprises/octo-enterprise/settings/billing/budgets/2066deda-923f-43f9-88d2-62395a28c0cd/user-states",
-                "sort_order",
-                "1");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/settings/billing/budgets/budget_id");
     }
 
     @Test
-    void listEnterpriseBudgetsWithoutFilter_shouldReturnItems_whenResponseIsOk() throws Exception {
+    void getBudgetUserStates_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                "/enterprises/octo-enterprise/settings/billing/budgets",
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-all-budgets.json")));
+                "/enterprises/enterprise/settings/billing/budgets/budget_id/user-states",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubGetBudgetUserStates.class, "get-budget-user-states.json")));
 
-        final GitHubPage<GitHubBudget> page;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            page = api.api().listEnterpriseBudgets("octo-enterprise");
-        }
+        final Optional<GitHubGetBudgetUserStates> result =
+                call(api -> api.getBudgetUserStates("enterprise", "budget_id"));
 
-        assertThat(page.items())
-                .isEqualTo(CODEC.decode(
-                                jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-all-budgets.json"),
-                                GitHubGetAllBudgets.class)
-                        .budgets());
-        HTTP.verifyRequested(GET, "/enterprises/octo-enterprise/settings/billing/budgets");
+        assertThat(result).contains(BillingCatalogFixtures.getBudgetUserStates());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/budgets/budget_id/user-states");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/settings/billing/budgets/budget_id/user-states", "page");
+        HTTP.verifyNoQueryParam(
+                GET, "/enterprises/enterprise/settings/billing/budgets/budget_id/user-states", "per_page");
+        HTTP.verifyNoQueryParam(
+                GET, "/enterprises/enterprise/settings/billing/budgets/budget_id/user-states", "sort_order");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/settings/billing/budgets/budget_id/user-states", "user");
+        HTTP.verifyNoQueryParam(
+                GET, "/enterprises/enterprise/settings/billing/budgets/budget_id/user-states", "threshold_lower_bound");
+        HTTP.verifyNoQueryParam(
+                GET, "/enterprises/enterprise/settings/billing/budgets/budget_id/user-states", "threshold_upper_bound");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/settings/billing/budgets/budget_id/user-states");
     }
 
     @Test
-    void listEnterpriseBudgetsWithFilter_shouldReturnItems_whenResponseIsOk() throws Exception {
+    void getBudgetUserStates_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
         HTTP.stub(
                 GET,
-                "/enterprises/octo-enterprise/settings/billing/budgets",
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-all-budgets.json")));
+                "/enterprises/enterprise/settings/billing/budgets/budget_id/user-states",
+                GitHubApiStubSupport.notFound());
 
-        final GitHubPage<GitHubBudget> page;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            page = api.api().listEnterpriseBudgets("octo-enterprise", BillingCatalogFixtures.getAllBudgetsFilter());
-        }
+        final Optional<GitHubGetBudgetUserStates> result =
+                call(api -> api.getBudgetUserStates("enterprise", "budget_id"));
 
-        assertThat(page.items())
-                .isEqualTo(CODEC.decode(
-                                jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-all-budgets.json"),
-                                GitHubGetAllBudgets.class)
-                        .budgets());
-        HTTP.verifyRequested(GET, "/enterprises/octo-enterprise/settings/billing/budgets");
-        HTTP.verifyQueryParam(GET, "/enterprises/octo-enterprise/settings/billing/budgets", "scope", "enterprise");
-    }
-
-    @Test
-    void listEnterpriseBudgetUserStatesWithoutFilter_shouldReturnValue_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                "/enterprises/octo-enterprise/settings/billing/budgets/2066deda-923f-43f9-88d2-62395a28c0cd/user-states",
-                okJson(jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-budget-user-states.json")));
-
-        final GitHubGetBudgetUserStates result;
-        try (final GitHubApiWireMockSupport.BillingBudgetsApiClient api = billingBudgetsApi(HTTP)) {
-            result = api.api()
-                    .listEnterpriseBudgetUserStates("octo-enterprise", "2066deda-923f-43f9-88d2-62395a28c0cd")
-                    .orElseThrow();
-        }
-
-        assertThat(result)
-                .isEqualTo(CODEC.decode(
-                        jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-budget-user-states.json"),
-                        GitHubGetBudgetUserStates.class));
-        HTTP.verifyRequested(
-                GET,
-                "/enterprises/octo-enterprise/settings/billing/budgets/2066deda-923f-43f9-88d2-62395a28c0cd/user-states");
-    }
-
-    private static GitHubGetAllBudgets expectedGetAllBudgets() {
-        return CODEC.decode(
-                jsonBytes(GitHubBillingBudgetsApiIntegrationTest.class, "get-all-budgets.json"),
-                GitHubGetAllBudgets.class);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/budgets/budget_id/user-states");
     }
 }

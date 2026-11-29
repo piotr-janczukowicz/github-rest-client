@@ -3,182 +3,251 @@ package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.enterpriseAdminLicensingApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.billing.BillingCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.billing.GitHubAdvancedSecurityActiveCommitters;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAdvancedSecurityActiveCommitters;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubEnterpriseAdminLicensingApiIntegrationTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final Class<?> RESOURCES = GitHubEnterpriseAdminLicensingApiIntegrationTest.class;
-    private static final String LICENSE_PATH = "/enterprise/settings/license";
-    private static final String CONSUMED_LICENSES_PATH = "/enterprises/octo-enterprise/consumed-licenses";
-    private static final String LICENSE_SYNC_STATUS_PATH = "/enterprises/octo-enterprise/license-sync-status";
-    private static final String ADVANCED_SECURITY_PATH =
-            "/enterprises/octo-enterprise/settings/billing/advanced-security";
-    private static final String VISUAL_STUDIO_SUBSCRIPTIONS_PATH =
-            "/enterprises/octo-enterprise/visual-studio-subscriptions";
-    private static final String VISUAL_STUDIO_SUBSCRIPTION_PATH =
-            "/enterprises/octo-enterprise/visual-studio-subscriptions/1";
-    private static final String CONSUMED_LICENSES_JSON = "get-consumed-licenses.json";
-    private static final String LICENSE_SYNC_STATUS_JSON = "get-license-sync-status.json";
-    private static final String ADVANCED_SECURITY_JSON = "advanced-security-active-committers.json";
-    private static final String VISUAL_STUDIO_SUBSCRIPTIONS_JSON = "visual-studio-subscriptions-page.json";
-    private static final String VISUAL_STUDIO_SUBSCRIPTION_JSON = "visual-studio-subscription-assignment.json";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void getLicenseInformation_shouldReturnLicense_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, LICENSE_PATH, okJson(jsonBytes(RESOURCES, "license-info.json")));
-
-        final GitHubLicenseInfo license;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminLicensingApiClient api = enterpriseAdminLicensingApi(HTTP)) {
-            license = api.api().getLicenseInformation();
+    private static <R> R call(final IoFunction<GitHubEnterpriseAdminLicensingApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubEnterpriseAdminLicensingApi(GitHubCaller.of(client)));
         }
-
-        assertThat(license).isEqualTo(EnterpriseAdminCatalogFixtures.licenseInfo());
-        HTTP.verifyRequested(GET, LICENSE_PATH);
     }
 
     @Test
-    void getConsumedLicenses_shouldReturnLicenses_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, CONSUMED_LICENSES_PATH, okJson(jsonBytes(RESOURCES, CONSUMED_LICENSES_JSON)));
-
-        final GitHubGetConsumedLicenses licenses;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminLicensingApiClient api = enterpriseAdminLicensingApi(HTTP)) {
-            licenses = api.api().getConsumedLicenses(ENTERPRISE);
-        }
-
-        assertThat(licenses).isEqualTo(EnterpriseAdminCatalogFixtures.getConsumedLicenses());
-        HTTP.verifyRequested(GET, CONSUMED_LICENSES_PATH);
-    }
-
-    @Test
-    void getConsumedLicensesWithPageRequest_shouldReturnLicenses_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, CONSUMED_LICENSES_PATH, okJson(jsonBytes(RESOURCES, CONSUMED_LICENSES_JSON)));
-
-        final GitHubGetConsumedLicenses licenses;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminLicensingApiClient api = enterpriseAdminLicensingApi(HTTP)) {
-            licenses = api.api().getConsumedLicenses(ENTERPRISE, GitHubPageRequest.byPage());
-        }
-
-        assertThat(licenses).isEqualTo(EnterpriseAdminCatalogFixtures.getConsumedLicenses());
-        HTTP.verifyRequested(GET, CONSUMED_LICENSES_PATH);
-    }
-
-    @Test
-    void getLicenseSyncStatus_shouldReturnStatus_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, LICENSE_SYNC_STATUS_PATH, okJson(jsonBytes(RESOURCES, LICENSE_SYNC_STATUS_JSON)));
-
-        final GitHubGetLicenseSyncStatus status;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminLicensingApiClient api = enterpriseAdminLicensingApi(HTTP)) {
-            status = api.api().getLicenseSyncStatus(ENTERPRISE);
-        }
-
-        assertThat(status).isEqualTo(EnterpriseAdminCatalogFixtures.getLicenseSyncStatus());
-        HTTP.verifyRequested(GET, LICENSE_SYNC_STATUS_PATH);
-    }
-
-    @Test
-    void getAdvancedSecurityBilling_shouldReturnCommitters_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ADVANCED_SECURITY_PATH, okJson(jsonBytes(RESOURCES, ADVANCED_SECURITY_JSON)));
-
-        final GitHubAdvancedSecurityActiveCommitters committers;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminLicensingApiClient api = enterpriseAdminLicensingApi(HTTP)) {
-            committers = api.api().getAdvancedSecurityBilling(ENTERPRISE);
-        }
-
-        assertThat(committers).isEqualTo(BillingCatalogFixtures.advancedSecurityActiveCommitters());
-        HTTP.verifyRequested(GET, ADVANCED_SECURITY_PATH);
-    }
-
-    @Test
-    void getAdvancedSecurityBillingWithFilter_shouldReturnCommitters_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ADVANCED_SECURITY_PATH, okJson(jsonBytes(RESOURCES, ADVANCED_SECURITY_JSON)));
-
-        final GitHubAdvancedSecurityActiveCommitters committers;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminLicensingApiClient api = enterpriseAdminLicensingApi(HTTP)) {
-            committers = api.api()
-                    .getAdvancedSecurityBilling(
-                            ENTERPRISE,
-                            EnterpriseAdminCatalogFixtures.getGithubAdvancedSecurityBillingGheFilter(),
-                            GitHubPageRequest.byPage());
-        }
-
-        assertThat(committers).isEqualTo(BillingCatalogFixtures.advancedSecurityActiveCommitters());
-        HTTP.verifyRequested(GET, ADVANCED_SECURITY_PATH);
-    }
-
-    @Test
-    void listVisualStudioSubscriptions_shouldReturnPage_whenResponseIsOk() throws Exception {
+    void getConsumedLicenses_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
-                GET, VISUAL_STUDIO_SUBSCRIPTIONS_PATH, okJson(jsonBytes(RESOURCES, VISUAL_STUDIO_SUBSCRIPTIONS_JSON)));
+                GET,
+                "/enterprises/enterprise/consumed-licenses",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubGetConsumedLicenses.class, "get-consumed-licenses.json")));
 
-        final GitHubPage<GitHubVisualStudioSubscriptionAssignment> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminLicensingApiClient api = enterpriseAdminLicensingApi(HTTP)) {
-            page = api.api().listVisualStudioSubscriptions(ENTERPRISE);
-        }
+        final GitHubGetConsumedLicenses result = call(api -> api.getConsumedLicenses("enterprise"));
 
-        assertThat(page.items()).containsExactly(EnterpriseAdminCatalogFixtures.visualStudioSubscriptionAssignment());
-        HTTP.verifyRequested(GET, VISUAL_STUDIO_SUBSCRIPTIONS_PATH);
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.getConsumedLicenses());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/consumed-licenses");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/consumed-licenses", "per_page");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/consumed-licenses", "page");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/consumed-licenses");
     }
 
     @Test
-    void listVisualStudioSubscriptionsWithFilter_shouldReturnPage_whenResponseIsOk() throws Exception {
+    void getConsumedLicenses_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/consumed-licenses", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminLicensingApi, Object> request =
+                api -> api.getConsumedLicenses("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/consumed-licenses");
+    }
+
+    @Test
+    void getLicenseSyncStatus_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
-                GET, VISUAL_STUDIO_SUBSCRIPTIONS_PATH, okJson(jsonBytes(RESOURCES, VISUAL_STUDIO_SUBSCRIPTIONS_JSON)));
+                GET,
+                "/enterprises/enterprise/license-sync-status",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubGetLicenseSyncStatus.class, "get-license-sync-status.json")));
 
-        final GitHubPage<GitHubVisualStudioSubscriptionAssignment> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminLicensingApiClient api = enterpriseAdminLicensingApi(HTTP)) {
-            page = api.api()
-                    .listVisualStudioSubscriptions(
-                            ENTERPRISE, EnterpriseAdminCatalogFixtures.listVssFilter(), GitHubPageRequest.byPage());
-        }
+        final GitHubGetLicenseSyncStatus result = call(api -> api.getLicenseSyncStatus("enterprise"));
 
-        assertThat(page.items()).containsExactly(EnterpriseAdminCatalogFixtures.visualStudioSubscriptionAssignment());
-        HTTP.verifyRequested(GET, VISUAL_STUDIO_SUBSCRIPTIONS_PATH);
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.getLicenseSyncStatus());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/license-sync-status");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/license-sync-status");
     }
 
     @Test
-    void updateVisualStudioSubscriptionManualMatch_shouldReturnAssignment_whenResponseIsOk() throws Exception {
-        HTTP.stub(PUT, VISUAL_STUDIO_SUBSCRIPTION_PATH, okJson(jsonBytes(RESOURCES, VISUAL_STUDIO_SUBSCRIPTION_JSON)));
+    void getLicenseSyncStatus_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/license-sync-status", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminLicensingApi, Object> request =
+                api -> api.getLicenseSyncStatus("enterprise");
 
-        final GitHubVisualStudioSubscriptionAssignment assignment;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminLicensingApiClient api = enterpriseAdminLicensingApi(HTTP)) {
-            assignment = api.api()
-                    .updateVisualStudioSubscriptionManualMatch(
-                            ENTERPRISE, "1", EnterpriseAdminCatalogFixtures.updateVssManualMatchPayload());
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(assignment).isEqualTo(EnterpriseAdminCatalogFixtures.visualStudioSubscriptionAssignment());
-        HTTP.verifyRequested(PUT, VISUAL_STUDIO_SUBSCRIPTION_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/license-sync-status");
     }
 
     @Test
-    void deleteVisualStudioSubscriptionManualMatch_shouldReturnAssignment_whenResponseIsOk() throws Exception {
+    void getGithubAdvancedSecurityBillingGhe_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
-                DELETE, VISUAL_STUDIO_SUBSCRIPTION_PATH, okJson(jsonBytes(RESOURCES, VISUAL_STUDIO_SUBSCRIPTION_JSON)));
+                GET,
+                "/enterprises/enterprise/settings/billing/advanced-security",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubAdvancedSecurityActiveCommitters.class, "advanced-security-active-committers.json")));
 
-        final GitHubVisualStudioSubscriptionAssignment assignment;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminLicensingApiClient api = enterpriseAdminLicensingApi(HTTP)) {
-            assignment = api.api().deleteVisualStudioSubscriptionManualMatch(ENTERPRISE, "1");
-        }
+        final GitHubAdvancedSecurityActiveCommitters result =
+                call(api -> api.getGithubAdvancedSecurityBillingGhe("enterprise"));
 
-        assertThat(assignment).isEqualTo(EnterpriseAdminCatalogFixtures.visualStudioSubscriptionAssignment());
-        HTTP.verifyRequested(DELETE, VISUAL_STUDIO_SUBSCRIPTION_PATH);
+        assertThat(result).isEqualTo(CommonCatalogFixtures.advancedSecurityActiveCommitters());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/advanced-security");
+        HTTP.verifyNoQueryParam(
+                GET, "/enterprises/enterprise/settings/billing/advanced-security", "advanced_security_product");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/settings/billing/advanced-security", "per_page");
+        HTTP.verifyNoQueryParam(GET, "/enterprises/enterprise/settings/billing/advanced-security", "page");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/settings/billing/advanced-security");
+    }
+
+    @Test
+    void getGithubAdvancedSecurityBillingGhe_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/settings/billing/advanced-security", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminLicensingApi, Object> request =
+                api -> api.getGithubAdvancedSecurityBillingGhe("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/settings/billing/advanced-security");
+    }
+
+    @Test
+    void listVss_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/visual-studio-subscriptions",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubVisualStudioSubscriptionsPage.class, "visual-studio-subscriptions-page.json"))
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/enterprises/enterprise/visual-studio-subscriptions?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubVisualStudioSubscriptionsPage.class, "visual-studio-subscriptions-page.json")));
+
+        final List<GitHubVisualStudioSubscriptionAssignment> items =
+                call(api -> api.listVss("enterprise").all());
+
+        final List<GitHubVisualStudioSubscriptionAssignment> once =
+                EnterpriseAdminCatalogFixtures.visualStudioSubscriptionsPage().visualStudioSubscriptions();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/visual-studio-subscriptions", 2);
+    }
+
+    @Test
+    void updateVssManualMatch_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/visual-studio-subscriptions/visual_studio_subscription_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubVisualStudioSubscriptionAssignment.class, "visual-studio-subscription-assignment.json")));
+
+        final GitHubVisualStudioSubscriptionAssignment result = call(api -> api.updateVssManualMatch(
+                "enterprise",
+                "visual_studio_subscription_id",
+                EnterpriseAdminCatalogFixtures.updateVssManualMatchPayload()));
+
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.visualStudioSubscriptionAssignment());
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/visual-studio-subscriptions/visual_studio_subscription_id");
+        HTTP.verifyBody(
+                PUT,
+                "/enterprises/enterprise/visual-studio-subscriptions/visual_studio_subscription_id",
+                GitHubApiStubSupport.json(EnterpriseAdminCatalogFixtures.updateVssManualMatchPayload()));
+        HTTP.verifyHeader(
+                PUT,
+                "/enterprises/enterprise/visual-studio-subscriptions/visual_studio_subscription_id",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void updateVssManualMatch_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/visual-studio-subscriptions/visual_studio_subscription_id",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminLicensingApi, Object> request = api -> api.updateVssManualMatch(
+                "enterprise",
+                "visual_studio_subscription_id",
+                EnterpriseAdminCatalogFixtures.updateVssManualMatchPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/visual-studio-subscriptions/visual_studio_subscription_id");
+    }
+
+    @Test
+    void deleteVssManualMatch_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/visual-studio-subscriptions/visual_studio_subscription_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubVisualStudioSubscriptionAssignment.class, "visual-studio-subscription-assignment.json")));
+
+        final GitHubVisualStudioSubscriptionAssignment result =
+                call(api -> api.deleteVssManualMatch("enterprise", "visual_studio_subscription_id"));
+
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.visualStudioSubscriptionAssignment());
+        HTTP.verifyRequested(
+                DELETE, "/enterprises/enterprise/visual-studio-subscriptions/visual_studio_subscription_id");
+        HTTP.verifyAbsentBody(
+                DELETE, "/enterprises/enterprise/visual-studio-subscriptions/visual_studio_subscription_id");
+    }
+
+    @Test
+    void deleteVssManualMatch_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/visual-studio-subscriptions/visual_studio_subscription_id",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminLicensingApi, Object> request =
+                api -> api.deleteVssManualMatch("enterprise", "visual_studio_subscription_id");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(
+                DELETE, "/enterprises/enterprise/visual-studio-subscriptions/visual_studio_subscription_id");
+    }
+
+    @Test
+    void getLicenseInformation_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprise/settings/license",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubLicenseInfo.class, "license-info.json")));
+
+        final GitHubLicenseInfo result = call(GitHubEnterpriseAdminLicensingApi::getLicenseInformation);
+
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.licenseInfo());
+        HTTP.verifyRequested(GET, "/enterprise/settings/license");
+        HTTP.verifyAbsentBody(GET, "/enterprise/settings/license");
+    }
+
+    @Test
+    void getLicenseInformation_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprise/settings/license", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminLicensingApi, Object> request =
+                GitHubEnterpriseAdminLicensingApi::getLicenseInformation;
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprise/settings/license");
     }
 }

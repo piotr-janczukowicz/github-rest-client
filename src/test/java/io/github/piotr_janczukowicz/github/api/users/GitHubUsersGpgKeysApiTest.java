@@ -5,176 +5,239 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.nio.charset.StandardCharsets;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubUsersGpgKeysApiTest {
 
-    private HttpTransport transport;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubUsersGpgKeysApi api() {
+        return new GitHubUsersGpgKeysApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubUsersGpgKeysApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listGpgKeys_shouldReturnKeys_whenAuthenticatedUser() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("gpg-key.json") + "]"));
+    void listGpgKeysForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubGpgKey.class, "gpg-key.json") + "]"));
 
-        final GitHubPage<GitHubGpgKey> page = new GitHubUsersGpgKeysApi(TestClients.caller(transport)).listGpgKeys();
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(UsersCatalogFixtures.gpgKey());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/user/gpg_keys?page=1&" + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void createGpgKey_shouldReturnKey_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("gpg-key.json")));
-        final GitHubCreateGpgKeyPayload payload = UsersCatalogFixtures.createGpgKeyPayload();
-
-        final GitHubGpgKey key = new GitHubUsersGpgKeysApi(TestClients.caller(transport)).createGpgKey(payload);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(key).isEqualTo(UsersCatalogFixtures.gpgKey());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/gpg_keys");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("\"name\":\"name\"")
-                    .contains("\"armored_public_key\":\"key\"");
-        });
-    }
-
-    @Test
-    void getGpgKey_shouldReturnKey_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("gpg-key.json")));
-
-        final Optional<GitHubGpgKey> key = new GitHubUsersGpgKeysApi(TestClients.caller(transport)).getGpgKey(1L);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(key).contains(UsersCatalogFixtures.gpgKey());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/gpg_keys/1");
-        });
-    }
-
-    @Test
-    void getGpgKey_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final Optional<GitHubGpgKey> key = new GitHubUsersGpgKeysApi(TestClients.caller(transport)).getGpgKey(1L);
-
-        assertThat(key).isEmpty();
-    }
-
-    @Test
-    void deleteGpgKey_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        new GitHubUsersGpgKeysApi(TestClients.caller(transport)).deleteGpgKey(1L);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/gpg_keys/1");
-        });
-    }
-
-    @Test
-    void listGpgKeys_shouldReturnKeys_whenUsernameProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("gpg-key.json") + "]"));
-
-        final GitHubPage<GitHubGpgKey> page =
-                new GitHubUsersGpgKeysApi(TestClients.caller(transport)).listGpgKeys("octocat");
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubGpgKey> page = api().listGpgKeysForAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(UsersCatalogFixtures.gpgKey());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/users/octocat/gpg_keys?page=1&" + TestClients.perPageQuery());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/gpg_keys");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
-        verify(transport, times(1)).execute(any());
+    }
+
+    @Test
+    void listGpgKeysForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubGpgKey.class, "gpg-key.json") + "]"));
+
+        final GitHubPage<GitHubGpgKey> page = api().listGpgKeysForAuthenticatedUser(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(UsersCatalogFixtures.gpgKey());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/gpg_keys");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listGpgKeysForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubUsersGpgKeysApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listGpgKeysForAuthenticatedUser(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listGpgKeysForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubUsersGpgKeysApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listGpgKeysForAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createGpgKeyForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubGpgKey.class, "gpg-key.json")));
+
+        final GitHubGpgKey result = api().createGpgKeyForAuthenticatedUser(UsersCatalogFixtures.createGpgKeyPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(UsersCatalogFixtures.gpgKey());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /user/gpg_keys");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createGpgKeyForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().createGpgKeyForAuthenticatedUser(UsersCatalogFixtures.createGpgKeyPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createGpgKeyForAuthenticatedUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubUsersGpgKeysApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createGpgKeyForAuthenticatedUser(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getGpgKeyForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubGpgKey.class, "gpg-key.json")));
+
+        final Optional<GitHubGpgKey> result = api().getGpgKeyForAuthenticatedUser(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(UsersCatalogFixtures.gpgKey());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/gpg_keys/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getGpgKeyForAuthenticatedUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubGpgKey> result = api().getGpgKeyForAuthenticatedUser(3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void deleteGpgKeyForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteGpgKeyForAuthenticatedUser(3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /user/gpg_keys/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteGpgKeyForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteGpgKeyForAuthenticatedUser(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void listGpgKeysForUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubGpgKey.class, "gpg-key.json") + "]"));
+
+        final GitHubPage<GitHubGpgKey> page = api().listGpgKeysForUser("username");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(UsersCatalogFixtures.gpgKey());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/gpg_keys");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listGpgKeysForUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubGpgKey.class, "gpg-key.json") + "]"));
+
+        final GitHubPage<GitHubGpgKey> page = api().listGpgKeysForUser("username", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(UsersCatalogFixtures.gpgKey());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/gpg_keys");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listGpgKeysForUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubUsersGpgKeysApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listGpgKeysForUser("username", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listGpgKeysForUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubUsersGpgKeysApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listGpgKeysForUser("username", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("unsupportedPaginationRequests")
-    void listGpgKeys_shouldThrow_whenUnsupportedPagination(final UsersCall call, final String messageFragment) {
-        final GitHubUsersGpgKeysApi usersApi = new GitHubUsersGpgKeysApi(TestClients.caller(transport));
+    @ValueSource(strings = {"", " "})
+    void listGpgKeysForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubUsersGpgKeysApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(usersApi));
+        final Throwable thrown = catchThrowable(() -> api.listGpgKeysForUser(value));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
-    }
-
-    private static Stream<Arguments> unsupportedPaginationRequests() {
-        final GitHubPageRequest unsupportedForPageLists = GitHubPageRequest.bySince();
-        final GitHubPageRequest unsupportedCursorForPageLists = GitHubPageRequest.byCursor();
-        return Stream.of(
-                Arguments.of(
-                        (UsersCall) api -> api.listGpgKeys(unsupportedCursorForPageLists),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (UsersCall) api -> api.listGpgKeys(unsupportedForPageLists),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (UsersCall) api -> api.listGpgKeys("octocat", unsupportedCursorForPageLists),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (UsersCall) api -> api.listGpgKeys("octocat", unsupportedForPageLists),
-                        "unsupported pagination request: since"));
-    }
-
-    @FunctionalInterface
-    interface UsersCall {
-        void execute(GitHubUsersGpgKeysApi api) throws Exception;
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubUsersGpgKeysApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

@@ -1,0 +1,27 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/org-repo-update-custom-property-values/value",
+      "json": {
+        "repository_names": [
+          "Hello-World",
+          "octo-repo"
+        ],
+        "properties": [
+          {
+            "property_name": "environment",
+            "value": "production"
+          },
+          {
+            "property_name": "service",
+            "value": "web"
+          },
+          {
+            "property_name": "team",
+            "value": "octocat"
+          }
+        ]
+      }
+    }
+  ]
+}

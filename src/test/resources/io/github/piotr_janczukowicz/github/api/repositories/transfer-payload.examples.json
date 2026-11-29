@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1transfer/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "new_owner": "github",
+        "team_ids": [
+          12,
+          345
+        ],
+        "new_name": "octorepo"
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1users/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "login": "monalisa",
+        "email": "octocat@github.com"
+      }
+    }
+  ]
+}

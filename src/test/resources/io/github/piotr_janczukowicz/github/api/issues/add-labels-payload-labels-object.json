@@ -1,0 +1,10 @@
+{
+  "labels": [
+    {
+      "name": "name",
+      "rationale": "rationale",
+      "suggest": true,
+      "confidence": "low"
+    }
+  ]
+}

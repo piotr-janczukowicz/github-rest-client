@@ -1,52 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.search;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Sort field for GitHub Search users {@code sort} query parameter. */
-@CatalogSchema("operations/search/users/parameters/1")
 public enum GitHubUserSearchSort {
     FOLLOWERS("followers"),
     REPOSITORIES("repositories"),
     JOINED("joined");
 
-    private static final EnumUtils.WireIndex<GitHubUserSearchSort> WIRE_INDEX =
-            EnumUtils.index(GitHubUserSearchSort.class, GitHubUserSearchSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubUserSearchSort> VALUE_INDEX =
+            EnumUtils.index(GitHubUserSearchSort.class, GitHubUserSearchSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubUserSearchSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubUserSearchSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Sort field from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching sort field
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known sort field
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubUserSearchSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub user search sort: " + value));
+    public static GitHubUserSearchSort of(final String value) {
+        return VALUE_INDEX.require(value, "user search sort");
     }
 }

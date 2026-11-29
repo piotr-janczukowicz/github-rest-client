@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1settings~1billing~1cost-centers~1{cost_center_id}~1resource/delete/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "users": [
+          "monalisa"
+        ]
+      }
+    }
+  ]
+}

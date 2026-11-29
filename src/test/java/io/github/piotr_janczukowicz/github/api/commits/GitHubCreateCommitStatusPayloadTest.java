@@ -10,9 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateCommitStatusPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final Throwable thrown = catchThrowable(() ->
-                GitHubCreateCommitStatusPayloadBuilder.builder().state(null).build());
+    void constructor_shouldRefuseNull_whenStateIsNull() {
+        final GitHubCreateCommitStatusPayloadBuilder builder = GitHubCreateCommitStatusPayloadBuilder.builder(
+                        CommitsCatalogFixtures.createCommitStatusPayload())
+                .state(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
     }

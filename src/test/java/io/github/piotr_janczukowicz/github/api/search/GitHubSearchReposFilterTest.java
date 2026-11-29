@@ -2,7 +2,6 @@ package io.github.piotr_janczukowicz.github.api.search;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
@@ -12,32 +11,54 @@ import org.junit.jupiter.api.Test;
 class GitHubSearchReposFilterTest {
 
     @Test
-    void constructor_shouldThrow_whenQNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubSearchReposFilter(null, null, null, false));
+    void constructor_shouldRefuseNull_whenQIsNull() {
+        final GitHubSearchReposFilterBuilder builder = GitHubSearchReposFilterBuilder.builder(
+                        GitHubSearchReposFilterBuilder.builder()
+                                .q("q")
+                                .sort(GitHubRepoSearchSort.STARS)
+                                .order(GitHubSearchOrder.DESC)
+                                .build())
+                .q(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("q");
     }
 
     @Test
-    void constructor_shouldThrow_whenQBlank() {
-        final Throwable thrown = catchThrowable(() -> new GitHubSearchReposFilter(" ", null, null, false));
+    void constructor_shouldRefuseBlank_whenQIsBlank() {
+        final GitHubSearchReposFilterBuilder builder = GitHubSearchReposFilterBuilder.builder(
+                        GitHubSearchReposFilterBuilder.builder()
+                                .q("q")
+                                .sort(GitHubRepoSearchSort.STARS)
+                                .order(GitHubSearchOrder.DESC)
+                                .build())
+                .q(" ");
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("q");
     }
 
     @Test
-    void toQueryParameters_shouldIncludeSortAndOrder_whenSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubSearchReposFilter filter = GitHubSearchReposFilterBuilder.builder()
-                .q("tetris")
+                .q("q")
                 .sort(GitHubRepoSearchSort.STARS)
                 .order(GitHubSearchOrder.DESC)
                 .build();
+
         final Map<String, String> query = filter.toQueryParameters();
 
-        assertSoftly(softly -> {
-            softly.assertThat(query).containsEntry("q", "tetris");
-            softly.assertThat(query).containsEntry("sort", "stars");
-            softly.assertThat(query).containsEntry("order", "desc");
-        });
+        assertThat(query).containsExactly(Map.entry("q", "q"), Map.entry("sort", "stars"), Map.entry("order", "desc"));
+    }
+
+    @Test
+    void toQueryParameters_shouldHoldOnlyTheRequiredParameters_whenBuiltWithOf() {
+        final GitHubSearchReposFilter filter = GitHubSearchReposFilter.of("q");
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("q", "q"));
     }
 }

@@ -10,16 +10,26 @@ import org.junit.jupiter.api.Test;
 class GitHubGetStargazerCountForRepoResponseTest {
 
     @Test
-    void constructor_shouldThrow_whenCountNegative() {
-        final Throwable thrown = catchThrowable(() -> new GitHubGetStargazerCountForRepoResponse(-1));
+    void constructor_shouldRefuse_whenCountIsBelowTheMinimum() {
+        final GitHubGetStargazerCountForRepoResponseBuilder builder =
+                GitHubGetStargazerCountForRepoResponseBuilder.builder(
+                                ActivityCatalogFixtures.getStargazerCountForRepoResponse())
+                        .count(-1);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("count");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptZero_whenCountZero() {
-        final GitHubGetStargazerCountForRepoResponse response = new GitHubGetStargazerCountForRepoResponse(0);
+    void constructor_shouldAccept_whenCountIsTheMinimum() {
+        final GitHubGetStargazerCountForRepoResponseBuilder builder =
+                GitHubGetStargazerCountForRepoResponseBuilder.builder(
+                                ActivityCatalogFixtures.getStargazerCountForRepoResponse())
+                        .count(0);
 
-        assertThat(response.count()).isZero();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

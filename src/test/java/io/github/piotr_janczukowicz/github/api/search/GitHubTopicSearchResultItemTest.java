@@ -1,29 +1,34 @@
 package io.github.piotr_janczukowicz.github.api.search;
 
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubTopicSearchResultItemTest {
 
-    @Test
-    void compactConstructor_shouldLeaveListFieldsNull_whenListFieldsNull() {
-        final GitHubTopicSearchResultItem item = GitHubTopicSearchResultItemBuilder.builder()
-                .name("ruby")
-                .createdAt(Instant.parse("2016-11-28T22:03:59Z"))
-                .updatedAt(Instant.parse("2017-10-30T18:16:32Z"))
-                .featured(false)
-                .curated(false)
-                .score(1.0d)
-                .build();
+    private static GitHubTopicSearchResultItemBuilder valid() {
+        return GitHubTopicSearchResultItemBuilder.builder(SearchCatalogFixtures.topicSearchResultItem());
+    }
 
-        assertSoftly(softly -> {
-            softly.assertThat(item.textMatches()).isNull();
-            softly.assertThat(item.related()).isNull();
-            softly.assertThat(item.aliases()).isNull();
-        });
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubTopicSearchResultItemBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

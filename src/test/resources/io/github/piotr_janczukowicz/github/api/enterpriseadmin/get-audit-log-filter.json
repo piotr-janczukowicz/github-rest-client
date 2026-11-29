@@ -1,5 +1,5 @@
 {
-  "phrase": "action:org.create",
+  "phrase": "phrase",
   "include": "web",
   "order": "desc"
 }

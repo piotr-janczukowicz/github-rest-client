@@ -12,24 +12,24 @@ import org.junit.jupiter.params.provider.MethodSource;
 @UnitTest
 class GitHubCreateRepositorySnapshotResponseTest {
 
-    @ParameterizedTest
-    @MethodSource("nullRequiredFields")
-    void constructor_shouldThrow_whenRequiredFieldNull(
-            final GitHubCreateRepositorySnapshotResponseBuilder builder, final String field) {
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(field);
-    }
-
-    private static Stream<Arguments> nullRequiredFields() {
-        return Stream.of(
-                Arguments.of(builder().createdAt(null), "createdAt"),
-                Arguments.of(builder().result(null), "result"),
-                Arguments.of(builder().message(null), "message"));
-    }
-
-    private static GitHubCreateRepositorySnapshotResponseBuilder builder() {
+    private static GitHubCreateRepositorySnapshotResponseBuilder valid() {
         return GitHubCreateRepositorySnapshotResponseBuilder.builder(
                 DependencyGraphCatalogFixtures.createRepositorySnapshotResponse());
+    }
+
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("result", valid().result(null)),
+                Arguments.of("message", valid().message(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCreateRepositorySnapshotResponseBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

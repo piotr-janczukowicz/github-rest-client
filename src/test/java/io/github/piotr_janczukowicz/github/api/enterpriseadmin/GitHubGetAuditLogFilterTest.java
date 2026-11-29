@@ -3,38 +3,43 @@ package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubGetAuditLogFilterTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubGetAuditLogFilter value = EnterpriseAdminCatalogFixtures.getAuditLogFilter();
-
-        assertThat(GitHubGetAuditLogFilterBuilder.builder(value).build()).isEqualTo(value);
-    }
-
-    @Test
-    void constructor_shouldLeavePhraseNull_whenNull() {
-        final GitHubGetAuditLogFilter value = GitHubGetAuditLogFilterBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.getAuditLogFilter())
-                .phrase(null)
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetAuditLogFilter filter = GitHubGetAuditLogFilterBuilder.builder()
+                .phrase("phrase")
+                .include(GitHubGetAuditLogInclude.WEB)
+                .order(GitHubGetAuditLogOrder.DESC)
                 .build();
 
-        assertThat(value.phrase()).isNull();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("phrase", "phrase"), Map.entry("include", "web"), Map.entry("order", "desc"));
     }
 
     @Test
-    void empty_shouldHaveNoQueryParameters() {
-        assertThat(GitHubGetAuditLogFilter.empty().toQueryParameters()).isEmpty();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubGetAuditLogFilter filter =
+                GitHubGetAuditLogFilterBuilder.builder().phrase("phrase").build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("phrase", "phrase"));
     }
 
     @Test
-    void toQueryParameters_shouldContainEverySetField_whenFilled() {
-        assertThat(EnterpriseAdminCatalogFixtures.getAuditLogFilter().toQueryParameters())
-                .containsEntry("phrase", "action:org.create")
-                .containsEntry("include", "web")
-                .containsEntry("order", "desc");
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetAuditLogFilter filter = GitHubGetAuditLogFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

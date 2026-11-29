@@ -1,24 +1,23 @@
 {
   "is_installed": true,
-  "effective_date": "2024-03-01T00:00:00Z",
-  "unit_count": 5,
-  "id": 2,
+  "effective_date": "2026-01-01T00:00:00Z",
+  "unit_count": 1,
+  "id": 3000000000,
   "plan": {
     "url": "https://api.github.com/marketplace_listing/plans/1313",
     "accounts_url": "https://api.github.com/marketplace_listing/plans/1313/accounts",
-    "id": 1313,
-    "number": 3,
+    "id": 3000000000,
+    "number": 1,
     "name": "Pro",
     "description": "A professional-grade CI solution",
-    "monthly_price_in_cents": 1099,
-    "yearly_price_in_cents": 11870,
-    "price_model": "FLAT_RATE",
+    "monthly_price_in_cents": 1,
+    "yearly_price_in_cents": 1,
+    "price_model": "FREE",
     "has_free_trial": true,
-    "unit_name": "seat",
+    "unit_name": "unit_name",
     "state": "published",
     "bullets": [
-      "Up to 25 private repositories",
-      "11 concurrent builds"
+      "bullet"
     ]
   }
 }

@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/schemas/app-permissions/example",
+      "json": {
+        "contents": "read",
+        "issues": "read",
+        "deployments": "write",
+        "single_file": "read"
+      }
+    }
+  ]
+}

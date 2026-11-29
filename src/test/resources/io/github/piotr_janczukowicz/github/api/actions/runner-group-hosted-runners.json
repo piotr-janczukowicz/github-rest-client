@@ -2,34 +2,34 @@
   "total_count": 1,
   "runners": [
     {
-      "id": 1,
-      "name": "name-sample",
-      "runner_group_id": 1,
+      "id": 3000000000,
+      "name": "my-github-hosted-runner",
+      "runner_group_id": 3000000000,
       "image_details": {
-        "id": "id-sample",
+        "id": "ubuntu-20.04",
         "size_gb": 1,
-        "display_name": "displayName-sample",
+        "display_name": "display_name",
         "source": "github",
-        "version": "version-sample"
+        "version": "latest"
       },
       "machine_size_details": {
-        "id": "id-sample",
+        "id": "8-core",
         "cpu_cores": 1,
         "memory_gb": 1,
         "storage_gb": 1
       },
       "status": "Ready",
-      "platform": "platform-sample",
+      "platform": "linux-x64",
       "maximum_runners": 1,
       "public_ip_enabled": true,
       "public_ips": [
         {
           "enabled": true,
-          "prefix": "prefix-sample",
+          "prefix": "20.80.208.150",
           "length": 1
         }
       ],
-      "last_active_on": "2024-01-02T03:04:05Z",
+      "last_active_on": "2026-01-01T00:00:00Z",
       "image_gen": true
     }
   ]

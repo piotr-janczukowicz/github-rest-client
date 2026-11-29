@@ -1,57 +1,39 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The default repository access level for Dependabot updates. */
-@CatalogSchema({
-    "components/schemas/dependabot-repository-access-details/properties/default_level",
-    "operations/dependabot/set-repository-access-default-level/requestBody/properties/default_level",
-    "operations/dependabot/set-repository-access-default-level-for-enterprise/requestBody/properties/default_level"
-})
 public enum GitHubDependabotRepositoryAccessDefaultLevel {
     PUBLIC("public"),
-    INTERNAL("internal");
+    INTERNAL("internal"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubDependabotRepositoryAccessDefaultLevel> WIRE_INDEX = EnumUtils.index(
-            GitHubDependabotRepositoryAccessDefaultLevel.class,
-            GitHubDependabotRepositoryAccessDefaultLevel::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDependabotRepositoryAccessDefaultLevel> VALUE_INDEX =
+            EnumUtils.index(
+                    GitHubDependabotRepositoryAccessDefaultLevel.class,
+                    GitHubDependabotRepositoryAccessDefaultLevel::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDependabotRepositoryAccessDefaultLevel(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDependabotRepositoryAccessDefaultLevel(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves Dependabot repository access default level from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubDependabotRepositoryAccessDefaultLevel
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known Dependabot repository access default level
      */
     @JsonCreator
-    public static GitHubDependabotRepositoryAccessDefaultLevel fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub Dependabot repository access default level: " + value));
+    public static GitHubDependabotRepositoryAccessDefaultLevel of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

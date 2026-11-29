@@ -2,98 +2,93 @@ package io.github.piotr_janczukowicz.github.api.copilot;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubSetCopilotTeamCustomizationsPayloadTest {
 
     @Test
-    void gitHubSetCopilotTeamCustomizationsPayload_shouldExposeComponents_whenBuiltFromFixture() {
+    void constructor_shouldCopyPluginAssignments_whenSourceChanges() {
+        final Map<String, GitHubSetCopilotTeamCustomizationsPluginAssignment> source =
+                new HashMap<>(Map.of("key", CopilotCatalogFixtures.setCopilotTeamCustomizationsPluginAssignment()));
         final GitHubSetCopilotTeamCustomizationsPayload value =
-                CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload();
+                GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder(
+                                CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload())
+                        .pluginAssignments(source)
+                        .build();
 
-        assertSoftly(softly -> {
-            softly.assertThat(value.pluginAssignments())
-                    .isEqualTo(Map.of(
-                            "code-review@acme-marketplace",
-                            CopilotCatalogFixtures.setCopilotTeamCustomizationsPluginAssignment()));
-            softly.assertThat(value.extraKnownMarketplaces())
-                    .isEqualTo(Map.of("acme-marketplace", Map.of("source", "github")));
-            softly.assertThat(value.additionalPropertiesForJson())
-                    .containsExactly(Map.entry("futureSetting", "enabled"));
-        });
+        source.clear();
+
+        assertThat(value.pluginAssignments())
+                .isEqualTo(Map.of("key", CopilotCatalogFixtures.setCopilotTeamCustomizationsPluginAssignment()));
     }
 
     @Test
-    void constructor_shouldThrow_whenAdditionalPropertiesNull() {
+    void constructor_shouldCopyExtraKnownMarketplaces_whenSourceChanges() {
+        final Map<String, Map<String, Object>> source = new HashMap<>(Map.of("key", Map.of("key", "value")));
+        final GitHubSetCopilotTeamCustomizationsPayload value =
+                GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder(
+                                CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload())
+                        .extraKnownMarketplaces(source)
+                        .build();
+
+        source.clear();
+
+        assertThat(value.extraKnownMarketplaces()).isEqualTo(Map.of("key", Map.of("key", "value")));
+    }
+
+    @Test
+    void constructor_shouldKeepANullValue_whenAdditionalPropertiesHasOne() {
+        final Map<String, Object> values = new HashMap<>();
+        values.put("k", null);
+
+        final GitHubSetCopilotTeamCustomizationsPayload value =
+                GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder(
+                                CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload())
+                        .additionalProperties(values)
+                        .build();
+
+        assertThat(value.additionalProperties()).containsEntry("k", null);
+    }
+
+    @Test
+    void constructor_shouldCopyAdditionalProperties_whenSourceChanges() {
+        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final GitHubSetCopilotTeamCustomizationsPayload value =
+                GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder(
+                                CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload())
+                        .additionalProperties(source)
+                        .build();
+
+        source.clear();
+
+        assertThat(value.additionalProperties()).isEqualTo(Map.of("key", "value"));
+    }
+
+    @Test
+    void constructor_shouldGiveAnEmptyMap_whenAdditionalPropertiesIsNull() {
+        final GitHubSetCopilotTeamCustomizationsPayload value =
+                GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder(
+                                CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload())
+                        .additionalProperties(null)
+                        .build();
+
+        assertThat(value.additionalProperties()).isEmpty();
+    }
+
+    @Test
+    void constructor_shouldRefuseANamedKey_whenAdditionalPropertiesHoldsPluginAssignments() {
         final GitHubSetCopilotTeamCustomizationsPayloadBuilder builder =
                 GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder(
                                 CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload())
-                        .additionalProperties(null);
+                        .additionalProperties(Map.of("pluginAssignments", "value"));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("additionalProperties");
-    }
-
-    @Test
-    void constructor_shouldAcceptNull_whenMapsNull() {
-        final GitHubSetCopilotTeamCustomizationsPayload value =
-                GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder()
-                        .additionalProperties(Map.of())
-                        .build();
-
-        assertSoftly(softly -> {
-            softly.assertThat(value.pluginAssignments()).isNull();
-            softly.assertThat(value.extraKnownMarketplaces()).isNull();
-            softly.assertThat(value.additionalPropertiesForJson()).isEmpty();
-        });
-    }
-
-    @Test
-    void constructor_shouldCopy_whenMapsGiven() {
-        final Map<String, GitHubSetCopilotTeamCustomizationsPluginAssignment> plugins = new HashMap<>();
-        plugins.put(
-                "code-review@acme-marketplace", CopilotCatalogFixtures.setCopilotTeamCustomizationsPluginAssignment());
-        final Map<String, Map<String, Object>> marketplaces = new HashMap<>();
-        marketplaces.put("acme-marketplace", Map.of("source", "github"));
-        final Map<String, Object> additional = new HashMap<>();
-        additional.put("futureSetting", "enabled");
-        final GitHubSetCopilotTeamCustomizationsPayload value =
-                GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder()
-                        .pluginAssignments(plugins)
-                        .extraKnownMarketplaces(marketplaces)
-                        .additionalProperties(additional)
-                        .build();
-
-        plugins.clear();
-        marketplaces.clear();
-        additional.clear();
-
-        assertSoftly(softly -> {
-            softly.assertThat(value.pluginAssignments()).hasSize(1);
-            softly.assertThat(value.extraKnownMarketplaces()).hasSize(1);
-            softly.assertThat(value.additionalPropertiesForJson()).hasSize(1);
-        });
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"pluginAssignments", "extraKnownMarketplaces"})
-    void constructor_shouldThrow_whenAdditionalPropertiesRepeatNamedKey(final String key) {
-        final GitHubSetCopilotTeamCustomizationsPayloadBuilder builder =
-                GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder(
-                                CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload())
-                        .additionalProperties(Map.of(key, "x"));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(key);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("pluginAssignments");
     }
 }

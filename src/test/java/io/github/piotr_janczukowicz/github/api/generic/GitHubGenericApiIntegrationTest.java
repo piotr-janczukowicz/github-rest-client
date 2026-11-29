@@ -169,7 +169,7 @@ class GitHubGenericApiIntegrationTest {
                 .minRateLimitWait(Duration.ZERO)
                 .build();
         final GitHubClientConfiguration configuration = GitHubClientConfiguration.builder()
-                .configuration(TestClients.configuration(URI.create(HTTP.baseUri() + "/")))
+                .baseUri(URI.create(HTTP.baseUri() + "/"))
                 .retry(retry)
                 .build();
         return GitHubClients.createTokenClient(TestClients.auth(), TestClients.USER_AGENT, configuration);

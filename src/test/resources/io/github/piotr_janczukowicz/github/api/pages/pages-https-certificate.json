@@ -1,9 +1,8 @@
-{
-  "state": "approved",
-  "description": "Certificate is approved",
-  "domains": [
-    "example.com",
-    "www.example.com"
-  ],
-  "expires_at": "2026-12-31"
-}
+{
+  "state": "new",
+  "description": "Certificate is approved",
+  "domains": [
+    "domain"
+  ],
+  "expires_at": "2026-01-01"
+}

@@ -10,8 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsWorkflowAccessToRepositoryTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenAccessLevelNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsWorkflowAccessToRepository(null));
+    void constructor_shouldRefuseNull_whenAccessLevelIsNull() {
+        final GitHubActionsWorkflowAccessToRepositoryBuilder builder =
+                GitHubActionsWorkflowAccessToRepositoryBuilder.builder(
+                                ActionsCatalogFixtures.actionsWorkflowAccessToRepository())
+                        .accessLevel(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("accessLevel");
     }

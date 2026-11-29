@@ -4,88 +4,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubActionsHostedRunnerCustomImageTest {
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenPlatformNull() {
-        final int id = 1;
-        final int totalVersionsSize = 1;
-        final String name = "name-sample";
-        final String source = "source-sample";
-        final int versionsCount = 1;
-        final String latestVersion = "latestVersion-sample";
-        final String state = "state-sample";
-
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsHostedRunnerCustomImage(
-                id, null, totalVersionsSize, name, source, versionsCount, latestVersion, state));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("platform");
+    private static GitHubActionsHostedRunnerCustomImageBuilder valid() {
+        return GitHubActionsHostedRunnerCustomImageBuilder.builder(
+                ActionsCatalogFixtures.actionsHostedRunnerCustomImage());
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenNameNull() {
-        final int id = 1;
-        final String platform = "platform-sample";
-        final int totalVersionsSize = 1;
-        final String source = "source-sample";
-        final int versionsCount = 1;
-        final String latestVersion = "latestVersion-sample";
-        final String state = "state-sample";
-
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsHostedRunnerCustomImage(
-                id, platform, totalVersionsSize, null, source, versionsCount, latestVersion, state));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("platform", valid().platform(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("source", valid().source(null)),
+                Arguments.of("latestVersion", valid().latestVersion(null)),
+                Arguments.of("state", valid().state(null)));
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenSourceNull() {
-        final int id = 1;
-        final String platform = "platform-sample";
-        final int totalVersionsSize = 1;
-        final String name = "name-sample";
-        final int versionsCount = 1;
-        final String latestVersion = "latestVersion-sample";
-        final String state = "state-sample";
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubActionsHostedRunnerCustomImageBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsHostedRunnerCustomImage(
-                id, platform, totalVersionsSize, name, null, versionsCount, latestVersion, state));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("source");
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenLatestVersionNull() {
-        final int id = 1;
-        final String platform = "platform-sample";
-        final int totalVersionsSize = 1;
-        final String name = "name-sample";
-        final String source = "source-sample";
-        final int versionsCount = 1;
-        final String state = "state-sample";
-
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsHostedRunnerCustomImage(
-                id, platform, totalVersionsSize, name, source, versionsCount, null, state));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("latestVersion");
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenStateNull() {
-        final int id = 1;
-        final String platform = "platform-sample";
-        final int totalVersionsSize = 1;
-        final String name = "name-sample";
-        final String source = "source-sample";
-        final int versionsCount = 1;
-        final String latestVersion = "latestVersion-sample";
-
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsHostedRunnerCustomImage(
-                id, platform, totalVersionsSize, name, source, versionsCount, latestVersion, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

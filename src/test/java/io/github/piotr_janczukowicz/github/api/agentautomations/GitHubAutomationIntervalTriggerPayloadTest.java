@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -11,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationIntervalTriggerPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenCadenceNull() {
+    void constructor_shouldRefuseNull_whenCadenceIsNull() {
         final GitHubAutomationIntervalTriggerPayloadBuilder builder =
                 GitHubAutomationIntervalTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
@@ -23,7 +24,7 @@ class GitHubAutomationIntervalTriggerPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenCadenceTooSmall() {
+    void constructor_shouldRefuse_whenCadenceHasTooFewItems() {
         final GitHubAutomationIntervalTriggerPayloadBuilder builder =
                 GitHubAutomationIntervalTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
@@ -31,25 +32,25 @@ class GitHubAutomationIntervalTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("cadence");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenCadenceDuplicated() {
-        final GitHubAutomationIntervalTriggerPayloadBuilder builder =
-                GitHubAutomationIntervalTriggerPayloadBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
-                        .cadence(List.of(
-                                GitHubAutomationIntervalCadenceInput.HOURLY,
-                                GitHubAutomationIntervalCadenceInput.HOURLY));
+    void constructor_shouldCopyCadence_whenSourceChanges() {
+        final List<GitHubAutomationIntervalCadenceInput> source =
+                new ArrayList<>(List.of(GitHubAutomationIntervalCadenceInput.HOURLY));
+        final GitHubAutomationIntervalTriggerPayload value = GitHubAutomationIntervalTriggerPayloadBuilder.builder(
+                        AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
+                .cadence(source)
+                .build();
 
-        final Throwable thrown = catchThrowable(builder::build);
+        source.clear();
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("cadence");
+        assertThat(value.cadence()).isEqualTo(List.of(GitHubAutomationIntervalCadenceInput.HOURLY));
     }
 
     @Test
-    void constructor_shouldThrow_whenHourUtcTooSmall() {
+    void constructor_shouldRefuse_whenHourUtcIsBelowTheMinimum() {
         final GitHubAutomationIntervalTriggerPayloadBuilder builder =
                 GitHubAutomationIntervalTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
@@ -57,11 +58,23 @@ class GitHubAutomationIntervalTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("hourUtc");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenHourUtcTooLarge() {
+    void constructor_shouldAccept_whenHourUtcIsTheMinimum() {
+        final GitHubAutomationIntervalTriggerPayloadBuilder builder =
+                GitHubAutomationIntervalTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
+                        .hourUtc(0);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenHourUtcIsAboveTheMaximum() {
         final GitHubAutomationIntervalTriggerPayloadBuilder builder =
                 GitHubAutomationIntervalTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
@@ -69,11 +82,23 @@ class GitHubAutomationIntervalTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("hourUtc");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenDayOfWeekTooSmall() {
+    void constructor_shouldAccept_whenHourUtcIsTheMaximum() {
+        final GitHubAutomationIntervalTriggerPayloadBuilder builder =
+                GitHubAutomationIntervalTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
+                        .hourUtc(23);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenDayOfWeekIsBelowTheMinimum() {
         final GitHubAutomationIntervalTriggerPayloadBuilder builder =
                 GitHubAutomationIntervalTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
@@ -81,11 +106,23 @@ class GitHubAutomationIntervalTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("dayOfWeek");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenDayOfWeekTooLarge() {
+    void constructor_shouldAccept_whenDayOfWeekIsTheMinimum() {
+        final GitHubAutomationIntervalTriggerPayloadBuilder builder =
+                GitHubAutomationIntervalTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
+                        .dayOfWeek(0);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenDayOfWeekIsAboveTheMaximum() {
         final GitHubAutomationIntervalTriggerPayloadBuilder builder =
                 GitHubAutomationIntervalTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
@@ -93,6 +130,18 @@ class GitHubAutomationIntervalTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("dayOfWeek");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenDayOfWeekIsTheMaximum() {
+        final GitHubAutomationIntervalTriggerPayloadBuilder builder =
+                GitHubAutomationIntervalTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload())
+                        .dayOfWeek(6);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

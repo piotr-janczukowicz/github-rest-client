@@ -1,50 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.ratelimit;
 
-final class RatelimitCatalogFixtures {
+public final class RatelimitCatalogFixtures {
 
     private RatelimitCatalogFixtures() {}
 
-    static GitHubRateLimit rateLimit() {
-        return rateLimit(5_000, 4_999, 1_590_701_888, 1);
+    public static GitHubRateLimit rateLimit() {
+        return GitHubRateLimitBuilder.builder()
+                .limit(1)
+                .remaining(1)
+                .reset(3_000_000_000L)
+                .used(1)
+                .build();
     }
 
-    static GitHubRateLimitResources rateLimitResources() {
-        return new GitHubRateLimitResources(
-                rateLimit(),
-                rateLimit(30, 29, 1_590_701_888, 1),
-                rateLimit(),
-                rateLimit(10, 9, 1_590_701_888, 1),
-                rateLimit(100, 99, 1_590_701_888, 1),
-                rateLimit(),
-                rateLimit(10_000, 9_999, 1_590_701_888, 1),
-                rateLimit(15_000, 14_999, 1_590_701_888, 1),
-                rateLimit(100, 99, 1_590_701_888, 1),
-                rateLimit(100, 99, 1_590_701_888, 1),
-                rateLimit(10, 9, 1_590_701_888, 1),
-                rateLimit(200, 199, 1_590_701_888, 1));
+    public static GitHubRateLimitOverview rateLimitOverview() {
+        return GitHubRateLimitOverviewBuilder.builder()
+                .resources(rateLimitResources())
+                .build();
     }
 
-    static GitHubRateLimitOverview rateLimitOverview() {
-        return new GitHubRateLimitOverview(rateLimitResources());
-    }
-
-    static GitHubRateLimitOverview rateLimitOverviewWithoutCodeSearch() {
-        return new GitHubRateLimitOverview(new GitHubRateLimitResources(
-                rateLimit(),
-                rateLimit(30, 29, 1_590_701_888, 1),
-                rateLimit(5_000, 4_000, 1_590_701_888, 1_000),
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null));
-    }
-
-    private static GitHubRateLimit rateLimit(final int limit, final int remaining, final long reset, final int used) {
-        return new GitHubRateLimit(limit, remaining, reset, used);
+    public static GitHubRateLimitResources rateLimitResources() {
+        return GitHubRateLimitResourcesBuilder.builder()
+                .core(rateLimit())
+                .graphql(rateLimit())
+                .search(rateLimit())
+                .codeSearch(rateLimit())
+                .sourceImport(rateLimit())
+                .integrationManifest(rateLimit())
+                .actionsRunnerRegistration(rateLimit())
+                .scim(rateLimit())
+                .dependencySnapshots(rateLimit())
+                .dependencySbom(rateLimit())
+                .codeScanningAutofix(rateLimit())
+                .copilotUsageRecords(rateLimit())
+                .build();
     }
 }

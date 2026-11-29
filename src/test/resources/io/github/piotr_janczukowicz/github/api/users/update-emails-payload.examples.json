@@ -1,0 +1,23 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1user~1emails/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "emails": [
+          "octocat@github.com",
+          "mona@github.com",
+          "octocat@octocat.org"
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1user~1emails/delete/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "emails": [
+          "octocat@github.com",
+          "mona@github.com"
+        ]
+      }
+    }
+  ]
+}

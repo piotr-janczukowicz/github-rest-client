@@ -1,0 +1,10 @@
+{
+  "workflow_path": {
+    "include": [
+      "include"
+    ],
+    "exclude": [
+      "exclude"
+    ]
+  }
+}

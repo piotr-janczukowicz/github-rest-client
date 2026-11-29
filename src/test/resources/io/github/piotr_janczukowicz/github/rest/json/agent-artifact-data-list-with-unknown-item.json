@@ -1,0 +1,13 @@
+[
+  {
+    "id": 7,
+    "global_id": "g"
+  },
+  {
+    "new_field": "x"
+  },
+  {
+    "head_ref": "h",
+    "base_ref": "b"
+  }
+]

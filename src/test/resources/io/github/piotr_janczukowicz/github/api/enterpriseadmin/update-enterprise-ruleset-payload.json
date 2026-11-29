@@ -1,10 +1,10 @@
 {
-  "name": "sample-ruleset",
+  "name": "name",
   "target": "branch",
-  "enforcement": "active",
+  "enforcement": "disabled",
   "bypass_actors": [
     {
-      "actor_id": 1,
+      "actor_id": 3000000000,
       "actor_type": "Integration",
       "bypass_mode": "always"
     }
@@ -12,27 +12,27 @@
   "conditions": {
     "organization_name": {
       "include": [
-        "octo-org"
+        "include"
       ],
       "exclude": [
-        "octo-org-archive"
+        "exclude"
       ]
     },
     "repository_name": {
       "include": [
-        "Hello-World"
+        "include"
       ],
       "exclude": [
-        "secret-*"
+        "exclude"
       ],
-      "protected": false
+      "protected": true
     },
     "ref_name": {
       "include": [
-        "refs/heads/main"
+        "include"
       ],
       "exclude": [
-        "refs/heads/dev*"
+        "exclude"
       ]
     }
   },

@@ -2,14 +2,14 @@
   "total_count": 1,
   "custom_deployment_protection_rules": [
     {
-      "id": 3,
-      "node_id": "IEH37kRlcGxveW1lbnRTdGF0ddiv",
+      "id": 3000000000,
+      "node_id": "MDQ6R2F0ZTM1MTU=",
       "enabled": true,
       "app": {
-        "id": 1,
-        "slug": "a-custom-app",
-        "integration_url": "https://api.github.com/apps/a-custom-app",
-        "node_id": "GHT58kRlcGxveW1lbnRTdTY!bbcy"
+        "id": 3000000000,
+        "slug": "my-custom-app",
+        "integration_url": "https://api.github.com/apps/custom-app-slug",
+        "node_id": "MDQ6R2F0ZTM1MTU="
       }
     }
   ]

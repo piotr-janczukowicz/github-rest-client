@@ -1,38 +1,19 @@
 package io.github.piotr_janczukowicz.github.api;
 
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.ARTIFACT_CLUSTER;
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.ARTIFACT_DIGEST;
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.ARTIFACT_GITHUB_REPOSITORY;
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.CODE_SCANNING_REF;
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.COMMIT_SHA;
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION;
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.EXTERNAL_PROPERTIES_DISPLAY_NAME;
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.GIT_REF;
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.HTTPS_URL;
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.PACKAGE_URL;
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.SSH_PUBLIC_KEY;
-import static io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns.SSH_SIGNING_KEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.lang.reflect.Constructor;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubSchemaPatternsTest {
-
-    private static final String HEX_39 = "0123456789abcdef0123456789abcdef0123456";
-    private static final String HEX_40 = "0123456789abcdef0123456789abcdef01234567";
-    private static final String HEX_41 = HEX_40 + "0";
-    private static final String HEX_63 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde";
-    private static final String HEX_64 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    private static final String HEX_65 = HEX_64 + "0";
-    private static final String SSH_ED25519_KEY = "AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyMaterial";
-    private static final String SK_SSH_ED25519_LINE = "sk-ssh-ed25519@openssh.com " + SSH_ED25519_KEY;
 
     @Test
     void constructor_shouldThrow_whenInvoked() throws Exception {
@@ -44,193 +25,274 @@ class GitHubSchemaPatternsTest {
         assertThat(thrown).hasCauseInstanceOf(UnsupportedOperationException.class);
     }
 
-    @Test
-    void encryptedValue_shouldMatchBase64Only() {
-        assertThat(GitHubSchemaPatterns.ENCRYPTED_VALUE.matcher("YWJjZA==").matches())
-                .isTrue();
-        assertThat(GitHubSchemaPatterns.ENCRYPTED_VALUE.matcher("not base64!").matches())
-                .isFalse();
+    private static Stream<Arguments> constants() {
+        return Stream.of(
+                Arguments.of("ARTIFACT_CLUSTER", GitHubSchemaPatterns.ARTIFACT_CLUSTER, "^[a-zA-Z0-9._-]+$"),
+                Arguments.of("ARTIFACT_DIGEST", GitHubSchemaPatterns.ARTIFACT_DIGEST, "^sha256:[a-f0-9]{64}$"),
+                Arguments.of(
+                        "ARTIFACT_GITHUB_REPOSITORY",
+                        GitHubSchemaPatterns.ARTIFACT_GITHUB_REPOSITORY,
+                        "^[A-Za-z0-9.\\-_]+$"),
+                Arguments.of(
+                        "CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "^refs/(heads|tags|pull)/.*$"),
+                Arguments.of("COMMIT_SHA", GitHubSchemaPatterns.COMMIT_SHA, "^([0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?)$"),
+                Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "^\\d+\\.\\d+\\.\\d+$"),
+                Arguments.of(
+                        "ENCRYPTED_VALUE",
+                        GitHubSchemaPatterns.ENCRYPTED_VALUE,
+                        "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$"),
+                Arguments.of(
+                        "EXTERNAL_PROPERTIES_DISPLAY_NAME",
+                        GitHubSchemaPatterns.EXTERNAL_PROPERTIES_DISPLAY_NAME,
+                        "^[a-zA-Z0-9]+$"),
+                Arguments.of("GHES_BUILD_ID", GitHubSchemaPatterns.GHES_BUILD_ID, "[0-9a-f]{8}"),
+                Arguments.of("GHES_VERSION", GitHubSchemaPatterns.GHES_VERSION, "\\d\\.\\d{2}\\.\\d"),
+                Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, "^refs/"),
+                Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "^https://"),
+                Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "^pkg"),
+                Arguments.of(
+                        "SSH_PUBLIC_KEY",
+                        GitHubSchemaPatterns.SSH_PUBLIC_KEY,
+                        "^ssh-(rsa|dss|ed25519) |^ecdsa-sha2-nistp(256|384|521) "),
+                Arguments.of(
+                        "SSH_SIGNING_KEY",
+                        GitHubSchemaPatterns.SSH_SIGNING_KEY,
+                        "^ssh-(rsa|dss|ed25519) |^ecdsa-sha2-nistp(256|384|521) |^(sk-ssh-ed25519|sk-ecdsa-sha2-nistp256)@openssh.com "));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"my-cluster.01_prod", "ClusterA"})
-    void artifactCluster_shouldMatch_whenValueIsValid(final String value) {
-        assertThat(containsMatch(ARTIFACT_CLUSTER, value)).isTrue();
+    @MethodSource("constants")
+    @ParameterizedTest(name = "{0}")
+    void constant_shouldHoldTheSpecRegex_whenItIsCompiled(
+            final String constant, final Pattern pattern, final String regex) {
+        assertThat(pattern.pattern()).isEqualTo(regex);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"my cluster", "cluster/prod", ""})
-    void artifactCluster_shouldNotMatch_whenValueIsInvalid(final String value) {
-        assertThat(containsMatch(ARTIFACT_CLUSTER, value)).isFalse();
+    private static Stream<Arguments> matched() {
+        return Stream.of(
+                Arguments.of("ARTIFACT_CLUSTER", GitHubSchemaPatterns.ARTIFACT_CLUSTER, "a"),
+                Arguments.of(
+                        "ARTIFACT_DIGEST",
+                        GitHubSchemaPatterns.ARTIFACT_DIGEST,
+                        "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+                Arguments.of("ARTIFACT_GITHUB_REPOSITORY", GitHubSchemaPatterns.ARTIFACT_GITHUB_REPOSITORY, "A"),
+                Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "refs/heads/"),
+                Arguments.of("COMMIT_SHA", GitHubSchemaPatterns.COMMIT_SHA, "0000000000000000000000000000000000000000"),
+                Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "1.1.1"),
+                Arguments.of("ENCRYPTED_VALUE", GitHubSchemaPatterns.ENCRYPTED_VALUE, "AA=="),
+                Arguments.of(
+                        "EXTERNAL_PROPERTIES_DISPLAY_NAME", GitHubSchemaPatterns.EXTERNAL_PROPERTIES_DISPLAY_NAME, "a"),
+                Arguments.of("GHES_BUILD_ID", GitHubSchemaPatterns.GHES_BUILD_ID, "00000000"),
+                Arguments.of("GHES_VERSION", GitHubSchemaPatterns.GHES_VERSION, "0.00.0"),
+                Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, "refs/"),
+                Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "https://"),
+                Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "pkg"),
+                Arguments.of("SSH_PUBLIC_KEY", GitHubSchemaPatterns.SSH_PUBLIC_KEY, "ssh-rsa "),
+                Arguments.of("SSH_SIGNING_KEY", GitHubSchemaPatterns.SSH_SIGNING_KEY, "ssh-rsa "));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"sha256:" + HEX_64})
-    void artifactDigest_shouldMatch_whenValueIsSha256Digest(final String value) {
-        assertThat(containsMatch(ARTIFACT_DIGEST, value)).isTrue();
+    @MethodSource("matched")
+    @ParameterizedTest(name = "{0}")
+    void constant_shouldMatch_whenTheValueIsPlain(final String constant, final Pattern pattern, final String value) {
+        assertThat(pattern.matcher(value).find()).isTrue();
     }
 
-    @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "sha256:" + HEX_63,
-                "sha512:" + HEX_64,
-                "sha256:" + HEX_64 + "00",
-                "sha256:0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
-            })
-    void artifactDigest_shouldNotMatch_whenValueIsNotSha256Digest(final String value) {
-        assertThat(containsMatch(ARTIFACT_DIGEST, value)).isFalse();
+    private static Stream<Arguments> refused() {
+        return Stream.of(
+                Arguments.of("ARTIFACT_CLUSTER", GitHubSchemaPatterns.ARTIFACT_CLUSTER, "!"),
+                Arguments.of("ARTIFACT_DIGEST", GitHubSchemaPatterns.ARTIFACT_DIGEST, "x"),
+                Arguments.of("ARTIFACT_GITHUB_REPOSITORY", GitHubSchemaPatterns.ARTIFACT_GITHUB_REPOSITORY, "!"),
+                Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "x"),
+                Arguments.of("COMMIT_SHA", GitHubSchemaPatterns.COMMIT_SHA, "x"),
+                Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "x"),
+                Arguments.of("ENCRYPTED_VALUE", GitHubSchemaPatterns.ENCRYPTED_VALUE, "x"),
+                Arguments.of(
+                        "EXTERNAL_PROPERTIES_DISPLAY_NAME", GitHubSchemaPatterns.EXTERNAL_PROPERTIES_DISPLAY_NAME, "!"),
+                Arguments.of("GHES_BUILD_ID", GitHubSchemaPatterns.GHES_BUILD_ID, "x"),
+                Arguments.of("GHES_VERSION", GitHubSchemaPatterns.GHES_VERSION, "x"),
+                Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, "x"),
+                Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "x"),
+                Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "x"),
+                Arguments.of("SSH_PUBLIC_KEY", GitHubSchemaPatterns.SSH_PUBLIC_KEY, "x"),
+                Arguments.of("SSH_SIGNING_KEY", GitHubSchemaPatterns.SSH_SIGNING_KEY, "x"));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"my.repo-name_1", "Repo"})
-    void artifactGithubRepository_shouldMatch_whenValueIsValid(final String value) {
-        assertThat(containsMatch(ARTIFACT_GITHUB_REPOSITORY, value)).isTrue();
+    @MethodSource("refused")
+    @ParameterizedTest(name = "{0}")
+    void constant_shouldNotMatch_whenTheValueIsOutsideIt(
+            final String constant, final Pattern pattern, final String value) {
+        assertThat(pattern.matcher(value).find()).isFalse();
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"my repo", "repo/name", ""})
-    void artifactGithubRepository_shouldNotMatch_whenValueIsInvalid(final String value) {
-        assertThat(containsMatch(ARTIFACT_GITHUB_REPOSITORY, value)).isFalse();
+    private static Stream<Arguments> sampleAccepted() {
+        return Stream.of(
+                Arguments.of("ARTIFACT_CLUSTER", GitHubSchemaPatterns.ARTIFACT_CLUSTER, "my-cluster.01_prod"),
+                Arguments.of("ARTIFACT_CLUSTER", GitHubSchemaPatterns.ARTIFACT_CLUSTER, "ClusterA"),
+                Arguments.of(
+                        "ARTIFACT_DIGEST",
+                        GitHubSchemaPatterns.ARTIFACT_DIGEST,
+                        "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
+                Arguments.of(
+                        "ARTIFACT_GITHUB_REPOSITORY",
+                        GitHubSchemaPatterns.ARTIFACT_GITHUB_REPOSITORY,
+                        "my.repo-name_1"),
+                Arguments.of("ARTIFACT_GITHUB_REPOSITORY", GitHubSchemaPatterns.ARTIFACT_GITHUB_REPOSITORY, "Repo"),
+                Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "refs/heads/x"),
+                Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "refs/tags/v1.0.0"),
+                Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "refs/pull/42/merge"),
+                Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "refs/pull/42/head"),
+                Arguments.of("COMMIT_SHA", GitHubSchemaPatterns.COMMIT_SHA, "0123456789abcdef0123456789abcdef01234567"),
+                Arguments.of(
+                        "COMMIT_SHA",
+                        GitHubSchemaPatterns.COMMIT_SHA,
+                        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
+                Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "1.0.0"),
+                Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "10.20.300"),
+                Arguments.of("ENCRYPTED_VALUE", GitHubSchemaPatterns.ENCRYPTED_VALUE, "YWJjZA=="),
+                Arguments.of(
+                        "EXTERNAL_PROPERTIES_DISPLAY_NAME",
+                        GitHubSchemaPatterns.EXTERNAL_PROPERTIES_DISPLAY_NAME,
+                        "Team123"),
+                Arguments.of(
+                        "EXTERNAL_PROPERTIES_DISPLAY_NAME", GitHubSchemaPatterns.EXTERNAL_PROPERTIES_DISPLAY_NAME, "A"),
+                Arguments.of(
+                        "EXTERNAL_PROPERTIES_DISPLAY_NAME",
+                        GitHubSchemaPatterns.EXTERNAL_PROPERTIES_DISPLAY_NAME,
+                        "ABC123XYZ"),
+                Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, "refs/heads/main"),
+                Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, "refs/tags/v1"),
+                Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, "refs/"),
+                Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "https://registry.example.com/artifact"),
+                Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "https://"),
+                Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "pkg:maven/org.example/lib@1.0.0"),
+                Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "pkg:npm/left-pad@1.3.0"),
+                Arguments.of(
+                        "SSH_PUBLIC_KEY",
+                        GitHubSchemaPatterns.SSH_PUBLIC_KEY,
+                        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyMaterial"),
+                Arguments.of(
+                        "SSH_PUBLIC_KEY",
+                        GitHubSchemaPatterns.SSH_PUBLIC_KEY,
+                        "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ user@example"),
+                Arguments.of(
+                        "SSH_PUBLIC_KEY",
+                        GitHubSchemaPatterns.SSH_PUBLIC_KEY,
+                        "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTY"),
+                Arguments.of(
+                        "SSH_SIGNING_KEY",
+                        GitHubSchemaPatterns.SSH_SIGNING_KEY,
+                        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyMaterial"),
+                Arguments.of(
+                        "SSH_SIGNING_KEY",
+                        GitHubSchemaPatterns.SSH_SIGNING_KEY,
+                        "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQ"),
+                Arguments.of(
+                        "SSH_SIGNING_KEY",
+                        GitHubSchemaPatterns.SSH_SIGNING_KEY,
+                        "sk-ssh-ed25519@openssh.com AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyMaterial"),
+                Arguments.of(
+                        "SSH_SIGNING_KEY",
+                        GitHubSchemaPatterns.SSH_SIGNING_KEY,
+                        "sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNh"));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"refs/heads/x", "refs/tags/v1.0.0", "refs/pull/42/merge", "refs/pull/42/head"})
-    void codeScanningRef_shouldMatch_whenRefIsHeadsTagsOrPull(final String value) {
-        assertThat(containsMatch(CODE_SCANNING_REF, value)).isTrue();
+    @MethodSource("sampleAccepted")
+    @ParameterizedTest(name = "{0}")
+    void constant_shouldMatch_whenTheSampleIsAccepted(
+            final String constant, final Pattern pattern, final String value) {
+        assertThat(pattern.matcher(value).find()).isTrue();
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"refs/foo", "refs/heads", "heads/x", "main"})
-    void codeScanningRef_shouldNotMatch_whenRefIsNotHeadsTagsOrPull(final String value) {
-        assertThat(containsMatch(CODE_SCANNING_REF, value)).isFalse();
+    private static Stream<Arguments> sampleRefused() {
+        return Stream.of(
+                Arguments.of("ARTIFACT_CLUSTER", GitHubSchemaPatterns.ARTIFACT_CLUSTER, "my cluster"),
+                Arguments.of("ARTIFACT_CLUSTER", GitHubSchemaPatterns.ARTIFACT_CLUSTER, "cluster/prod"),
+                Arguments.of("ARTIFACT_CLUSTER", GitHubSchemaPatterns.ARTIFACT_CLUSTER, ""),
+                Arguments.of(
+                        "ARTIFACT_DIGEST",
+                        GitHubSchemaPatterns.ARTIFACT_DIGEST,
+                        "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde"),
+                Arguments.of(
+                        "ARTIFACT_DIGEST",
+                        GitHubSchemaPatterns.ARTIFACT_DIGEST,
+                        "sha512:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
+                Arguments.of(
+                        "ARTIFACT_DIGEST",
+                        GitHubSchemaPatterns.ARTIFACT_DIGEST,
+                        "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef00"),
+                Arguments.of(
+                        "ARTIFACT_DIGEST",
+                        GitHubSchemaPatterns.ARTIFACT_DIGEST,
+                        "sha256:0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"),
+                Arguments.of("ARTIFACT_GITHUB_REPOSITORY", GitHubSchemaPatterns.ARTIFACT_GITHUB_REPOSITORY, "my repo"),
+                Arguments.of(
+                        "ARTIFACT_GITHUB_REPOSITORY", GitHubSchemaPatterns.ARTIFACT_GITHUB_REPOSITORY, "repo/name"),
+                Arguments.of("ARTIFACT_GITHUB_REPOSITORY", GitHubSchemaPatterns.ARTIFACT_GITHUB_REPOSITORY, ""),
+                Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "refs/foo"),
+                Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "refs/heads"),
+                Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "heads/x"),
+                Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "main"),
+                Arguments.of("COMMIT_SHA", GitHubSchemaPatterns.COMMIT_SHA, "0123456789abcdef0123456789abcdef0123456"),
+                Arguments.of(
+                        "COMMIT_SHA", GitHubSchemaPatterns.COMMIT_SHA, "0123456789abcdef0123456789abcdef012345670"),
+                Arguments.of(
+                        "COMMIT_SHA",
+                        GitHubSchemaPatterns.COMMIT_SHA,
+                        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0"),
+                Arguments.of("COMMIT_SHA", GitHubSchemaPatterns.COMMIT_SHA, "g0123456789abcdef0123456789abcdef0123456"),
+                Arguments.of("COMMIT_SHA", GitHubSchemaPatterns.COMMIT_SHA, ""),
+                Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "1.0"),
+                Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "v1.0.0"),
+                Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "1.0.0-beta"),
+                Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "1.0.0.0"),
+                Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, ""),
+                Arguments.of("ENCRYPTED_VALUE", GitHubSchemaPatterns.ENCRYPTED_VALUE, "not base64!"),
+                Arguments.of(
+                        "EXTERNAL_PROPERTIES_DISPLAY_NAME",
+                        GitHubSchemaPatterns.EXTERNAL_PROPERTIES_DISPLAY_NAME,
+                        "Team 123"),
+                Arguments.of(
+                        "EXTERNAL_PROPERTIES_DISPLAY_NAME",
+                        GitHubSchemaPatterns.EXTERNAL_PROPERTIES_DISPLAY_NAME,
+                        "Team-Name"),
+                Arguments.of(
+                        "EXTERNAL_PROPERTIES_DISPLAY_NAME",
+                        GitHubSchemaPatterns.EXTERNAL_PROPERTIES_DISPLAY_NAME,
+                        "Team_1"),
+                Arguments.of(
+                        "EXTERNAL_PROPERTIES_DISPLAY_NAME", GitHubSchemaPatterns.EXTERNAL_PROPERTIES_DISPLAY_NAME, ""),
+                Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, "heads/main"),
+                Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, "xrefs/heads/main"),
+                Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, ""),
+                Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "http://registry.example.com"),
+                Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "ftp://registry.example.com"),
+                Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "registry.example.com"),
+                Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "maven:pkg"),
+                Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "PKG:npm/x"),
+                Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "npm/left-pad"),
+                Arguments.of(
+                        "SSH_PUBLIC_KEY",
+                        GitHubSchemaPatterns.SSH_PUBLIC_KEY,
+                        "ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyMaterial"),
+                Arguments.of("SSH_PUBLIC_KEY", GitHubSchemaPatterns.SSH_PUBLIC_KEY, "ssh-ed25519"),
+                Arguments.of("SSH_PUBLIC_KEY", GitHubSchemaPatterns.SSH_PUBLIC_KEY, "ecdsa-sha2-nistp256AAAA"),
+                Arguments.of(
+                        "SSH_PUBLIC_KEY",
+                        GitHubSchemaPatterns.SSH_PUBLIC_KEY,
+                        "sk-ssh-ed25519@openssh.com AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyMaterial"),
+                Arguments.of(
+                        "SSH_SIGNING_KEY",
+                        GitHubSchemaPatterns.SSH_SIGNING_KEY,
+                        "ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyMaterial"),
+                Arguments.of("SSH_SIGNING_KEY", GitHubSchemaPatterns.SSH_SIGNING_KEY, "sk-ssh-ed25519@openssh.com"),
+                Arguments.of("SSH_SIGNING_KEY", GitHubSchemaPatterns.SSH_SIGNING_KEY, "sk-ed25519@openssh.com AAAA"),
+                Arguments.of(
+                        "SSH_SIGNING_KEY", GitHubSchemaPatterns.SSH_SIGNING_KEY, "sk-ssh-ed25519@openssh.comAAAA"));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {HEX_40, HEX_64})
-    void commitSha_shouldMatch_whenValueIsSha1OrSha256Hex(final String value) {
-        assertThat(containsMatch(COMMIT_SHA, value)).isTrue();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {HEX_39, HEX_41, HEX_65, "g" + HEX_39, ""})
-    void commitSha_shouldNotMatch_whenLengthOrCharacterIsInvalid(final String value) {
-        assertThat(containsMatch(COMMIT_SHA, value)).isFalse();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"1.0.0", "10.20.300"})
-    void customImageVersion_shouldMatch_whenValueIsMajorMinorPatch(final String value) {
-        assertThat(containsMatch(CUSTOM_IMAGE_VERSION, value)).isTrue();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"1.0", "v1.0.0", "1.0.0-beta", "1.0.0.0", ""})
-    void customImageVersion_shouldNotMatch_whenValueIsNotMajorMinorPatch(final String value) {
-        assertThat(containsMatch(CUSTOM_IMAGE_VERSION, value)).isFalse();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"Team123", "A", "ABC123XYZ"})
-    void externalPropertiesDisplayName_shouldMatch_whenValueIsAlphanumeric(final String value) {
-        assertThat(containsMatch(EXTERNAL_PROPERTIES_DISPLAY_NAME, value)).isTrue();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"Team 123", "Team-Name", "Team_1", ""})
-    void externalPropertiesDisplayName_shouldNotMatch_whenValueHasNonAlphanumeric(final String value) {
-        assertThat(containsMatch(EXTERNAL_PROPERTIES_DISPLAY_NAME, value)).isFalse();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"refs/heads/main", "refs/tags/v1", "refs/"})
-    void gitRef_shouldMatch_whenValueStartsWithRefs(final String value) {
-        assertThat(containsMatch(GIT_REF, value)).isTrue();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"heads/main", "xrefs/heads/main", ""})
-    void gitRef_shouldNotMatch_whenValueDoesNotStartWithRefs(final String value) {
-        assertThat(containsMatch(GIT_REF, value)).isFalse();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"https://registry.example.com/artifact", "https://"})
-    void httpsUrl_shouldMatch_whenValueStartsWithHttps(final String value) {
-        assertThat(containsMatch(HTTPS_URL, value)).isTrue();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"http://registry.example.com", "ftp://registry.example.com", "registry.example.com"})
-    void httpsUrl_shouldNotMatch_whenValueDoesNotStartWithHttps(final String value) {
-        assertThat(containsMatch(HTTPS_URL, value)).isFalse();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"pkg:maven/org.example/lib@1.0.0", "pkg:npm/left-pad@1.3.0"})
-    void packageUrl_shouldMatch_whenValueStartsWithPkg(final String value) {
-        assertThat(containsMatch(PACKAGE_URL, value)).isTrue();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"maven:pkg", "PKG:npm/x", "npm/left-pad"})
-    void packageUrl_shouldNotMatch_whenValueDoesNotStartWithPkg(final String value) {
-        assertThat(containsMatch(PACKAGE_URL, value)).isFalse();
-    }
-
-    @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "ssh-ed25519 " + SSH_ED25519_KEY,
-                "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ user@example",
-                "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTY"
-            })
-    void sshPublicKey_shouldMatch_whenKeyTypeIsFollowedBySpace(final String value) {
-        assertThat(containsMatch(SSH_PUBLIC_KEY, value)).isTrue();
-    }
-
-    @ParameterizedTest
-    @ValueSource(
-            strings = {"ssh-ed25519" + SSH_ED25519_KEY, "ssh-ed25519", "ecdsa-sha2-nistp256AAAA", SK_SSH_ED25519_LINE})
-    void sshPublicKey_shouldNotMatch_whenKeyTypeIsNotFollowedBySpace(final String value) {
-        assertThat(containsMatch(SSH_PUBLIC_KEY, value)).isFalse();
-    }
-
-    @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "ssh-ed25519 " + SSH_ED25519_KEY,
-                "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQ",
-                SK_SSH_ED25519_LINE,
-                "sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNh"
-            })
-    void sshSigningKey_shouldMatch_whenKeyTypeIsStandardOrSecurityKey(final String value) {
-        assertThat(containsMatch(SSH_SIGNING_KEY, value)).isTrue();
-    }
-
-    @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "ssh-ed25519" + SSH_ED25519_KEY,
-                "sk-ssh-ed25519@openssh.com",
-                "sk-ed25519@openssh.com AAAA",
-                "sk-ssh-ed25519@openssh.comAAAA"
-            })
-    void sshSigningKey_shouldNotMatch_whenKeyTypeOrSeparatorIsInvalid(final String value) {
-        assertThat(containsMatch(SSH_SIGNING_KEY, value)).isFalse();
-    }
-
-    @Test
-    void sshSigningKey_shouldMatch_whenSecurityKeyLine() {
-        assertThat(containsMatch(SSH_SIGNING_KEY, SK_SSH_ED25519_LINE)).isTrue();
-    }
-
-    @Test
-    void sshPublicKey_shouldNotMatch_whenSecurityKeyLine() {
-        assertThat(containsMatch(SSH_PUBLIC_KEY, SK_SSH_ED25519_LINE)).isFalse();
-    }
-
-    private static boolean containsMatch(final Pattern pattern, final String value) {
-        return pattern.matcher(value).find();
+    @MethodSource("sampleRefused")
+    @ParameterizedTest(name = "{0}")
+    void constant_shouldNotMatch_whenTheSampleIsRefused(
+            final String constant, final Pattern pattern, final String value) {
+        assertThat(pattern.matcher(value).find()).isFalse();
     }
 }

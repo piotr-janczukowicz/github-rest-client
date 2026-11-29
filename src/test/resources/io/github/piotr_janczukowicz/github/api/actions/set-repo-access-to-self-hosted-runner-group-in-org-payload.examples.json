@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1actions~1runner-groups~1{runner_group_id}~1repositories/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "selected_repository_ids": [
+          32,
+          91
+        ]
+      }
+    }
+  ]
+}

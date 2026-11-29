@@ -1,0 +1,12 @@
+{
+  "pull_request": {
+    "pull_request_number": 1,
+    "repository_id": 3000000000
+  },
+  "location": "location",
+  "geo": "EuropeWest",
+  "machine": "machine",
+  "devcontainer_path": "devcontainer_path",
+  "working_directory": "working_directory",
+  "idle_timeout_minutes": 1
+}

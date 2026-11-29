@@ -1,0 +1,19 @@
+[
+  {
+    "type": "dir",
+    "size": 3000000000,
+    "name": "name",
+    "path": "path",
+    "content": "content",
+    "sha": "sha",
+    "url": "url",
+    "git_url": "git_url",
+    "html_url": "html_url",
+    "download_url": "download_url",
+    "_links": {
+      "git": "git",
+      "html": "html",
+      "self": "self"
+    }
+  }
+]

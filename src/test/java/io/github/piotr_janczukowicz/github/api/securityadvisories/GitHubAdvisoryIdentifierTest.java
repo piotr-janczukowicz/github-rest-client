@@ -10,16 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubAdvisoryIdentifierTest {
 
     @Test
-    void constructor_shouldThrow_whenTypeNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubAdvisoryIdentifier(null, "CVE-2021-44228"));
+    void constructor_shouldRefuseNull_whenTypeIsNull() {
+        final GitHubAdvisoryIdentifierBuilder builder = GitHubAdvisoryIdentifierBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.advisoryIdentifier())
+                .type(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
     }
 
     @Test
-    void constructor_shouldThrow_whenValueNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubAdvisoryIdentifier(GitHubAdvisoryIdentifierType.CVE, null));
+    void constructor_shouldRefuseNull_whenValueIsNull() {
+        final GitHubAdvisoryIdentifierBuilder builder = GitHubAdvisoryIdentifierBuilder.builder(
+                        SecurityAdvisoriesCatalogFixtures.advisoryIdentifier())
+                .value(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }

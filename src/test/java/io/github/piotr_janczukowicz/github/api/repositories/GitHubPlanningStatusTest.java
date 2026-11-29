@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubPlanningStatusTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubPlanningStatusBuilder builder = GitHubPlanningStatusBuilder.builder(
                         RepositoriesCatalogFixtures.planningStatus())
                 .name(null);
@@ -21,7 +21,7 @@ class GitHubPlanningStatusTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenCategoryNull() {
+    void constructor_shouldRefuseNull_whenCategoryIsNull() {
         final GitHubPlanningStatusBuilder builder = GitHubPlanningStatusBuilder.builder(
                         RepositoriesCatalogFixtures.planningStatus())
                 .category(null);

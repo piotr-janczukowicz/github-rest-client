@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1contents~1{path}/delete/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "message": "my commit message",
+        "committer": {
+          "name": "Monalisa Octocat",
+          "email": "octocat@github.com"
+        },
+        "sha": "329688480d39049927147c162b9d2deaf885005f"
+      }
+    }
+  ]
+}

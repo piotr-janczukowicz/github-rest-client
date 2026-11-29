@@ -1,0 +1,24 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1environments~1{environment_name}~1deployment-branch-policies/post/requestBody/content/application~1json/examples/example-wildcard/value",
+      "json": {
+        "name": "release/*"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1environments~1{environment_name}~1deployment-branch-policies/post/requestBody/content/application~1json/examples/example-single-branch/value",
+      "json": {
+        "name": "main",
+        "type": "branch"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1environments~1{environment_name}~1deployment-branch-policies/post/requestBody/content/application~1json/examples/example-single-tag/value",
+      "json": {
+        "name": "v1",
+        "type": "tag"
+      }
+    }
+  ]
+}

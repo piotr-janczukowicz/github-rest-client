@@ -10,8 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubPackageDockerMetadataTest {
 
     @Test
-    void constructor_shouldThrow_whenTagsNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubPackageDockerMetadata(null));
+    void constructor_shouldRefuseNull_whenTagsIsNull() {
+        final GitHubPackageDockerMetadataBuilder builder = GitHubPackageDockerMetadataBuilder.builder(
+                        PackagesCatalogFixtures.packageDockerMetadata())
+                .tags(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("tags");
     }

@@ -1,51 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.metrics;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The time frame to display results for. */
-@CatalogSchema("components/parameters/per/schema")
 public enum GitHubTrafficPer {
     DAY("day"),
     WEEK("week");
 
-    private static final EnumUtils.WireIndex<GitHubTrafficPer> WIRE_INDEX =
-            EnumUtils.index(GitHubTrafficPer.class, GitHubTrafficPer::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubTrafficPer> VALUE_INDEX =
+            EnumUtils.index(GitHubTrafficPer.class, GitHubTrafficPer::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubTrafficPer(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubTrafficPer(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Time frame from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value wire value
-     * @return matching time frame
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known time frame
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubTrafficPer fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub traffic per value: " + value));
+    public static GitHubTrafficPer of(final String value) {
+        return VALUE_INDEX.require(value, "traffic per");
     }
 }

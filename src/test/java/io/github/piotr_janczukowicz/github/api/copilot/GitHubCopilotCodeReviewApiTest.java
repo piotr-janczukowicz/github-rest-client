@@ -1,316 +1,718 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubCopilotCodeReviewApiTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final String ORG = "octo-org";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final String BASE = "https://api.github.com";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubCopilotCodeReviewApi api() {
+        return new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubCopilotCodeReviewApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getEnterprisePolicy_shouldGet_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("enterprise-copilot-code-review-policy.json")));
+    void getEnterpriseCodeReviewPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubEnterpriseCopilotCodeReviewPolicy result = api().getEnterprisePolicy(ENTERPRISE);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getEnterpriseCodeReviewPolicy("enterprise"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getEnterpriseCodeReviewPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getEnterpriseCodeReviewPolicy("enterprise"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getEnterpriseCodeReviewPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubEnterpriseCopilotCodeReviewPolicy.class,
+                                "enterprise-copilot-code-review-policy.json")));
+
+        final GitHubEnterpriseCopilotCodeReviewPolicy result = api().getEnterpriseCodeReviewPolicy("enterprise");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.enterpriseCopilotCodeReviewPolicy());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().toString())
-                    .isEqualTo(BASE + "/enterprises/octo-enterprise/copilot/policies/code-review");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/copilot/policies/code-review");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void setEnterprisePolicy_shouldSend_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getEnterpriseCodeReviewPolicy_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().setEnterprisePolicy(ENTERPRISE, CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().getEnterpriseCodeReviewPolicy("enterprise"));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri().toString())
-                    .isEqualTo(BASE + "/enterprises/octo-enterprise/copilot/policies/code-review");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-        });
-    }
-
-    @Test
-    void setEnterprisePolicy_shouldThrow_whenPayloadNull() {
-        final GitHubCopilotCodeReviewApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.setEnterprisePolicy(ENTERPRISE, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void getOrganizationRunner_shouldGet_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("organization-copilot-code-review-runner.json")));
-
-        final GitHubOrganizationCopilotCodeReviewRunner result = api().getOrganizationRunner(ORG);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewRunner());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().toString()).isEqualTo(BASE + "/orgs/octo-org/copilot/code-review/runner");
-        });
-    }
-
-    @Test
-    void setOrganizationRunner_shouldSend_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("organization-copilot-code-review-runner.json")));
-
-        final GitHubOrganizationCopilotCodeReviewRunner result =
-                api().setOrganizationRunner(ORG, CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewRunner());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri().toString()).isEqualTo(BASE + "/orgs/octo-org/copilot/code-review/runner");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-        });
-    }
-
-    @Test
-    void setOrganizationRunner_shouldThrow_whenPayloadNull() {
-        final GitHubCopilotCodeReviewApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.setOrganizationRunner(ORG, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void getOrganizationSettings_shouldGet_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("organization-copilot-code-review-settings.json")));
-
-        final GitHubOrganizationCopilotCodeReviewSettings result = api().getOrganizationSettings(ORG);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewSettings());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().toString()).isEqualTo(BASE + "/orgs/octo-org/copilot/code-review/settings");
-        });
-    }
-
-    @Test
-    void updateOrganizationSettings_shouldSend_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("organization-copilot-code-review-settings.json")));
-
-        final GitHubOrganizationCopilotCodeReviewSettings result = api().updateOrganizationSettings(
-                        ORG, CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewSettings());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri().toString()).isEqualTo(BASE + "/orgs/octo-org/copilot/code-review/settings");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-        });
-    }
-
-    @Test
-    void updateOrganizationSettings_shouldThrow_whenPayloadNull() {
-        final GitHubCopilotCodeReviewApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.updateOrganizationSettings(ORG, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void getOrganizationPolicy_shouldGet_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("organization-copilot-code-review-policy.json")));
-
-        final GitHubOrganizationCopilotCodeReviewPolicy result = api().getOrganizationPolicy(ORG);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewPolicy());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().toString()).isEqualTo(BASE + "/orgs/octo-org/copilot/policies/code-review");
-        });
-    }
-
-    @Test
-    void setOrganizationPolicy_shouldSend_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().setOrganizationPolicy(ORG, CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri().toString()).isEqualTo(BASE + "/orgs/octo-org/copilot/policies/code-review");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-        });
-    }
-
-    @Test
-    void setOrganizationPolicy_shouldThrow_whenPayloadNull() {
-        final GitHubCopilotCodeReviewApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.setOrganizationPolicy(ORG, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void getRepositorySettings_shouldGet_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("repository-copilot-code-review-settings.json")));
-
-        final GitHubRepositoryCopilotCodeReviewSettings result = api().getRepositorySettings(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().toString())
-                    .isEqualTo(BASE + "/repos/octocat/hello-world/copilot/code-review/settings");
-        });
-    }
-
-    @Test
-    void updateRepositorySettings_shouldSend_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("repository-copilot-code-review-settings.json")));
-
-        final GitHubRepositoryCopilotCodeReviewSettings result = api().updateRepositorySettings(
-                        OWNER, REPO, CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri().toString())
-                    .isEqualTo(BASE + "/repos/octocat/hello-world/copilot/code-review/settings");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-        });
-    }
-
-    @Test
-    void updateRepositorySettings_shouldThrow_whenPayloadNull() {
-        final GitHubCopilotCodeReviewApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.updateRepositorySettings(OWNER, REPO, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @ParameterizedTest
-    @MethodSource("invalidCalls")
-    void call_shouldThrowIllegalArgument_whenPathBlank(final ApiCall call, final String messageFragment) {
+    @ValueSource(strings = {"", " "})
+    void getEnterpriseCodeReviewPolicy_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubCopilotCodeReviewApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api.getEnterpriseCodeReviewPolicy(value));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static Stream<Arguments> invalidCalls() {
-        return Stream.of(
-                Arguments.of((ApiCall) api -> api.getEnterprisePolicy(" "), "enterprise"),
-                Arguments.of(
-                        (ApiCall) api -> api.setEnterprisePolicy(
-                                " ", CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload()),
-                        "enterprise"),
-                Arguments.of((ApiCall) api -> api.getOrganizationRunner(" "), "org"),
-                Arguments.of(
-                        (ApiCall) api -> api.setOrganizationRunner(
-                                " ", CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload()),
-                        "org"),
-                Arguments.of((ApiCall) api -> api.getOrganizationSettings(" "), "org"),
-                Arguments.of(
-                        (ApiCall) api -> api.updateOrganizationSettings(
-                                " ", CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload()),
-                        "org"),
-                Arguments.of((ApiCall) api -> api.getOrganizationPolicy(" "), "org"),
-                Arguments.of(
-                        (ApiCall) api -> api.setOrganizationPolicy(
-                                " ", CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload()),
-                        "org"),
-                Arguments.of((ApiCall) api -> api.getRepositorySettings(" ", REPO), "owner"),
-                Arguments.of((ApiCall) api -> api.getRepositorySettings(OWNER, " "), "repo"),
-                Arguments.of(
-                        (ApiCall) api -> api.updateRepositorySettings(
-                                " ", REPO, CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload()),
-                        "owner"),
-                Arguments.of(
-                        (ApiCall) api -> api.updateRepositorySettings(
-                                OWNER, " ", CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload()),
-                        "repo"));
+    @Test
+    void setEnterpriseCodeReviewPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setEnterpriseCodeReviewPolicy(
+                "enterprise", CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    private GitHubCopilotCodeReviewApi api() {
-        return new GitHubCopilotCodeReviewApi(TestClients.caller(transport));
+    @Test
+    void setEnterpriseCodeReviewPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setEnterpriseCodeReviewPolicy(
+                "enterprise", CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubCopilotCodeReviewApiTest.class, fileName);
+    @Test
+    void setEnterpriseCodeReviewPolicy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().setEnterpriseCodeReviewPolicy(
+                        "enterprise", CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /enterprises/enterprise/copilot/policies/code-review");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"policy_state\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void setEnterpriseCodeReviewPolicy_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setEnterpriseCodeReviewPolicy(
+                        "enterprise", CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @FunctionalInterface
-    interface ApiCall {
-        void execute(GitHubCopilotCodeReviewApi api) throws Exception;
+    @Test
+    void setEnterpriseCodeReviewPolicy_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setEnterpriseCodeReviewPolicy("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setEnterpriseCodeReviewPolicy_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+        final GitHubSetEnterpriseCodeReviewPolicyPayload payload =
+                CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.setEnterpriseCodeReviewPolicy(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrganizationCodeReviewRunner_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrganizationCodeReviewRunner("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getOrganizationCodeReviewRunner_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrganizationCodeReviewRunner("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getOrganizationCodeReviewRunner_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationCopilotCodeReviewRunner.class,
+                                "organization-copilot-code-review-runner.json")));
+
+        final GitHubOrganizationCopilotCodeReviewRunner result = api().getOrganizationCodeReviewRunner("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewRunner());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/copilot/code-review/runner");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getOrganizationCodeReviewRunner_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getOrganizationCodeReviewRunner("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrganizationCodeReviewRunner_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrganizationCodeReviewRunner(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setOrganizationCodeReviewRunner_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setOrganizationCodeReviewRunner(
+                "org", CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setOrganizationCodeReviewRunner_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setOrganizationCodeReviewRunner(
+                "org", CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setOrganizationCodeReviewRunner_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationCopilotCodeReviewRunner.class,
+                                "organization-copilot-code-review-runner.json")));
+
+        final GitHubOrganizationCopilotCodeReviewRunner result = api().setOrganizationCodeReviewRunner(
+                        "org", CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewRunner());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /orgs/org/copilot/code-review/runner");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"runner_type\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setOrganizationCodeReviewRunner_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setOrganizationCodeReviewRunner(
+                        "org", CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setOrganizationCodeReviewRunner_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setOrganizationCodeReviewRunner("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setOrganizationCodeReviewRunner_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+        final GitHubSetOrganizationCodeReviewRunnerPayload payload =
+                CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.setOrganizationCodeReviewRunner(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrganizationCodeReviewSettings_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrganizationCodeReviewSettings("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getOrganizationCodeReviewSettings_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrganizationCodeReviewSettings("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getOrganizationCodeReviewSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationCopilotCodeReviewSettings.class,
+                                "organization-copilot-code-review-settings.json")));
+
+        final GitHubOrganizationCopilotCodeReviewSettings result = api().getOrganizationCodeReviewSettings("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewSettings());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/copilot/code-review/settings");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getOrganizationCodeReviewSettings_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getOrganizationCodeReviewSettings("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrganizationCodeReviewSettings_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrganizationCodeReviewSettings(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateOrganizationCodeReviewSettings_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateOrganizationCodeReviewSettings(
+                "org", CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateOrganizationCodeReviewSettings_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateOrganizationCodeReviewSettings(
+                "org", CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateOrganizationCodeReviewSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationCopilotCodeReviewSettings.class,
+                                "organization-copilot-code-review-settings.json")));
+
+        final GitHubOrganizationCopilotCodeReviewSettings result = api().updateOrganizationCodeReviewSettings(
+                        "org", CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewSettings());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /orgs/org/copilot/code-review/settings");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"default_review_effort\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateOrganizationCodeReviewSettings_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateOrganizationCodeReviewSettings(
+                        "org", CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateOrganizationCodeReviewSettings_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateOrganizationCodeReviewSettings("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateOrganizationCodeReviewSettings_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+        final GitHubUpdateOrganizationCodeReviewSettingsPayload payload =
+                CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateOrganizationCodeReviewSettings(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrganizationCodeReviewPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrganizationCodeReviewPolicy("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getOrganizationCodeReviewPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrganizationCodeReviewPolicy("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getOrganizationCodeReviewPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationCopilotCodeReviewPolicy.class,
+                                "organization-copilot-code-review-policy.json")));
+
+        final GitHubOrganizationCopilotCodeReviewPolicy result = api().getOrganizationCodeReviewPolicy("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.organizationCopilotCodeReviewPolicy());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/copilot/policies/code-review");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getOrganizationCodeReviewPolicy_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getOrganizationCodeReviewPolicy("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrganizationCodeReviewPolicy_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrganizationCodeReviewPolicy(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setOrganizationCodeReviewPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setOrganizationCodeReviewPolicy(
+                "org", CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setOrganizationCodeReviewPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setOrganizationCodeReviewPolicy(
+                "org", CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setOrganizationCodeReviewPolicy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().setOrganizationCodeReviewPolicy("org", CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/copilot/policies/code-review");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"state\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setOrganizationCodeReviewPolicy_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setOrganizationCodeReviewPolicy(
+                        "org", CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setOrganizationCodeReviewPolicy_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setOrganizationCodeReviewPolicy("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setOrganizationCodeReviewPolicy_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+        final GitHubSetOrganizationCodeReviewPolicyPayload payload =
+                CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.setOrganizationCodeReviewPolicy(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepositoryCodeReviewSettings_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepositoryCodeReviewSettings("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getRepositoryCodeReviewSettings_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepositoryCodeReviewSettings("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getRepositoryCodeReviewSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubRepositoryCopilotCodeReviewSettings.class,
+                                "repository-copilot-code-review-settings.json")));
+
+        final GitHubRepositoryCopilotCodeReviewSettings result = api().getRepositoryCodeReviewSettings("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/copilot/code-review/settings");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getRepositoryCodeReviewSettings_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getRepositoryCodeReviewSettings("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRepositoryCodeReviewSettings_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getRepositoryCodeReviewSettings(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateRepositoryCodeReviewSettings_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateRepositoryCodeReviewSettings(
+                "owner", "repo", CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateRepositoryCodeReviewSettings_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotCodeReviewApi otherFlavor =
+                new GitHubCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateRepositoryCodeReviewSettings(
+                "owner", "repo", CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateRepositoryCodeReviewSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubRepositoryCopilotCodeReviewSettings.class,
+                                "repository-copilot-code-review-settings.json")));
+
+        final GitHubRepositoryCopilotCodeReviewSettings result = api().updateRepositoryCodeReviewSettings(
+                        "owner", "repo", CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/copilot/code-review/settings");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"review_effort\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateRepositoryCodeReviewSettings_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateRepositoryCodeReviewSettings(
+                        "owner", "repo", CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateRepositoryCodeReviewSettings_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateRepositoryCodeReviewSettings("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateRepositoryCodeReviewSettings_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotCodeReviewApi api = api();
+        final GitHubUpdateRepositoryCodeReviewSettingsPayload payload =
+                CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateRepositoryCodeReviewSettings(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubOrgActionsSecretsPageTest {
 
     @Test
-    void constructor_shouldThrow_whenSecretsNull() {
+    void constructor_shouldRefuseNull_whenSecretsIsNull() {
         final GitHubOrgActionsSecretsPageBuilder builder = GitHubOrgActionsSecretsPageBuilder.builder(
                         AgentsCatalogFixtures.orgActionsSecretsPage())
                 .secrets(null);

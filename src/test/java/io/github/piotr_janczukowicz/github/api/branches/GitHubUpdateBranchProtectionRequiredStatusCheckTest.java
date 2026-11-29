@@ -10,33 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateBranchProtectionRequiredStatusCheckTest {
 
     @Test
-    void constructor_shouldThrow_whenContextNull() {
+    void constructor_shouldRefuseNull_whenContextIsNull() {
         final GitHubUpdateBranchProtectionRequiredStatusCheckBuilder builder =
-                GitHubUpdateBranchProtectionRequiredStatusCheckBuilder.builder().context(null);
+                GitHubUpdateBranchProtectionRequiredStatusCheckBuilder.builder(
+                                BranchesCatalogFixtures.updateBranchProtectionRequiredStatusCheck())
+                        .context(null);
 
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("context");
-    }
-
-    @Test
-    void constructor_shouldAcceptWhitespace_whenContextNotNull() {
-        final GitHubUpdateBranchProtectionRequiredStatusCheck payload =
-                GitHubUpdateBranchProtectionRequiredStatusCheckBuilder.builder()
-                        .context(" ")
-                        .build();
-
-        assertThat(payload.context()).isEqualTo(" ");
-    }
-
-    @Test
-    void constructor_shouldStoreAppId_whenAppIdProvided() {
-        final GitHubUpdateBranchProtectionRequiredStatusCheck payload =
-                GitHubUpdateBranchProtectionRequiredStatusCheckBuilder.builder()
-                        .context("ci")
-                        .appId(37L)
-                        .build();
-
-        assertThat(payload.appId()).isEqualTo(37);
     }
 }

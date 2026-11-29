@@ -4,9 +4,9 @@
     "actions"
   ],
   "runner_type": "standard",
-  "runner_label": "ubuntu-latest",
+  "runner_label": "code-scanning",
   "query_suite": "default",
   "threat_model": "remote",
-  "updated_at": "2025-01-02T10:15:30Z",
+  "updated_at": "2026-01-01T00:00:00Z",
   "schedule": "weekly"
 }

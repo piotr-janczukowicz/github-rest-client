@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCopilotSpacesPageTest {
 
     @Test
-    void constructor_shouldThrow_whenSpacesNull() {
+    void constructor_shouldRefuseNull_whenSpacesIsNull() {
         final GitHubCopilotSpacesPageBuilder builder = GitHubCopilotSpacesPageBuilder.builder(
                         CopilotSpacesCatalogFixtures.copilotSpacesPage())
                 .spaces(null);

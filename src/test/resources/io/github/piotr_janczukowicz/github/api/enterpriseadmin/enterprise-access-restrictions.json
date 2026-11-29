@@ -1,5 +1,5 @@
 {
-  "message": "sample-message",
-  "header_name": "sample-header_name",
-  "header_value": "sample-header_value"
+  "message": "message",
+  "header_name": "sec-GitHub-allowed-enterprise",
+  "header_value": "header_value"
 }

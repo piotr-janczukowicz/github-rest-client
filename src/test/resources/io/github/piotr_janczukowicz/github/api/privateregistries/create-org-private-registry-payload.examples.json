@@ -1,0 +1,65 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1private-registries/post/requestBody/content/application~1json/examples/org-private-registry-with-private-visibility/value",
+      "json": {
+        "registry_type": "maven_repository",
+        "url": "https://maven.pkg.github.com/organization/",
+        "username": "monalisa",
+        "replaces_base": true,
+        "encrypted_value": "c2VjcmV0",
+        "key_id": "012345678912345678",
+        "visibility": "private"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1private-registries/post/requestBody/content/application~1json/examples/org-private-registry-with-selected-visibility/value",
+      "json": {
+        "registry_type": "maven_repository",
+        "url": "https://maven.pkg.github.com/organization/",
+        "username": "monalisa",
+        "encrypted_value": "c2VjcmV0",
+        "key_id": "012345678912345678",
+        "visibility": "selected",
+        "selected_repository_ids": [
+          1296269,
+          1296280
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1private-registries/post/requestBody/content/application~1json/examples/org-private-registry-with-oidc-azure/value",
+      "json": {
+        "registry_type": "docker_registry",
+        "url": "https://myregistry.azurecr.io",
+        "auth_type": "oidc_azure",
+        "visibility": "all",
+        "tenant_id": "12345678-1234-1234-1234-123456789012",
+        "client_id": "abcdef01-2345-6789-abcd-ef0123456789"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1private-registries/post/requestBody/content/application~1json/examples/org-private-registry-with-oidc-cloudsmith/value",
+      "json": {
+        "registry_type": "npm_registry",
+        "url": "https://npm.cloudsmith.io/my-org/my-repo/",
+        "auth_type": "oidc_cloudsmith",
+        "visibility": "all",
+        "namespace": "my-org",
+        "service_slug": "my-service-account",
+        "audience": "https://github.com/my-org"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1private-registries/post/requestBody/content/application~1json/examples/org-private-registry-with-oidc-gcp/value",
+      "json": {
+        "registry_type": "docker_registry",
+        "url": "https://us-docker.pkg.dev/my-project/my-repo",
+        "auth_type": "oidc_gcp",
+        "visibility": "all",
+        "workload_identity_provider": "projects/123456789/locations/global/workloadIdentityPools/github-pool/providers/github-provider",
+        "service_account": "dependabot@my-project.iam.gserviceaccount.com"
+      }
+    }
+  ]
+}

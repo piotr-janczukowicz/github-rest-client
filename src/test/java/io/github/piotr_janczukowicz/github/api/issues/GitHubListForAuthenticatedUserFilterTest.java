@@ -1,9 +1,8 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.time.Instant;
 import java.util.Map;
@@ -13,31 +12,45 @@ import org.junit.jupiter.api.Test;
 class GitHubListForAuthenticatedUserFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithNoQueryParameters_whenCalled() {
-        final GitHubListForAuthenticatedUserFilter filter = GitHubListForAuthenticatedUserFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListForAuthenticatedUserFilter filter = GitHubListForAuthenticatedUserFilterBuilder.builder()
+                .filter(GitHubListIssuesFilterKind.ASSIGNED)
+                .state(GitHubListIssuesState.OPEN)
+                .labels("labels")
+                .sort(GitHubListIssuesSort.CREATED)
+                .direction(GitHubDirection.ASC)
+                .since(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("filter", "assigned"),
+                        Map.entry("state", "open"),
+                        Map.entry("labels", "labels"),
+                        Map.entry("sort", "created"),
+                        Map.entry("direction", "asc"),
+                        Map.entry("since", "2026-01-01T00:00:00Z"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeAllFilters_whenSet() {
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
         final GitHubListForAuthenticatedUserFilter filter = GitHubListForAuthenticatedUserFilterBuilder.builder()
-                .filter(GitHubListIssuesFilterKind.MENTIONED)
-                .state(GitHubListIssuesState.CLOSED)
-                .labels("bug")
-                .sort(GitHubListIssuesSort.COMMENTS)
-                .direction(GitHubDirection.DESC)
-                .since(Instant.parse("2020-01-01T00:00:00Z"))
+                .filter(GitHubListIssuesFilterKind.ASSIGNED)
                 .build();
+
         final Map<String, String> query = filter.toQueryParameters();
 
-        assertSoftly(softly -> {
-            softly.assertThat(query).containsEntry("filter", "mentioned");
-            softly.assertThat(query).containsEntry("state", "closed");
-            softly.assertThat(query).containsEntry("labels", "bug");
-            softly.assertThat(query).containsEntry("sort", "comments");
-            softly.assertThat(query).containsEntry("direction", "desc");
-            softly.assertThat(query).containsEntry("since", "2020-01-01T00:00:00Z");
-        });
+        assertThat(query).containsExactly(Map.entry("filter", "assigned"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListForAuthenticatedUserFilter filter = GitHubListForAuthenticatedUserFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

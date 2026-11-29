@@ -1,0 +1,40 @@
+{
+  "name": "name",
+  "details_url": "details_url",
+  "external_id": "external_id",
+  "started_at": "2026-01-01T00:00:00Z",
+  "status": "queued",
+  "completed_at": "2026-01-01T00:00:00Z",
+  "output": {
+    "title": "title",
+    "summary": "summary",
+    "text": "text",
+    "annotations": [
+      {
+        "path": "path",
+        "start_line": 1,
+        "end_line": 1,
+        "start_column": 1,
+        "end_column": 1,
+        "annotation_level": "notice",
+        "message": "message",
+        "title": "title",
+        "raw_details": "raw_details"
+      }
+    ],
+    "images": [
+      {
+        "alt": "alt",
+        "image_url": "image_url",
+        "caption": "caption"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "label": "label",
+      "description": "description",
+      "identifier": "identifier"
+    }
+  ]
+}

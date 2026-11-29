@@ -10,21 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateCheckRunImageTest {
 
     @Test
-    void constructor_shouldThrow_whenAltNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateCheckRunImageBuilder.builder(ChecksCatalogFixtures.createCheckRunImage())
-                        .alt(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenAltIsNull() {
+        final GitHubCreateCheckRunImageBuilder builder = GitHubCreateCheckRunImageBuilder.builder(
+                        ChecksCatalogFixtures.createCheckRunImage())
+                .alt(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("alt");
     }
 
     @Test
-    void constructor_shouldThrow_whenImageUrlNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateCheckRunImageBuilder.builder(ChecksCatalogFixtures.createCheckRunImage())
-                        .imageUrl(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenImageUrlIsNull() {
+        final GitHubCreateCheckRunImageBuilder builder = GitHubCreateCheckRunImageBuilder.builder(
+                        ChecksCatalogFixtures.createCheckRunImage())
+                .imageUrl(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("imageUrl");
     }

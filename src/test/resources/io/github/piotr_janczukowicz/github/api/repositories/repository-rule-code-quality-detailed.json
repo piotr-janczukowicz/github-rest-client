@@ -1,0 +1,9 @@
+{
+  "type": "code_quality",
+  "parameters": {
+    "severity": "errors"
+  },
+  "ruleset_source_type": "Repository",
+  "ruleset_source": "ruleset_source",
+  "ruleset_id": 3000000000
+}

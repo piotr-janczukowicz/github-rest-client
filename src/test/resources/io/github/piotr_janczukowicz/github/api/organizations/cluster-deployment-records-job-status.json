@@ -1,7 +1,11 @@
 {
-  "job_id": 123,
-  "status": "completed",
-  "started_at": "2026-06-10T12:00:00Z",
-  "total_count": 5,
-  "errors": []
+  "job_id": 1,
+  "status": "pending",
+  "started_at": "2026-01-01T00:00:00Z",
+  "total_count": 1,
+  "errors": [
+    {
+      "key": "value"
+    }
+  ]
 }

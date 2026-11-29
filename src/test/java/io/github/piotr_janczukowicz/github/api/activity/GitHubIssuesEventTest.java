@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubIssuesEventTest {
 
     @Test
-    void constructor_shouldThrow_whenActionNull() {
+    void constructor_shouldRefuseNull_whenActionIsNull() {
         final GitHubIssuesEventBuilder builder = GitHubIssuesEventBuilder.builder(ActivityCatalogFixtures.issuesEvent())
                 .action(null);
 
@@ -20,20 +20,12 @@ class GitHubIssuesEventTest {
     }
 
     @Test
-    void constructor_shouldLeaveAssigneesNull_whenNull() {
-        final GitHubIssuesEvent event = GitHubIssuesEventBuilder.builder(ActivityCatalogFixtures.issuesEvent())
-                .assignees(null)
-                .build();
+    void constructor_shouldRefuseNull_whenIssueIsNull() {
+        final GitHubIssuesEventBuilder builder = GitHubIssuesEventBuilder.builder(ActivityCatalogFixtures.issuesEvent())
+                .issue(null);
 
-        assertThat(event.assignees()).isNull();
-    }
+        final Throwable thrown = catchThrowable(builder::build);
 
-    @Test
-    void constructor_shouldLeaveLabelsNull_whenNull() {
-        final GitHubIssuesEvent event = GitHubIssuesEventBuilder.builder(ActivityCatalogFixtures.issuesEvent())
-                .labels(null)
-                .build();
-
-        assertThat(event.labels()).isNull();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("issue");
     }
 }

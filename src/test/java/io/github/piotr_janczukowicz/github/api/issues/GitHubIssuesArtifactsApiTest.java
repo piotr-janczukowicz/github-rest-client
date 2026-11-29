@@ -5,211 +5,500 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubIssuesArtifactsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int ISSUE_NUMBER = 1347;
-    private static final int ARTIFACT_NUMBER = 3;
-    private static final String ARTIFACTS_URI =
-            "https://api.github.com/repos/octocat/Hello-World/issues/1347/artifacts";
-    private static final String ARTIFACT_URI = ARTIFACTS_URI + "/3";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubIssuesArtifactsApi api() {
+        return new GitHubIssuesArtifactsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubIssuesArtifactsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listIssueArtifacts_shouldReturnArtifacts_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("issue-artifact.json") + "]"));
+    void listIssueArtifacts_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubIssuesArtifactsApi otherFlavor =
+                new GitHubIssuesArtifactsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubPage<GitHubIssueArtifact> page = api().listIssueArtifacts(OWNER, REPO, ISSUE_NUMBER);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listIssueArtifacts("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listIssueArtifacts_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubIssuesArtifactsApi otherFlavor =
+                new GitHubIssuesArtifactsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listIssueArtifacts("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listIssueArtifacts_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubIssueArtifact.class, "issue-artifact.json") + "]"));
+
+        final GitHubPage<GitHubIssueArtifact> page = api().listIssueArtifacts("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueArtifact());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().toString()).startsWith(ARTIFACTS_URI + "?page=1");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/artifacts");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listIssueArtifacts_shouldSendTypeQuery_whenFilterProvided() throws Exception {
+    void listIssueArtifacts_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("issue-artifact.json") + "]"));
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubIssueArtifact.class, "issue-artifact.json") + "]"));
 
-        api().listIssueArtifacts(
-                        OWNER,
-                        REPO,
-                        ISSUE_NUMBER,
-                        IssuesCatalogFixtures.listIssueArtifactsFilter(),
-                        GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
-
-        assertThat(request.uri().getQuery()).contains("type=generic");
-    }
-
-    @Test
-    void createIssueArtifact_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("issue-artifact.json")));
-        final GitHubCreateIssueArtifactPayload payload = IssuesCatalogFixtures.createIssueArtifactPayload();
-
-        final GitHubIssueArtifact artifact = api().createIssueArtifact(OWNER, REPO, ISSUE_NUMBER, payload);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubIssueArtifact> page = api().listIssueArtifacts(
+                        "owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.listIssueArtifactsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(artifact).isEqualTo(IssuesCatalogFixtures.issueArtifact());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString(ARTIFACTS_URI);
+            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueArtifact());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/artifacts");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("type", "generic");
         });
     }
 
     @Test
-    void createIssueArtifact_shouldThrow_whenPayloadNull() {
+    void listIssueArtifacts_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubIssueArtifact.class, "issue-artifact.json") + "]"));
+
+        final GitHubPage<GitHubIssueArtifact> page =
+                api().listIssueArtifacts("owner", "repo", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueArtifact());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/artifacts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listIssueArtifacts_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubIssueArtifact.class, "issue-artifact.json") + "]"));
+
+        final GitHubPage<GitHubIssueArtifact> page = api().listIssueArtifacts(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        IssuesCatalogFixtures.listIssueArtifactsFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.issueArtifact());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/artifacts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("type", "generic");
+        });
+    }
+
+    @Test
+    void listIssueArtifacts_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubIssuesArtifactsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.createIssueArtifact(OWNER, REPO, ISSUE_NUMBER, null));
+        final Throwable thrown = catchThrowable(
+                () -> api.listIssueArtifacts("owner", "repo", 3_000_000_000L, (GitHubListIssueArtifactsFilter) null));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getIssueArtifact_shouldReturnArtifact_whenResponseIsTheArtifact() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("issue-artifact.json")));
-
-        final Optional<GitHubGetIssueArtifactResponse> artifact =
-                api().getIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(artifact).contains(IssuesCatalogFixtures.issueArtifact());
-            softly.assertThat(request.uri()).hasToString(ARTIFACT_URI);
-        });
-    }
-
-    @Test
-    void getIssueArtifact_shouldReturnVersions_whenResponseHasVersionHistory() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("get-issue-artifact-response-with-versions.json")));
-
-        final Optional<GitHubGetIssueArtifactResponse> artifact =
-                api().getIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER);
-
-        assertThat(artifact).contains(IssuesCatalogFixtures.getIssueArtifactResponseWithVersions());
-    }
-
-    @Test
-    void getIssueArtifact_shouldSendPageParameters_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("get-issue-artifact-response-with-versions.json")));
-
-        api().getIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER, GitHubPageNumberRequest.of(2, 10));
-        final HttpRequest request = captureSingleRequest();
-
-        assertThat(request.uri()).hasParameter("page", "2").hasParameter("per_page", "10");
-    }
-
-    @Test
-    void getIssueArtifact_shouldThrow_whenRequestNull() {
+    void listIssueArtifacts_shouldRefuseNull_whenRequestIsNull() throws Exception {
         final GitHubIssuesArtifactsApi api = api();
 
         final Throwable thrown =
-                catchThrowable(() -> api.getIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER, null));
+                catchThrowable(() -> api.listIssueArtifacts("owner", "repo", 3_000_000_000L, (GitHubPageRequest) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listIssueArtifacts_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssuesArtifactsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listIssueArtifacts("owner", "repo", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listIssueArtifacts_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesArtifactsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listIssueArtifacts(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createIssueArtifact_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubIssuesArtifactsApi otherFlavor =
+                new GitHubIssuesArtifactsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createIssueArtifact(
+                "owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.createIssueArtifactPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createIssueArtifact_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubIssuesArtifactsApi otherFlavor =
+                new GitHubIssuesArtifactsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createIssueArtifact(
+                "owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.createIssueArtifactPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createIssueArtifact_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubIssueArtifact.class, "issue-artifact.json")));
+
+        final GitHubIssueArtifact result = api().createIssueArtifact(
+                        "owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.createIssueArtifactPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(IssuesCatalogFixtures.issueArtifact());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/issues/3000000000/artifacts");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"type\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createIssueArtifact_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createIssueArtifact(
+                        "owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.createIssueArtifactPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createIssueArtifact_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubIssuesArtifactsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createIssueArtifact("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createIssueArtifact_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesArtifactsApi api = api();
+        final GitHubCreateIssueArtifactPayload payload = IssuesCatalogFixtures.createIssueArtifactPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createIssueArtifact(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getIssueArtifact_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubIssuesArtifactsApi otherFlavor =
+                new GitHubIssuesArtifactsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getIssueArtifact_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubIssuesArtifactsApi otherFlavor =
+                new GitHubIssuesArtifactsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getIssueArtifact_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubGetIssueArtifactResponse.class, "issue-artifact.json")));
+
+        final Optional<GitHubGetIssueArtifactResponse> result =
+                api().getIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(IssuesCatalogFixtures.issueArtifact());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/artifacts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getIssueArtifact_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubGetIssueArtifactResponse> artifact =
-                api().getIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER);
+        final Optional<GitHubGetIssueArtifactResponse> result =
+                api().getIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L);
 
-        assertThat(artifact).isEmpty();
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void updateIssueArtifact_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("issue-artifact.json")));
-        final GitHubUpdateIssueArtifactPayload payload = IssuesCatalogFixtures.updateIssueArtifactPayload();
+    void getIssueArtifact_shouldSendThePageRequest_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubGetIssueArtifactResponse.class, "issue-artifact.json")));
 
-        final GitHubIssueArtifact artifact =
-                api().updateIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER, payload);
-        final HttpRequest request = captureSingleRequest();
+        api().getIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertSoftly(softly -> {
-            softly.assertThat(artifact).isEqualTo(IssuesCatalogFixtures.issueArtifact());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString(ARTIFACT_URI);
-        });
+        assertThat(request.uri()).hasParameter("page", "2");
     }
 
     @Test
-    void updateIssueArtifact_shouldThrow_whenPayloadNull() {
+    void getIssueArtifact_shouldRefuseNull_whenRequestIsNull() throws Exception {
         final GitHubIssuesArtifactsApi api = api();
 
         final Throwable thrown =
-                catchThrowable(() -> api.updateIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER, null));
+                catchThrowable(() -> api.getIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L, null));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteIssueArtifact_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getIssueArtifact_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssuesArtifactsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-        api().deleteIssueArtifact(OWNER, REPO, ISSUE_NUMBER, ARTIFACT_NUMBER);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> api.getIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getIssueArtifact_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesArtifactsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.getIssueArtifact(value, "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateIssueArtifact_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubIssuesArtifactsApi otherFlavor =
+                new GitHubIssuesArtifactsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateIssueArtifact(
+                "owner", "repo", 3_000_000_000L, 3_000_000_000L, IssuesCatalogFixtures.updateIssueArtifactPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateIssueArtifact_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubIssuesArtifactsApi otherFlavor =
+                new GitHubIssuesArtifactsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateIssueArtifact(
+                "owner", "repo", 3_000_000_000L, 3_000_000_000L, IssuesCatalogFixtures.updateIssueArtifactPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateIssueArtifact_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubIssueArtifact.class, "issue-artifact.json")));
+
+        final GitHubIssueArtifact result = api().updateIssueArtifact(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        3_000_000_000L,
+                        IssuesCatalogFixtures.updateIssueArtifactPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString(ARTIFACT_URI);
+            softly.assertThat(result).isEqualTo(IssuesCatalogFixtures.issueArtifact());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/issues/3000000000/artifacts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
-    private GitHubIssuesArtifactsApi api() {
-        return new GitHubIssuesArtifactsApi(TestClients.caller(transport));
+    @Test
+    void updateIssueArtifact_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateIssueArtifact(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        3_000_000_000L,
+                        IssuesCatalogFixtures.updateIssueArtifactPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubIssuesArtifactsApiTest.class, fileName);
+    @Test
+    void updateIssueArtifact_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubIssuesArtifactsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.updateIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateIssueArtifact_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesArtifactsApi api = api();
+        final GitHubUpdateIssueArtifactPayload payload = IssuesCatalogFixtures.updateIssueArtifactPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.updateIssueArtifact(value, "repo", 3_000_000_000L, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteIssueArtifact_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubIssuesArtifactsApi otherFlavor =
+                new GitHubIssuesArtifactsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.deleteIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteIssueArtifact_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubIssuesArtifactsApi otherFlavor =
+                new GitHubIssuesArtifactsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.deleteIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteIssueArtifact_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/issues/3000000000/artifacts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteIssueArtifact_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().deleteIssueArtifact("owner", "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteIssueArtifact_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesArtifactsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.deleteIssueArtifact(value, "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

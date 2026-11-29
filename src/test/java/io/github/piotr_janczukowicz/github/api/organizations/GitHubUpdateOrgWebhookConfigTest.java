@@ -5,41 +5,35 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.net.URI;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubUpdateOrgWebhookConfigTest {
 
     @Test
-    void constructor_shouldRetainUrl_whenProvided() {
-        final GitHubUpdateOrgWebhookConfig config =
-                new GitHubUpdateOrgWebhookConfig(URI.create("https://example.com/webhook"), "json", "secret", null);
+    void constructor_shouldRefuseNull_whenUrlIsNull() {
+        final GitHubUpdateOrgWebhookConfigBuilder builder = GitHubUpdateOrgWebhookConfigBuilder.builder(
+                        OrganizationsCatalogFixtures.updateOrgWebhookConfig())
+                .url(null);
 
-        assertSoftly(softly -> {
-            softly.assertThat(config).hasNoNullFieldsOrPropertiesExcept("insecureSsl");
-            softly.assertThat(config.url()).hasToString("https://example.com/webhook");
-            softly.assertThat(config.contentType()).isEqualTo("json");
-            softly.assertThat(config.secret()).isEqualTo("secret");
-        });
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUpdateOrgWebhookConfig(null, null, null, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
     }
 
     @Test
-    void toString_shouldHideSecrets() {
-        final GitHubUpdateOrgWebhookConfig value = OrganizationsCatalogFixtures.updateOrgWebhookConfig();
+    void toString_shouldMaskTheValue_whenSecretIsACredential() {
+        final GitHubUpdateOrgWebhookConfig value = GitHubUpdateOrgWebhookConfigBuilder.builder(
+                        OrganizationsCatalogFixtures.updateOrgWebhookConfig())
+                .secret("s3cr3t-pr0be")
+                .build();
 
         final String text = value.toString();
 
         assertSoftly(softly -> {
             softly.assertThat(text).contains("secret=<redacted>");
-            softly.assertThat(text).doesNotContain(value.secret());
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.secret()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

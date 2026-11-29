@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/code-scanning-ai-scan-org-enablement-update/value",
+      "json": {
+        "pr_scan": "enabled",
+        "repository_scan": "enabled"
+      }
+    }
+  ]
+}

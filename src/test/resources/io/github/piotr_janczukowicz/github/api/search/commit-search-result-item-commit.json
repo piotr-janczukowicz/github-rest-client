@@ -1,0 +1,26 @@
+{
+  "author": {
+    "name": "name",
+    "email": "email",
+    "date": "2026-01-01T00:00:00Z"
+  },
+  "committer": {
+    "name": "\"Chris Wanstrath\"",
+    "email": "\"chris@ozmm.org\"",
+    "date": "2026-01-01T00:00:00Z"
+  },
+  "comment_count": 1,
+  "message": "message",
+  "tree": {
+    "sha": "sha",
+    "url": "url"
+  },
+  "url": "url",
+  "verification": {
+    "verified": true,
+    "reason": "reason",
+    "payload": "payload",
+    "signature": "signature",
+    "verified_at": "2026-01-01T00:00:00Z"
+  }
+}

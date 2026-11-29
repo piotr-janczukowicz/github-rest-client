@@ -1,0 +1,24 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/bulk-subject-digest-body/value",
+      "json": {
+        "subject_digests": [
+          "sha256:abc123",
+          "sha512:def456"
+        ]
+      }
+    },
+    {
+      "from": "cloud#/components/examples/bulk-subject-digest-body-with-predicate-type/value",
+      "json": {
+        "subject_digests": [
+          "sha256:abc123",
+          "sha512:def456"
+        ],
+        "predicateType": "provenance"
+      },
+      "mismatch": "the example has a property no schema of the type declares"
+    }
+  ]
+}

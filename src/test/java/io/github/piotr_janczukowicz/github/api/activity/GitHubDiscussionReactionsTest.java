@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDiscussionReactionsTest {
 
     @Test
-    void constructor_shouldThrow_whenUrlNull() {
+    void constructor_shouldRefuseNull_whenUrlIsNull() {
         final GitHubDiscussionReactionsBuilder builder = GitHubDiscussionReactionsBuilder.builder(
                         ActivityCatalogFixtures.discussionReactions())
                 .url(null);

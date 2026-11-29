@@ -7,124 +7,80 @@ import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCodeScanningAnalysisTest {
 
-    @Test
-    void constructor_shouldThrow_whenRefNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAnalysisBuilder.builder(CodeScanningCatalogFixtures.codeScanningAnalysis())
-                        .ref(null)
-                        .build());
+    private static GitHubCodeScanningAnalysisBuilder valid() {
+        return GitHubCodeScanningAnalysisBuilder.builder(CodeScanningCatalogFixtures.codeScanningAnalysis());
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("ref");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("ref", valid().ref(null)),
+                Arguments.of("commitSha", valid().commitSha(null)),
+                Arguments.of("analysisKey", valid().analysisKey(null)),
+                Arguments.of("environment", valid().environment(null)),
+                Arguments.of("error", valid().error(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("sarifId", valid().sarifId(null)),
+                Arguments.of("tool", valid().tool(null)),
+                Arguments.of("warning", valid().warning(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCodeScanningAnalysisBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrow_whenCommitShaNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAnalysisBuilder.builder(CodeScanningCatalogFixtures.codeScanningAnalysis())
-                        .commitSha(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("commitSha");
-    }
-
-    @ParameterizedTest
-    @MethodSource("invalidCommitShas")
-    void constructor_shouldThrow_whenCommitShaInvalid(final String commitSha) {
+    void constructor_shouldRefuse_whenCommitShaIsTooShort() {
         final GitHubCodeScanningAnalysisBuilder builder = GitHubCodeScanningAnalysisBuilder.builder(
                         CodeScanningCatalogFixtures.codeScanningAnalysis())
-                .commitSha(commitSha);
+                .commitSha("0".repeat(39));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("commitSha");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenAnalysisKeyNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAnalysisBuilder.builder(CodeScanningCatalogFixtures.codeScanningAnalysis())
-                        .analysisKey(null)
-                        .build());
+    void constructor_shouldAccept_whenCommitShaHasTheMinimumLength() {
+        final GitHubCodeScanningAnalysisBuilder builder = GitHubCodeScanningAnalysisBuilder.builder(
+                        CodeScanningCatalogFixtures.codeScanningAnalysis())
+                .commitSha("0".repeat(40));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("analysisKey");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 
     @Test
-    void constructor_shouldThrow_whenEnvironmentNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAnalysisBuilder.builder(CodeScanningCatalogFixtures.codeScanningAnalysis())
-                        .environment(null)
-                        .build());
+    void constructor_shouldRefuse_whenCommitShaIsTooLong() {
+        final GitHubCodeScanningAnalysisBuilder builder = GitHubCodeScanningAnalysisBuilder.builder(
+                        CodeScanningCatalogFixtures.codeScanningAnalysis())
+                .commitSha("0000000000000000000000000000000000000000" + "x".repeat(25));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("environment");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenErrorNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAnalysisBuilder.builder(CodeScanningCatalogFixtures.codeScanningAnalysis())
-                        .error(null)
-                        .build());
+    void constructor_shouldRefuse_whenCommitShaDoesNotMatchThePattern() {
+        final GitHubCodeScanningAnalysisBuilder builder = GitHubCodeScanningAnalysisBuilder.builder(
+                        CodeScanningCatalogFixtures.codeScanningAnalysis())
+                .commitSha("x".repeat(40));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("error");
-    }
+        final Throwable thrown = catchThrowable(builder::build);
 
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAnalysisBuilder.builder(CodeScanningCatalogFixtures.codeScanningAnalysis())
-                        .createdAt(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAnalysisBuilder.builder(CodeScanningCatalogFixtures.codeScanningAnalysis())
-                        .url(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenSarifIdNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAnalysisBuilder.builder(CodeScanningCatalogFixtures.codeScanningAnalysis())
-                        .sarifId(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sarifId");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenToolNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAnalysisBuilder.builder(CodeScanningCatalogFixtures.codeScanningAnalysis())
-                        .tool(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("tool");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenWarningNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAnalysisBuilder.builder(CodeScanningCatalogFixtures.codeScanningAnalysis())
-                        .warning(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("warning");
-    }
-
-    private static Stream<String> invalidCommitShas() {
-        return Stream.of("x".repeat(65), "x".repeat(39), "x".repeat(40));
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 }

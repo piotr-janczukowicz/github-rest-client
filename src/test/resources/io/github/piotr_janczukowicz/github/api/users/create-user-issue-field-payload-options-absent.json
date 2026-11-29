@@ -1,0 +1,6 @@
+{
+  "name": "name",
+  "description": "description",
+  "data_type": "text",
+  "visibility": "restricted"
+}

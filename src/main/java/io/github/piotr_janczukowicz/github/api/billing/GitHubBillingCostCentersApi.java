@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.billing;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -13,33 +14,28 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Optional;
 
-/** GitHub Enterprise Cloud billing cost centers REST resource for API version {@code 2026-03-10}. */
 public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
-
-    private static final PathTemplate ENTERPRISE_COST_CENTERS =
+    private static final String PARAM_COSTCENTERID = "costCenterId";
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final PathTemplate GET_ALL_COST_CENTERS =
             PathTemplate.of("/enterprises/{enterprise}/settings/billing/cost-centers");
-    private static final PathTemplate ENTERPRISE_COST_CENTER_MEMBERSHIPS =
+    private static final PathTemplate GET_COST_CENTER_MEMBERSHIP =
             PathTemplate.of("/enterprises/{enterprise}/settings/billing/cost-centers/memberships");
-    private static final PathTemplate ENTERPRISE_COST_CENTER =
+    private static final PathTemplate GET_COST_CENTER =
             PathTemplate.of("/enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}");
-    private static final PathTemplate ENTERPRISE_COST_CENTER_RESOURCE =
+    private static final PathTemplate ADD_RESOURCE_TO_COST_CENTER =
             PathTemplate.of("/enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}/resource");
 
-    /**
-     * Billing cost centers resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubBillingCostCentersApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get all cost centers for an enterprise ({@code GET /enterprises/{enterprise}/settings/billing/cost-centers}).
+     * Get all cost centers ({@code GET /enterprises/{enterprise}/settings/billing/cost-centers}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return cost centers of the enterprise
+     * @param enterprise the enterprise
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -51,11 +47,11 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     }
 
     /**
-     * Get all cost centers for an enterprise ({@code GET /enterprises/{enterprise}/settings/billing/cost-centers}).
+     * Get all cost centers ({@code GET /enterprises/{enterprise}/settings/billing/cost-centers}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param filter query filters
-     * @return cost centers of the enterprise
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -66,19 +62,19 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     public GitHubGetAllCostCenters getAllCostCenters(
             final String enterprise, final GitHubGetAllCostCentersFilter filter) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        requireNonNull(filter, PARAM_FILTER);
-
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(filter, "filter");
         return caller.fetch(
-                get(ENTERPRISE_COST_CENTERS, enterprise).withQuery(filter.toQueryParameters()),
+                get(GET_ALL_COST_CENTERS, enterprise).withQuery(filter.toQueryParameters()),
                 GitHubGetAllCostCenters.class);
     }
 
     /**
-     * Create a cost center for an enterprise ({@code POST /enterprises/{enterprise}/settings/billing/cost-centers}).
+     * Create cost center ({@code POST /enterprises/{enterprise}/settings/billing/cost-centers}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload cost center to create
-     * @return created cost center
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -89,19 +85,41 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     public GitHubCreateCostCenterResponse createCostCenter(
             final String enterprise, final GitHubCreateCostCenterPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(ENTERPRISE_COST_CENTERS, enterprise), payload), GitHubCreateCostCenterResponse.class);
+                caller.json(post(GET_ALL_COST_CENTERS, enterprise), payload), GitHubCreateCostCenterResponse.class);
     }
 
     /**
-     * Get a cost center by ID for an enterprise ({@code GET
-     * /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
+     * Get cost center membership ({@code GET /enterprises/{enterprise}/settings/billing/cost-centers/memberships}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param costCenterId cost center ID
-     * @return cost center with the first HTTP page of resources, or empty on HTTP 404
+     * @param enterprise the enterprise
+     * @param filter the query parameters
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public GitHubBillingCostCenterMembership getCostCenterMembership(
+            final String enterprise, final GitHubGetCostCenterMembershipFilter filter) throws IOException {
+        requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(filter, "filter");
+        return caller.fetch(
+                get(GET_COST_CENTER_MEMBERSHIP, enterprise).withQuery(filter.toQueryParameters()),
+                GitHubBillingCostCenterMembership.class);
+    }
+
+    /**
+     * Get cost center ({@code GET /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
+     *
+     * @param enterprise the enterprise
+     * @param costCenterId the cost_center_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -110,19 +128,17 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubGetCostCenter> getCostCenter(final String enterprise, final String costCenterId)
             throws IOException {
-        return getCostCenter(enterprise, costCenterId, GitHubPageRequest.byPage());
+        return getCostCenter(enterprise, costCenterId, GitHubPageRequest.none());
     }
 
     /**
-     * Get a cost center by ID for an enterprise ({@code GET
-     * /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
+     * Get cost center ({@code GET /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param costCenterId cost center ID
-     * @param request pagination token
-     * @return cost center with the requested page of resources, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank, or {@code request} is
-     *     invalid
+     * @param enterprise the enterprise
+     * @param costCenterId the cost_center_id
+     * @param request the page to start at
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -132,24 +148,22 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     public Optional<GitHubGetCostCenter> getCostCenter(
             final String enterprise, final String costCenterId, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return caller.fetchOrEmpty(
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(costCenterId, PARAM_COSTCENTERID);
+        requireNonNull(request, "request");
+        return caller.find(
                 caller.pageParameters(
-                        get(ENTERPRISE_COST_CENTER, enterprise, costCenterId),
-                        request,
-                        GitHubPageRequestKindValidators.PAGE),
+                        get(GET_COST_CENTER, enterprise, costCenterId), request, GitHubPageRequestKindValidators.PAGE),
                 GitHubGetCostCenter.class);
     }
 
     /**
-     * Update a cost center for an enterprise ({@code PATCH
-     * /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
+     * Update cost center ({@code PATCH /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param costCenterId cost center ID
-     * @param payload fields to update
-     * @return updated cost center
+     * @param enterprise the enterprise
+     * @param costCenterId the cost_center_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -161,20 +175,19 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
             final String enterprise, final String costCenterId, final GitHubUpdateCostCenterPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(costCenterId, PARAM_COSTCENTERID);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(ENTERPRISE_COST_CENTER, enterprise, costCenterId), payload),
-                GitHubUpdateCostCenter.class);
+                caller.json(patch(GET_COST_CENTER, enterprise, costCenterId), payload), GitHubUpdateCostCenter.class);
     }
 
     /**
-     * Delete a cost center for an enterprise ({@code DELETE
-     * /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
+     * Delete cost center ({@code DELETE /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param costCenterId cost center ID
-     * @return deletion result
+     * @param enterprise the enterprise
+     * @param costCenterId the cost_center_id
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -184,17 +197,19 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     public GitHubDeleteCostCenter deleteCostCenter(final String enterprise, final String costCenterId)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        return caller.fetch(delete(ENTERPRISE_COST_CENTER, enterprise, costCenterId), GitHubDeleteCostCenter.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(costCenterId, PARAM_COSTCENTERID);
+        return caller.fetch(delete(GET_COST_CENTER, enterprise, costCenterId), GitHubDeleteCostCenter.class);
     }
 
     /**
-     * Add resources to a cost center for an enterprise ({@code POST
+     * Add resource to cost center ({@code POST
      * /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}/resource}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param costCenterId cost center ID
-     * @param payload resources to add
-     * @return result of the addition
+     * @param enterprise the enterprise
+     * @param costCenterId the cost_center_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -206,21 +221,22 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
             final String enterprise, final String costCenterId, final GitHubAddResourceToCostCenterPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(costCenterId, PARAM_COSTCENTERID);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(ENTERPRISE_COST_CENTER_RESOURCE, enterprise, costCenterId), payload),
+                caller.json(post(ADD_RESOURCE_TO_COST_CENTER, enterprise, costCenterId), payload),
                 GitHubAddResourceToCostCenterResponse.class);
     }
 
     /**
-     * Remove resources from a cost center for an enterprise ({@code DELETE
+     * Remove resource from cost center ({@code DELETE
      * /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}/resource}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param costCenterId cost center ID
-     * @param payload resources to remove
-     * @return result of the removal
+     * @param enterprise the enterprise
+     * @param costCenterId the cost_center_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -232,34 +248,11 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
             final String enterprise, final String costCenterId, final GitHubRemoveResourceFromCostCenterPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(costCenterId, PARAM_COSTCENTERID);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(delete(ENTERPRISE_COST_CENTER_RESOURCE, enterprise, costCenterId), payload),
+                caller.json(delete(ADD_RESOURCE_TO_COST_CENTER, enterprise, costCenterId), payload),
                 GitHubRemoveResourceFromCostCenterResponse.class);
-    }
-
-    /**
-     * Get cost center membership for a resource ({@code GET
-     * /enterprises/{enterprise}/settings/billing/cost-centers/memberships}).
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param filter the resource to look up
-     * @return cost center memberships of the resource
-     * @throws IllegalArgumentException if {@code enterprise} is blank
-     * @throws NullPointerException if {@code filter} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
-     */
-    @Flavors(GitHubFlavor.GHEC)
-    public GitHubBillingCostCenterMembership getCostCenterMembership(
-            final String enterprise, final GitHubGetCostCenterMembershipFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
-        requireNonNull(filter, PARAM_FILTER);
-
-        return caller.fetch(
-                get(ENTERPRISE_COST_CENTER_MEMBERSHIPS, enterprise).withQuery(filter.toQueryParameters()),
-                GitHubBillingCostCenterMembership.class);
     }
 }

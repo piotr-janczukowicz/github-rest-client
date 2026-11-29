@@ -1,0 +1,22 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1enterprises~1{enterprise}~1copilot~1policies~1coding_agent~1organizations/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "organizations": [
+          "my-org-1",
+          "my-org-2"
+        ],
+        "custom_properties": [
+          {
+            "property_name": "department",
+            "values": [
+              "engineering",
+              "security"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1properties~1installations/get/responses/200/content/application~1json/examples/default/value[0]",
+      "json": {
+        "$ref": "#/components/examples/organization-external-property-installation"
+      },
+      "refused": "required missing at /display_name"
+    },
+    {
+      "from": "cloud#/components/examples/organization-external-property-installation/value",
+      "json": {
+        "display_name": "Acme",
+        "installation": {
+          "id": 1
+        }
+      }
+    }
+  ]
+}

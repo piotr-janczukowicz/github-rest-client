@@ -10,52 +10,16 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateIssueLabelTest {
 
     @Test
-    void ofName_shouldStoreValue_whenCalled() {
-        final GitHubCreateIssueLabel label = GitHubCreateIssueLabel.ofName("bug");
+    void of_shouldGiveText() {
+        final GitHubCreateIssueLabel value = GitHubCreateIssueLabel.of("text");
 
-        assertThat(label.labelName()).isEqualTo("bug");
+        assertThat(value).isEqualTo(new GitHubCreateIssueLabel.Text("text"));
     }
 
     @Test
-    void ofName_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCreateIssueLabel.ofName(null));
+    void constructor_shouldRefuseNull_whenTextValueIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubCreateIssueLabel.Text(null));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
-    }
-
-    @Test
-    void ofDetails_shouldStoreValue_whenCalled() {
-        final GitHubCreateIssueLabel.Details details = new GitHubCreateIssueLabel.Details(1L, "bug", "bugs", "f29513");
-
-        final GitHubCreateIssueLabel label = GitHubCreateIssueLabel.ofDetails(details);
-
-        assertThat(label.labelDetails()).isEqualTo(details);
-    }
-
-    @Test
-    void ofDetails_shouldThrow_whenDetailsNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCreateIssueLabel.ofDetails(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("details");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNoBranchSet() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateIssueLabel(null, null));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of labelName or labelDetails is required");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenBothBranchesSet() {
-        final GitHubCreateIssueLabel.Details details = new GitHubCreateIssueLabel.Details(1L, "bug", null, null);
-
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateIssueLabel("bug", details));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of labelName or labelDetails is required");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }
 }

@@ -4,44 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubConcurrencyGroupRunListEntryTest {
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenGroupNameNull() {
-        final String groupUrl = "https://api.github.com/example";
-        final List<GitHubConcurrencyGroupRunMember> groupMembers =
-                List.of(ActionsCatalogFixtures.concurrencyGroupRunMember());
-
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubConcurrencyGroupRunListEntry(null, groupUrl, groupMembers));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("groupName");
+    private static GitHubConcurrencyGroupRunListEntryBuilder valid() {
+        return GitHubConcurrencyGroupRunListEntryBuilder.builder(ActionsCatalogFixtures.concurrencyGroupRunListEntry());
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenGroupUrlNull() {
-        final String groupName = "groupName-sample";
-        final List<GitHubConcurrencyGroupRunMember> groupMembers =
-                List.of(ActionsCatalogFixtures.concurrencyGroupRunMember());
-
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubConcurrencyGroupRunListEntry(groupName, null, groupMembers));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("groupUrl");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("groupName", valid().groupName(null)),
+                Arguments.of("groupUrl", valid().groupUrl(null)),
+                Arguments.of("groupMembers", valid().groupMembers(null)));
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenGroupMembersNull() {
-        final String groupName = "groupName-sample";
-        final String groupUrl = "https://api.github.com/example";
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubConcurrencyGroupRunListEntryBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubConcurrencyGroupRunListEntry(groupName, groupUrl, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("groupMembers");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

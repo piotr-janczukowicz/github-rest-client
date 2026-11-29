@@ -4,20 +4,10 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Response of {@code GET /}: the URL of each top-level REST resource, which a client can follow instead of building
- * paths itself.
- *
- * <p>Components are the URLs as GitHub sends them and may contain RFC 6570 template expansions such as {@code {user}}
- * or {@code {?q,page}}; {@code topicSearchUrl} is the only one that may be missing. A missing non-nullable URL fails
- * decoding.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @RecordBuilder
-@CatalogSchema("components/schemas/root")
 public record GitHubApiRoot(
         String currentUserUrl,
         String currentUserAuthorizationsHtmlUrl,
@@ -50,7 +40,6 @@ public record GitHubApiRoot(
         String userOrganizationsUrl,
         String userRepositoriesUrl,
         String userSearchUrl) {
-
     public GitHubApiRoot {
         requireNonNull(currentUserUrl, "currentUserUrl");
         requireNonNull(currentUserAuthorizationsHtmlUrl, "currentUserAuthorizationsHtmlUrl");

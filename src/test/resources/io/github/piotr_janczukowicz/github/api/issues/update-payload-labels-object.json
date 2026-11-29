@@ -1,0 +1,33 @@
+{
+  "title": "text",
+  "body": "body",
+  "state": "open",
+  "status": "In progress",
+  "state_reason": "completed",
+  "duplicate_issue_id": 3000000000,
+  "milestone": "text",
+  "labels": [
+    {
+      "id": 3000000000,
+      "name": "name",
+      "description": "description",
+      "color": "color",
+      "rationale": "rationale",
+      "suggest": true,
+      "confidence": "low"
+    }
+  ],
+  "assignees": [
+    "text"
+  ],
+  "issue_field_values": [
+    {
+      "field_id": 3000000000,
+      "value": "text",
+      "rationale": "rationale",
+      "suggest": true,
+      "confidence": "low"
+    }
+  ],
+  "type": "text"
+}

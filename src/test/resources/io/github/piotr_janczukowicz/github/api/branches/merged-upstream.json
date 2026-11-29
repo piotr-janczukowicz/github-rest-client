@@ -1,5 +1,5 @@
 {
-  "message": "Successfully merged default branch with upstream",
+  "message": "message",
   "merge_type": "merge",
-  "base_branch": "main"
+  "base_branch": "base_branch"
 }

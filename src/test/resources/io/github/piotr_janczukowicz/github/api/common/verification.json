@@ -1,0 +1,7 @@
+{
+  "verified": true,
+  "reason": "reason",
+  "payload": "payload",
+  "signature": "signature",
+  "verified_at": "2026-01-01T00:00:00Z"
+}

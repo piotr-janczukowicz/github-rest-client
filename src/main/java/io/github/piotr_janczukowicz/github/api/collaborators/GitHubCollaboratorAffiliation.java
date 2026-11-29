@@ -1,52 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.collaborators;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Collaborator affiliation filter. */
-@CatalogSchema("operations/repos/list-collaborators/parameters/2")
 public enum GitHubCollaboratorAffiliation {
     OUTSIDE("outside"),
     DIRECT("direct"),
     ALL("all");
 
-    private static final EnumUtils.WireIndex<GitHubCollaboratorAffiliation> WIRE_INDEX =
-            EnumUtils.index(GitHubCollaboratorAffiliation.class, GitHubCollaboratorAffiliation::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCollaboratorAffiliation> VALUE_INDEX =
+            EnumUtils.index(GitHubCollaboratorAffiliation.class, GitHubCollaboratorAffiliation::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCollaboratorAffiliation(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCollaboratorAffiliation(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Affiliation from GitHub's collaborator list {@code affiliation} parameter.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching affiliation
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known affiliation
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCollaboratorAffiliation fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub collaborator affiliation: " + value));
+    public static GitHubCollaboratorAffiliation of(final String value) {
+        return VALUE_INDEX.require(value, "collaborator affiliation");
     }
 }

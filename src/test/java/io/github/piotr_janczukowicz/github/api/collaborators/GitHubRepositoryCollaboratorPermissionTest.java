@@ -10,23 +10,25 @@ import org.junit.jupiter.api.Test;
 class GitHubRepositoryCollaboratorPermissionTest {
 
     @Test
-    void constructor_shouldThrow_whenPermissionNull() {
-        final GitHubRepositoryCollaboratorPermission base =
-                CollaboratorsCatalogFixtures.repositoryCollaboratorPermission();
+    void constructor_shouldRefuseNull_whenPermissionIsNull() {
+        final GitHubRepositoryCollaboratorPermissionBuilder builder =
+                GitHubRepositoryCollaboratorPermissionBuilder.builder(
+                                CollaboratorsCatalogFixtures.repositoryCollaboratorPermission())
+                        .permission(null);
 
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubRepositoryCollaboratorPermission(null, base.roleName(), base.user()));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("permission");
     }
 
     @Test
-    void constructor_shouldThrow_whenRoleNameNull() {
-        final GitHubRepositoryCollaboratorPermission base =
-                CollaboratorsCatalogFixtures.repositoryCollaboratorPermission();
+    void constructor_shouldRefuseNull_whenRoleNameIsNull() {
+        final GitHubRepositoryCollaboratorPermissionBuilder builder =
+                GitHubRepositoryCollaboratorPermissionBuilder.builder(
+                                CollaboratorsCatalogFixtures.repositoryCollaboratorPermission())
+                        .roleName(null);
 
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubRepositoryCollaboratorPermission(base.permission(), null, base.user()));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("roleName");
     }

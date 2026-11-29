@@ -1,8 +1,8 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -11,52 +11,43 @@ import org.junit.jupiter.api.Test;
 class GitHubListActivitiesFilterTest {
 
     @Test
-    void empty_shouldReturnAllNulls_whenCalled() {
-        final GitHubListActivitiesFilter filter = GitHubListActivitiesFilter.empty();
-
-        assertSoftly(softly -> {
-            softly.assertThat(filter.direction()).isNull();
-            softly.assertThat(filter.ref()).isNull();
-            softly.assertThat(filter.actor()).isNull();
-            softly.assertThat(filter.timePeriod()).isNull();
-            softly.assertThat(filter.activityType()).isNull();
-        });
-    }
-
-    @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenAllNull() {
-        final Map<String, String> query = GitHubListActivitiesFilter.empty().toQueryParameters();
-
-        assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldOmitNulls_whenSomeFieldsSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListActivitiesFilter filter = GitHubListActivitiesFilterBuilder.builder()
-                .direction(GitHubReposSortDirection.DESC)
-                .ref("main")
-                .actor("octocat")
-                .timePeriod(GitHubRepositoryActivityTimePeriod.WEEK)
+                .direction(GitHubDirection.ASC)
+                .ref("ref")
+                .actor("actor")
+                .timePeriod(GitHubRepositoryActivityTimePeriod.DAY)
                 .activityType(GitHubRepositoryActivityType.PUSH)
                 .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query)
-                .containsEntry("direction", "desc")
-                .containsEntry("ref", "main")
-                .containsEntry("actor", "octocat")
-                .containsEntry("time_period", "week")
-                .containsEntry("activity_type", "push");
+                .containsExactly(
+                        Map.entry("direction", "asc"),
+                        Map.entry("ref", "ref"),
+                        Map.entry("actor", "actor"),
+                        Map.entry("time_period", "day"),
+                        Map.entry("activity_type", "push"));
     }
 
     @Test
-    void toQueryParameters_shouldOmitBlankStringValues_whenBlank() {
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
         final GitHubListActivitiesFilter filter = GitHubListActivitiesFilterBuilder.builder()
-                .ref("   ")
-                .actor("   ")
+                .direction(GitHubDirection.ASC)
                 .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("direction", "asc"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListActivitiesFilter filter = GitHubListActivitiesFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

@@ -10,11 +10,11 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateOrUpdateFileContentsPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenMessageNull() {
+    void constructor_shouldRefuseNull_whenMessageIsNull() {
         final GitHubCreateOrUpdateFileContentsPayloadBuilder builder =
-                GitHubCreateOrUpdateFileContentsPayloadBuilder.builder()
-                        .message(null)
-                        .content("content");
+                GitHubCreateOrUpdateFileContentsPayloadBuilder.builder(
+                                RepositoriesCatalogFixtures.createOrUpdateFileContentsPayload())
+                        .message(null);
 
         final Throwable thrown = catchThrowable(builder::build);
 
@@ -22,10 +22,10 @@ class GitHubCreateOrUpdateFileContentsPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenContentNull() {
+    void constructor_shouldRefuseNull_whenContentIsNull() {
         final GitHubCreateOrUpdateFileContentsPayloadBuilder builder =
-                GitHubCreateOrUpdateFileContentsPayloadBuilder.builder()
-                        .message("message")
+                GitHubCreateOrUpdateFileContentsPayloadBuilder.builder(
+                                RepositoriesCatalogFixtures.createOrUpdateFileContentsPayload())
                         .content(null);
 
         final Throwable thrown = catchThrowable(builder::build);

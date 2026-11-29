@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateUsernameForUserPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenLoginNull() {
+    void constructor_shouldRefuseNull_whenLoginIsNull() {
         final GitHubUpdateUsernameForUserPayloadBuilder builder = GitHubUpdateUsernameForUserPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.updateUsernameForUserPayload())
                 .login(null);

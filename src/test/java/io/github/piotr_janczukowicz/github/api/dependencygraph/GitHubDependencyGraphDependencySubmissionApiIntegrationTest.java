@@ -1,55 +1,64 @@
 package io.github.piotr_janczukowicz.github.api.dependencygraph;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.dependencyGraphApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubDependencyGraphDependencySubmissionApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String SNAPSHOTS_PATH = "/repos/octocat/Hello-World/dependency-graph/snapshots";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubDependencyGraphDependencySubmissionApi, R> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubDependencyGraphDependencySubmissionApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void createRepositorySnapshot_shouldReturnResponse_whenResponseIsCreated() throws Exception {
+    void createRepositorySnapshot_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                SNAPSHOTS_PATH,
-                createdJson(jsonBytes(
-                        GitHubDependencyGraphDependencySubmissionApiIntegrationTest.class,
-                        "create-repository-snapshot-response.json")));
-        final GitHubCreateRepositorySnapshotPayload payload =
-                DependencyGraphCatalogFixtures.createRepositorySnapshotPayload();
+                "/repos/owner/repo/dependency-graph/snapshots",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCreateRepositorySnapshotResponse.class, "create-repository-snapshot-response.json")));
 
-        final GitHubCreateRepositorySnapshotResponse response;
-        try (final GitHubApiWireMockSupport.DependencyGraphApiClient api = dependencyGraphApi(HTTP)) {
-            response = api.api().dependencySubmission().createRepositorySnapshot(OWNER, REPO, payload);
-        }
+        final GitHubCreateRepositorySnapshotResponse result = call(api -> api.createRepositorySnapshot(
+                "owner", "repo", DependencyGraphCatalogFixtures.createRepositorySnapshotPayload()));
 
-        final GitHubCreateRepositorySnapshotResponse expected = CODEC.decode(
-                jsonBytes(
-                        GitHubDependencyGraphDependencySubmissionApiIntegrationTest.class,
-                        "create-repository-snapshot-response.json"),
-                GitHubCreateRepositorySnapshotResponse.class);
+        assertThat(result).isEqualTo(DependencyGraphCatalogFixtures.createRepositorySnapshotResponse());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/dependency-graph/snapshots");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/dependency-graph/snapshots",
+                GitHubApiStubSupport.json(DependencyGraphCatalogFixtures.createRepositorySnapshotPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/dependency-graph/snapshots", "Content-Type", "application/json");
+    }
 
-        assertThat(response).isEqualTo(expected);
-        HTTP.verifyRequested(POST, SNAPSHOTS_PATH);
-        HTTP.verifyHeader(POST, SNAPSHOTS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, SNAPSHOTS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+    @Test
+    void createRepositorySnapshot_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/dependency-graph/snapshots", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubDependencyGraphDependencySubmissionApi, Object> request =
+                api -> api.createRepositorySnapshot(
+                        "owner", "repo", DependencyGraphCatalogFixtures.createRepositorySnapshotPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/dependency-graph/snapshots");
     }
 }

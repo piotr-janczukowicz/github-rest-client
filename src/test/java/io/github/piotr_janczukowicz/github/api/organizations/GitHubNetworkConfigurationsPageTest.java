@@ -10,9 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubNetworkConfigurationsPageTest {
 
     @Test
-    void constructor_shouldThrow_whenNetworkConfigurationsNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubNetworkConfigurationsPage(0, null));
+    void constructor_shouldRefuseNull_whenNetworkConfigurationsIsNull() {
+        final GitHubNetworkConfigurationsPageBuilder builder = GitHubNetworkConfigurationsPageBuilder.builder(
+                        OrganizationsCatalogFixtures.networkConfigurationsPage())
+                .networkConfigurations(null);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("networkConfigurations");
     }
 }

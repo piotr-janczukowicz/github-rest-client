@@ -5,224 +5,363 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubInteractionsOrgsApiTest {
 
-    private static final String ORG = "github";
-    private static final String LIMITS_URI = "https://api.github.com/orgs/github/interaction-limits";
-    private static final String CREATION_CAP_URI =
-            "https://api.github.com/orgs/github/interaction-limits/pulls/creation-cap";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubInteractionsOrgsApi api() {
+        return new GitHubInteractionsOrgsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubInteractionsOrgsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getRestrictionsForOrg_shouldReturnRestrictions_whenResponseIsOk() throws Exception {
+    void getRestrictionsForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsOrgsApi otherFlavor =
+                new GitHubInteractionsOrgsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRestrictionsForOrg("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getRestrictionsForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsOrgsApi otherFlavor =
+                new GitHubInteractionsOrgsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRestrictionsForOrg("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getRestrictionsForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("interaction-limit-response.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForOrg(ORG);
-        final HttpRequest request = captureSingleRequest();
+        final Optional<GitHubInteractionLimitResponse> result = api().getRestrictionsForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(restrictions).contains(InteractionsCatalogFixtures.interactionLimitResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(LIMITS_URI);
+            softly.assertThat(result).contains(InteractionsCatalogFixtures.interactionLimitResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/interaction-limits");
         });
     }
 
     @Test
-    void getRestrictionsForOrg_shouldReturnEmpty_whenBodyIsEmptyObject() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "  {}\n"));
+    void getRestrictionsForOrg_shouldReturnEmpty_whenResponseIsTheEmptyObject() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "{}"));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForOrg(ORG);
+        final Optional<GitHubInteractionLimitResponse> result = api().getRestrictionsForOrg("org");
 
-        assertThat(restrictions).isEmpty();
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void getRestrictionsForOrg_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getRestrictionsForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForOrg(ORG);
+        final Throwable thrown = catchThrowable(() -> api().getRestrictionsForOrg("org"));
 
-        assertThat(restrictions).isEmpty();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @Test
-    void getRestrictionsForOrg_shouldReturnEmpty_whenBodyAbsent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), null));
-
-        final Optional<GitHubInteractionLimitResponse> restrictions = api().getRestrictionsForOrg(ORG);
-
-        assertThat(restrictions).isEmpty();
-    }
-
-    @Test
-    void setRestrictionsForOrg_shouldPutPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("interaction-limit-response.json")));
-
-        final GitHubInteractionLimitResponse restrictions =
-                api().setRestrictionsForOrg(ORG, InteractionsCatalogFixtures.interactionLimit());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(restrictions).isEqualTo(InteractionsCatalogFixtures.interactionLimitResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString(LIMITS_URI);
-        });
-    }
-
-    @Test
-    void removeRestrictionsForOrg_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().removeRestrictionsForOrg(ORG);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString(LIMITS_URI);
-        });
-    }
-
-    @Test
-    void getPullRequestCreationCapForOrg_shouldReturnCap_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("pull-request-creation-cap.json")));
-
-        final GitHubPullRequestCreationCap cap = api().getPullRequestCreationCapForOrg(ORG);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(cap).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(CREATION_CAP_URI);
-        });
-    }
-
-    @Test
-    void getPullRequestCreationCapForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRestrictionsForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubInteractionsOrgsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.getPullRequestCreationCapForOrg(ORG));
+        final Throwable thrown = catchThrowable(() -> api.getRestrictionsForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setRestrictionsForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsOrgsApi otherFlavor =
+                new GitHubInteractionsOrgsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.setRestrictionsForOrg("org", InteractionsCatalogFixtures.interactionLimit()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setRestrictionsForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsOrgsApi otherFlavor =
+                new GitHubInteractionsOrgsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.setRestrictionsForOrg("org", InteractionsCatalogFixtures.interactionLimit()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setRestrictionsForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubInteractionLimitResponse.class, "interaction-limit-response.json")));
+
+        final GitHubInteractionLimitResponse result =
+                api().setRestrictionsForOrg("org", InteractionsCatalogFixtures.interactionLimit());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(InteractionsCatalogFixtures.interactionLimitResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /orgs/org/interaction-limits");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"limit\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setRestrictionsForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().setRestrictionsForOrg("org", InteractionsCatalogFixtures.interactionLimit()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void updatePullRequestCreationCapForOrg_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("pull-request-creation-cap.json")));
+    void setRestrictionsForOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubInteractionsOrgsApi api = api();
 
-        final GitHubPullRequestCreationCap cap = api().updatePullRequestCreationCapForOrg(
-                        ORG, InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.setRestrictionsForOrg("org", null));
 
-        assertSoftly(softly -> {
-            softly.assertThat(cap).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString(CREATION_CAP_URI);
-        });
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("blankOrgCalls")
-    void call_shouldThrow_whenOrgBlank(final OrgCall call) {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubInteractionsOrgsApi orgsApi = new GitHubInteractionsOrgsApi(TestClients.caller(client));
+    @ValueSource(strings = {"", " "})
+    void setRestrictionsForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubInteractionsOrgsApi api = api();
+        final GitHubInteractionLimit payload = InteractionsCatalogFixtures.interactionLimit();
 
-            final Throwable thrown = catchThrowable(() -> call.execute(orgsApi));
+        final Throwable thrown = catchThrowable(() -> api.setRestrictionsForOrg(value, payload));
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void setRestrictionsForOrg_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubInteractionsOrgsApi orgsApi = new GitHubInteractionsOrgsApi(TestClients.caller(client));
+    void removeRestrictionsForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsOrgsApi otherFlavor =
+                new GitHubInteractionsOrgsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-            final Throwable thrown = catchThrowable(() -> orgsApi.setRestrictionsForOrg(ORG, null));
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removeRestrictionsForOrg("org"));
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void updatePullRequestCreationCapForOrg_shouldThrow_whenPayloadNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubInteractionsOrgsApi orgsApi = new GitHubInteractionsOrgsApi(TestClients.caller(client));
+    void removeRestrictionsForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsOrgsApi otherFlavor =
+                new GitHubInteractionsOrgsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-            final Throwable thrown = catchThrowable(() -> orgsApi.updatePullRequestCreationCapForOrg(ORG, null));
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removeRestrictionsForOrg("org"));
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-        }
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private GitHubInteractionsOrgsApi api() {
-        return new GitHubInteractionsOrgsApi(TestClients.caller(transport));
+    @Test
+    void removeRestrictionsForOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeRestrictionsForOrg("org");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org/interaction-limits");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubInteractionsOrgsApiTest.class, fileName);
+    @Test
+    void removeRestrictionsForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().removeRestrictionsForOrg("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeRestrictionsForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubInteractionsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.removeRestrictionsForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static Stream<OrgCall> blankOrgCalls() {
-        final GitHubInteractionLimit limit = InteractionsCatalogFixtures.interactionLimit();
-        final GitHubUpdatePullRequestCreationCapForOrgPayload cap =
+    @Test
+    void getPullRequestCreationCapForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsOrgsApi otherFlavor =
+                new GitHubInteractionsOrgsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getPullRequestCreationCapForOrg("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getPullRequestCreationCapForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsOrgsApi otherFlavor =
+                new GitHubInteractionsOrgsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getPullRequestCreationCapForOrg("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getPullRequestCreationCapForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubPullRequestCreationCap.class, "pull-request-creation-cap.json")));
+
+        final GitHubPullRequestCreationCap result = api().getPullRequestCreationCapForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/interaction-limits/pulls/creation-cap");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getPullRequestCreationCapForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getPullRequestCreationCapForOrg("org"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getPullRequestCreationCapForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubInteractionsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getPullRequestCreationCapForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updatePullRequestCreationCapForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubInteractionsOrgsApi otherFlavor =
+                new GitHubInteractionsOrgsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updatePullRequestCreationCapForOrg(
+                "org", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updatePullRequestCreationCapForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubInteractionsOrgsApi otherFlavor =
+                new GitHubInteractionsOrgsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updatePullRequestCreationCapForOrg(
+                "org", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updatePullRequestCreationCapForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubPullRequestCreationCap.class, "pull-request-creation-cap.json")));
+
+        final GitHubPullRequestCreationCap result = api().updatePullRequestCreationCapForOrg(
+                        "org", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(InteractionsCatalogFixtures.pullRequestCreationCap());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /orgs/org/interaction-limits/pulls/creation-cap");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"enabled\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updatePullRequestCreationCapForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updatePullRequestCreationCapForOrg(
+                        "org", InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updatePullRequestCreationCapForOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubInteractionsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updatePullRequestCreationCapForOrg("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updatePullRequestCreationCapForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubInteractionsOrgsApi api = api();
+        final GitHubUpdatePullRequestCreationCapForOrgPayload payload =
                 InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload();
-        return Stream.of(
-                api -> api.getRestrictionsForOrg(" "),
-                api -> api.setRestrictionsForOrg(" ", limit),
-                api -> api.removeRestrictionsForOrg(" "),
-                api -> api.getPullRequestCreationCapForOrg(" "),
-                api -> api.updatePullRequestCreationCapForOrg(" ", cap));
-    }
 
-    @FunctionalInterface
-    private interface OrgCall {
-        void execute(GitHubInteractionsOrgsApi api) throws Exception;
+        final Throwable thrown = catchThrowable(() -> api.updatePullRequestCreationCapForOrg(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

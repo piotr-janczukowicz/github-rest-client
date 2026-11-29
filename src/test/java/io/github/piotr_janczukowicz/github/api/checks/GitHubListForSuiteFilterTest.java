@@ -3,25 +3,46 @@ package io.github.piotr_janczukowicz.github.api.checks;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubListForSuiteFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters_whenCalled() {
-        final GitHubListForSuiteFilter filter = GitHubListForSuiteFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListForSuiteFilter filter = GitHubListForSuiteFilterBuilder.builder()
+                .checkName("check_name")
+                .status(GitHubCheckRunQueryStatus.QUEUED)
+                .filter(GitHubCheckRunFilterMode.LATEST)
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("check_name", "check_name"),
+                        Map.entry("status", "queued"),
+                        Map.entry("filter", "latest"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeCheckNameStatusAndFilter_whenFilterSet() {
-        final GitHubListForSuiteFilter filter = ChecksCatalogFixtures.listForSuiteFilter();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListForSuiteFilter filter = GitHubListForSuiteFilterBuilder.builder()
+                .checkName("check_name")
+                .build();
 
-        assertThat(filter.toQueryParameters())
-                .containsEntry("check_name", "mighty_readme")
-                .containsEntry("status", "completed")
-                .containsEntry("filter", "latest");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("check_name", "check_name"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListForSuiteFilter filter = GitHubListForSuiteFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

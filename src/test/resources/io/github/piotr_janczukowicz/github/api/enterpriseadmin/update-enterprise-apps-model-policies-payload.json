@@ -1,7 +1,7 @@
 {
   "models": [
     {
-      "model_name": "sample-model_name",
+      "model_name": "model_name",
       "policy_state": "enabled"
     }
   ]

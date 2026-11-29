@@ -1,16 +1,16 @@
 {
-  "name": "name-sample",
+  "name": "name",
   "visibility": "selected",
   "selected_repository_ids": [
-    1
+    3000000000
   ],
   "runners": [
-    1
+    3000000000
   ],
   "allows_public_repositories": true,
   "restricted_to_workflows": true,
   "selected_workflows": [
-    "selectedWorkflows-sample"
+    "octo-org/octo-repo/.github/workflows/deploy.yaml@main"
   ],
-  "network_configuration_id": "networkConfigurationId-sample"
+  "network_configuration_id": "network_configuration_id"
 }

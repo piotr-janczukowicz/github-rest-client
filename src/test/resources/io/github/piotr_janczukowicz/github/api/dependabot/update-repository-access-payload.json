@@ -1,4 +1,8 @@
 {
-  "repository_ids_to_add" : [ 123, 456 ],
-  "repository_ids_to_remove" : [ 789 ]
+  "repository_ids_to_add": [
+    3000000000
+  ],
+  "repository_ids_to_remove": [
+    3000000000
+  ]
 }

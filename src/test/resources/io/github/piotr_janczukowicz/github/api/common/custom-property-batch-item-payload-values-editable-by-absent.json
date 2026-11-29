@@ -1,0 +1,12 @@
+{
+  "property_name": "property_name",
+  "value_type": "string",
+  "required": true,
+  "default_value": "text",
+  "description": "description",
+  "allowed_values": [
+    "allowed_value"
+  ],
+  "regex": "^[a-z0-9-]+$",
+  "require_explicit_values": true
+}

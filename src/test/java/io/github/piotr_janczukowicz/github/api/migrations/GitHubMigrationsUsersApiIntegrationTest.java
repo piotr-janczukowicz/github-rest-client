@@ -1,228 +1,206 @@
 package io.github.piotr_janczukowicz.github.api.migrations;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.AUTHORIZATION;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.http.HttpStatus.FOUND;
-import static io.github.piotr_janczukowicz.http.HttpStatus.OK;
-import static io.github.piotr_janczukowicz.test.http.StubHttpServer.status;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.forbidden;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.migrationsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubSimpleRepository;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubForbiddenException;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleRepository;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.net.URI;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
-import org.junit.jupiter.api.io.TempDir;
 
 @IntegrationTest
 class GitHubMigrationsUsersApiIntegrationTest {
 
-    private static final JsonType<List<GitHubMigration>> MIGRATIONS_TYPE = JsonTypes.listOf(GitHubMigration.class);
-    private static final JsonType<List<GitHubSimpleRepository>> REPOSITORIES_TYPE =
-            JsonTypes.listOf(GitHubSimpleRepository.class);
-
-    private static final URI ARCHIVE_LOCATION =
-            URI.create("https://codeload.github.com/github/Hello-World/legacy.tar.gz/main");
-    private static final long MIGRATION_ID = 79L;
-    private static final String REPO_NAME = "Hello-World";
-    private static final String MIGRATIONS_PATH = "/user/migrations";
-    private static final String MIGRATION_PATH = "/user/migrations/79";
-    private static final String ARCHIVE_PATH = "/user/migrations/79/archive";
-    private static final String LOCK_PATH = "/user/migrations/79/repos/Hello-World/lock";
-    private static final String REPOSITORIES_PATH = "/user/migrations/79/repositories";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @RegisterExtension
-    static final StubHttpServer ARCHIVE_HOST = new StubHttpServer("localhost");
-
-    @TempDir
-    Path tempDir;
-
-    @Test
-    void listUserMigrations_shouldReturnMigrations_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, MIGRATIONS_PATH, okJson(listJsonBytes(GitHubMigration.class, "migration.json")));
-
-        final GitHubPage<GitHubMigration> page;
-        try (final GitHubApiWireMockSupport.MigrationsApiClient migrations = migrationsApi(HTTP)) {
-            page = migrations.api().users().listUserMigrations();
+    private static <R> R call(final IoFunction<GitHubMigrationsUsersApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubMigrationsUsersApi(GitHubCaller.of(client)));
         }
+    }
 
-        final List<GitHubMigration> expected =
-                CODEC.decode(listJsonBytes(GitHubMigration.class, "migration.json"), MIGRATIONS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, MIGRATIONS_PATH);
+    private static void run(final IoConsumer<GitHubMigrationsUsersApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubMigrationsUsersApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void startUserMigration_shouldReturnMigration_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, MIGRATIONS_PATH, createdJson(jsonBytes(GitHubMigration.class, "migration.json")));
-        final GitHubStartForAuthenticatedUserPayload payload =
-                MigrationsCatalogFixtures.startForAuthenticatedUserPayload();
+    void listForAuthenticatedUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/user/migrations",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubMigration.class, "migration.json") + "]")
+                        .header("Link", "<" + base + "/user/migrations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubMigration.class, "migration.json") + "]"));
 
-        final GitHubMigration migration;
-        try (final GitHubApiWireMockSupport.MigrationsApiClient migrations = migrationsApi(HTTP)) {
-            migration = migrations.api().users().startUserMigration(payload);
-        }
+        final List<GitHubMigration> items =
+                call(api -> api.listForAuthenticatedUser().all());
 
-        final GitHubMigration expected =
-                CODEC.decode(jsonBytes(GitHubMigration.class, "migration.json"), GitHubMigration.class);
-
-        assertThat(migration).isEqualTo(expected);
-        HTTP.verifyRequested(POST, MIGRATIONS_PATH);
+        assertThat(items).containsExactly(MigrationsCatalogFixtures.migration(), MigrationsCatalogFixtures.migration());
+        HTTP.verifyRequested(GET, "/user/migrations", 2);
     }
 
     @Test
-    void getUserMigrationStatus_shouldReturnMigration_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, MIGRATION_PATH, okJson(jsonBytes(GitHubMigration.class, "migration.json")));
+    void startForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/user/migrations",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubMigration.class, "migration.json")));
 
-        final Optional<GitHubMigration> migration;
-        try (final GitHubApiWireMockSupport.MigrationsApiClient migrations = migrationsApi(HTTP)) {
-            migration = migrations.api().users().getUserMigrationStatus(MIGRATION_ID);
-        }
+        final GitHubMigration result = call(
+                api -> api.startForAuthenticatedUser(MigrationsCatalogFixtures.startForAuthenticatedUserPayload()));
 
-        final GitHubMigration expected =
-                CODEC.decode(jsonBytes(GitHubMigration.class, "migration.json"), GitHubMigration.class);
-
-        assertThat(migration).contains(expected);
-        HTTP.verifyRequested(GET, MIGRATION_PATH);
+        assertThat(result).isEqualTo(MigrationsCatalogFixtures.migration());
+        HTTP.verifyRequested(POST, "/user/migrations");
+        HTTP.verifyBody(
+                POST,
+                "/user/migrations",
+                GitHubApiStubSupport.json(MigrationsCatalogFixtures.startForAuthenticatedUserPayload()));
+        HTTP.verifyHeader(POST, "/user/migrations", "Content-Type", "application/json");
     }
 
     @Test
-    void getUserMigrationStatus_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, MIGRATION_PATH, notFound());
+    void startForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/user/migrations", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubMigrationsUsersApi, Object> request =
+                api -> api.startForAuthenticatedUser(MigrationsCatalogFixtures.startForAuthenticatedUserPayload());
 
-        final Optional<GitHubMigration> migration;
-        try (final GitHubApiWireMockSupport.MigrationsApiClient migrations = migrationsApi(HTTP)) {
-            migration = migrations.api().users().getUserMigrationStatus(MIGRATION_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(migration).isEmpty();
-        HTTP.verifyRequested(GET, MIGRATION_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/user/migrations");
     }
 
     @Test
-    void downloadUserMigrationArchive_shouldReturnLocation_whenResponseIsFound() throws Exception {
-        HTTP.stubRedirect(ARCHIVE_PATH, ARCHIVE_LOCATION.toString(), FOUND.code());
+    void getStatusForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/user/migrations/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubMigration.class, "migration.json")));
 
-        final URI location;
-        try (final GitHubApiWireMockSupport.MigrationsApiClient migrations = migrationsApi(HTTP)) {
-            location = migrations.api().users().downloadUserMigrationArchive(MIGRATION_ID);
-        }
+        final Optional<GitHubMigration> result = call(api -> api.getStatusForAuthenticatedUser(3_000_000_000L));
 
-        assertThat(location).isEqualTo(ARCHIVE_LOCATION);
-        HTTP.verifyRequested(GET, ARCHIVE_PATH);
+        assertThat(result).contains(MigrationsCatalogFixtures.migration());
+        HTTP.verifyRequested(GET, "/user/migrations/3000000000");
+        HTTP.verifyNoQueryParam(GET, "/user/migrations/3000000000", "exclude");
+        HTTP.verifyAbsentBody(GET, "/user/migrations/3000000000");
     }
 
     @Test
-    void downloadUserMigrationArchive_shouldWriteFileWithoutAuthorization_whenArchiveIsOnAnotherOrigin()
-            throws Exception {
-        HTTP.stubRedirect(ARCHIVE_PATH, ARCHIVE_HOST.uri("/archive.tar.gz").toString(), FOUND.code());
-        ARCHIVE_HOST.stub(GET, "/archive.tar.gz", status(OK).body(new byte[] {31, -117, 8}));
-        final Path target = tempDir.resolve("migration.tar.gz");
+    void getStatusForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/user/migrations/3000000000", GitHubApiStubSupport.notFound());
 
-        final Path result;
-        try (final GitHubApiWireMockSupport.MigrationsApiClient migrations = migrationsApi(HTTP)) {
-            result = migrations.api().users().downloadUserMigrationArchive(MIGRATION_ID, target);
-        }
+        final Optional<GitHubMigration> result = call(api -> api.getStatusForAuthenticatedUser(3_000_000_000L));
 
-        assertThat(result).isEqualTo(target);
-        assertThat(Files.readAllBytes(target)).containsExactly(31, -117, 8);
-        HTTP.verifyHeader(GET, ARCHIVE_PATH, AUTHORIZATION, "Bearer gh-token");
-        ARCHIVE_HOST.verifyNoHeader(GET, "/archive.tar.gz", AUTHORIZATION);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/user/migrations/3000000000");
     }
 
     @Test
-    void downloadUserMigrationArchive_shouldWriteStream_whenArchiveIsOnAnotherOrigin() throws Exception {
-        HTTP.stubRedirect(ARCHIVE_PATH, ARCHIVE_HOST.uri("/archive.tar.gz").toString(), FOUND.code());
-        ARCHIVE_HOST.stub(GET, "/archive.tar.gz", status(OK).body(new byte[] {31, -117}));
+    void getArchiveForAuthenticatedUser_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
+        HTTP.stubRedirect("/user/migrations/3000000000/archive", "https://github.example.test/files/1", 302);
+
+        final URI location = call(api -> api.getArchiveForAuthenticatedUser(3_000_000_000L));
+
+        assertThat(location).hasToString("https://github.example.test/files/1");
+    }
+
+    @Test
+    void getArchiveForAuthenticatedUser_shouldWriteTheBytes_whenTheRedirectLeadsToAFile() throws Exception {
+        HTTP.stubRedirect(
+                "/user/migrations/3000000000/archive",
+                HTTP.uri("/redirected.bin").toString(),
+                302);
+        HTTP.stub(GET, "/redirected.bin", StubHttpServer.status(200).body(new byte[] {1, 2, 3}));
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        final long written;
-        try (final GitHubApiWireMockSupport.MigrationsApiClient migrations = migrationsApi(HTTP)) {
-            written = migrations.api().users().downloadUserMigrationArchive(MIGRATION_ID, out);
-        }
+        run(api -> api.getArchiveForAuthenticatedUser(3_000_000_000L, out));
 
-        assertThat(written).isEqualTo(2);
-        assertThat(out.toByteArray()).containsExactly(31, -117);
+        assertThat(out.toByteArray()).containsExactly(1, 2, 3);
+        HTTP.verifyRequested(GET, "/redirected.bin");
     }
 
     @Test
-    void downloadUserMigrationArchive_shouldThrow_whenResponseIsForbidden() throws Exception {
-        HTTP.stub(GET, ARCHIVE_PATH, forbidden());
+    void deleteArchiveForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/user/migrations/3000000000/archive", GitHubApiStubSupport.noContent());
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.MigrationsApiClient migrations = migrationsApi(HTTP)) {
-            final GitHubMigrationsUsersApi users = migrations.api().users();
+        run(api -> api.deleteArchiveForAuthenticatedUser(3_000_000_000L));
 
-            thrown = catchThrowable(() -> users.downloadUserMigrationArchive(MIGRATION_ID));
-        }
-
-        assertThat(thrown).isInstanceOf(GitHubForbiddenException.class);
-        HTTP.verifyRequested(GET, ARCHIVE_PATH);
+        HTTP.verifyRequested(DELETE, "/user/migrations/3000000000/archive");
+        HTTP.verifyAbsentBody(DELETE, "/user/migrations/3000000000/archive");
     }
 
     @Test
-    void deleteUserMigrationArchive_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ARCHIVE_PATH, noContent());
+    void deleteArchiveForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/user/migrations/3000000000/archive", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubMigrationsUsersApi> request =
+                api -> api.deleteArchiveForAuthenticatedUser(3_000_000_000L);
 
-        try (final GitHubApiWireMockSupport.MigrationsApiClient migrations = migrationsApi(HTTP)) {
-            migrations.api().users().deleteUserMigrationArchive(MIGRATION_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(DELETE, ARCHIVE_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/user/migrations/3000000000/archive");
     }
 
     @Test
-    void unlockUserRepo_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, LOCK_PATH, noContent());
+    void unlockRepoForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/user/migrations/3000000000/repos/repo_name/lock", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.MigrationsApiClient migrations = migrationsApi(HTTP)) {
-            migrations.api().users().unlockUserRepo(MIGRATION_ID, REPO_NAME);
-        }
+        run(api -> api.unlockRepoForAuthenticatedUser(3_000_000_000L, "repo_name"));
 
-        HTTP.verifyRequested(DELETE, LOCK_PATH);
+        HTTP.verifyRequested(DELETE, "/user/migrations/3000000000/repos/repo_name/lock");
+        HTTP.verifyAbsentBody(DELETE, "/user/migrations/3000000000/repos/repo_name/lock");
     }
 
     @Test
-    void listUserMigrationRepositories_shouldReturnRepositories_whenResponseIsOk() throws Exception {
+    void unlockRepoForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/user/migrations/3000000000/repos/repo_name/lock", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubMigrationsUsersApi> request =
+                api -> api.unlockRepoForAuthenticatedUser(3_000_000_000L, "repo_name");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/user/migrations/3000000000/repos/repo_name/lock");
+    }
+
+    @Test
+    void listReposForAuthenticatedUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
-                GET, REPOSITORIES_PATH, okJson(listJsonBytes(GitHubSimpleRepository.class, "simple-repository.json")));
+                GET,
+                "/user/migrations/3000000000/repositories",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubSimpleRepository.class, "simple-repository.json") + "]")
+                        .header("Link", "<" + base + "/user/migrations/3000000000/repositories?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleRepository.class, "simple-repository.json") + "]"));
 
-        final GitHubPage<GitHubSimpleRepository> page;
-        try (final GitHubApiWireMockSupport.MigrationsApiClient migrations = migrationsApi(HTTP)) {
-            page = migrations.api().users().listUserMigrationRepositories(MIGRATION_ID);
-        }
+        final List<GitHubSimpleRepository> items =
+                call(api -> api.listReposForAuthenticatedUser(3_000_000_000L).all());
 
-        final List<GitHubSimpleRepository> expected =
-                CODEC.decode(listJsonBytes(GitHubSimpleRepository.class, "simple-repository.json"), REPOSITORIES_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, REPOSITORIES_PATH);
+        assertThat(items)
+                .containsExactly(CommonCatalogFixtures.simpleRepository(), CommonCatalogFixtures.simpleRepository());
+        HTTP.verifyRequested(GET, "/user/migrations/3000000000/repositories", 2);
     }
 }

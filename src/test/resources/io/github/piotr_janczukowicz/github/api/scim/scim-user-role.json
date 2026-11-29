@@ -1,6 +1,6 @@
 {
-  "value": "admin",
-  "primary": false,
-  "type": "member",
-  "display": "Member"
+  "value": "value",
+  "primary": true,
+  "type": "type",
+  "display": "display"
 }

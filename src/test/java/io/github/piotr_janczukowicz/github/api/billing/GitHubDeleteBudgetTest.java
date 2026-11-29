@@ -10,21 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubDeleteBudgetTest {
 
     @Test
-    void constructor_shouldThrow_whenMessageNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubDeleteBudgetBuilder.builder(BillingCatalogFixtures.deleteBudget())
-                        .message(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenMessageIsNull() {
+        final GitHubDeleteBudgetBuilder builder = GitHubDeleteBudgetBuilder.builder(
+                        BillingCatalogFixtures.deleteBudget())
+                .message(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("message");
     }
 
     @Test
-    void constructor_shouldThrow_whenIdNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubDeleteBudgetBuilder.builder(BillingCatalogFixtures.deleteBudget())
-                        .id(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenIdIsNull() {
+        final GitHubDeleteBudgetBuilder builder = GitHubDeleteBudgetBuilder.builder(
+                        BillingCatalogFixtures.deleteBudget())
+                .id(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("id");
     }

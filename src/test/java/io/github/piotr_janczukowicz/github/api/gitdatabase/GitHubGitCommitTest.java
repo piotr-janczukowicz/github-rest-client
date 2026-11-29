@@ -4,108 +4,38 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubGitCommitTest {
 
-    @Test
-    void constructor_shouldThrow_whenShaNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitCommitBuilder.builder(GitDatabaseCatalogFixtures.gitCommit())
-                        .sha(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sha");
+    private static GitHubGitCommitBuilder valid() {
+        return GitHubGitCommitBuilder.builder(GitDatabaseCatalogFixtures.gitCommit());
     }
 
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitCommitBuilder.builder(GitDatabaseCatalogFixtures.gitCommit())
-                        .nodeId(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("sha", valid().sha(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("author", valid().author(null)),
+                Arguments.of("committer", valid().committer(null)),
+                Arguments.of("message", valid().message(null)),
+                Arguments.of("tree", valid().tree(null)),
+                Arguments.of("parents", valid().parents(null)),
+                Arguments.of("verification", valid().verification(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitCommitBuilder.builder(GitDatabaseCatalogFixtures.gitCommit())
-                        .url(null)
-                        .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubGitCommitBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenAuthorNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitCommitBuilder.builder(GitDatabaseCatalogFixtures.gitCommit())
-                        .author(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("author");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCommitterNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitCommitBuilder.builder(GitDatabaseCatalogFixtures.gitCommit())
-                        .committer(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("committer");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenMessageNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitCommitBuilder.builder(GitDatabaseCatalogFixtures.gitCommit())
-                        .message(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("message");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenTreeNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitCommitBuilder.builder(GitDatabaseCatalogFixtures.gitCommit())
-                        .tree(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("tree");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenParentsNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitCommitBuilder.builder(GitDatabaseCatalogFixtures.gitCommit())
-                        .parents(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("parents");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenVerificationNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitCommitBuilder.builder(GitDatabaseCatalogFixtures.gitCommit())
-                        .verification(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("verification");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenHtmlUrlNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGitCommitBuilder.builder(GitDatabaseCatalogFixtures.gitCommit())
-                        .htmlUrl(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("htmlUrl");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

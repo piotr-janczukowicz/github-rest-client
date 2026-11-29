@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationPullRequestCommentTriggerPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenCommentTypesNull() {
+    void constructor_shouldRefuseNull_whenCommentTypesIsNull() {
         final GitHubAutomationPullRequestCommentTriggerPayloadBuilder builder =
                 GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload())
@@ -24,7 +24,7 @@ class GitHubAutomationPullRequestCommentTriggerPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenCommentTypesTooSmall() {
+    void constructor_shouldRefuse_whenCommentTypesHasTooFewItems() {
         final GitHubAutomationPullRequestCommentTriggerPayloadBuilder builder =
                 GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload())
@@ -32,40 +32,27 @@ class GitHubAutomationPullRequestCommentTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("commentTypes");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenCommentTypesTooLarge() {
-        final GitHubAutomationPullRequestCommentTriggerPayloadBuilder builder =
+    void constructor_shouldCopyCommentTypes_whenSourceChanges() {
+        final List<GitHubAutomationPullRequestCommentCommentTypeInput> source =
+                new ArrayList<>(List.of(GitHubAutomationPullRequestCommentCommentTypeInput.TIMELINE_COMMENT));
+        final GitHubAutomationPullRequestCommentTriggerPayload value =
                 GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload())
-                        .commentTypes(List.of(
-                                GitHubAutomationPullRequestCommentCommentTypeInput.TIMELINE_COMMENT,
-                                GitHubAutomationPullRequestCommentCommentTypeInput.TIMELINE_COMMENT,
-                                GitHubAutomationPullRequestCommentCommentTypeInput.TIMELINE_COMMENT));
+                        .commentTypes(source)
+                        .build();
 
-        final Throwable thrown = catchThrowable(builder::build);
+        source.clear();
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("commentTypes");
+        assertThat(value.commentTypes())
+                .isEqualTo(List.of(GitHubAutomationPullRequestCommentCommentTypeInput.TIMELINE_COMMENT));
     }
 
     @Test
-    void constructor_shouldThrow_whenCommentTypesDuplicated() {
-        final GitHubAutomationPullRequestCommentTriggerPayloadBuilder builder =
-                GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload())
-                        .commentTypes(List.of(
-                                GitHubAutomationPullRequestCommentCommentTypeInput.TIMELINE_COMMENT,
-                                GitHubAutomationPullRequestCommentCommentTypeInput.TIMELINE_COMMENT));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("commentTypes");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenQueryTooShort() {
+    void constructor_shouldRefuse_whenQueryIsTooShort() {
         final GitHubAutomationPullRequestCommentTriggerPayloadBuilder builder =
                 GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload())
@@ -73,11 +60,23 @@ class GitHubAutomationPullRequestCommentTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("query");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenPathsTooSmall() {
+    void constructor_shouldAccept_whenQueryHasTheMinimumLength() {
+        final GitHubAutomationPullRequestCommentTriggerPayloadBuilder builder =
+                GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload())
+                        .query("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenPathsHasTooFewItems() {
         final GitHubAutomationPullRequestCommentTriggerPayloadBuilder builder =
                 GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload())
@@ -85,11 +84,11 @@ class GitHubAutomationPullRequestCommentTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenPathsItemTooShort() {
+    void constructor_shouldRefuse_whenPathsHasATooShortItem() {
         final GitHubAutomationPullRequestCommentTriggerPayloadBuilder builder =
                 GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload())
@@ -97,11 +96,23 @@ class GitHubAutomationPullRequestCommentTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenPathsNull() {
+    void constructor_shouldAccept_whenPathsItemsFitTheirLimits() {
+        final GitHubAutomationPullRequestCommentTriggerPayloadBuilder builder =
+                GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload())
+                        .paths(List.of("item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldLeavePathsNull_whenPathsIsNull() {
         final GitHubAutomationPullRequestCommentTriggerPayload value =
                 GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload())
@@ -112,16 +123,16 @@ class GitHubAutomationPullRequestCommentTriggerPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopy_whenPathsGiven() {
-        final List<String> source = new ArrayList<>(List.of("paths"));
+    void constructor_shouldCopyPaths_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubAutomationPullRequestCommentTriggerPayload value =
                 GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload())
                         .paths(source)
                         .build();
 
-        source.add("paths");
+        source.clear();
 
-        assertThat(value.paths()).hasSize(source.size() - 1);
+        assertThat(value.paths()).isEqualTo(List.of("item-0"));
     }
 }

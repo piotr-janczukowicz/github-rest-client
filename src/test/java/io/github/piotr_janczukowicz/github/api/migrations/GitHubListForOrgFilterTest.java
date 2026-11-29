@@ -1,43 +1,48 @@
 package io.github.piotr_janczukowicz.github.api.migrations;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubListForOrgFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithNoQueryParameters_whenCalled() {
-        final GitHubListForOrgFilter filter = GitHubListForOrgFilter.empty();
+    void constructor_shouldCopyExclude_whenSourceChanges() {
+        final List<GitHubMigrationExclude> source = new ArrayList<>(List.of(GitHubMigrationExclude.REPOSITORIES));
+        final GitHubListForOrgFilter value = GitHubListForOrgFilterBuilder.builder(
+                        GitHubListForOrgFilterBuilder.builder()
+                                .exclude(List.of(GitHubMigrationExclude.REPOSITORIES))
+                                .build())
+                .exclude(source)
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        source.clear();
+
+        assertThat(value.exclude()).isEqualTo(List.of(GitHubMigrationExclude.REPOSITORIES));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeExclude_whenSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListForOrgFilter filter = GitHubListForOrgFilterBuilder.builder()
                 .exclude(List.of(GitHubMigrationExclude.REPOSITORIES))
                 .build();
 
-        assertThat(filter.toQueryParameters()).containsEntry("exclude", "repositories");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("exclude", "repositories"));
     }
 
     @Test
-    void constructor_shouldKeepEmptyExclude_whenExcludeEmpty() {
-        final List<GitHubMigrationExclude> exclude = new ArrayList<>();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListForOrgFilter filter = GitHubListForOrgFilter.empty();
 
-        final GitHubListForOrgFilter filter =
-                GitHubListForOrgFilterBuilder.builder().exclude(exclude).build();
-        exclude.add(GitHubMigrationExclude.REPOSITORIES);
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertSoftly(softly -> {
-            softly.assertThat(filter.exclude()).isEmpty();
-            softly.assertThat(filter.toQueryParameters()).isEmpty();
-        });
+        assertThat(query).isEmpty();
     }
 }

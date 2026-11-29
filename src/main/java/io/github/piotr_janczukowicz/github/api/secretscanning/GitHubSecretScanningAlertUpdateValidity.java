@@ -1,52 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Sets the validity of the secret scanning alert. Can be `active`, `inactive`, or `null` to clear the override. */
-@CatalogSchema("operations/secret-scanning/update-alert/requestBody/properties/validity")
 public enum GitHubSecretScanningAlertUpdateValidity {
     ACTIVE("active"),
     INACTIVE("inactive");
 
-    private static final EnumUtils.WireIndex<GitHubSecretScanningAlertUpdateValidity> WIRE_INDEX = EnumUtils.index(
-            GitHubSecretScanningAlertUpdateValidity.class, GitHubSecretScanningAlertUpdateValidity::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubSecretScanningAlertUpdateValidity> VALUE_INDEX = EnumUtils.index(
+            GitHubSecretScanningAlertUpdateValidity.class, GitHubSecretScanningAlertUpdateValidity::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubSecretScanningAlertUpdateValidity(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubSecretScanningAlertUpdateValidity(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves secret scanning alert update validity from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubSecretScanningAlertUpdateValidity
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known secret scanning alert update validity
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubSecretScanningAlertUpdateValidity fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Unknown GitHub secret scanning alert update validity: " + value));
+    public static GitHubSecretScanningAlertUpdateValidity of(final String value) {
+        return VALUE_INDEX.require(value, "secret scanning alert update validity");
     }
 }

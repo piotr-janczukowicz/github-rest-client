@@ -1,16 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Color of an organization issue field option. */
-@CatalogSchema("components/schemas/issue-field/properties/options/items/properties/color")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubIssueFieldOptionColor {
     GRAY("gray"),
@@ -21,39 +16,31 @@ public enum GitHubIssueFieldOptionColor {
     RED("red"),
     PINK("pink"),
     PURPLE("purple"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubIssueFieldOptionColor> WIRE_INDEX =
-            EnumUtils.index(GitHubIssueFieldOptionColor.class, GitHubIssueFieldOptionColor::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubIssueFieldOptionColor> VALUE_INDEX =
+            EnumUtils.index(GitHubIssueFieldOptionColor.class, GitHubIssueFieldOptionColor::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubIssueFieldOptionColor(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubIssueFieldOptionColor(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Issue field option color from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching color
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubIssueFieldOptionColor fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubIssueFieldOptionColor of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

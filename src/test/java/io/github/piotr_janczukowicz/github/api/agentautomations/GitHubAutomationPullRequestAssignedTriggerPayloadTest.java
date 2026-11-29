@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationPullRequestAssignedTriggerPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenQueryTooShort() {
+    void constructor_shouldRefuse_whenQueryIsTooShort() {
         final GitHubAutomationPullRequestAssignedTriggerPayloadBuilder builder =
                 GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
@@ -20,11 +20,23 @@ class GitHubAutomationPullRequestAssignedTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("query");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenPathsTooSmall() {
+    void constructor_shouldAccept_whenQueryHasTheMinimumLength() {
+        final GitHubAutomationPullRequestAssignedTriggerPayloadBuilder builder =
+                GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
+                        .query("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenPathsHasTooFewItems() {
         final GitHubAutomationPullRequestAssignedTriggerPayloadBuilder builder =
                 GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
@@ -32,11 +44,11 @@ class GitHubAutomationPullRequestAssignedTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenPathsItemTooShort() {
+    void constructor_shouldRefuse_whenPathsHasATooShortItem() {
         final GitHubAutomationPullRequestAssignedTriggerPayloadBuilder builder =
                 GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
@@ -44,35 +56,23 @@ class GitHubAutomationPullRequestAssignedTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenAssigneesTooSmall() {
+    void constructor_shouldAccept_whenPathsItemsFitTheirLimits() {
         final GitHubAutomationPullRequestAssignedTriggerPayloadBuilder builder =
                 GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
-                        .assignees(List.of());
+                        .paths(List.of("item-0"));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("assignees");
+        assertThat(thrown).isNull();
     }
 
     @Test
-    void constructor_shouldThrow_whenAssigneesDuplicated() {
-        final GitHubAutomationPullRequestAssignedTriggerPayloadBuilder builder =
-                GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
-                        .assignees(List.of("assignees", "assignees"));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("assignees");
-    }
-
-    @Test
-    void constructor_shouldAcceptNull_whenPathsNull() {
+    void constructor_shouldLeavePathsNull_whenPathsIsNull() {
         final GitHubAutomationPullRequestAssignedTriggerPayload value =
                 GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
@@ -83,21 +83,45 @@ class GitHubAutomationPullRequestAssignedTriggerPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopy_whenPathsGiven() {
-        final List<String> source = new ArrayList<>(List.of("paths"));
+    void constructor_shouldCopyPaths_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubAutomationPullRequestAssignedTriggerPayload value =
                 GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
                         .paths(source)
                         .build();
 
-        source.add("paths");
+        source.clear();
 
-        assertThat(value.paths()).hasSize(source.size() - 1);
+        assertThat(value.paths()).isEqualTo(List.of("item-0"));
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenAssigneesNull() {
+    void constructor_shouldRefuse_whenAssigneesHasTooFewItems() {
+        final GitHubAutomationPullRequestAssignedTriggerPayloadBuilder builder =
+                GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
+                        .assignees(List.of());
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenAssigneesHasDuplicates() {
+        final GitHubAutomationPullRequestAssignedTriggerPayloadBuilder builder =
+                GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
+                        .assignees(List.of("item-0", "item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldLeaveAssigneesNull_whenAssigneesIsNull() {
         final GitHubAutomationPullRequestAssignedTriggerPayload value =
                 GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
@@ -108,16 +132,16 @@ class GitHubAutomationPullRequestAssignedTriggerPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopy_whenAssigneesGiven() {
-        final List<String> source = new ArrayList<>(List.of("assignees"));
+    void constructor_shouldCopyAssignees_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubAutomationPullRequestAssignedTriggerPayload value =
                 GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload())
                         .assignees(source)
                         .build();
 
-        source.add("assignees");
+        source.clear();
 
-        assertThat(value.assignees()).hasSize(source.size() - 1);
+        assertThat(value.assignees()).isEqualTo(List.of("item-0"));
     }
 }

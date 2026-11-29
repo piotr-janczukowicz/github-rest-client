@@ -1,7 +1,6 @@
 package io.github.piotr_janczukowicz.github.api.codespaces;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.entry;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
@@ -11,20 +10,37 @@ import org.junit.jupiter.api.Test;
 class GitHubPreFlightWithRepoForAuthenticatedUserFilterTest {
 
     @Test
-    void empty_shouldReturnEmptyQueryParameters_whenCalled() {
-        final Map<String, String> query =
-                GitHubPreFlightWithRepoForAuthenticatedUserFilter.empty().toQueryParameters();
-
-        assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeAllSetFields_whenCalled() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubPreFlightWithRepoForAuthenticatedUserFilter filter =
-                CodespacesCatalogFixtures.preFlightWithRepoForAuthenticatedUserFilter();
+                GitHubPreFlightWithRepoForAuthenticatedUserFilterBuilder.builder()
+                        .ref("main")
+                        .clientIp("1.2.3.4")
+                        .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactly(entry("ref", "main"), entry("client_ip", "1.2.3.4"));
+        assertThat(query).containsExactly(Map.entry("ref", "main"), Map.entry("client_ip", "1.2.3.4"));
+    }
+
+    @Test
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubPreFlightWithRepoForAuthenticatedUserFilter filter =
+                GitHubPreFlightWithRepoForAuthenticatedUserFilterBuilder.builder()
+                        .ref("main")
+                        .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("ref", "main"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubPreFlightWithRepoForAuthenticatedUserFilter filter =
+                GitHubPreFlightWithRepoForAuthenticatedUserFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

@@ -5,285 +5,413 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.organizations.OrganizationsCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubUsersFollowersApiTest {
 
-    private HttpTransport transport;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubUsersFollowersApi api() {
+        return new GitHubUsersFollowersApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubUsersFollowersApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listFollowers_shouldReturnUsers_whenAuthenticatedUser() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("users-one.json")));
-
-        final GitHubPage<GitHubSimpleUser> page =
-                new GitHubUsersFollowersApi(TestClients.caller(transport)).listFollowers();
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.usersOne());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/user/followers?page=1&" + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void listFollowing_shouldReturnUsers_whenAuthenticatedUser() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("users-one.json")));
-
-        final GitHubPage<GitHubSimpleUser> page =
-                new GitHubUsersFollowersApi(TestClients.caller(transport)).listFollowing();
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.usersOne());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/user/following?page=1&" + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void isFollowing_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        final boolean following = new GitHubUsersFollowersApi(TestClients.caller(transport)).isFollowing("octocat");
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(following).isTrue();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/following/octocat");
-        });
-    }
-
-    @Test
-    void isFollowing_shouldReturnFalse_whenUserPairNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final boolean following =
-                new GitHubUsersFollowersApi(TestClients.caller(transport)).isFollowing("octocat", "hubot");
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(following).isFalse();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/users/octocat/following/hubot");
-        });
-    }
-
-    @Test
-    void follow_shouldSendPutWithAbsentBody_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        new GitHubUsersFollowersApi(TestClients.caller(transport)).follow("octocat");
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/following/octocat");
-            softly.assertThat(request.body().isAbsent()).isTrue();
-        });
-    }
-
-    @Test
-    void unfollow_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        new GitHubUsersFollowersApi(TestClients.caller(transport)).unfollow("octocat");
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/following/octocat");
-        });
-    }
-
-    @Test
-    void listFollowers_shouldThrowNotFound_whenUsernameMissing() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-        final GitHubUsersFollowersApi usersApi = new GitHubUsersFollowersApi(TestClients.caller(transport));
-
-        final Throwable thrown = catchThrowable(() -> usersApi.listFollowers("missing"));
-
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
-    }
-
-    @Test
-    void listFollowers_shouldReturnUsers_whenUsernameProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("users-one.json")));
-
-        final GitHubPage<GitHubSimpleUser> page =
-                new GitHubUsersFollowersApi(TestClients.caller(transport)).listFollowers("octocat");
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.usersOne());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/users/octocat/followers?page=1&" + TestClients.perPageQuery());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-        });
-        verify(transport, times(1)).execute(any());
-    }
-
-    @Test
-    void listFollowing_shouldReturnUsers_whenUsernameProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("users-one.json")));
-
-        final GitHubPage<GitHubSimpleUser> page =
-                new GitHubUsersFollowersApi(TestClients.caller(transport)).listFollowing("octocat");
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.usersOne());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/users/octocat/following?page=1&" + TestClients.perPageQuery());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-        });
-        verify(transport, times(1)).execute(any());
-    }
-
-    @Test
-    void isFollowing_shouldThrow_whenAuthenticatedCheckUnsuccessful() throws Exception {
+    void listFollowersForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.UNAUTHORIZED.code(), json("bad-credentials.json")));
-        final GitHubUsersFollowersApi usersApi = new GitHubUsersFollowersApi(TestClients.caller(transport));
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        final Throwable thrown = catchThrowable(() -> usersApi.isFollowing("octocat"));
-
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
-    }
-
-    @Test
-    void isFollowing_shouldReturnTrue_whenAuthenticatedCheckReturnsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), null));
-
-        final boolean following = new GitHubUsersFollowersApi(TestClients.caller(transport)).isFollowing("octocat");
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubSimpleUser> page = api().listFollowersForAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(following).isTrue();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/following/octocat");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/followers");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void isFollowing_shouldThrow_whenUserPairCheckUnsuccessful() throws Exception {
+    void listFollowersForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.UNAUTHORIZED.code(), json("bad-credentials.json")));
-        final GitHubUsersFollowersApi usersApi = new GitHubUsersFollowersApi(TestClients.caller(transport));
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        final Throwable thrown = catchThrowable(() -> usersApi.isFollowing("octocat", "hubot"));
+        final GitHubPage<GitHubSimpleUser> page =
+                api().listFollowersForAuthenticatedUser(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/followers");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listFollowersForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubUsersFollowersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listFollowersForAuthenticatedUser(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listFollowersForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubUsersFollowersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listFollowersForAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listFollowedByAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page = api().listFollowedByAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/following");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listFollowedByAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page = api().listFollowedByAuthenticatedUser(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/following");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listFollowedByAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubUsersFollowersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listFollowedByAuthenticatedUser(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listFollowedByAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubUsersFollowersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listFollowedByAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void checkPersonIsFollowedByAuthenticated_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, null));
+
+        final boolean exists = api().checkPersonIsFollowedByAuthenticated("username");
+
+        assertThat(exists).isTrue();
+    }
+
+    @Test
+    void checkPersonIsFollowedByAuthenticated_shouldReturnFalse_whenTheResourceIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final boolean exists = api().checkPersonIsFollowedByAuthenticated("username");
+
+        assertThat(exists).isFalse();
     }
 
     @ParameterizedTest
-    @MethodSource("unsupportedListFollowersPaginationRequests")
-    void listFollowers_shouldThrow_whenUnsupportedPagination(final UsersCall call, final String messageFragment) {
-        final GitHubUsersFollowersApi usersApi = new GitHubUsersFollowersApi(TestClients.caller(transport));
+    @ValueSource(strings = {"", " "})
+    void checkPersonIsFollowedByAuthenticated_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubUsersFollowersApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(usersApi));
+        final Throwable thrown = catchThrowable(() -> api.checkPersonIsFollowedByAuthenticated(value));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void follow_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().follow("username");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /user/following/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void follow_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().follow("username"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @ParameterizedTest
-    @MethodSource("unsupportedListFollowingPageRequests")
-    void listFollowing_shouldThrow_whenUnsupportedPagination(
-            final GitHubPageRequest pageRequest, final String messageFragment) {
-        final GitHubUsersFollowersApi usersApi = new GitHubUsersFollowersApi(TestClients.caller(transport));
+    @ValueSource(strings = {"", " "})
+    void follow_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubUsersFollowersApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> usersApi.listFollowing(pageRequest));
+        final Throwable thrown = catchThrowable(() -> api.follow(value));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void unfollow_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().unfollow("username");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /user/following/username");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void unfollow_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().unfollow("username"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @ParameterizedTest
-    @MethodSource("unsupportedListFollowingPageRequests")
-    void listFollowing_shouldThrow_whenUnsupportedPaginationForUsername(
-            final GitHubPageRequest pageRequest, final String messageFragment) {
-        final GitHubUsersFollowersApi usersApi = new GitHubUsersFollowersApi(TestClients.caller(transport));
+    @ValueSource(strings = {"", " "})
+    void unfollow_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubUsersFollowersApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> usersApi.listFollowing("octocat", pageRequest));
+        final Throwable thrown = catchThrowable(() -> api.unfollow(value));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static Stream<Arguments> unsupportedListFollowersPaginationRequests() {
-        return Stream.of(
-                Arguments.of(
-                        (UsersCall) api -> api.listFollowers(GitHubPageRequest.byCursor()),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (UsersCall) api -> api.listFollowers(GitHubPageRequest.bySince()),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (UsersCall) api -> api.listFollowers("octocat", GitHubPageRequest.byCursor()),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (UsersCall) api -> api.listFollowers("octocat", GitHubPageRequest.bySince()),
-                        "unsupported pagination request: since"));
+    @Test
+    void listFollowersForUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page = api().listFollowersForUser("username");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/followers");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
     }
 
-    private static Stream<Arguments> unsupportedListFollowingPageRequests() {
-        return Stream.of(
-                Arguments.of(GitHubPageRequest.byCursor(), "unsupported pagination request: cursor"),
-                Arguments.of(GitHubPageRequest.bySince(), "unsupported pagination request: since"));
+    @Test
+    void listFollowersForUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page = api().listFollowersForUser("username", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/followers");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
-    @FunctionalInterface
-    interface UsersCall {
-        void execute(GitHubUsersFollowersApi api) throws Exception;
+    @Test
+    void listFollowersForUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubUsersFollowersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listFollowersForUser("username", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubUsersFollowersApiTest.class, fileName);
+    @Test
+    void listFollowersForUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubUsersFollowersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listFollowersForUser("username", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listFollowersForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubUsersFollowersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listFollowersForUser(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listFollowingForUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page = api().listFollowingForUser("username");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/following");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listFollowingForUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page = api().listFollowingForUser("username", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/following");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listFollowingForUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubUsersFollowersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listFollowingForUser("username", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listFollowingForUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubUsersFollowersApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listFollowingForUser("username", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listFollowingForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubUsersFollowersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listFollowingForUser(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void checkFollowingForUser_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, null));
+
+        final boolean exists = api().checkFollowingForUser("username", "target_user");
+
+        assertThat(exists).isTrue();
+    }
+
+    @Test
+    void checkFollowingForUser_shouldReturnFalse_whenTheResourceIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final boolean exists = api().checkFollowingForUser("username", "target_user");
+
+        assertThat(exists).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void checkFollowingForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubUsersFollowersApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.checkFollowingForUser(value, "target_user"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

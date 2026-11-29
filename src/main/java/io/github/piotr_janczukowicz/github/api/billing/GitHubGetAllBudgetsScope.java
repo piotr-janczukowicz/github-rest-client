@@ -1,16 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.billing;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Scope to filter budgets by. */
-@CatalogSchema("operations/billing/get-all-budgets/parameters/3")
 @Flavors(GitHubFlavor.GHEC)
 public enum GitHubGetAllBudgetsScope {
     ENTERPRISE("enterprise"),
@@ -21,39 +16,30 @@ public enum GitHubGetAllBudgetsScope {
     MULTI_USER_COST_CENTER("multi_user_cost_center"),
     USER("user");
 
-    private static final EnumUtils.WireIndex<GitHubGetAllBudgetsScope> WIRE_INDEX =
-            EnumUtils.index(GitHubGetAllBudgetsScope.class, GitHubGetAllBudgetsScope::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubGetAllBudgetsScope> VALUE_INDEX =
+            EnumUtils.index(GitHubGetAllBudgetsScope.class, GitHubGetAllBudgetsScope::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubGetAllBudgetsScope(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubGetAllBudgetsScope(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the constant of this enum from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching constant
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubGetAllBudgetsScope fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHubGetAllBudgetsScope value: " + value));
+    public static GitHubGetAllBudgetsScope of(final String value) {
+        return VALUE_INDEX.require(value, "get all budgets scope");
     }
 }

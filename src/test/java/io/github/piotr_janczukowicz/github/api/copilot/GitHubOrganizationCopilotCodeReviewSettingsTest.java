@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubOrganizationCopilotCodeReviewSettingsTest {
 
     @Test
-    void constructor_shouldThrow_whenDefaultReviewEffortNull() {
+    void constructor_shouldRefuseNull_whenDefaultReviewEffortIsNull() {
         final GitHubOrganizationCopilotCodeReviewSettingsBuilder builder =
                 GitHubOrganizationCopilotCodeReviewSettingsBuilder.builder(
                                 CopilotCatalogFixtures.organizationCopilotCodeReviewSettings())
@@ -22,7 +22,7 @@ class GitHubOrganizationCopilotCodeReviewSettingsTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenAvailableReviewEffortsNull() {
+    void constructor_shouldRefuseNull_whenAvailableReviewEffortsIsNull() {
         final GitHubOrganizationCopilotCodeReviewSettingsBuilder builder =
                 GitHubOrganizationCopilotCodeReviewSettingsBuilder.builder(
                                 CopilotCatalogFixtures.organizationCopilotCodeReviewSettings())

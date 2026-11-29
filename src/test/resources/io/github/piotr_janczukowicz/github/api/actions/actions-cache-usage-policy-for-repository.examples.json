@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/components/examples/actions-cache-usage-policy/value",
+      "json": {
+        "repo_cache_size_limit_in_gb": 14
+      }
+    }
+  ]
+}

@@ -10,21 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubCheckAnnotationTest {
 
     @Test
-    void constructor_shouldThrow_whenPathNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCheckAnnotationBuilder.builder(ChecksCatalogFixtures.checkAnnotation())
-                        .path(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenPathIsNull() {
+        final GitHubCheckAnnotationBuilder builder = GitHubCheckAnnotationBuilder.builder(
+                        ChecksCatalogFixtures.checkAnnotation())
+                .path(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("path");
     }
 
     @Test
-    void constructor_shouldThrow_whenBlobHrefNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCheckAnnotationBuilder.builder(ChecksCatalogFixtures.checkAnnotation())
-                        .blobHref(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenBlobHrefIsNull() {
+        final GitHubCheckAnnotationBuilder builder = GitHubCheckAnnotationBuilder.builder(
+                        ChecksCatalogFixtures.checkAnnotation())
+                .blobHref(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("blobHref");
     }

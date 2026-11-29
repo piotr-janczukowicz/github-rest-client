@@ -1,16 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The language targeted by the CodeQL query */
-@CatalogSchema("components/schemas/code-scanning-variant-analysis-language")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubCodeScanningVariantAnalysisLanguage {
     ACTIONS("actions"),
@@ -22,42 +17,32 @@ public enum GitHubCodeScanningVariantAnalysisLanguage {
     PYTHON("python"),
     RUBY("ruby"),
     RUST("rust"),
-    SWIFT("swift");
+    SWIFT("swift"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubCodeScanningVariantAnalysisLanguage> WIRE_INDEX = EnumUtils.index(
-            GitHubCodeScanningVariantAnalysisLanguage.class, GitHubCodeScanningVariantAnalysisLanguage::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCodeScanningVariantAnalysisLanguage> VALUE_INDEX = EnumUtils.index(
+            GitHubCodeScanningVariantAnalysisLanguage.class, GitHubCodeScanningVariantAnalysisLanguage::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeScanningVariantAnalysisLanguage(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeScanningVariantAnalysisLanguage(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves code scanning variant analysis language from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodeScanningVariantAnalysisLanguage
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known code scanning variant analysis language
      */
     @JsonCreator
-    public static GitHubCodeScanningVariantAnalysisLanguage fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub code scanning variant analysis language: " + value));
+    public static GitHubCodeScanningVariantAnalysisLanguage of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

@@ -1,7 +1,7 @@
 {
-  "reviewer": "octocat",
-  "requester": "hubot",
-  "time_period": "week",
+  "reviewer": "reviewer",
+  "requester": "requester",
+  "time_period": "hour",
   "request_status": "open",
-  "repository_name": "octo-repo"
+  "repository_name": "repository_name"
 }

@@ -4,44 +4,85 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubProvisionAndInviteUserPayloadTest {
 
-    @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubProvisionAndInviteUserPayload payload = ScimCatalogFixtures.provisionAndInviteUserPayload();
+    private static GitHubProvisionAndInviteUserPayloadBuilder valid() {
+        return GitHubProvisionAndInviteUserPayloadBuilder.builder(ScimCatalogFixtures.provisionAndInviteUserPayload());
+    }
 
-        assertThat(payload.userName()).isEqualTo("mona.octocat@okta.example.com");
-        assertThat(payload.emails()).hasSize(1);
-        assertThat(payload.active()).isTrue();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("userName", valid().userName(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("emails", valid().emails(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubProvisionAndInviteUserPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldKeepOptionalListsAbsent_whenSchemasAndGroupsNull() {
-        final GitHubProvisionAndInviteUserPayload payload = new GitHubProvisionAndInviteUserPayload(
-                "mona.octocat@okta.example.com",
-                null,
-                ScimCatalogFixtures.provisionAndInviteUserName(),
-                List.of(ScimCatalogFixtures.provisionAndInviteUserEmail()),
-                null,
-                null,
-                null,
-                null);
+    void constructor_shouldRefuse_whenEmailsHasTooFewItems() {
+        final GitHubProvisionAndInviteUserPayloadBuilder builder = GitHubProvisionAndInviteUserPayloadBuilder.builder(
+                        ScimCatalogFixtures.provisionAndInviteUserPayload())
+                .emails(List.of());
 
-        assertThat(payload.schemas()).isNull();
-        assertThat(payload.groups()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrowIllegalArgumentException_whenEmailsEmpty() {
-        final GitHubProvisionAndInviteUserName name = ScimCatalogFixtures.provisionAndInviteUserName();
-
-        final Throwable thrown = catchThrowable(() -> new GitHubProvisionAndInviteUserPayload(
-                "mona.octocat@okta.example.com", null, name, List.of(), null, null, null, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldCopyEmails_whenSourceChanges() {
+        final List<GitHubProvisionAndInviteUserEmail> source =
+                new ArrayList<>(List.of(ScimCatalogFixtures.provisionAndInviteUserEmail()));
+        final GitHubProvisionAndInviteUserPayload value = GitHubProvisionAndInviteUserPayloadBuilder.builder(
+                        ScimCatalogFixtures.provisionAndInviteUserPayload())
+                .emails(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.emails()).isEqualTo(List.of(ScimCatalogFixtures.provisionAndInviteUserEmail()));
+    }
+
+    @Test
+    void constructor_shouldCopySchemas_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubProvisionAndInviteUserPayload value = GitHubProvisionAndInviteUserPayloadBuilder.builder(
+                        ScimCatalogFixtures.provisionAndInviteUserPayload())
+                .schemas(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.schemas()).isEqualTo(List.of("item-0"));
+    }
+
+    @Test
+    void constructor_shouldCopyGroups_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubProvisionAndInviteUserPayload value = GitHubProvisionAndInviteUserPayloadBuilder.builder(
+                        ScimCatalogFixtures.provisionAndInviteUserPayload())
+                .groups(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.groups()).isEqualTo(List.of("item-0"));
     }
 }

@@ -1,20 +1,19 @@
 package io.github.piotr_janczukowicz.github.api.gitdatabase;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.gitDatabaseApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -22,60 +21,67 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubGitTagsApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String TAG_SHA = "940bd336248efae0f9ee5bc7b2d5c985887b16ac";
-    private static final String COLLECTION_PATH = "/repos/octocat/Hello-World/git/tags";
-    private static final String ITEM_PATH = COLLECTION_PATH + "/" + TAG_SHA;
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void createTag_shouldReturnTag_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, COLLECTION_PATH, createdJson(jsonBytes(GitHubGitTagsApiIntegrationTest.class, "git-tag.json")));
-        final GitHubCreateTagPayload payload = GitDatabaseCatalogFixtures.createTagPayload();
-
-        final GitHubGitTag tag;
-        try (final GitHubApiWireMockSupport.GitDatabaseApiClient api = gitDatabaseApi(HTTP)) {
-            tag = api.api().tags().createTag(OWNER, REPO, payload);
+    private static <R> R call(final IoFunction<GitHubGitTagsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubGitTagsApi(GitHubCaller.of(client)));
         }
-
-        final GitHubGitTag expected =
-                CODEC.decode(jsonBytes(GitHubGitTagsApiIntegrationTest.class, "git-tag.json"), GitHubGitTag.class);
-
-        assertThat(tag).isEqualTo(expected);
-        HTTP.verifyRequested(POST, COLLECTION_PATH);
-        HTTP.verifyHeader(POST, COLLECTION_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, COLLECTION_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
     }
 
     @Test
-    void getTag_shouldReturnTag_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, okJson(jsonBytes(GitHubGitTagsApiIntegrationTest.class, "git-tag.json")));
+    void createTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/git/tags",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGitTag.class, "git-tag.json")));
 
-        final Optional<GitHubGitTag> tag;
-        try (final GitHubApiWireMockSupport.GitDatabaseApiClient api = gitDatabaseApi(HTTP)) {
-            tag = api.api().tags().getTag(OWNER, REPO, TAG_SHA);
-        }
+        final GitHubGitTag result =
+                call(api -> api.createTag("owner", "repo", GitDatabaseCatalogFixtures.createTagPayload()));
 
-        final GitHubGitTag expected =
-                CODEC.decode(jsonBytes(GitHubGitTagsApiIntegrationTest.class, "git-tag.json"), GitHubGitTag.class);
-
-        assertThat(tag).contains(expected);
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(result).isEqualTo(GitDatabaseCatalogFixtures.gitTag());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/git/tags");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/git/tags",
+                GitHubApiStubSupport.json(GitDatabaseCatalogFixtures.createTagPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/git/tags", "Content-Type", "application/json");
     }
 
     @Test
-    void getTag_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, notFound());
+    void createTag_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/git/tags", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubGitTagsApi, Object> request =
+                api -> api.createTag("owner", "repo", GitDatabaseCatalogFixtures.createTagPayload());
 
-        final Optional<GitHubGitTag> tag;
-        try (final GitHubApiWireMockSupport.GitDatabaseApiClient api = gitDatabaseApi(HTTP)) {
-            tag = api.api().tags().getTag(OWNER, REPO, TAG_SHA);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(tag).isEmpty();
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/git/tags");
+    }
+
+    @Test
+    void getTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/git/tags/tag_sha",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGitTag.class, "git-tag.json")));
+
+        final Optional<GitHubGitTag> result = call(api -> api.getTag("owner", "repo", "tag_sha"));
+
+        assertThat(result).contains(GitDatabaseCatalogFixtures.gitTag());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/git/tags/tag_sha");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/git/tags/tag_sha");
+    }
+
+    @Test
+    void getTag_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/git/tags/tag_sha", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubGitTag> result = call(api -> api.getTag("owner", "repo", "tag_sha"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/git/tags/tag_sha");
     }
 }

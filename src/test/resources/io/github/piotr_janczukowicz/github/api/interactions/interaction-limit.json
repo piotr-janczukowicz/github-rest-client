@@ -1,4 +1,4 @@
 {
-  "limit": "collaborators_only",
-  "expiry": "one_month"
+  "limit": "existing_users",
+  "expiry": "one_day"
 }

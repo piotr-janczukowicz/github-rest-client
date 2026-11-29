@@ -2,31 +2,27 @@ package io.github.piotr_janczukowicz.github.api.agentautomations;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenEnumTest;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 @UnitTest
-class GitHubAutomationMinuteUtcTest {
+class GitHubAutomationMinuteUtcTest extends AbstractOpenEnumTest<GitHubAutomationMinuteUtc, Integer> {
 
-    @ParameterizedTest
-    @CsvSource({"0,ZERO", "15,FIFTEEN", "30,THIRTY", "45,FORTY_FIVE"})
-    void fromWire_shouldReturnValue_whenKnownValue(final int wire, final GitHubAutomationMinuteUtc value) {
-        final GitHubAutomationMinuteUtc decoded = GitHubAutomationMinuteUtc.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(value);
-            softly.assertThat(decoded.wireValue()).isEqualTo(wire);
-        });
+    GitHubAutomationMinuteUtcTest() {
+        super(
+                GitHubAutomationMinuteUtc.class,
+                GitHubAutomationMinuteUtc::of,
+                GitHubAutomationMinuteUtc::value,
+                -12_345,
+                GitHubAutomationMinuteUtc.UNRECOGNIZED);
     }
 
     @Test
-    void fromWire_shouldThrowIllegalArgumentException_whenValueUnknown() {
-        final Throwable thrown = catchThrowable(() -> GitHubAutomationMinuteUtc.fromWire(7));
+    void value_shouldRefuse_whenTheConstantIsUnrecognized() {
+        final Throwable thrown = catchThrowable(GitHubAutomationMinuteUtc.UNRECOGNIZED::value);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("7");
+        assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("UNRECOGNIZED has no value");
     }
 }

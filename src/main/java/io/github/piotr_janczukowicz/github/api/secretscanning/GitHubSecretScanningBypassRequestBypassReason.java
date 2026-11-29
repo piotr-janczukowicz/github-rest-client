@@ -1,60 +1,43 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The reason the bypass was requested. */
-@CatalogSchema("components/schemas/secret-scanning-bypass-request/properties/data/items/properties/bypass_reason")
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
 public enum GitHubSecretScanningBypassRequestBypassReason {
-    /** Used in tests. */
     USED_IN_TESTS("used_in_tests"),
-    /** False positive. */
     FALSE_POSITIVE("false_positive"),
-    /** Fix later. */
-    FIX_LATER("fix_later");
+    FIX_LATER("fix_later"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubSecretScanningBypassRequestBypassReason> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubSecretScanningBypassRequestBypassReason> VALUE_INDEX =
             EnumUtils.index(
                     GitHubSecretScanningBypassRequestBypassReason.class,
-                    GitHubSecretScanningBypassRequestBypassReason::wireValue);
+                    GitHubSecretScanningBypassRequestBypassReason::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubSecretScanningBypassRequestBypassReason(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubSecretScanningBypassRequestBypassReason(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the secret scanning bypass request bypass reason from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubSecretScanningBypassRequestBypassReason
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known secret scanning bypass request bypass reason
      */
     @JsonCreator
-    public static GitHubSecretScanningBypassRequestBypassReason fromWire(final String value) {
-        requireNonNull(value, "value");
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub secret scanning bypass request bypass reason: " + value));
+    public static GitHubSecretScanningBypassRequestBypassReason of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

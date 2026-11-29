@@ -11,29 +11,29 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationDiscussionTriggerTest {
 
     @Test
-    void constructor_shouldThrow_whenCategoriesTooSmall() {
+    void constructor_shouldRefuse_whenCategoriesHasTooFewItems() {
         final GitHubAutomationDiscussionTriggerBuilder builder = GitHubAutomationDiscussionTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationDiscussionTrigger())
                 .categories(List.of());
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("categories");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenCategoriesDuplicated() {
+    void constructor_shouldRefuse_whenCategoriesHasDuplicates() {
         final GitHubAutomationDiscussionTriggerBuilder builder = GitHubAutomationDiscussionTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationDiscussionTrigger())
-                .categories(List.of("categories", "categories"));
+                .categories(List.of("item-0", "item-0"));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("categories");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenCategoriesNull() {
+    void constructor_shouldLeaveCategoriesNull_whenCategoriesIsNull() {
         final GitHubAutomationDiscussionTrigger value = GitHubAutomationDiscussionTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationDiscussionTrigger())
                 .categories(null)

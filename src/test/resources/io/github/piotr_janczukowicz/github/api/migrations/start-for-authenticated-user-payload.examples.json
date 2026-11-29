@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1user~1migrations/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "repositories": [
+          "octocat/Hello-World"
+        ],
+        "lock_repositories": true
+      }
+    }
+  ]
+}

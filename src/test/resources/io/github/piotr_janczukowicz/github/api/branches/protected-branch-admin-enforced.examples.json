@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/protected-branch-admin-enforced-2/value",
+      "json": {
+        "url": "https://api.github.com/repos/octocat/Hello-World/branches/master/protection/enforce_admins",
+        "enabled": true
+      }
+    },
+    {
+      "from": "cloud#/components/examples/protected-branch-admin-enforced/value",
+      "json": {
+        "url": "https://api.github.com/repos/octocat/Hello-World/branches/master/protection/required_signatures",
+        "enabled": true
+      }
+    }
+  ]
+}

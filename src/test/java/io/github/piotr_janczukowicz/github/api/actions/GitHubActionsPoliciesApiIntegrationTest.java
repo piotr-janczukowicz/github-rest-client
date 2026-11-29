@@ -4,193 +4,435 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.actionsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubActionsPoliciesApiIntegrationTest {
 
-    private static final String ORG_POLICIES_PATH = "/orgs/github/actions/policies";
-    private static final String ORG_POLICY_PATH = "/orgs/github/actions/policies/1";
-    private static final String REPO_POLICIES_PATH = "/repos/octocat/Hello-World/actions/policies";
-    private static final String REPO_POLICY_PATH = "/repos/octocat/Hello-World/actions/policies/1";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void getOrgActionsPolicies_shouldReturnPolicies_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                ORG_POLICIES_PATH,
-                okJson(jsonBytes(GitHubActionsPoliciesApiIntegrationTest.class, "actions-policies.json")));
-
-        final GitHubPage<GitHubActionsPolicy> page;
-        try (final GitHubApiWireMockSupport.ActionsApiClient actions = actionsApi(HTTP)) {
-            page = actions.api().policies().getOrgActionsPolicies("github");
+    private static <R> R call(final IoFunction<GitHubActionsPoliciesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubActionsPoliciesApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(
-                        ActionsCatalogFixtures.actionsPolicies().policies());
-        HTTP.verifyQueryParam(GET, ORG_POLICIES_PATH, "page", "1");
+    private static void run(final IoConsumer<GitHubActionsPoliciesApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubActionsPoliciesApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void createOrgActionsPolicy_shouldReturnPolicy_whenResponseIsCreated() throws Exception {
+    void getOrgActionsPolicies_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/actions/policies",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsPolicies.class, "actions-policies.json"))
+                        .header("Link", "<" + base + "/orgs/org/actions/policies?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubActionsPolicies.class, "actions-policies.json")));
+
+        final List<GitHubActionsPolicy> items =
+                call(api -> api.getOrgActionsPolicies("org").all());
+
+        final List<GitHubActionsPolicy> once =
+                ActionsCatalogFixtures.actionsPolicies().policies();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/actions/policies", 2);
+    }
+
+    @Test
+    void createOrgActionsPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                ORG_POLICIES_PATH,
-                createdJson(jsonBytes(GitHubActionsPoliciesApiIntegrationTest.class, "actions-policy.json")));
+                "/orgs/org/actions/policies",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsPolicy.class, "actions-policy.json")));
 
-        final GitHubActionsPolicy policy;
-        try (final GitHubApiWireMockSupport.ActionsApiClient actions = actionsApi(HTTP)) {
-            policy = actions.api()
-                    .policies()
-                    .createOrgActionsPolicy("github", ActionsCatalogFixtures.createOrgActionsPolicyPayload());
-        }
+        final GitHubActionsPolicy result =
+                call(api -> api.createOrgActionsPolicy("org", ActionsCatalogFixtures.createOrgActionsPolicyPayload()));
 
-        assertThat(policy).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
-        HTTP.verifyRequested(POST, ORG_POLICIES_PATH);
+        assertThat(result).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
+        HTTP.verifyRequested(POST, "/orgs/org/actions/policies");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/actions/policies",
+                GitHubApiStubSupport.json(ActionsCatalogFixtures.createOrgActionsPolicyPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/actions/policies", "Content-Type", "application/json");
     }
 
     @Test
-    void getOrgActionsPolicy_shouldReturnPolicy_whenResponseIsOk() throws Exception {
+    void createOrgActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/actions/policies", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubActionsPoliciesApi, Object> request =
+                api -> api.createOrgActionsPolicy("org", ActionsCatalogFixtures.createOrgActionsPolicyPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/actions/policies");
+    }
+
+    @Test
+    void getOrgActionsPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ORG_POLICY_PATH,
-                okJson(jsonBytes(GitHubActionsPoliciesApiIntegrationTest.class, "actions-policy.json")));
+                "/orgs/org/actions/policies/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsPolicy.class, "actions-policy.json")));
 
-        final GitHubActionsPolicy policy;
-        try (final GitHubApiWireMockSupport.ActionsApiClient actions = actionsApi(HTTP)) {
-            policy = actions.api().policies().getOrgActionsPolicy("github", 1L).orElseThrow();
-        }
+        final Optional<GitHubActionsPolicy> result = call(api -> api.getOrgActionsPolicy("org", 3_000_000_000L));
 
-        assertThat(policy).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
+        assertThat(result).contains(ActionsCatalogFixtures.actionsPolicy());
+        HTTP.verifyRequested(GET, "/orgs/org/actions/policies/3000000000");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/actions/policies/3000000000");
     }
 
     @Test
-    void updateOrgActionsPolicy_shouldReturnPolicy_whenResponseIsOk() throws Exception {
+    void getOrgActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/actions/policies/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubActionsPolicy> result = call(api -> api.getOrgActionsPolicy("org", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/actions/policies/3000000000");
+    }
+
+    @Test
+    void updateOrgActionsPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                ORG_POLICY_PATH,
-                okJson(jsonBytes(GitHubActionsPoliciesApiIntegrationTest.class, "actions-policy.json")));
+                "/orgs/org/actions/policies/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsPolicy.class, "actions-policy.json")));
 
-        final GitHubActionsPolicy policy;
-        try (final GitHubApiWireMockSupport.ActionsApiClient actions = actionsApi(HTTP)) {
-            policy = actions.api()
-                    .policies()
-                    .updateOrgActionsPolicy("github", 1L, ActionsCatalogFixtures.updateOrgActionsPolicyPayload());
-        }
+        final GitHubActionsPolicy result = call(api -> api.updateOrgActionsPolicy(
+                "org", 3_000_000_000L, ActionsCatalogFixtures.updateOrgActionsPolicyPayload()));
 
-        assertThat(policy).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
-        HTTP.verifyRequested(PUT, ORG_POLICY_PATH);
+        assertThat(result).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
+        HTTP.verifyRequested(PUT, "/orgs/org/actions/policies/3000000000");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/actions/policies/3000000000",
+                GitHubApiStubSupport.json(ActionsCatalogFixtures.updateOrgActionsPolicyPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/actions/policies/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteOrgActionsPolicy_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ORG_POLICY_PATH, noContent());
+    void updateOrgActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/actions/policies/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubActionsPoliciesApi, Object> request = api -> api.updateOrgActionsPolicy(
+                "org", 3_000_000_000L, ActionsCatalogFixtures.updateOrgActionsPolicyPayload());
 
-        try (final GitHubApiWireMockSupport.ActionsApiClient actions = actionsApi(HTTP)) {
-            actions.api().policies().deleteOrgActionsPolicy("github", 1L);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, ORG_POLICY_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/actions/policies/3000000000");
     }
 
     @Test
-    void getRepoActionsPolicies_shouldReturnPolicies_whenResponseIsOk() throws Exception {
+    void deleteOrgActionsPolicy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/actions/policies/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteOrgActionsPolicy("org", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/actions/policies/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/actions/policies/3000000000");
+    }
+
+    @Test
+    void deleteOrgActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/actions/policies/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubActionsPoliciesApi> request = api -> api.deleteOrgActionsPolicy("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/actions/policies/3000000000");
+    }
+
+    @Test
+    void getRepoActionsPolicies_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                REPO_POLICIES_PATH,
-                okJson(jsonBytes(GitHubActionsPoliciesApiIntegrationTest.class, "actions-policies.json")));
+                "/repos/owner/repo/actions/policies",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsPolicies.class, "actions-policies.json"))
+                        .header("Link", "<" + base + "/repos/owner/repo/actions/policies?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubActionsPolicies.class, "actions-policies.json")));
 
-        final GitHubPage<GitHubActionsPolicy> page;
-        try (final GitHubApiWireMockSupport.ActionsApiClient actions = actionsApi(HTTP)) {
-            page = actions.api().policies().getRepoActionsPolicies("octocat", "Hello-World");
-        }
+        final List<GitHubActionsPolicy> items =
+                call(api -> api.getRepoActionsPolicies("owner", "repo").all());
 
-        assertThat(page.items())
+        final List<GitHubActionsPolicy> once =
+                ActionsCatalogFixtures.actionsPolicies().policies();
+        assertThat(items)
                 .containsExactlyElementsOf(
-                        ActionsCatalogFixtures.actionsPolicies().policies());
-        HTTP.verifyQueryParam(GET, REPO_POLICIES_PATH, "page", "1");
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/actions/policies", 2);
     }
 
     @Test
-    void createRepoActionsPolicy_shouldReturnPolicy_whenResponseIsCreated() throws Exception {
+    void createRepoActionsPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                REPO_POLICIES_PATH,
-                createdJson(jsonBytes(GitHubActionsPoliciesApiIntegrationTest.class, "actions-policy.json")));
+                "/repos/owner/repo/actions/policies",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsPolicy.class, "actions-policy.json")));
 
-        final GitHubActionsPolicy policy;
-        try (final GitHubApiWireMockSupport.ActionsApiClient actions = actionsApi(HTTP)) {
-            policy = actions.api()
-                    .policies()
-                    .createRepoActionsPolicy(
-                            "octocat", "Hello-World", ActionsCatalogFixtures.createRepoActionsPolicyPayload());
-        }
+        final GitHubActionsPolicy result = call(api ->
+                api.createRepoActionsPolicy("owner", "repo", ActionsCatalogFixtures.createRepoActionsPolicyPayload()));
 
-        assertThat(policy).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
-        HTTP.verifyRequested(POST, REPO_POLICIES_PATH);
+        assertThat(result).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/actions/policies");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/actions/policies",
+                GitHubApiStubSupport.json(ActionsCatalogFixtures.createRepoActionsPolicyPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/actions/policies", "Content-Type", "application/json");
     }
 
     @Test
-    void getRepoActionsPolicy_shouldReturnPolicy_whenResponseIsOk() throws Exception {
+    void createRepoActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/actions/policies", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubActionsPoliciesApi, Object> request = api ->
+                api.createRepoActionsPolicy("owner", "repo", ActionsCatalogFixtures.createRepoActionsPolicyPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/actions/policies");
+    }
+
+    @Test
+    void getRepoActionsPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                REPO_POLICY_PATH,
-                okJson(jsonBytes(GitHubActionsPoliciesApiIntegrationTest.class, "actions-policy.json")));
+                "/repos/owner/repo/actions/policies/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsPolicy.class, "actions-policy.json")));
 
-        final GitHubActionsPolicy policy;
-        try (final GitHubApiWireMockSupport.ActionsApiClient actions = actionsApi(HTTP)) {
-            policy = actions.api()
-                    .policies()
-                    .getRepoActionsPolicy("octocat", "Hello-World", 1L)
-                    .orElseThrow();
-        }
+        final Optional<GitHubActionsPolicy> result =
+                call(api -> api.getRepoActionsPolicy("owner", "repo", 3_000_000_000L));
 
-        assertThat(policy).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
+        assertThat(result).contains(ActionsCatalogFixtures.actionsPolicy());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/actions/policies/3000000000");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/actions/policies/3000000000");
     }
 
     @Test
-    void updateRepoActionsPolicy_shouldReturnPolicy_whenResponseIsOk() throws Exception {
+    void getRepoActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/actions/policies/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubActionsPolicy> result =
+                call(api -> api.getRepoActionsPolicy("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/actions/policies/3000000000");
+    }
+
+    @Test
+    void updateRepoActionsPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                REPO_POLICY_PATH,
-                okJson(jsonBytes(GitHubActionsPoliciesApiIntegrationTest.class, "actions-policy.json")));
+                "/repos/owner/repo/actions/policies/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsPolicy.class, "actions-policy.json")));
 
-        final GitHubActionsPolicy policy;
-        try (final GitHubApiWireMockSupport.ActionsApiClient actions = actionsApi(HTTP)) {
-            policy = actions.api()
-                    .policies()
-                    .updateRepoActionsPolicy(
-                            "octocat", "Hello-World", 1L, ActionsCatalogFixtures.updateRepoActionsPolicyPayload());
-        }
+        final GitHubActionsPolicy result = call(api -> api.updateRepoActionsPolicy(
+                "owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.updateRepoActionsPolicyPayload()));
 
-        assertThat(policy).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
-        HTTP.verifyRequested(PUT, REPO_POLICY_PATH);
+        assertThat(result).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/actions/policies/3000000000");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/actions/policies/3000000000",
+                GitHubApiStubSupport.json(ActionsCatalogFixtures.updateRepoActionsPolicyPayload()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/actions/policies/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteRepoActionsPolicy_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, REPO_POLICY_PATH, noContent());
+    void updateRepoActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/repos/owner/repo/actions/policies/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubActionsPoliciesApi, Object> request = api -> api.updateRepoActionsPolicy(
+                "owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.updateRepoActionsPolicyPayload());
 
-        try (final GitHubApiWireMockSupport.ActionsApiClient actions = actionsApi(HTTP)) {
-            actions.api().policies().deleteRepoActionsPolicy("octocat", "Hello-World", 1L);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, REPO_POLICY_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/actions/policies/3000000000");
+    }
+
+    @Test
+    void deleteRepoActionsPolicy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/actions/policies/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteRepoActionsPolicy("owner", "repo", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/actions/policies/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/actions/policies/3000000000");
+    }
+
+    @Test
+    void deleteRepoActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/actions/policies/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubActionsPoliciesApi> request =
+                api -> api.deleteRepoActionsPolicy("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/actions/policies/3000000000");
+    }
+
+    @Test
+    void getEnterpriseActionsPolicies_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/actions/policies",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubActionsPoliciesForEnterprise.class, "actions-policies-for-enterprise.json"))
+                        .header("Link", "<" + base + "/enterprises/enterprise/actions/policies?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubActionsPoliciesForEnterprise.class, "actions-policies-for-enterprise.json")));
+
+        final List<GitHubActionsPolicy> items =
+                call(api -> api.getEnterpriseActionsPolicies("enterprise").all());
+
+        final List<GitHubActionsPolicy> once =
+                ActionsCatalogFixtures.actionsPoliciesForEnterprise().policies();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/actions/policies", 2);
+    }
+
+    @Test
+    void createEnterpriseActionsPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/actions/policies",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsPolicy.class, "actions-policy.json")));
+
+        final GitHubActionsPolicy result = call(api -> api.createEnterpriseActionsPolicy(
+                "enterprise", ActionsCatalogFixtures.createEnterpriseActionsPolicyPayload()));
+
+        assertThat(result).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/actions/policies");
+        HTTP.verifyBody(
+                POST,
+                "/enterprises/enterprise/actions/policies",
+                GitHubApiStubSupport.json(ActionsCatalogFixtures.createEnterpriseActionsPolicyPayload()));
+        HTTP.verifyHeader(POST, "/enterprises/enterprise/actions/policies", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createEnterpriseActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/enterprises/enterprise/actions/policies", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubActionsPoliciesApi, Object> request = api -> api.createEnterpriseActionsPolicy(
+                "enterprise", ActionsCatalogFixtures.createEnterpriseActionsPolicyPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/actions/policies");
+    }
+
+    @Test
+    void getEnterpriseActionsPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/actions/policies/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsPolicy.class, "actions-policy.json")));
+
+        final Optional<GitHubActionsPolicy> result =
+                call(api -> api.getEnterpriseActionsPolicy("enterprise", 3_000_000_000L));
+
+        assertThat(result).contains(ActionsCatalogFixtures.actionsPolicy());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/actions/policies/3000000000");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/actions/policies/3000000000");
+    }
+
+    @Test
+    void getEnterpriseActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/enterprises/enterprise/actions/policies/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubActionsPolicy> result =
+                call(api -> api.getEnterpriseActionsPolicy("enterprise", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/actions/policies/3000000000");
+    }
+
+    @Test
+    void updateEnterpriseActionsPolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/actions/policies/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubActionsPolicy.class, "actions-policy.json")));
+
+        final GitHubActionsPolicy result = call(api -> api.updateEnterpriseActionsPolicy(
+                "enterprise", 3_000_000_000L, ActionsCatalogFixtures.updateEnterpriseActionsPolicyPayload()));
+
+        assertThat(result).isEqualTo(ActionsCatalogFixtures.actionsPolicy());
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/actions/policies/3000000000");
+        HTTP.verifyBody(
+                PUT,
+                "/enterprises/enterprise/actions/policies/3000000000",
+                GitHubApiStubSupport.json(ActionsCatalogFixtures.updateEnterpriseActionsPolicyPayload()));
+        HTTP.verifyHeader(
+                PUT, "/enterprises/enterprise/actions/policies/3000000000", "Content-Type", "application/json");
+    }
+
+    @Test
+    void updateEnterpriseActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/enterprises/enterprise/actions/policies/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubActionsPoliciesApi, Object> request = api -> api.updateEnterpriseActionsPolicy(
+                "enterprise", 3_000_000_000L, ActionsCatalogFixtures.updateEnterpriseActionsPolicyPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/actions/policies/3000000000");
+    }
+
+    @Test
+    void deleteEnterpriseActionsPolicy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/enterprises/enterprise/actions/policies/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteEnterpriseActionsPolicy("enterprise", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/actions/policies/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/actions/policies/3000000000");
+    }
+
+    @Test
+    void deleteEnterpriseActionsPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/enterprises/enterprise/actions/policies/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubActionsPoliciesApi> request =
+                api -> api.deleteEnterpriseActionsPolicy("enterprise", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/actions/policies/3000000000");
     }
 }

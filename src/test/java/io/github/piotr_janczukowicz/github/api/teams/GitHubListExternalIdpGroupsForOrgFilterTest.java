@@ -10,17 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubListExternalIdpGroupsForOrgFilterTest {
 
     @Test
-    void empty_shouldOmitQueryParameters() {
-        final GitHubListExternalIdpGroupsForOrgFilter filter = GitHubListExternalIdpGroupsForOrgFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListExternalIdpGroupsForOrgFilter filter = GitHubListExternalIdpGroupsForOrgFilterBuilder.builder()
+                .displayName("display_name")
+                .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("display_name", "display_name"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeQuery_whenSet() {
-        final GitHubListExternalIdpGroupsForOrgFilter filter = TeamCatalogFixtures.listExternalIdpGroupsForOrgFilter();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListExternalIdpGroupsForOrgFilter filter = GitHubListExternalIdpGroupsForOrgFilter.empty();
 
-        assertThat(filter.displayName()).isEqualTo("group-azuread-test");
-        assertThat(filter.toQueryParameters()).containsExactly(Map.entry("display_name", "group-azuread-test"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

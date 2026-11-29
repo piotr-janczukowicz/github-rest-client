@@ -1,26 +1,34 @@
 package io.github.piotr_janczukowicz.github.api.projects;
 
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubProjectIterationSettingTest {
 
-    @Test
-    void constructor_shouldKeepComponents_whenCalled() {
-        final GitHubProjectFormattedText title = new GitHubProjectFormattedText("Sprint 1", "<p>Sprint 1</p>");
+    private static GitHubProjectIterationSettingBuilder valid() {
+        return GitHubProjectIterationSettingBuilder.builder(ProjectsCatalogFixtures.projectIterationSetting());
+    }
 
-        final GitHubProjectIterationSetting setting =
-                new GitHubProjectIterationSetting("iter-1", "2022-04-28", 14, title, true);
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("startDate", valid().startDate(null)),
+                Arguments.of("title", valid().title(null)));
+    }
 
-        assertSoftly(softly -> {
-            softly.assertThat(setting.id()).isEqualTo("iter-1");
-            softly.assertThat(setting.startDate()).isEqualTo("2022-04-28");
-            softly.assertThat(setting.duration()).isEqualTo(14);
-            softly.assertThat(setting.title()).isEqualTo(title);
-            softly.assertThat(setting.completed()).isTrue();
-        });
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubProjectIterationSettingBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

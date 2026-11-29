@@ -2,7 +2,7 @@ package io.github.piotr_janczukowicz.github.api.codescanning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -11,30 +11,47 @@ import org.junit.jupiter.api.Test;
 class GitHubListAlertsForOrgFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters() {
-        assertThat(GitHubListAlertsForOrgFilter.empty().toQueryParameters()).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldEncodeEveryField() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListAlertsForOrgFilter filter = GitHubListAlertsForOrgFilterBuilder.builder()
-                .toolName("CodeQL")
-                .toolGuid("0a9b3c7d-e8f1-4b2a-9c3d-5e6f7a8b9c0d")
-                .direction(GitHubDirection.DESC)
+                .toolName("tool_name")
+                .toolGuid("tool_guid")
+                .direction(GitHubDirection.ASC)
                 .state(GitHubCodeScanningAlertStateQuery.OPEN)
                 .sort(GitHubListAlertsForOrgSort.CREATED)
                 .severity(GitHubCodeScanningAlertSeverity.CRITICAL)
                 .assignees("assignees")
                 .build();
 
-        assertThat(filter.toQueryParameters())
-                .isEqualTo(Map.of(
-                        "tool_name", "CodeQL",
-                        "tool_guid", "0a9b3c7d-e8f1-4b2a-9c3d-5e6f7a8b9c0d",
-                        "direction", "desc",
-                        "state", "open",
-                        "sort", "created",
-                        "severity", "critical",
-                        "assignees", "assignees"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("tool_name", "tool_name"),
+                        Map.entry("tool_guid", "tool_guid"),
+                        Map.entry("direction", "asc"),
+                        Map.entry("state", "open"),
+                        Map.entry("sort", "created"),
+                        Map.entry("severity", "critical"),
+                        Map.entry("assignees", "assignees"));
+    }
+
+    @Test
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListAlertsForOrgFilter filter = GitHubListAlertsForOrgFilterBuilder.builder()
+                .toolName("tool_name")
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("tool_name", "tool_name"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListAlertsForOrgFilter filter = GitHubListAlertsForOrgFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

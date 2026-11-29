@@ -5,23 +5,22 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.issues.GitHubLabel;
+import io.github.piotr_janczukowicz.github.api.common.GitHubLabel;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** Discussion. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@CatalogSchema("components/schemas/discussion")
-@RecordBuilder
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+@RecordBuilder
 public record GitHubDiscussion(
-        @Nullable String activeLockReason,
-        @Nullable String answerChosenAt,
-        @Nullable GitHubDiscussionAnswerChosenBy answerChosenBy,
-        @Nullable String answerHtmlUrl,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String activeLockReason,
+
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant answerChosenAt,
+
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubDiscussionUser answerChosenBy,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String answerHtmlUrl,
         @Nullable GitHubDiscussionAuthorAssociation authorAssociation,
         String body,
         GitHubDiscussionCategory category,
@@ -35,11 +34,11 @@ public record GitHubDiscussion(
         @Nullable GitHubDiscussionReactions reactions,
         String repositoryUrl,
         GitHubDiscussionState state,
-        @Nullable GitHubDiscussionStateReason stateReason,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubDiscussionStateReason stateReason,
         @Nullable String timelineUrl,
         String title,
         Instant updatedAt,
-        @Nullable GitHubDiscussionUser user,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubDiscussionUser user,
         @Nullable List<GitHubLabel> labels) {
     public GitHubDiscussion {
         requireNonNull(body, "body");

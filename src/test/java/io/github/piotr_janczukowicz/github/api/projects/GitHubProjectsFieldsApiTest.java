@@ -5,152 +5,348 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubProjectsFieldsApiTest {
 
-    private static final String ORG = "octocat";
-    private static final String USERNAME = "monalisa";
-    private static final long PROJECT_NUMBER = 1L;
-    private static final long FIELD_ID = 123L;
-
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
-    }
-
-    @Test
-    void listForOrg_shouldReturnFields_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("field-text.json") + "]"));
-
-        final GitHubPage<GitHubProjectField> page = api().listForOrg(ORG, PROJECT_NUMBER);
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.textField());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-    }
-
-    @Test
-    void addForOrg_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("field-text.json")));
-        final GitHubAddProjectFieldPayload payload =
-                GitHubAddProjectFieldPayload.basic("Team notes", GitHubProjectFieldDataType.TEXT);
-
-        final GitHubProjectField field = api().addForOrg(ORG, PROJECT_NUMBER, payload);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(field).isEqualTo(ProjectsCatalogFixtures.textField());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-        });
-    }
-
-    @Test
-    void getForOrg_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final Optional<GitHubProjectField> field = api().getForOrg(ORG, PROJECT_NUMBER, FIELD_ID);
-
-        assertThat(field).isEmpty();
-    }
-
-    @Test
-    void getForOrg_shouldReturnField_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("field-text.json")));
-
-        final Optional<GitHubProjectField> field = api().getForOrg(ORG, PROJECT_NUMBER, FIELD_ID);
-
-        assertThat(field).contains(ProjectsCatalogFixtures.textField());
-    }
-
-    @Test
-    void addForUser_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("field-text.json")));
-        final GitHubAddFieldForUserPayload payload =
-                GitHubAddFieldForUserPayload.basic("Team notes", GitHubProjectFieldDataType.TEXT);
-
-        final GitHubProjectField field = api().addForUser(USERNAME, PROJECT_NUMBER, payload);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(field).isEqualTo(ProjectsCatalogFixtures.textField());
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/users/monalisa/projectsV2/1/fields");
-        });
-    }
-
-    @Test
-    void getForUser_shouldReturnField_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("field-text.json")));
-
-        final Optional<GitHubProjectField> field = api().getForUser(USERNAME, PROJECT_NUMBER, FIELD_ID);
-
-        assertThat(field).contains(ProjectsCatalogFixtures.textField());
-    }
-
-    @Test
-    void listForUser_shouldUseUsersPath_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("field-text.json") + "]"));
-
-        api().listForUser(USERNAME, PROJECT_NUMBER);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri)
-                .hasToString("https://api.github.com/users/monalisa/projectsV2/1/fields?" + TestClients.perPageQuery());
-    }
-
-    @Test
-    void listForUser_shouldUseUsersPath_whenRequestPresent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("field-text.json") + "]"));
-
-        api().listForUser(USERNAME, PROJECT_NUMBER, GitHubPageRequest.byCursor());
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri)
-                .hasToString("https://api.github.com/users/monalisa/projectsV2/1/fields?" + TestClients.perPageQuery());
-    }
-
-    @Test
-    void listForOrg_shouldThrow_whenPageRequestInvalid() {
-        final GitHubProjectsFieldsApi api = api();
-        final GitHubPageRequest page = GitHubPageRequest.byPage();
-
-        final Throwable thrown = catchThrowable(() -> api.listForOrg(ORG, PROJECT_NUMBER, page));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
-    }
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
     private GitHubProjectsFieldsApi api() {
-        return new GitHubProjectsFieldsApi(TestClients.caller(transport));
+        return new GitHubProjectsFieldsApi(GitHubApiTestClients.caller(transport));
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubProjectsFieldsApiTest.class, fileName);
+    @Test
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubProjectsFieldsApi(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void listFieldsForOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubProjectField.class, "project-field.json") + "]"));
+
+        final GitHubPage<GitHubProjectField> page = api().listFieldsForOrg("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.projectField());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/projectsV2/3000000000/fields");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listFieldsForOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubProjectField.class, "project-field.json") + "]"));
+
+        final GitHubPage<GitHubProjectField> page =
+                api().listFieldsForOrg("org", 3_000_000_000L, GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.projectField());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/projectsV2/3000000000/fields");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listFieldsForOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listFieldsForOrg("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listFieldsForOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listFieldsForOrg("org", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listFieldsForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listFieldsForOrg(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addFieldForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubProjectField.class, "project-field.json")));
+
+        final GitHubProjectField result =
+                api().addFieldForOrg("org", 3_000_000_000L, ProjectsCatalogFixtures.addProjectFieldIssueField());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(ProjectsCatalogFixtures.projectField());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/projectsV2/3000000000/fields");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isNotEmpty();
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void addFieldForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().addFieldForOrg("org", 3_000_000_000L, ProjectsCatalogFixtures.addProjectFieldIssueField()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void addFieldForOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.addFieldForOrg("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addFieldForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+        final GitHubAddProjectFieldPayload payload = ProjectsCatalogFixtures.addProjectFieldIssueField();
+
+        final Throwable thrown = catchThrowable(() -> api.addFieldForOrg(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getFieldForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubProjectField.class, "project-field.json")));
+
+        final Optional<GitHubProjectField> result = api().getFieldForOrg("org", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(ProjectsCatalogFixtures.projectField());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/projectsV2/3000000000/fields/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getFieldForOrg_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubProjectField> result = api().getFieldForOrg("org", 3_000_000_000L, 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getFieldForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getFieldForOrg(value, 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listFieldsForUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubProjectField.class, "project-field.json") + "]"));
+
+        final GitHubPage<GitHubProjectField> page = api().listFieldsForUser("username", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.projectField());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /users/username/projectsV2/3000000000/fields");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listFieldsForUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubProjectField.class, "project-field.json") + "]"));
+
+        final GitHubPage<GitHubProjectField> page =
+                api().listFieldsForUser("username", 3_000_000_000L, GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.projectField());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /users/username/projectsV2/3000000000/fields");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listFieldsForUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listFieldsForUser("username", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listFieldsForUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listFieldsForUser("username", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listFieldsForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listFieldsForUser(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addFieldForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubProjectField.class, "project-field.json")));
+
+        final GitHubProjectField result =
+                api().addFieldForUser("username", 3_000_000_000L, ProjectsCatalogFixtures.addProjectFieldBasic());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(ProjectsCatalogFixtures.projectField());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /users/username/projectsV2/3000000000/fields");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isNotEmpty();
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void addFieldForUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() ->
+                api().addFieldForUser("username", 3_000_000_000L, ProjectsCatalogFixtures.addProjectFieldBasic()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void addFieldForUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.addFieldForUser("username", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addFieldForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+        final GitHubAddFieldForUserPayload payload = ProjectsCatalogFixtures.addProjectFieldBasic();
+
+        final Throwable thrown = catchThrowable(() -> api.addFieldForUser(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getFieldForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubProjectField.class, "project-field.json")));
+
+        final Optional<GitHubProjectField> result = api().getFieldForUser("username", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(ProjectsCatalogFixtures.projectField());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /users/username/projectsV2/3000000000/fields/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getFieldForUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubProjectField> result = api().getFieldForUser("username", 3_000_000_000L, 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getFieldForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubProjectsFieldsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getFieldForUser(value, 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

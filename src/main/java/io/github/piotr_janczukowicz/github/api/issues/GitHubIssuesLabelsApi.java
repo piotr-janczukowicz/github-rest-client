@@ -1,10 +1,13 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubLabel;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -14,185 +17,191 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
-/** GitHub issue labels REST resource for API version {@code 2026-03-10}. */
 public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ISSUE_LABELS =
+    private static final String PARAM_NAME = "name";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST_LABELS_ON_ISSUE =
             PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/labels");
-    private static final PathTemplate MILESTONE_LABELS =
-            PathTemplate.of("/repos/{owner}/{repo}/milestones/{milestone_number}/labels");
-    private static final PathTemplate LABEL = PathTemplate.of("/repos/{owner}/{repo}/labels/{name}");
-    private static final PathTemplate LABELS = PathTemplate.of("/repos/{owner}/{repo}/labels");
-    private static final PathTemplate ISSUE_LABEL =
+    private static final PathTemplate REMOVE_LABEL =
             PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/labels/{name}");
+    private static final PathTemplate LIST_LABELS_FOR_REPO = PathTemplate.of("/repos/{owner}/{repo}/labels");
+    private static final PathTemplate GET_LABEL = PathTemplate.of("/repos/{owner}/{repo}/labels/{name}");
+    private static final PathTemplate LIST_LABELS_FOR_MILESTONE =
+            PathTemplate.of("/repos/{owner}/{repo}/milestones/{milestone_number}/labels");
+    private static final JsonType<List<GitHubLabel>> LABEL_LIST_TYPE = JsonTypes.listOf(GitHubLabel.class);
+    private static final GitHubListSpec<GitHubLabel> LABEL_SPEC = GitHubListSpec.pages(LABEL_LIST_TYPE);
 
-    private static final JsonType<List<GitHubLabel>> LABELS_TYPE = JsonTypes.listOf(GitHubLabel.class);
-
-    /**
-     * Labels resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubIssuesLabelsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List labels for an issue ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/labels}).
+     * List labels on issue ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @return first HTTP page of labels
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubLabel> listLabelsOnIssue(final String owner, final String repo, final int issueNumber)
+    public GitHubPage<GitHubLabel> listLabelsOnIssue(final String owner, final String repo, final long issueNumber)
             throws IOException {
         return listLabelsOnIssue(owner, repo, issueNumber, GitHubPageRequest.byPage());
     }
 
     /**
-     * List labels for an issue ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/labels}).
+     * List labels on issue ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param request pagination token
-     * @return first HTTP page of labels
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubLabel> listLabelsOnIssue(
-            final String owner, final String repo, final int issueNumber, final GitHubPageRequest request)
+            final String owner, final String repo, final long issueNumber, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(ISSUE_LABELS, Map.of(), request, LABELS_TYPE, owner, repo, issueNumber);
+        return pageList(LIST_LABELS_ON_ISSUE, Map.of(), request, LABEL_SPEC, owner, repo, issueNumber);
     }
 
     /**
-     * Add labels to an issue ({@code POST /repos/{owner}/{repo}/issues/{issue_number}/labels}).
+     * Add labels ({@code POST /repos/{owner}/{repo}/issues/{issue_number}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @return labels on the issue
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param payload the request body
+     * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public List<GitHubLabel> addLabels(final String owner, final String repo, final int issueNumber)
-            throws IOException {
-        return addLabels(owner, repo, issueNumber, null);
-    }
-
-    /**
-     * Add labels to an issue ({@code POST /repos/{owner}/{repo}/issues/{issue_number}/labels}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param payload optional labels to add
-     * @return labels on the issue
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public List<GitHubLabel> addLabels(
-            final String owner,
-            final String repo,
-            final int issueNumber,
-            final @Nullable GitHubAddLabelsPayload payload)
+            final String owner, final String repo, final long issueNumber, final GitHubAddLabelsPayload payload)
             throws IOException {
-
-        return caller.fetch(caller.jsonIfPresent(post(ISSUE_LABELS, owner, repo, issueNumber), payload), LABELS_TYPE);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(post(LIST_LABELS_ON_ISSUE, owner, repo, issueNumber), payload), LABEL_LIST_TYPE);
     }
 
     /**
-     * Set labels for an issue ({@code PUT /repos/{owner}/{repo}/issues/{issue_number}/labels}).
+     * Add labels ({@code POST /repos/{owner}/{repo}/issues/{issue_number}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @return labels on the issue
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @SuppressWarnings("PMD.LinguisticNaming")
-    public List<GitHubLabel> setLabels(final String owner, final String repo, final int issueNumber)
+    public List<GitHubLabel> addLabels(final String owner, final String repo, final long issueNumber)
             throws IOException {
-        return setLabels(owner, repo, issueNumber, null);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(post(LIST_LABELS_ON_ISSUE, owner, repo, issueNumber), LABEL_LIST_TYPE);
     }
 
     /**
-     * Set labels for an issue ({@code PUT /repos/{owner}/{repo}/issues/{issue_number}/labels}).
+     * Set labels ({@code PUT /repos/{owner}/{repo}/issues/{issue_number}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param payload optional labels to set
-     * @return labels on the issue
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param payload the request body
+     * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     @SuppressWarnings("PMD.LinguisticNaming")
     public List<GitHubLabel> setLabels(
-            final String owner,
-            final String repo,
-            final int issueNumber,
-            final @Nullable GitHubSetLabelsPayload payload)
+            final String owner, final String repo, final long issueNumber, final GitHubSetLabelsPayload payload)
             throws IOException {
-
-        return caller.fetch(caller.jsonIfPresent(put(ISSUE_LABELS, owner, repo, issueNumber), payload), LABELS_TYPE);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(caller.json(put(LIST_LABELS_ON_ISSUE, owner, repo, issueNumber), payload), LABEL_LIST_TYPE);
     }
 
     /**
-     * Remove all labels from an issue ({@code DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels}).
+     * Set labels ({@code PUT /repos/{owner}/{repo}/issues/{issue_number}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public void removeAllLabels(final String owner, final String repo, final int issueNumber) throws IOException {
-        caller.send(delete(ISSUE_LABELS, owner, repo, issueNumber));
+    @SuppressWarnings("PMD.LinguisticNaming")
+    public List<GitHubLabel> setLabels(final String owner, final String repo, final long issueNumber)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(put(LIST_LABELS_ON_ISSUE, owner, repo, issueNumber), LABEL_LIST_TYPE);
     }
 
     /**
-     * Remove a label from an issue ({@code DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}}).
+     * Remove all labels ({@code DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param name label name
-     * @return remaining labels on the issue
-     * @throws IllegalArgumentException if {@code owner}, {@code repo}, or {@code name} is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void removeAllLabels(final String owner, final String repo, final long issueNumber) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(delete(LIST_LABELS_ON_ISSUE, owner, repo, issueNumber));
+    }
+
+    /**
+     * Remove label ({@code DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param name the name
+     * @return the items
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public List<GitHubLabel> removeLabel(
-            final String owner, final String repo, final int issueNumber, final String name) throws IOException {
-
-        return caller.fetch(delete(ISSUE_LABEL, owner, repo, issueNumber, name), LABELS_TYPE);
+            final String owner, final String repo, final long issueNumber, final String name) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(name, PARAM_NAME);
+        return caller.fetch(delete(REMOVE_LABEL, owner, repo, issueNumber, name), LABEL_LIST_TYPE);
     }
 
     /**
-     * List labels for a repository ({@code GET /repos/{owner}/{repo}/labels}).
+     * List labels for repo ({@code GET /repos/{owner}/{repo}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of labels
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -202,140 +211,156 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
     }
 
     /**
-     * List labels for a repository ({@code GET /repos/{owner}/{repo}/labels}).
+     * List labels for repo ({@code GET /repos/{owner}/{repo}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of labels
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubLabel> listLabelsForRepo(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(LABELS, Map.of(), request, LABELS_TYPE, owner, repo);
+        return pageList(LIST_LABELS_FOR_REPO, Map.of(), request, LABEL_SPEC, owner, repo);
     }
 
     /**
-     * Create a label ({@code POST /repos/{owner}/{repo}/labels}).
+     * Create label ({@code POST /repos/{owner}/{repo}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload label to create
-     * @return created label
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubLabel createLabel(final String owner, final String repo, final GitHubCreateLabelPayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(LABELS, owner, repo), payload), GitHubLabel.class);
+        return caller.fetch(caller.json(post(LIST_LABELS_FOR_REPO, owner, repo), payload), GitHubLabel.class);
     }
 
     /**
-     * Get a label ({@code GET /repos/{owner}/{repo}/labels/{name}}).
+     * Get label ({@code GET /repos/{owner}/{repo}/labels/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param name label name
-     * @return label, or empty on HTTP 404
-     * @throws IllegalArgumentException if any argument is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubLabel> getLabel(final String owner, final String repo, final String name) throws IOException {
-        return caller.fetchOrEmpty(get(LABEL, owner, repo, name), GitHubLabel.class);
-    }
-
-    /**
-     * Update a label ({@code PATCH /repos/{owner}/{repo}/labels/{name}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param name label name
-     * @return updated label
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param name the name
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubLabel updateLabel(final String owner, final String repo, final String name) throws IOException {
-        return updateLabel(owner, repo, name, null);
+    public Optional<GitHubLabel> getLabel(final String owner, final String repo, final String name) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(name, PARAM_NAME);
+        return caller.find(get(GET_LABEL, owner, repo, name), GitHubLabel.class);
     }
 
     /**
-     * Update a label ({@code PATCH /repos/{owner}/{repo}/labels/{name}}).
+     * Update label ({@code PATCH /repos/{owner}/{repo}/labels/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param name label name
-     * @param payload optional label updates
-     * @return updated label
-     * @throws IllegalArgumentException if {@code owner}, {@code repo}, or {@code name} is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param name the name
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubLabel updateLabel(
-            final String owner, final String repo, final String name, final @Nullable GitHubUpdateLabelPayload payload)
+            final String owner, final String repo, final String name, final GitHubUpdateLabelPayload payload)
             throws IOException {
-
-        return caller.fetch(caller.jsonIfPresent(patch(LABEL, owner, repo, name), payload), GitHubLabel.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(name, PARAM_NAME);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(caller.json(patch(GET_LABEL, owner, repo, name), payload), GitHubLabel.class);
     }
 
     /**
-     * Delete a label ({@code DELETE /repos/{owner}/{repo}/labels/{name}}).
+     * Update label ({@code PATCH /repos/{owner}/{repo}/labels/{name}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param name label name
-     * @throws IllegalArgumentException if any argument is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param name the name
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubLabel updateLabel(final String owner, final String repo, final String name) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(name, PARAM_NAME);
+        return caller.fetch(patch(GET_LABEL, owner, repo, name), GitHubLabel.class);
+    }
+
+    /**
+     * Delete label ({@code DELETE /repos/{owner}/{repo}/labels/{name}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param name the name
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteLabel(final String owner, final String repo, final String name) throws IOException {
-        caller.send(delete(LABEL, owner, repo, name));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(name, PARAM_NAME);
+        caller.send(delete(GET_LABEL, owner, repo, name));
     }
 
     /**
-     * List labels for issues in a milestone ({@code GET /repos/{owner}/{repo}/milestones/{milestone_number}/labels}).
+     * List labels for milestone ({@code GET /repos/{owner}/{repo}/milestones/{milestone_number}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param milestoneNumber milestone number
-     * @return first HTTP page of labels
+     * @param owner the owner
+     * @param repo the repo
+     * @param milestoneNumber the milestone_number
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubLabel> listLabelsForMilestone(
-            final String owner, final String repo, final int milestoneNumber) throws IOException {
+            final String owner, final String repo, final long milestoneNumber) throws IOException {
         return listLabelsForMilestone(owner, repo, milestoneNumber, GitHubPageRequest.byPage());
     }
 
     /**
-     * List labels for issues in a milestone ({@code GET /repos/{owner}/{repo}/milestones/{milestone_number}/labels}).
+     * List labels for milestone ({@code GET /repos/{owner}/{repo}/milestones/{milestone_number}/labels}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param milestoneNumber milestone number
-     * @param request pagination token
-     * @return first HTTP page of labels
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param milestoneNumber the milestone_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubLabel> listLabelsForMilestone(
-            final String owner, final String repo, final int milestoneNumber, final GitHubPageRequest request)
+            final String owner, final String repo, final long milestoneNumber, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(MILESTONE_LABELS, Map.of(), request, LABELS_TYPE, owner, repo, milestoneNumber);
+        return pageList(LIST_LABELS_FOR_MILESTONE, Map.of(), request, LABEL_SPEC, owner, repo, milestoneNumber);
     }
 }

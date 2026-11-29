@@ -1,16 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Filter migrations by status. */
-@CatalogSchema("operations/enterprise-admin/live-migration-list/parameters/2")
 @Flavors(GitHubFlavor.GHES)
 public enum GitHubLiveMigrationListStatus {
     CREATED("created"),
@@ -22,37 +17,30 @@ public enum GitHubLiveMigrationListStatus {
     TERMINATED("terminated"),
     ALL("all");
 
-    private static final EnumUtils.WireIndex<GitHubLiveMigrationListStatus> WIRE_INDEX =
-            EnumUtils.index(GitHubLiveMigrationListStatus.class, GitHubLiveMigrationListStatus::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubLiveMigrationListStatus> VALUE_INDEX =
+            EnumUtils.index(GitHubLiveMigrationListStatus.class, GitHubLiveMigrationListStatus::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubLiveMigrationListStatus(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubLiveMigrationListStatus(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * status from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching constant
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not known
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubLiveMigrationListStatus fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value).orElseThrow(() -> new IllegalArgumentException("Unknown status: " + value));
+    public static GitHubLiveMigrationListStatus of(final String value) {
+        return VALUE_INDEX.require(value, "live migration list status");
     }
 }

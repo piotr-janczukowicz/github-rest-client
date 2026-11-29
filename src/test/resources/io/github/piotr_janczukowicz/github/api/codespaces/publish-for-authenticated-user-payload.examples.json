@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1user~1codespaces~1{codespace_name}~1publish/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "repository": "monalisa-octocat-hello-world-g4wpq6h95q",
+        "private": false
+      },
+      "mismatch": "the example has a property no schema of the type declares"
+    }
+  ]
+}

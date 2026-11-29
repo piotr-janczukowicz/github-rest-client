@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1teams~1{team_slug}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Justice League",
+        "description": "A great team.",
+        "group_id": "62ab9291-fae2-468e-974b-7e45096d5021"
+      }
+    }
+  ]
+}

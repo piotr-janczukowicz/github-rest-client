@@ -1,21 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * Organization security product path parameter.
- *
- * @deprecated Closing down notice: the ability to enable or disable a security feature for all eligible repositories in
- *     an organization is closing down. Prefer code security configurations. Deprecation date {@code 2024-07-22};
- *     removal date {@code 2025-07-22}.
- */
-@Deprecated(since = "2024-07-22")
-@CatalogSchema("components/parameters/security-product/schema")
 public enum GitHubOrganizationSecurityProduct {
     DEPENDENCY_GRAPH("dependency_graph"),
     DEPENDABOT_ALERTS("dependabot_alerts"),
@@ -25,40 +13,30 @@ public enum GitHubOrganizationSecurityProduct {
     SECRET_SCANNING("secret_scanning"),
     SECRET_SCANNING_PUSH_PROTECTION("secret_scanning_push_protection");
 
-    private static final EnumUtils.WireIndex<GitHubOrganizationSecurityProduct> WIRE_INDEX =
-            EnumUtils.index(GitHubOrganizationSecurityProduct.class, GitHubOrganizationSecurityProduct::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubOrganizationSecurityProduct> VALUE_INDEX =
+            EnumUtils.index(GitHubOrganizationSecurityProduct.class, GitHubOrganizationSecurityProduct::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrganizationSecurityProduct(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrganizationSecurityProduct(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in path parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Security product from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value path parameter value
-     * @return matching security product
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known security product
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrganizationSecurityProduct fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub organization security product: " + value));
+    public static GitHubOrganizationSecurityProduct of(final String value) {
+        return VALUE_INDEX.require(value, "organization security product");
     }
 }

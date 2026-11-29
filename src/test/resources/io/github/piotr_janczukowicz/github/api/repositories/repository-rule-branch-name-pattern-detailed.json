@@ -1,0 +1,12 @@
+{
+  "type": "branch_name_pattern",
+  "parameters": {
+    "name": "name",
+    "negate": true,
+    "operator": "starts_with",
+    "pattern": "pattern"
+  },
+  "ruleset_source_type": "Repository",
+  "ruleset_source": "ruleset_source",
+  "ruleset_id": 3000000000
+}

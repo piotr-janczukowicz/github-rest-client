@@ -4,74 +4,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubLiveMigrationCreatePayloadTest {
 
-    @Test
-    void constructor_shouldThrow_whenSourceOrganizationLoginNull() {
-        final GitHubLiveMigrationCreatePayloadBuilder builder = GitHubLiveMigrationCreatePayloadBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.liveMigrationCreatePayload())
-                .sourceOrganizationLogin(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sourceOrganizationLogin");
+    private static GitHubLiveMigrationCreatePayloadBuilder valid() {
+        return GitHubLiveMigrationCreatePayloadBuilder.builder(
+                EnterpriseAdminCatalogFixtures.liveMigrationCreatePayload());
     }
 
-    @Test
-    void constructor_shouldThrow_whenSourceRepositoryNameNull() {
-        final GitHubLiveMigrationCreatePayloadBuilder builder = GitHubLiveMigrationCreatePayloadBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.liveMigrationCreatePayload())
-                .sourceRepositoryName(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sourceRepositoryName");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("sourceOrganizationLogin", valid().sourceOrganizationLogin(null)),
+                Arguments.of("sourceRepositoryName", valid().sourceRepositoryName(null)),
+                Arguments.of("targetOrganizationLogin", valid().targetOrganizationLogin(null)),
+                Arguments.of("targetRepositoryName", valid().targetRepositoryName(null)),
+                Arguments.of("targetApiEndpoint", valid().targetApiEndpoint(null)),
+                Arguments.of("patName", valid().patName(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenTargetOrganizationLoginNull() {
-        final GitHubLiveMigrationCreatePayloadBuilder builder = GitHubLiveMigrationCreatePayloadBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.liveMigrationCreatePayload())
-                .targetOrganizationLogin(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubLiveMigrationCreatePayloadBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("targetOrganizationLogin");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenTargetRepositoryNameNull() {
-        final GitHubLiveMigrationCreatePayloadBuilder builder = GitHubLiveMigrationCreatePayloadBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.liveMigrationCreatePayload())
-                .targetRepositoryName(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("targetRepositoryName");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenTargetApiEndpointNull() {
-        final GitHubLiveMigrationCreatePayloadBuilder builder = GitHubLiveMigrationCreatePayloadBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.liveMigrationCreatePayload())
-                .targetApiEndpoint(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("targetApiEndpoint");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenPatNameNull() {
-        final GitHubLiveMigrationCreatePayloadBuilder builder = GitHubLiveMigrationCreatePayloadBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.liveMigrationCreatePayload())
-                .patName(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("patName");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

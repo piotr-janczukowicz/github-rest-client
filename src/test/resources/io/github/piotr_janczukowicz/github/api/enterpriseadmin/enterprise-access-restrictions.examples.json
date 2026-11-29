@@ -1,0 +1,20 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1access-restrictions~1disable/post/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "message": "Enterprise access restrictions successfully disabled.",
+        "header_name": "sec-GitHub-allowed-enterprise",
+        "header_value": "12345"
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1access-restrictions~1enable/post/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "message": "Enterprise access restrictions successfully enabled.",
+        "header_name": "sec-GitHub-allowed-enterprise",
+        "header_value": "12345"
+      }
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/projects-v2-field-single-select-request/value",
+      "json": {
+        "name": "Priority",
+        "data_type": "single_select",
+        "single_select_options": [
+          {
+            "name": {
+              "raw": "Low",
+              "html": "Low"
+            },
+            "color": "GREEN",
+            "description": {
+              "raw": "Low priority items",
+              "html": "Low priority items"
+            }
+          },
+          {
+            "name": {
+              "raw": "Medium",
+              "html": "Medium"
+            },
+            "color": "YELLOW",
+            "description": {
+              "raw": "Medium priority items",
+              "html": "Medium priority items"
+            }
+          },
+          {
+            "name": {
+              "raw": "High",
+              "html": "High"
+            },
+            "color": "RED",
+            "description": {
+              "raw": "High priority items",
+              "html": "High priority items"
+            }
+          }
+        ]
+      },
+      "refused": "object into a scalar at /single_select_options/0/name"
+    },
+    {
+      "from": "cloud#/components/examples/projects-v2-field-iteration-request/value",
+      "json": {
+        "name": "Sprint",
+        "data_type": "iteration",
+        "iteration_configuration": {
+          "start_date": "2022-07-01",
+          "duration": 14,
+          "iterations": [
+            {
+              "title": "Sprint 1",
+              "start_date": "2022-07-01",
+              "duration": 14
+            },
+            {
+              "title": "Sprint 2",
+              "start_date": "2022-07-15",
+              "duration": 14
+            }
+          ]
+        }
+      }
+    },
+    {
+      "from": "cloud#/paths/~1users~1{username}~1projectsV2~1{project_number}~1fields/post/requestBody/content/application~1json/examples/text_field/value",
+      "json": {
+        "name": "Team notes",
+        "data_type": "text"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1users~1{username}~1projectsV2~1{project_number}~1fields/post/requestBody/content/application~1json/examples/number_field/value",
+      "json": {
+        "name": "Story points",
+        "data_type": "number"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1users~1{username}~1projectsV2~1{project_number}~1fields/post/requestBody/content/application~1json/examples/date_field/value",
+      "json": {
+        "name": "Due date",
+        "data_type": "date"
+      }
+    }
+  ]
+}

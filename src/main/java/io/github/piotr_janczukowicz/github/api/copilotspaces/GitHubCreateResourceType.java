@@ -1,19 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.copilotspaces;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The type of resource to create. */
-@CatalogSchema({
-    "operations/copilot-spaces/create-resource-for-org/requestBody/properties/resource_type",
-    "operations/copilot-spaces/create-resource-for-user/requestBody/properties/resource_type"
-})
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubCreateResourceType {
     REPOSITORY("repository"),
@@ -22,40 +14,30 @@ public enum GitHubCreateResourceType {
     GITHUB_ISSUE("github_issue"),
     GITHUB_PULL_REQUEST("github_pull_request");
 
-    private static final EnumUtils.WireIndex<GitHubCreateResourceType> WIRE_INDEX =
-            EnumUtils.index(GitHubCreateResourceType.class, GitHubCreateResourceType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCreateResourceType> VALUE_INDEX =
+            EnumUtils.index(GitHubCreateResourceType.class, GitHubCreateResourceType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCreateResourceType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCreateResourceType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves create Copilot Space resource type from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCreateResourceType
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known create Copilot Space resource type
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCreateResourceType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Unknown GitHub create Copilot Space resource type: " + value));
+    public static GitHubCreateResourceType of(final String value) {
+        return VALUE_INDEX.require(value, "create resource type");
     }
 }

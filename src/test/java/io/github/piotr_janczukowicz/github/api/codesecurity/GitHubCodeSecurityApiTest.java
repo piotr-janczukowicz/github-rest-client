@@ -5,476 +5,1328 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubCodeSecurityApiTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final String ORG = "octo-org";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int CONFIGURATION_ID = 1;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubCodeSecurityApi api() {
+        return new GitHubCodeSecurityApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubCodeSecurityApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listConfigurationsForOrg_shouldSendCursor_whenCursorRequestProvided() throws Exception {
+    void getConfigurationsForEnterprise_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("code-security-configuration.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")
+                                + "]"));
 
-        final GitHubPage<GitHubCodeSecurityConfiguration> page = api().listConfigurationsForOrg(
-                        ORG,
-                        CodeSecurityCatalogFixtures.getConfigurationsForOrgFilter(),
-                        GitHubCursorRequest.after("tok", 50));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeSecurityConfiguration> page = api().getConfigurationsForEnterprise("enterprise");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
-            softly.assertThat(requestUri).hasParameter("target_type", "global").hasParameter("after", "tok");
-            softly.assertThat(requestUri).hasParameter("per_page", "50");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-security/configurations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listConfigurationsForOrg_shouldUseDefaultCursor_whenNoRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
-
-        api().listConfigurationsForOrg(ORG);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri)
-                .hasToString("https://api.github.com/orgs/octo-org/code-security/configurations?"
-                        + TestClients.perPageQuery());
-    }
-
-    @Test
-    void createConfiguration_shouldPostPayload_whenResponseIsCreated() throws Exception {
+    void getConfigurationsForEnterprise_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("code-security-configuration.json")));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")
+                                + "]"));
 
-        final GitHubCodeSecurityConfiguration configuration =
-                api().createConfiguration(ORG, CodeSecurityCatalogFixtures.createConfigurationPayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubCodeSecurityConfiguration> page =
+                api().getConfigurationsForEnterprise("enterprise", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(configuration).isEqualTo(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/code-security/configurations");
+            softly.assertThat(page.items()).containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-security/configurations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
         });
     }
 
     @Test
-    void createConfigurationForEnterprise_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("code-security-configuration.json")));
+    void getConfigurationsForEnterprise_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
 
-        final GitHubCodeSecurityConfiguration configuration = api().createConfigurationForEnterprise(
-                        ENTERPRISE, CodeSecurityCatalogFixtures.createConfigurationForEnterprisePayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getConfigurationsForEnterprise("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getConfigurationsForEnterprise_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.getConfigurationsForEnterprise("enterprise", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getConfigurationsForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getConfigurationsForEnterprise(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createConfigurationForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")));
+
+        final GitHubCodeSecurityConfiguration result = api().createConfigurationForEnterprise(
+                        "enterprise", CodeSecurityCatalogFixtures.createConfigurationForEnterprisePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(configuration).isEqualTo(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/enterprises/octo-enterprise/code-security/configurations");
+            softly.assertThat(result).isEqualTo(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /enterprises/enterprise/code-security/configurations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void getConfiguration_shouldReturnConfiguration_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-security-configuration.json")));
+    void createConfigurationForEnterprise_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCodeSecurityConfiguration> configuration = api().getConfiguration(ORG, CONFIGURATION_ID);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().createConfigurationForEnterprise(
+                        "enterprise", CodeSecurityCatalogFixtures.createConfigurationForEnterprisePayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createConfigurationForEnterprise_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createConfigurationForEnterprise("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createConfigurationForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubCreateConfigurationForEnterprisePayload payload =
+                CodeSecurityCatalogFixtures.createConfigurationForEnterprisePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createConfigurationForEnterprise(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getDefaultConfigurationsForEnterprise_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityDefaultConfiguration.class,
+                                        "code-security-default-configuration.json")
+                                + "]"));
+
+        final List<GitHubCodeSecurityDefaultConfiguration> result =
+                api().getDefaultConfigurationsForEnterprise("enterprise");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(configuration).contains(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octo-org/code-security/configurations/1");
+            softly.assertThat(result).containsExactly(CodeSecurityCatalogFixtures.codeSecurityDefaultConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-security/configurations/defaults");
         });
     }
 
-    @Test
-    void getConfiguration_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getDefaultConfigurationsForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCodeSecurityApi api = api();
 
-        final Optional<GitHubCodeSecurityConfiguration> configuration = api().getConfiguration(ORG, CONFIGURATION_ID);
+        final Throwable thrown = catchThrowable(() -> api.getDefaultConfigurationsForEnterprise(value));
 
-        assertThat(configuration).isEmpty();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getSingleConfigurationForEnterprise_shouldReturnConfiguration_whenResponseIsOk() throws Exception {
+    void getSingleConfigurationForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-security-configuration.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")));
 
-        final Optional<GitHubCodeSecurityConfiguration> configuration =
-                api().getSingleConfigurationForEnterprise(ENTERPRISE, CONFIGURATION_ID);
-        final URI requestUri = captureSingleRequest().uri();
+        final Optional<GitHubCodeSecurityConfiguration> result =
+                api().getSingleConfigurationForEnterprise("enterprise", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(configuration).contains(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/enterprises/octo-enterprise/code-security/configurations/1");
+            softly.assertThat(result).contains(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-security/configurations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getSingleConfigurationForEnterprise_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCodeSecurityConfiguration> configuration =
-                api().getSingleConfigurationForEnterprise(ENTERPRISE, CONFIGURATION_ID);
+        final Optional<GitHubCodeSecurityConfiguration> result =
+                api().getSingleConfigurationForEnterprise("enterprise", 3_000_000_000L);
 
-        assertThat(configuration).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getSingleConfigurationForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getSingleConfigurationForEnterprise(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void updateConfiguration_shouldReturnConfiguration_whenResponseIsOk() throws Exception {
+    void updateEnterpriseConfiguration_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-security-configuration.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")));
 
-        final Optional<GitHubCodeSecurityConfiguration> configuration = api().updateConfiguration(
-                        ORG, CONFIGURATION_ID, CodeSecurityCatalogFixtures.updateConfigurationPayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubCodeSecurityConfiguration result = api().updateEnterpriseConfiguration(
+                        "enterprise",
+                        3_000_000_000L,
+                        CodeSecurityCatalogFixtures.updateEnterpriseConfigurationPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(configuration).contains(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
+            softly.assertThat(result).isEqualTo(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /enterprises/enterprise/code-security/configurations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
+    }
+
+    @Test
+    void updateEnterpriseConfiguration_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateEnterpriseConfiguration(
+                        "enterprise",
+                        3_000_000_000L,
+                        CodeSecurityCatalogFixtures.updateEnterpriseConfigurationPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateEnterpriseConfiguration_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.updateEnterpriseConfiguration("enterprise", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateEnterpriseConfiguration_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubUpdateEnterpriseConfigurationPayload payload =
+                CodeSecurityCatalogFixtures.updateEnterpriseConfigurationPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.updateEnterpriseConfiguration(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteConfigurationForEnterprise_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteConfigurationForEnterprise("enterprise", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /enterprises/enterprise/code-security/configurations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteConfigurationForEnterprise_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().deleteConfigurationForEnterprise("enterprise", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteConfigurationForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteConfigurationForEnterprise(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void attachEnterpriseConfiguration_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().attachEnterpriseConfiguration(
+                        "enterprise",
+                        3_000_000_000L,
+                        CodeSecurityCatalogFixtures.attachEnterpriseConfigurationPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /enterprises/enterprise/code-security/configurations/3000000000/attach");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"scope\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void attachEnterpriseConfiguration_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().attachEnterpriseConfiguration(
+                        "enterprise",
+                        3_000_000_000L,
+                        CodeSecurityCatalogFixtures.attachEnterpriseConfigurationPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void attachEnterpriseConfiguration_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.attachEnterpriseConfiguration("enterprise", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void attachEnterpriseConfiguration_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubAttachEnterpriseConfigurationPayload payload =
+                CodeSecurityCatalogFixtures.attachEnterpriseConfigurationPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.attachEnterpriseConfiguration(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setConfigurationAsDefaultForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubSetConfigurationAsDefaultForEnterpriseResponse.class,
+                                "set-configuration-as-default-for-enterprise-response.json")));
+
+        final GitHubSetConfigurationAsDefaultForEnterpriseResponse result =
+                api().setConfigurationAsDefaultForEnterprise(
+                                "enterprise",
+                                3_000_000_000L,
+                                CodeSecurityCatalogFixtures.setConfigurationAsDefaultForEnterprisePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(CodeSecurityCatalogFixtures.setConfigurationAsDefaultForEnterpriseResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /enterprises/enterprise/code-security/configurations/3000000000/defaults");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"default_for_new_repos\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setConfigurationAsDefaultForEnterprise_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setConfigurationAsDefaultForEnterprise(
+                        "enterprise",
+                        3_000_000_000L,
+                        CodeSecurityCatalogFixtures.setConfigurationAsDefaultForEnterprisePayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setConfigurationAsDefaultForEnterprise_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.setConfigurationAsDefaultForEnterprise("enterprise", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setConfigurationAsDefaultForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubSetConfigurationAsDefaultForEnterprisePayload payload =
+                CodeSecurityCatalogFixtures.setConfigurationAsDefaultForEnterprisePayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.setConfigurationAsDefaultForEnterprise(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepositoriesForEnterpriseConfiguration_shouldReturnTheFirstPage_whenCalledWithTheDefaults()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfigurationRepositories.class,
+                                        "code-security-configuration-repositories.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeSecurityConfigurationRepositories> page =
+                api().getRepositoriesForEnterpriseConfiguration("enterprise", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfigurationRepositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-security/configurations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void getRepositoriesForEnterpriseConfiguration_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfigurationRepositories.class,
+                                        "code-security-configuration-repositories.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeSecurityConfigurationRepositories> page =
+                api().getRepositoriesForEnterpriseConfiguration(
+                                "enterprise",
+                                3_000_000_000L,
+                                CodeSecurityCatalogFixtures.getRepositoriesForEnterpriseConfigurationFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfigurationRepositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-security/configurations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("status", "status");
+        });
+    }
+
+    @Test
+    void getRepositoriesForEnterpriseConfiguration_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfigurationRepositories.class,
+                                        "code-security-configuration-repositories.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeSecurityConfigurationRepositories> page =
+                api().getRepositoriesForEnterpriseConfiguration(
+                                "enterprise", 3_000_000_000L, GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfigurationRepositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-security/configurations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void getRepositoriesForEnterpriseConfiguration_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfigurationRepositories.class,
+                                        "code-security-configuration-repositories.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeSecurityConfigurationRepositories> page =
+                api().getRepositoriesForEnterpriseConfiguration(
+                                "enterprise",
+                                3_000_000_000L,
+                                CodeSecurityCatalogFixtures.getRepositoriesForEnterpriseConfigurationFilter(),
+                                GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfigurationRepositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/code-security/configurations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("status", "status");
+        });
+    }
+
+    @Test
+    void getRepositoriesForEnterpriseConfiguration_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getRepositoriesForEnterpriseConfiguration(
+                "enterprise", 3_000_000_000L, (GitHubGetRepositoriesForEnterpriseConfigurationFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepositoriesForEnterpriseConfiguration_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() ->
+                api.getRepositoriesForEnterpriseConfiguration("enterprise", 3_000_000_000L, (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepositoriesForEnterpriseConfiguration_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.getRepositoriesForEnterpriseConfiguration("enterprise", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRepositoriesForEnterpriseConfiguration_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.getRepositoriesForEnterpriseConfiguration(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getConfigurationsForOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeSecurityConfiguration> page = api().getConfigurationsForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/code-security/configurations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void getConfigurationsForOrg_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeSecurityConfiguration> page =
+                api().getConfigurationsForOrg("org", CodeSecurityCatalogFixtures.getConfigurationsForOrgFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/code-security/configurations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("target_type", "global");
+        });
+    }
+
+    @Test
+    void getConfigurationsForOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeSecurityConfiguration> page =
+                api().getConfigurationsForOrg("org", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/code-security/configurations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void getConfigurationsForOrg_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeSecurityConfiguration> page = api().getConfigurationsForOrg(
+                        "org",
+                        CodeSecurityCatalogFixtures.getConfigurationsForOrgFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/code-security/configurations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("target_type", "global");
+        });
+    }
+
+    @Test
+    void getConfigurationsForOrg_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.getConfigurationsForOrg("org", (GitHubGetConfigurationsForOrgFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getConfigurationsForOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getConfigurationsForOrg("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getConfigurationsForOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.getConfigurationsForOrg("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getConfigurationsForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getConfigurationsForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createConfiguration_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")));
+
+        final GitHubCodeSecurityConfiguration result =
+                api().createConfiguration("org", CodeSecurityCatalogFixtures.createConfigurationPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/code-security/configurations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createConfiguration_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().createConfiguration("org", CodeSecurityCatalogFixtures.createConfigurationPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createConfiguration_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createConfiguration("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createConfiguration_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubCreateConfigurationPayload payload = CodeSecurityCatalogFixtures.createConfigurationPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createConfiguration(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getDefaultConfigurations_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityDefaultConfiguration.class,
+                                        "code-security-default-configuration.json")
+                                + "]"));
+
+        final List<GitHubCodeSecurityDefaultConfiguration> result = api().getDefaultConfigurations("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(CodeSecurityCatalogFixtures.codeSecurityDefaultConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/code-security/configurations/defaults");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getDefaultConfigurations_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getDefaultConfigurations(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void detachConfiguration_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().detachConfiguration("org", CodeSecurityCatalogFixtures.detachConfigurationPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/code-security/configurations/detach");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"selected_repository_ids\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void detachConfiguration_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().detachConfiguration("org", CodeSecurityCatalogFixtures.detachConfigurationPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void detachConfiguration_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.detachConfiguration("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void detachConfiguration_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubDetachConfigurationPayload payload = CodeSecurityCatalogFixtures.detachConfigurationPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.detachConfiguration(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getConfiguration_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")));
+
+        final Optional<GitHubCodeSecurityConfiguration> result = api().getConfiguration("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/code-security/configurations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getConfiguration_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubCodeSecurityConfiguration> result = api().getConfiguration("org", 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getConfiguration_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getConfiguration(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateConfiguration_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeSecurityConfiguration.class, "code-security-configuration.json")));
+
+        final Optional<GitHubCodeSecurityConfiguration> result = api().updateConfiguration(
+                        "org", 3_000_000_000L, CodeSecurityCatalogFixtures.updateConfigurationPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /orgs/org/code-security/configurations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateConfiguration_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateConfiguration(
+                        "org", 3_000_000_000L, CodeSecurityCatalogFixtures.updateConfigurationPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
     void updateConfiguration_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final Optional<GitHubCodeSecurityConfiguration> configuration = api().updateConfiguration(
-                        ORG, CONFIGURATION_ID, CodeSecurityCatalogFixtures.updateConfigurationPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Optional<GitHubCodeSecurityConfiguration> result = api().updateConfiguration(
+                        "org", 3_000_000_000L, CodeSecurityCatalogFixtures.updateConfigurationPayload());
 
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void updateConfiguration_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateConfiguration("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateConfiguration_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubUpdateConfigurationPayload payload = CodeSecurityCatalogFixtures.updateConfigurationPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateConfiguration(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteConfiguration_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteConfiguration("org", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(configuration).isEmpty();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/code-security/configurations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void updateEnterpriseConfiguration_shouldReturnConfiguration_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-security-configuration.json")));
+    void deleteConfiguration_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCodeSecurityConfiguration configuration = api().updateEnterpriseConfiguration(
-                        ENTERPRISE,
-                        CONFIGURATION_ID,
-                        CodeSecurityCatalogFixtures.updateEnterpriseConfigurationPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().deleteConfiguration("org", 3_000_000_000L));
 
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteConfiguration_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteConfiguration(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void attachConfiguration_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().attachConfiguration("org", 3_000_000_000L, CodeSecurityCatalogFixtures.attachConfigurationPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(configuration).isEqualTo(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/enterprises/octo-enterprise/code-security/configurations/1");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/code-security/configurations/3000000000/attach");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"scope\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void deleteConfiguration_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void attachConfiguration_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().deleteConfiguration(ORG, CONFIGURATION_ID);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().attachConfiguration(
+                        "org", 3_000_000_000L, CodeSecurityCatalogFixtures.attachConfigurationPayload()));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/code-security/configurations/1");
-        });
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void deleteConfigurationForEnterprise_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void attachConfiguration_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
 
-        api().deleteConfigurationForEnterprise(ENTERPRISE, CONFIGURATION_ID);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.attachConfiguration("org", 3_000_000_000L, null));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/enterprises/octo-enterprise/code-security/configurations/1");
-        });
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void attachConfiguration_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubAttachConfigurationPayload payload = CodeSecurityCatalogFixtures.attachConfigurationPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.attachConfiguration(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void attachConfiguration_shouldPostPayload_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), null));
-
-        api().attachConfiguration(ORG, CONFIGURATION_ID, CodeSecurityCatalogFixtures.attachConfigurationPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/code-security/configurations/1/attach");
-        });
-    }
-
-    @Test
-    void attachEnterpriseConfiguration_shouldPostPayload_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), null));
-
-        api().attachEnterpriseConfiguration(
-                        ENTERPRISE,
-                        CONFIGURATION_ID,
-                        CodeSecurityCatalogFixtures.attachEnterpriseConfigurationPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/enterprises/octo-enterprise/code-security/configurations/1/attach");
-        });
-    }
-
-    @Test
-    void detachConfiguration_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().detachConfiguration(ORG, CodeSecurityCatalogFixtures.detachConfigurationPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/code-security/configurations/detach");
-        });
-    }
-
-    @Test
-    void getDefaultConfigurations_shouldReturnDefaults_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.OK.code(), "[" + json("code-security-default-configuration.json") + "]"));
-
-        final List<GitHubCodeSecurityDefaultConfiguration> defaults = api().getDefaultConfigurations(ORG);
-
-        assertThat(defaults).containsExactly(CodeSecurityCatalogFixtures.codeSecurityDefaultConfiguration());
-    }
-
-    @Test
-    void getDefaultConfigurationsForEnterprise_shouldReturnDefaults_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.OK.code(), "[" + json("code-security-default-configuration.json") + "]"));
-
-        final List<GitHubCodeSecurityDefaultConfiguration> defaults =
-                api().getDefaultConfigurationsForEnterprise(ENTERPRISE);
-
-        assertThat(defaults).containsExactly(CodeSecurityCatalogFixtures.codeSecurityDefaultConfiguration());
-    }
-
-    @Test
-    void makeConfigurationDefault_shouldReturnResponse_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("set-configuration-as-default-response.json")));
-
-        final GitHubSetConfigurationAsDefaultResponse response = api().makeConfigurationDefault(
-                        ORG, CONFIGURATION_ID, CodeSecurityCatalogFixtures.setConfigurationAsDefaultPayload());
-
-        assertThat(response).isEqualTo(CodeSecurityCatalogFixtures.setConfigurationAsDefaultResponse());
-    }
-
-    @Test
-    void makeConfigurationDefaultForEnterprise_shouldReturnResponse_whenResponseIsOk() throws Exception {
+    void setConfigurationAsDefault_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.OK.code(), json("set-configuration-as-default-for-enterprise-response.json")));
+                        200,
+                        FileUtils.readString(
+                                GitHubSetConfigurationAsDefaultResponse.class,
+                                "set-configuration-as-default-response.json")));
 
-        final GitHubSetConfigurationAsDefaultForEnterpriseResponse response =
-                api().makeConfigurationDefaultForEnterprise(
-                                ENTERPRISE,
-                                CONFIGURATION_ID,
-                                CodeSecurityCatalogFixtures.setConfigurationAsDefaultForEnterprisePayload());
-
-        assertThat(response).isEqualTo(CodeSecurityCatalogFixtures.setConfigurationAsDefaultForEnterpriseResponse());
-    }
-
-    @Test
-    void listRepositoriesForConfiguration_shouldSendFilterAndCursor_whenFilterProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(
-                        HttpStatus.OK.code(), "[" + json("code-security-configuration-repositories.json") + "]"));
-
-        final GitHubPage<GitHubCodeSecurityConfigurationRepositories> page = api().listRepositoriesForConfiguration(
-                        ORG,
-                        CONFIGURATION_ID,
-                        CodeSecurityCatalogFixtures.getRepositoriesForConfigurationFilter(),
-                        GitHubCursorRequest.after("tok", 50));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubSetConfigurationAsDefaultResponse result = api().setConfigurationAsDefault(
+                        "org", 3_000_000_000L, CodeSecurityCatalogFixtures.setConfigurationAsDefaultPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfigurationRepositories());
-            softly.assertThat(requestUri).hasParameter("status", "attached").hasParameter("after", "tok");
+            softly.assertThat(result).isEqualTo(CodeSecurityCatalogFixtures.setConfigurationAsDefaultResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/code-security/configurations/3000000000/defaults");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"default_for_new_repos\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void listRepositoriesForConfiguration_shouldUseDefaultCursor_whenNoFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
+    void setConfigurationAsDefault_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().listRepositoriesForConfiguration(ORG, CONFIGURATION_ID);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().setConfigurationAsDefault(
+                        "org", 3_000_000_000L, CodeSecurityCatalogFixtures.setConfigurationAsDefaultPayload()));
 
-        assertThat(requestUri)
-                .hasToString("https://api.github.com/orgs/octo-org/code-security/configurations/1/repositories?"
-                        + TestClients.perPageQuery());
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void listRepositoriesForEnterpriseConfiguration_shouldSendFilterAndCursor_whenFilterProvided() throws Exception {
+    void setConfigurationAsDefault_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setConfigurationAsDefault("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setConfigurationAsDefault_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubSetConfigurationAsDefaultPayload payload =
+                CodeSecurityCatalogFixtures.setConfigurationAsDefaultPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.setConfigurationAsDefault(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepositoriesForConfiguration_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.OK.code(), "[" + json("code-security-configuration-repositories.json") + "]"));
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfigurationRepositories.class,
+                                        "code-security-configuration-repositories.json")
+                                + "]"));
 
         final GitHubPage<GitHubCodeSecurityConfigurationRepositories> page =
-                api().listRepositoriesForEnterpriseConfiguration(
-                                ENTERPRISE,
-                                CONFIGURATION_ID,
-                                CodeSecurityCatalogFixtures.getRepositoriesForEnterpriseConfigurationFilter(),
-                                GitHubCursorRequest.after("tok", 50));
-        final URI requestUri = captureSingleRequest().uri();
+                api().getRepositoriesForConfiguration("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfigurationRepositories());
-            softly.assertThat(requestUri).hasParameter("status", "attached").hasParameter("after", "tok");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/code-security/configurations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listRepositoriesForEnterpriseConfiguration_shouldUseDefaultCursor_whenNoFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
+    void getRepositoriesForConfiguration_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfigurationRepositories.class,
+                                        "code-security-configuration-repositories.json")
+                                + "]"));
 
-        api().listRepositoriesForEnterpriseConfiguration(ENTERPRISE, CONFIGURATION_ID);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodeSecurityConfigurationRepositories> page = api().getRepositoriesForConfiguration(
+                        "org", 3_000_000_000L, CodeSecurityCatalogFixtures.getRepositoriesForConfigurationFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri)
-                .hasToString(
-                        "https://api.github.com/enterprises/octo-enterprise/code-security/configurations/1/repositories?"
-                                + TestClients.perPageQuery());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfigurationRepositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/code-security/configurations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("status", "status");
+        });
+    }
+
+    @Test
+    void getRepositoriesForConfiguration_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfigurationRepositories.class,
+                                        "code-security-configuration-repositories.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeSecurityConfigurationRepositories> page =
+                api().getRepositoriesForConfiguration("org", 3_000_000_000L, GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfigurationRepositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/code-security/configurations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void getRepositoriesForConfiguration_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubCodeSecurityConfigurationRepositories.class,
+                                        "code-security-configuration-repositories.json")
+                                + "]"));
+
+        final GitHubPage<GitHubCodeSecurityConfigurationRepositories> page = api().getRepositoriesForConfiguration(
+                        "org",
+                        3_000_000_000L,
+                        CodeSecurityCatalogFixtures.getRepositoriesForConfigurationFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfigurationRepositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/code-security/configurations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("status", "status");
+        });
+    }
+
+    @Test
+    void getRepositoriesForConfiguration_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getRepositoriesForConfiguration(
+                "org", 3_000_000_000L, (GitHubGetRepositoriesForConfigurationFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepositoriesForConfiguration_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.getRepositoriesForConfiguration("org", 3_000_000_000L, (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepositoriesForConfiguration_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodeSecurityApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.getRepositoriesForConfiguration("org", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRepositoriesForConfiguration_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getRepositoriesForConfiguration(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getConfigurationForRepository_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodeSecurityConfigurationForRepository.class,
+                                "code-security-configuration-for-repository.json")));
+
+        final Optional<GitHubCodeSecurityConfigurationForRepository> result =
+                api().getConfigurationForRepository("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CodeSecurityCatalogFixtures.codeSecurityConfigurationForRepository());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/code-security-configuration");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getConfigurationForRepository_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getConfigurationForRepository("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
     void getConfigurationForRepository_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final Optional<GitHubCodeSecurityConfigurationForRepository> attachment =
-                api().getConfigurationForRepository(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final Optional<GitHubCodeSecurityConfigurationForRepository> result =
+                api().getConfigurationForRepository("owner", "repo");
 
-        assertSoftly(softly -> {
-            softly.assertThat(attachment).isEmpty();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/code-security-configuration");
-        });
+        assertThat(result).isEmpty();
     }
 
-    @Test
-    void getConfigurationForRepository_shouldReturnAttachment_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-security-configuration-for-repository.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getConfigurationForRepository_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeSecurityApi api = api();
 
-        final Optional<GitHubCodeSecurityConfigurationForRepository> attachment =
-                api().getConfigurationForRepository(OWNER, REPO);
+        final Throwable thrown = catchThrowable(() -> api.getConfigurationForRepository(value, "repo"));
 
-        assertThat(attachment).contains(CodeSecurityCatalogFixtures.codeSecurityConfigurationForRepository());
-    }
-
-    @Test
-    void listConfigurationsForEnterprise_shouldUseDefaultCursor_whenNoRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
-
-        api().listConfigurationsForEnterprise(ENTERPRISE);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri)
-                .hasToString("https://api.github.com/enterprises/octo-enterprise/code-security/configurations?"
-                        + TestClients.perPageQuery());
-    }
-
-    @Test
-    void listConfigurationsForEnterprise_shouldSendCursor_whenCursorRequestProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("code-security-configuration.json") + "]"));
-
-        final GitHubPage<GitHubCodeSecurityConfiguration> page =
-                api().listConfigurationsForEnterprise(ENTERPRISE, GitHubCursorRequest.after("tok", 50));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(CodeSecurityCatalogFixtures.codeSecurityConfiguration());
-            softly.assertThat(requestUri).hasParameter("after", "tok").hasParameter("per_page", "50");
-        });
-    }
-
-    @Test
-    void getConfiguration_shouldPutLongIdInPath_whenIdExceedsIntRange() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("code-security-configuration.json")));
-
-        api().getConfiguration(ORG, 3_000_000_000L);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri)
-                .hasToString("https://api.github.com/orgs/octo-org/code-security/configurations/3000000000");
-    }
-
-    private GitHubCodeSecurityApi api() {
-        return new GitHubCodeSecurityApi(TestClients.caller(transport));
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubCodeSecurityApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

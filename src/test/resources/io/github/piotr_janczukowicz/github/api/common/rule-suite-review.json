@@ -1,0 +1,9 @@
+{
+  "id": 3000000000,
+  "user": {
+    "id": 3000000000,
+    "login": "login",
+    "type": "type"
+  },
+  "state": "state"
+}

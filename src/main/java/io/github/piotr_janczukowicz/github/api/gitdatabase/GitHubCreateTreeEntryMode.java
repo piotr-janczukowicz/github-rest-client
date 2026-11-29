@@ -1,18 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.gitdatabase;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * The file mode; one of {@code 100644} for file (blob), {@code 100755} for executable (blob), {@code 040000} for
- * subdirectory (tree), {@code 160000} for submodule (commit), or {@code 120000} for a blob that specifies the path of a
- * symlink.
- */
-@CatalogSchema("operations/git/create-tree/requestBody/properties/tree/items/properties/mode")
 public enum GitHubCreateTreeEntryMode {
     FILE("100644"),
     EXECUTABLE("100755"),
@@ -20,39 +11,30 @@ public enum GitHubCreateTreeEntryMode {
     SUBMODULE("160000"),
     SYMLINK("120000");
 
-    private static final EnumUtils.WireIndex<GitHubCreateTreeEntryMode> WIRE_INDEX =
-            EnumUtils.index(GitHubCreateTreeEntryMode.class, GitHubCreateTreeEntryMode::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCreateTreeEntryMode> VALUE_INDEX =
+            EnumUtils.index(GitHubCreateTreeEntryMode.class, GitHubCreateTreeEntryMode::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCreateTreeEntryMode(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCreateTreeEntryMode(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Tree entry mode from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching mode
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known mode
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCreateTreeEntryMode fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub create tree entry mode: " + value));
+    public static GitHubCreateTreeEntryMode of(final String value) {
+        return VALUE_INDEX.require(value, "create tree entry mode");
     }
 }

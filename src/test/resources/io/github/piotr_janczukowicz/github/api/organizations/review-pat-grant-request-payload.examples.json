@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1personal-access-token-requests~1{pat_request_id}/post/requestBody/content/application~1json/examples/204/value",
+      "json": {
+        "action": "deny",
+        "reason": "This request is denied because the access is too broad."
+      }
+    }
+  ]
+}

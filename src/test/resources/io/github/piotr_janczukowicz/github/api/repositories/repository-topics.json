@@ -1,3 +1,5 @@
 {
-  "names": ["octocat", "atom", "electron", "api"]
+  "names": [
+    "name"
+  ]
 }

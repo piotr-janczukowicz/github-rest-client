@@ -1,33 +1,27 @@
 package io.github.piotr_janczukowicz.github.api.collaborators;
 
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.users.UsersCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import java.time.Instant;
 
-final class CollaboratorsCatalogFixtures {
+public final class CollaboratorsCatalogFixtures {
 
     private CollaboratorsCatalogFixtures() {}
 
-    static GitHubListCollaboratorsFilter listCollaboratorsFilter() {
-        return GitHubListCollaboratorsFilterBuilder.builder()
-                .affiliation(GitHubCollaboratorAffiliation.ALL)
-                .permission(GitHubCollaboratorPermission.ADMIN)
+    public static GitHubAddCollaboratorPayload addCollaboratorPayload() {
+        return GitHubAddCollaboratorPayloadBuilder.builder()
+                .permission("permission")
                 .build();
     }
 
-    static GitHubCollaboratorPermissions collaboratorPermissions() {
-        return new GitHubCollaboratorPermissions(true, true, true, true, true);
-    }
-
-    static GitHubCollaborator collaborator() {
+    public static GitHubCollaborator collaborator() {
         return GitHubCollaboratorBuilder.builder()
                 .login("octocat")
-                .id(1L)
-                .email("octocat@github.com")
-                .name("monalisa octocat")
+                .id(3_000_000_000L)
+                .email("email")
+                .name("name")
                 .nodeId("MDQ6VXNlcjE=")
                 .avatarUrl("https://github.com/images/error/octocat_happy.gif")
-                .gravatarId("")
+                .gravatarId("41d064eb2195891e12d0413f63227ea7")
                 .url("https://api.github.com/users/octocat")
                 .htmlUrl("https://github.com/octocat")
                 .followersUrl("https://api.github.com/users/octocat/followers")
@@ -40,36 +34,56 @@ final class CollaboratorsCatalogFixtures {
                 .eventsUrl("https://api.github.com/users/octocat/events{/privacy}")
                 .receivedEventsUrl("https://api.github.com/users/octocat/received_events")
                 .type("User")
-                .siteAdmin(false)
+                .siteAdmin(true)
                 .permissions(collaboratorPermissions())
                 .roleName("admin")
                 .userViewType("public")
                 .build();
     }
 
-    static GitHubRepositoryCollaboratorPermission repositoryCollaboratorPermission() {
-        return new GitHubRepositoryCollaboratorPermission("admin", "admin", collaborator());
+    public static GitHubCollaboratorPermissions collaboratorPermissions() {
+        return GitHubCollaboratorPermissionsBuilder.builder()
+                .pull(true)
+                .triage(true)
+                .push(true)
+                .maintain(true)
+                .admin(true)
+                .build();
     }
 
-    static GitHubAddCollaboratorPayload addCollaboratorPayload() {
-        return new GitHubAddCollaboratorPayload("push");
+    public static GitHubListCollaboratorsFilter listCollaboratorsFilter() {
+        return GitHubListCollaboratorsFilterBuilder.builder()
+                .affiliation(GitHubCollaboratorAffiliation.OUTSIDE)
+                .permission(GitHubCollaboratorPermission.PULL)
+                .build();
     }
 
-    static GitHubUpdateRepositoryInvitationPayload updateRepositoryInvitationPayload() {
-        return new GitHubUpdateRepositoryInvitationPayload(GitHubUpdateRepositoryInvitationPermission.READ);
+    public static GitHubRepositoryCollaboratorPermission repositoryCollaboratorPermission() {
+        return GitHubRepositoryCollaboratorPermissionBuilder.builder()
+                .permission("permission")
+                .roleName("admin")
+                .user(collaborator())
+                .build();
     }
 
-    static GitHubRepositoryInvitation repositoryInvitation() {
-        return new GitHubRepositoryInvitation(
-                42L,
-                RepositoriesCatalogFixtures.helloWorldMinimalRepository(),
-                UsersCatalogFixtures.monalisa(),
-                UsersCatalogFixtures.octocat(),
-                GitHubRepositoryInvitationPermission.READ,
-                Instant.parse("2016-06-13T19:52:50Z"),
-                true,
-                "https://api.github.com/user/repository_invitations/42",
-                "https://github.com/octocat/Hello-World/invitations",
-                "MDEyOk9yZ2FuaXphdGlvbkludml0YXRpb24x");
+    public static GitHubRepositoryInvitation repositoryInvitation() {
+        return GitHubRepositoryInvitationBuilder.builder()
+                .id(3_000_000_000L)
+                .repository(CommonCatalogFixtures.minimalRepository())
+                .invitee(CommonCatalogFixtures.simpleUser())
+                .inviter(CommonCatalogFixtures.simpleUser())
+                .permissions(GitHubRepositoryInvitationPermission.READ)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .expired(true)
+                .url("https://api.github.com/user/repository-invitations/1")
+                .htmlUrl("https://github.com/octocat/Hello-World/invitations")
+                .nodeId("node_id")
+                .build();
+    }
+
+    public static GitHubUpdateRepositoryInvitationPayload updateRepositoryInvitationPayload() {
+        return GitHubUpdateRepositoryInvitationPayloadBuilder.builder()
+                .permissions(GitHubUpdateRepositoryInvitationPermission.READ)
+                .build();
     }
 }

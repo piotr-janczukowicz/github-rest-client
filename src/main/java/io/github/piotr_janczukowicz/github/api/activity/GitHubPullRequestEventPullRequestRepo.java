@@ -5,49 +5,35 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.github.api.licenses.GitHubLicenseSimple;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubCodeSearchIndexStatus;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMergeCommitMessage;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMergeCommitTitle;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubPullRequestCreationPolicy;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRepositoryPermissions;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubSquashMergeCommitMessage;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubSquashMergeCommitTitle;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.json.OptionalNull;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCodeSearchIndexStatus;
+import io.github.piotr_janczukowicz.github.api.common.GitHubLicenseSimple;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitMessage;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitTitle;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestCreationPolicy;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryPermissions;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitMessage;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitTitle;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/**
- * The repository of a branch of a pull request event. Only the id, URL and name are in the minimal object; GitHub
- * Enterprise Server sends the full repository.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@CatalogSchema({
-    "components/schemas/pull-request-event/properties/pull_request/properties/head/properties/repo",
-    "components/schemas/pull-request-event/properties/pull_request/properties/base/properties/repo",
-    "components/schemas/pull-request-review-event/properties/pull_request/properties/head/properties/repo",
-    "components/schemas/pull-request-review-event/properties/pull_request/properties/base/properties/repo",
-    "components/schemas/pull-request-review-comment-event/properties/pull_request/properties/head/properties/repo",
-    "components/schemas/pull-request-review-comment-event/properties/pull_request/properties/base/properties/repo"
-})
 @RecordBuilder
 public record GitHubPullRequestEventPullRequestRepo(
         long id,
-        @Nullable String nodeId,
+        String url,
         String name,
+        @Nullable String nodeId,
         @Nullable String fullName,
-        @Nullable OptionalNull<GitHubLicenseSimple> license,
-        @Nullable Long forks,
+        @Nullable GitHubLicenseSimple license,
+        @Nullable Integer forks,
         @Nullable GitHubRepositoryPermissions permissions,
         @Nullable GitHubSimpleUser owner,
-        @Nullable @JsonProperty("private") Boolean isPrivate,
+        @JsonProperty("private") @Nullable Boolean isPrivate,
         @Nullable String htmlUrl,
         @Nullable String description,
         @Nullable Boolean fork,
-        String url,
         @Nullable String archiveUrl,
         @Nullable String assigneesUrl,
         @Nullable String blobsUrl,
@@ -86,17 +72,17 @@ public record GitHubPullRequestEventPullRequestRepo(
         @Nullable String teamsUrl,
         @Nullable String treesUrl,
         @Nullable String cloneUrl,
-        @Nullable OptionalNull<String> mirrorUrl,
+        @Nullable String mirrorUrl,
         @Nullable String hooksUrl,
         @Nullable String svnUrl,
         @Nullable String homepage,
-        @Nullable OptionalNull<String> language,
-        @Nullable Long forksCount,
-        @Nullable Long stargazersCount,
-        @Nullable Long watchersCount,
+        @Nullable String language,
+        @Nullable Integer forksCount,
+        @Nullable Integer stargazersCount,
+        @Nullable Integer watchersCount,
         @Nullable Long size,
         @Nullable String defaultBranch,
-        @Nullable Long openIssuesCount,
+        @Nullable Integer openIssuesCount,
         @Nullable Boolean isTemplate,
         @Nullable List<String> topics,
         @Nullable Boolean hasIssues,
@@ -125,23 +111,58 @@ public record GitHubPullRequestEventPullRequestRepo(
         @Nullable Boolean allowMergeCommit,
         @Nullable Boolean allowForking,
         @Nullable Boolean webCommitSignoffRequired,
-        @Nullable Long openIssues,
-        @Nullable Long watchers,
-        @Nullable String starredAt,
+        @Nullable Integer openIssues,
+        @Nullable Integer watchers,
+
+        @Nullable Instant starredAt,
+
         @Nullable Boolean anonymousAccessEnabled,
         @Nullable GitHubCodeSearchIndexStatus codeSearchIndexStatus) {
     public GitHubPullRequestEventPullRequestRepo {
-        requireNonNull(name, "name");
         requireNonNull(url, "url");
+        requireNonNull(name, "name");
     }
 
     /**
-     * Short description without the clone token or any other field that may carry a credential.
+     * Describes this record without its secret.
      *
-     * @return identifying fields only
+     * @return text with {@code tempCloneToken} redacted
      */
     @Override
     public String toString() {
-        return "GitHubPullRequestEventPullRequestRepo[id=" + id + ", name=" + name + ", url=" + url + "]";
+        return "GitHubPullRequestEventPullRequestRepo[id=" + id + ", url=" + url + ", name=" + name + ", nodeId="
+                + nodeId + ", fullName=" + fullName + ", license=" + license + ", forks=" + forks + ", permissions="
+                + permissions + ", owner=" + owner + ", isPrivate=" + isPrivate + ", htmlUrl=" + htmlUrl
+                + ", description=" + description + ", fork=" + fork + ", archiveUrl=" + archiveUrl + ", assigneesUrl="
+                + assigneesUrl + ", blobsUrl=" + blobsUrl + ", branchesUrl=" + branchesUrl + ", collaboratorsUrl="
+                + collaboratorsUrl + ", commentsUrl=" + commentsUrl + ", commitsUrl=" + commitsUrl + ", compareUrl="
+                + compareUrl + ", contentsUrl=" + contentsUrl + ", contributorsUrl=" + contributorsUrl
+                + ", deploymentsUrl=" + deploymentsUrl + ", downloadsUrl=" + downloadsUrl + ", eventsUrl=" + eventsUrl
+                + ", forksUrl=" + forksUrl + ", gitCommitsUrl=" + gitCommitsUrl + ", gitRefsUrl=" + gitRefsUrl
+                + ", gitTagsUrl=" + gitTagsUrl + ", gitUrl=" + gitUrl + ", issueCommentUrl=" + issueCommentUrl
+                + ", issueEventsUrl=" + issueEventsUrl + ", issuesUrl=" + issuesUrl + ", keysUrl=" + keysUrl
+                + ", labelsUrl=" + labelsUrl + ", languagesUrl=" + languagesUrl + ", mergesUrl=" + mergesUrl
+                + ", milestonesUrl=" + milestonesUrl + ", notificationsUrl=" + notificationsUrl + ", pullsUrl="
+                + pullsUrl + ", releasesUrl=" + releasesUrl + ", sshUrl=" + sshUrl + ", stargazersUrl=" + stargazersUrl
+                + ", statusesUrl=" + statusesUrl + ", subscribersUrl=" + subscribersUrl + ", subscriptionUrl="
+                + subscriptionUrl + ", tagsUrl=" + tagsUrl + ", teamsUrl=" + teamsUrl + ", treesUrl=" + treesUrl
+                + ", cloneUrl=" + cloneUrl + ", mirrorUrl=" + mirrorUrl + ", hooksUrl=" + hooksUrl + ", svnUrl="
+                + svnUrl + ", homepage=" + homepage + ", language=" + language + ", forksCount=" + forksCount
+                + ", stargazersCount=" + stargazersCount + ", watchersCount=" + watchersCount + ", size=" + size
+                + ", defaultBranch=" + defaultBranch + ", openIssuesCount=" + openIssuesCount + ", isTemplate="
+                + isTemplate + ", topics=" + topics + ", hasIssues=" + hasIssues + ", hasProjects=" + hasProjects
+                + ", hasWiki=" + hasWiki + ", hasPages=" + hasPages + ", hasDiscussions=" + hasDiscussions
+                + ", hasPullRequests=" + hasPullRequests + ", pullRequestCreationPolicy=" + pullRequestCreationPolicy
+                + ", archived=" + archived + ", disabled=" + disabled + ", visibility=" + visibility + ", pushedAt="
+                + pushedAt + ", createdAt=" + createdAt + ", updatedAt=" + updatedAt + ", allowRebaseMerge="
+                + allowRebaseMerge + ", tempCloneToken=<redacted>, allowSquashMerge=" + allowSquashMerge
+                + ", allowAutoMerge=" + allowAutoMerge + ", deleteBranchOnMerge=" + deleteBranchOnMerge
+                + ", allowUpdateBranch=" + allowUpdateBranch + ", squashMergeCommitTitle=" + squashMergeCommitTitle
+                + ", squashMergeCommitMessage=" + squashMergeCommitMessage + ", mergeCommitTitle=" + mergeCommitTitle
+                + ", mergeCommitMessage=" + mergeCommitMessage + ", allowMergeCommit=" + allowMergeCommit
+                + ", allowForking=" + allowForking + ", webCommitSignoffRequired=" + webCommitSignoffRequired
+                + ", openIssues=" + openIssues + ", watchers=" + watchers + ", starredAt=" + starredAt
+                + ", anonymousAccessEnabled=" + anonymousAccessEnabled + ", codeSearchIndexStatus="
+                + codeSearchIndexStatus + "]";
     }
 }

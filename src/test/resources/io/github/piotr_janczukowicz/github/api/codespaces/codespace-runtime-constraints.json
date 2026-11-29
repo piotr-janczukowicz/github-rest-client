@@ -1,6 +1,5 @@
 {
   "allowed_port_privacy_settings": [
-    "private",
-    "public"
+    "allowed_port_privacy_setting"
   ]
 }

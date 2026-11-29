@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCheckTokenPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenAccessTokenNull() {
+    void constructor_shouldRefuseNull_whenAccessTokenIsNull() {
         final GitHubCheckTokenPayloadBuilder builder = GitHubCheckTokenPayloadBuilder.builder(
                         AppsCatalogFixtures.checkTokenPayload())
                 .accessToken(null);
@@ -22,14 +22,18 @@ class GitHubCheckTokenPayloadTest {
     }
 
     @Test
-    void toString_shouldHideSecrets() {
-        final GitHubCheckTokenPayload value = AppsCatalogFixtures.checkTokenPayload();
+    void toString_shouldMaskTheValue_whenAccessTokenIsACredential() {
+        final GitHubCheckTokenPayload value = GitHubCheckTokenPayloadBuilder.builder(
+                        AppsCatalogFixtures.checkTokenPayload())
+                .accessToken("s3cr3t-pr0be")
+                .build();
 
         final String text = value.toString();
 
         assertSoftly(softly -> {
             softly.assertThat(text).contains("accessToken=<redacted>");
-            softly.assertThat(text).doesNotContain(value.accessToken());
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.accessToken()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

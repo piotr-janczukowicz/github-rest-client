@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubConcurrencyGroupRunListTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenConcurrencyGroupsNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenConcurrencyGroupsIsNull() {
+        final GitHubConcurrencyGroupRunListBuilder builder = GitHubConcurrencyGroupRunListBuilder.builder(
+                        ActionsCatalogFixtures.concurrencyGroupRunList())
+                .concurrencyGroups(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubConcurrencyGroupRunList(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("concurrencyGroups");
     }

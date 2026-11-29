@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1collaborators~1{username}/put/requestBody/content/application~1json/examples/new-invitation-is-created/value",
+      "json": {
+        "permission": "triage"
+      }
+    }
+  ]
+}

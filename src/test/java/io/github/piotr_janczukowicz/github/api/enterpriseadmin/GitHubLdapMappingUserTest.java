@@ -4,195 +4,45 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubLdapMappingUserTest {
 
-    @Test
-    void constructor_shouldThrow_whenLoginNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .login(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("login");
+    private static GitHubLdapMappingUserBuilder valid() {
+        return GitHubLdapMappingUserBuilder.builder(EnterpriseAdminCatalogFixtures.ldapMappingUser());
     }
 
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .nodeId(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("login", valid().login(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("avatarUrl", valid().avatarUrl(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("followersUrl", valid().followersUrl(null)),
+                Arguments.of("followingUrl", valid().followingUrl(null)),
+                Arguments.of("gistsUrl", valid().gistsUrl(null)),
+                Arguments.of("starredUrl", valid().starredUrl(null)),
+                Arguments.of("subscriptionsUrl", valid().subscriptionsUrl(null)),
+                Arguments.of("organizationsUrl", valid().organizationsUrl(null)),
+                Arguments.of("reposUrl", valid().reposUrl(null)),
+                Arguments.of("eventsUrl", valid().eventsUrl(null)),
+                Arguments.of("receivedEventsUrl", valid().receivedEventsUrl(null)),
+                Arguments.of("type", valid().type(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenAvatarUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .avatarUrl(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubLdapMappingUserBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("avatarUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .url(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenHtmlUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .htmlUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("htmlUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenFollowersUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .followersUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("followersUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenFollowingUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .followingUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("followingUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenGistsUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .gistsUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("gistsUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenStarredUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .starredUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("starredUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenSubscriptionsUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .subscriptionsUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("subscriptionsUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenOrganizationsUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .organizationsUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("organizationsUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenReposUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .reposUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("reposUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenEventsUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .eventsUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("eventsUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenReceivedEventsUrlNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .receivedEventsUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("receivedEventsUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenTypeNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .type(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .createdAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUpdatedAtNull() {
-        final GitHubLdapMappingUserBuilder builder = GitHubLdapMappingUserBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.ldapMappingUser())
-                .updatedAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("updatedAt");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

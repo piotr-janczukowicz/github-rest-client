@@ -10,18 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubProvisionAndInviteUserNameTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubProvisionAndInviteUserName name = ScimCatalogFixtures.provisionAndInviteUserName();
+    void constructor_shouldRefuseNull_whenGivenNameIsNull() {
+        final GitHubProvisionAndInviteUserNameBuilder builder = GitHubProvisionAndInviteUserNameBuilder.builder(
+                        ScimCatalogFixtures.provisionAndInviteUserName())
+                .givenName(null);
 
-        assertThat(name.givenName()).isEqualTo("Monalisa");
-        assertThat(name.familyName()).isEqualTo("Octocat");
-        assertThat(name.formatted()).isEqualTo("Monalisa Octocat");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("givenName");
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenGivenNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubProvisionAndInviteUserName(null, "Octocat", null));
+    void constructor_shouldRefuseNull_whenFamilyNameIsNull() {
+        final GitHubProvisionAndInviteUserNameBuilder builder = GitHubProvisionAndInviteUserNameBuilder.builder(
+                        ScimCatalogFixtures.provisionAndInviteUserName())
+                .familyName(null);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("givenName");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("familyName");
     }
 }

@@ -10,12 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsCacheUsageByRepositoryTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenFullNameNull() {
-        final int activeCachesSizeInBytes = 1;
-        final int activeCachesCount = 1;
+    void constructor_shouldRefuseNull_whenFullNameIsNull() {
+        final GitHubActionsCacheUsageByRepositoryBuilder builder = GitHubActionsCacheUsageByRepositoryBuilder.builder(
+                        ActionsCatalogFixtures.actionsCacheUsageByRepository())
+                .fullName(null);
 
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubActionsCacheUsageByRepository(null, activeCachesSizeInBytes, activeCachesCount));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("fullName");
     }

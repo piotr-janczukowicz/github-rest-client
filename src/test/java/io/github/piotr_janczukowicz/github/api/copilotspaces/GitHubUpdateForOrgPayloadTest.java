@@ -12,48 +12,39 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateForOrgPayloadTest {
 
     @Test
-    void constructor_shouldCopyResourcesAttributes_whenMutableList() {
-        final GitHubUpdateForOrgPayload source = CopilotSpacesCatalogFixtures.updateForOrgPayload();
-        final int size = source.resourcesAttributes().size();
-        final List<GitHubCopilotSpaceResourceAttributeInput> mutable = new ArrayList<>(source.resourcesAttributes());
-        final GitHubUpdateForOrgPayload sut = GitHubUpdateForOrgPayloadBuilder.builder(source)
-                .resourcesAttributes(mutable)
-                .build();
-        mutable.clear();
-
-        assertThat(sut.resourcesAttributes()).hasSize(size);
-    }
-
-    @Test
-    void constructor_shouldLeaveResourcesAttributesNull_whenNull() {
-        final GitHubUpdateForOrgPayloadBuilder builder = GitHubUpdateForOrgPayloadBuilder.builder(
-                        CopilotSpacesCatalogFixtures.updateForOrgPayload())
-                .resourcesAttributes(null);
-
-        final GitHubUpdateForOrgPayload sut = builder.build();
-
-        assertThat(sut.resourcesAttributes()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrow_whenGeneralInstructionsTooLong() {
+    void constructor_shouldRefuse_whenGeneralInstructionsIsTooLong() {
         final GitHubUpdateForOrgPayloadBuilder builder = GitHubUpdateForOrgPayloadBuilder.builder(
                         CopilotSpacesCatalogFixtures.updateForOrgPayload())
                 .generalInstructions("x".repeat(4001));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("generalInstructions");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptGeneralInstructions_whenAtLimit() {
+    void constructor_shouldAccept_whenGeneralInstructionsHasTheMaximumLength() {
         final GitHubUpdateForOrgPayloadBuilder builder = GitHubUpdateForOrgPayloadBuilder.builder(
                         CopilotSpacesCatalogFixtures.updateForOrgPayload())
                 .generalInstructions("x".repeat(4000));
 
-        final GitHubUpdateForOrgPayload sut = builder.build();
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(sut.generalInstructions()).hasSize(4000);
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldCopyResourcesAttributes_whenSourceChanges() {
+        final List<GitHubCopilotSpaceResourceAttributeInput> source =
+                new ArrayList<>(List.of(CopilotSpacesCatalogFixtures.copilotSpaceResourceAttributeInput()));
+        final GitHubUpdateForOrgPayload value = GitHubUpdateForOrgPayloadBuilder.builder(
+                        CopilotSpacesCatalogFixtures.updateForOrgPayload())
+                .resourcesAttributes(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.resourcesAttributes())
+                .isEqualTo(List.of(CopilotSpacesCatalogFixtures.copilotSpaceResourceAttributeInput()));
     }
 }

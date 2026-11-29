@@ -1,11 +1,10 @@
 {
-  "id": 7,
-  "resource_type": "github_file",
-  "copilot_chat_attachment_id": 12,
+  "id": 3000000000,
+  "resource_type": "repository",
+  "copilot_chat_attachment_id": 3000000000,
   "metadata": {
-    "repository_id": 1296269,
-    "file_path": "README.md"
+    "key": "value"
   },
-  "created_at": "2023-01-01T00:00:00Z",
-  "updated_at": "2023-01-01T12:00:00Z"
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z"
 }

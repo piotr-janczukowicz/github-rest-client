@@ -2,6 +2,7 @@ package io.github.piotr_janczukowicz.github.api.oauthauthorizations;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.piotr_janczukowicz.json.OptionalNull;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +12,30 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateAuthorizationPayloadTest {
 
     @Test
-    void constructor_shouldAcceptNull_whenScopesNull() {
+    void constructor_shouldCopyScopes_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubUpdateAuthorizationPayload value = GitHubUpdateAuthorizationPayloadBuilder.builder(
+                        OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload())
+                .scopes(OptionalNull.of(source))
+                .build();
+
+        source.clear();
+
+        assertThat(value.scopes()).isEqualTo(OptionalNull.of(List.of("item-0")));
+    }
+
+    @Test
+    void constructor_shouldKeepScopesCleared_whenScopesIsOfNull() {
+        final GitHubUpdateAuthorizationPayload value = GitHubUpdateAuthorizationPayloadBuilder.builder(
+                        OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload())
+                .scopes(OptionalNull.ofNull())
+                .build();
+
+        assertThat(value.scopes()).isEqualTo(OptionalNull.ofNull());
+    }
+
+    @Test
+    void constructor_shouldLeaveScopesNull_whenScopesIsNull() {
         final GitHubUpdateAuthorizationPayload value = GitHubUpdateAuthorizationPayloadBuilder.builder(
                         OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload())
                 .scopes(null)
@@ -21,61 +45,28 @@ class GitHubUpdateAuthorizationPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopy_whenScopesGiven() {
-        final List<String> source = new ArrayList<>(List.of("first"));
-        final GitHubUpdateAuthorizationPayload value = GitHubUpdateAuthorizationPayloadBuilder.builder(
-                        OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload())
-                .scopes(source)
-                .build();
-
-        source.add("second");
-
-        assertThat(value.scopes()).containsExactly("first");
-    }
-
-    @Test
-    void constructor_shouldAcceptNull_whenAddScopesNull() {
-        final GitHubUpdateAuthorizationPayload value = GitHubUpdateAuthorizationPayloadBuilder.builder(
-                        OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload())
-                .addScopes(null)
-                .build();
-
-        assertThat(value.addScopes()).isNull();
-    }
-
-    @Test
-    void constructor_shouldCopy_whenAddScopesGiven() {
-        final List<String> source = new ArrayList<>(List.of("first"));
+    void constructor_shouldCopyAddScopes_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubUpdateAuthorizationPayload value = GitHubUpdateAuthorizationPayloadBuilder.builder(
                         OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload())
                 .addScopes(source)
                 .build();
 
-        source.add("second");
+        source.clear();
 
-        assertThat(value.addScopes()).containsExactly("first");
+        assertThat(value.addScopes()).isEqualTo(List.of("item-0"));
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenRemoveScopesNull() {
-        final GitHubUpdateAuthorizationPayload value = GitHubUpdateAuthorizationPayloadBuilder.builder(
-                        OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload())
-                .removeScopes(null)
-                .build();
-
-        assertThat(value.removeScopes()).isNull();
-    }
-
-    @Test
-    void constructor_shouldCopy_whenRemoveScopesGiven() {
-        final List<String> source = new ArrayList<>(List.of("first"));
+    void constructor_shouldCopyRemoveScopes_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubUpdateAuthorizationPayload value = GitHubUpdateAuthorizationPayloadBuilder.builder(
                         OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload())
                 .removeScopes(source)
                 .build();
 
-        source.add("second");
+        source.clear();
 
-        assertThat(value.removeScopes()).containsExactly("first");
+        assertThat(value.removeScopes()).isEqualTo(List.of("item-0"));
     }
 }

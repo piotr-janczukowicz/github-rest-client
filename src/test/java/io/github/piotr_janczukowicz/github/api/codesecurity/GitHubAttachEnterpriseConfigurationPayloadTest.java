@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubAttachEnterpriseConfigurationPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenScopeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubAttachEnterpriseConfigurationPayloadBuilder.builder(
-                        CodeSecurityCatalogFixtures.attachEnterpriseConfigurationPayload())
-                .scope(null)
-                .build());
+    void constructor_shouldRefuseNull_whenScopeIsNull() {
+        final GitHubAttachEnterpriseConfigurationPayloadBuilder builder =
+                GitHubAttachEnterpriseConfigurationPayloadBuilder.builder(
+                                CodeSecurityCatalogFixtures.attachEnterpriseConfigurationPayload())
+                        .scope(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("scope");
     }

@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,11 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubEnterpriseNetworkConfigurationsPageTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubEnterpriseNetworkConfigurationsPage value =
-                EnterpriseAdminCatalogFixtures.enterpriseNetworkConfigurationsPage();
+    void constructor_shouldRefuseNull_whenNetworkConfigurationsIsNull() {
+        final GitHubEnterpriseNetworkConfigurationsPageBuilder builder =
+                GitHubEnterpriseNetworkConfigurationsPageBuilder.builder(
+                                EnterpriseAdminCatalogFixtures.enterpriseNetworkConfigurationsPage())
+                        .networkConfigurations(null);
 
-        assertThat(value.totalCount()).isEqualTo(1);
-        assertThat(value.networkConfigurations()).isNotEmpty();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("networkConfigurations");
     }
 }

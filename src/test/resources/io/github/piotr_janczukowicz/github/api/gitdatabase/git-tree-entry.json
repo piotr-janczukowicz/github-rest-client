@@ -1,8 +1,8 @@
 {
-  "path": "file.rb",
-  "mode": "100644",
-  "type": "blob",
-  "sha": "44b4fc6d56897b048c772eb4087f854f46256132",
-  "size": 132,
-  "url": "https://api.github.com/repos/octocat/Hello-World/git/blobs/44b4fc6d56897b048c772eb4087f854f46256132"
+  "path": "test/file.rb",
+  "mode": "040000",
+  "type": "tree",
+  "sha": "23f6827669e43831def8a7ad935069c8bd418261",
+  "size": 3000000000,
+  "url": "https://api.github.com/repos/owner-482f3203ecf01f67e9deb18e/BBB_Private_Repo/git/blobs/23f6827669e43831def8a7ad935069c8bd418261"
 }

@@ -1,0 +1,20 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1stargazers~1history/get/responses/200/content/application~1json/examples/default/value[0]",
+      "json": {
+        "week": 1754784000,
+        "total": 19,
+        "days": [
+          0,
+          12,
+          7,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

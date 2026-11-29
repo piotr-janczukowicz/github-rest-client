@@ -1,55 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.codesecurity;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Type of a secret scanning delegated bypass reviewer. */
-@CatalogSchema({
-    "components/schemas/code-security-configuration/properties/secret_scanning_delegated_bypass_options/properties/reviewers/items/properties/reviewer_type",
-    "operations/code-security/create-configuration/requestBody/properties/secret_scanning_delegated_bypass_options/properties/reviewers/items/properties/reviewer_type",
-    "operations/code-security/update-configuration/requestBody/properties/secret_scanning_delegated_bypass_options/properties/reviewers/items/properties/reviewer_type"
-})
 public enum GitHubBypassReviewerType {
     TEAM("TEAM"),
-    ROLE("ROLE");
+    ROLE("ROLE"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubBypassReviewerType> WIRE_INDEX =
-            EnumUtils.index(GitHubBypassReviewerType.class, GitHubBypassReviewerType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubBypassReviewerType> VALUE_INDEX =
+            EnumUtils.index(GitHubBypassReviewerType.class, GitHubBypassReviewerType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubBypassReviewerType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubBypassReviewerType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the constant from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching constant
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
      */
     @JsonCreator
-    public static GitHubBypassReviewerType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHubBypassReviewerType value: " + value));
+    public static GitHubBypassReviewerType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

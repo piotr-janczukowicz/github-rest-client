@@ -1,202 +1,286 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.organizationsApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubOrganizationsApiInsightsApiIntegrationTest {
 
-    private static final String ORG = "github";
-    private static final String USER_ID = "12345";
-    private static final long ACTOR_ID = 954_453L;
-    private static final Instant MIN_TIMESTAMP = Instant.parse("2024-09-11T15:00:00Z");
-    private static final String TIMESTAMP_INCREMENT = "5m";
-
-    private static final String ROUTE_STATS_PATH = "/orgs/github/insights/api/route-stats/oauth_app/954453";
-    private static final String SUBJECT_STATS_PATH = "/orgs/github/insights/api/subject-stats";
-    private static final String SUMMARY_STATS_PATH = "/orgs/github/insights/api/summary-stats";
-    private static final String SUMMARY_STATS_BY_USER_PATH = "/orgs/github/insights/api/summary-stats/users/12345";
-    private static final String SUMMARY_STATS_BY_ACTOR_PATH =
-            "/orgs/github/insights/api/summary-stats/oauth_app/954453";
-    private static final String TIME_STATS_PATH = "/orgs/github/insights/api/time-stats";
-    private static final String TIME_STATS_BY_USER_PATH = "/orgs/github/insights/api/time-stats/users/12345";
-    private static final String TIME_STATS_BY_ACTOR_PATH = "/orgs/github/insights/api/time-stats/oauth_app/954453";
-    private static final String USER_STATS_PATH = "/orgs/github/insights/api/user-stats/12345";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void getRouteStatsByActor_shouldReturnRouteStats_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ROUTE_STATS_PATH, okJson(json("api-insights-route-stats.json")));
-
-        final GitHubPage<GitHubApiInsightsRouteStat> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations
-                    .api()
-                    .apiInsights()
-                    .getRouteStatsByActor(ORG, GitHubApiInsightsActorType.OAUTH_APP, ACTOR_ID, MIN_TIMESTAMP);
+    private static <R> R call(final IoFunction<GitHubOrganizationsApiInsightsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubOrganizationsApiInsightsApi(GitHubCaller.of(client)));
         }
-
-        assertThat(page.items()).containsExactlyElementsOf(expectedRouteStats());
-        HTTP.verifyRequested(GET, ROUTE_STATS_PATH);
     }
 
     @Test
-    void getSubjectStats_shouldReturnSubjectStats_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, SUBJECT_STATS_PATH, okJson(json("api-insights-subject-stats.json")));
+    void getRouteStatsByActor_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/insights/api/route-stats/installation/3000000000",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubApiInsightsRouteStat.class, "api-insights-route-stat.json")
+                                + "]")
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/orgs/org/insights/api/route-stats/installation/3000000000?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubApiInsightsRouteStat.class, "api-insights-route-stat.json")
+                                + "]"));
 
-        final GitHubPage<GitHubApiInsightsSubjectStat> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().apiInsights().getSubjectStats(ORG, MIN_TIMESTAMP);
-        }
+        final List<GitHubApiInsightsRouteStat> items = call(api -> api.getRouteStatsByActor(
+                        "org",
+                        GitHubApiInsightsActorType.INSTALLATION,
+                        3_000_000_000L,
+                        GitHubApiInsightsRouteStatsFilter.of(Instant.parse("2026-01-01T00:00:00Z")))
+                .all());
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedSubjectStats());
-        HTTP.verifyRequested(GET, SUBJECT_STATS_PATH);
+        assertThat(items)
+                .containsExactly(
+                        OrganizationsCatalogFixtures.apiInsightsRouteStat(),
+                        OrganizationsCatalogFixtures.apiInsightsRouteStat());
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/route-stats/installation/3000000000", 2);
     }
 
     @Test
-    void getSummaryStats_shouldReturnSummaryStats_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, SUMMARY_STATS_PATH, okJson(json("api-insights-summary-stats.json")));
+    void getSubjectStats_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/insights/api/subject-stats",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubApiInsightsSubjectStat.class, "api-insights-subject-stat.json")
+                                + "]")
+                        .header("Link", "<" + base + "/orgs/org/insights/api/subject-stats?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubApiInsightsSubjectStat.class, "api-insights-subject-stat.json")
+                                + "]"));
 
-        final GitHubApiInsightsSummaryStats stats;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            stats = organizations.api().apiInsights().getSummaryStats(ORG, MIN_TIMESTAMP);
-        }
+        final List<GitHubApiInsightsSubjectStat> items = call(api -> api.getSubjectStats(
+                        "org", GitHubApiInsightsSubjectStatsFilter.of(Instant.parse("2026-01-01T00:00:00Z")))
+                .all());
 
-        assertThat(stats).isEqualTo(expectedSummaryStats());
-        HTTP.verifyRequested(GET, SUMMARY_STATS_PATH);
+        assertThat(items)
+                .containsExactly(
+                        OrganizationsCatalogFixtures.apiInsightsSubjectStat(),
+                        OrganizationsCatalogFixtures.apiInsightsSubjectStat());
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/subject-stats", 2);
     }
 
     @Test
-    void getSummaryStatsByUser_shouldReturnSummaryStats_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, SUMMARY_STATS_BY_USER_PATH, okJson(json("api-insights-summary-stats.json")));
+    void getSummaryStats_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/insights/api/summary-stats",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubApiInsightsSummaryStats.class, "api-insights-summary-stats.json")));
 
-        final GitHubApiInsightsSummaryStats stats;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            stats = organizations
-                    .api()
-                    .apiInsights()
-                    .getSummaryStatsByUser(ORG, USER_ID, MIN_TIMESTAMP)
-                    .orElseThrow();
-        }
+        final GitHubApiInsightsSummaryStats result = call(api -> api.getSummaryStats(
+                "org", GitHubApiInsightsTimeWindowFilter.of(Instant.parse("2026-01-01T00:00:00Z"))));
 
-        assertThat(stats).isEqualTo(expectedSummaryStats());
-        HTTP.verifyRequested(GET, SUMMARY_STATS_BY_USER_PATH);
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.apiInsightsSummaryStats());
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/summary-stats");
+        HTTP.verifyQueryParam(GET, "/orgs/org/insights/api/summary-stats", "min_timestamp", "2026-01-01T00:00:00Z");
+        HTTP.verifyNoQueryParam(GET, "/orgs/org/insights/api/summary-stats", "max_timestamp");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/insights/api/summary-stats");
     }
 
     @Test
-    void getSummaryStatsByActor_shouldReturnSummaryStats_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, SUMMARY_STATS_BY_ACTOR_PATH, okJson(json("api-insights-summary-stats.json")));
+    void getSummaryStats_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/insights/api/summary-stats", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsApiInsightsApi, Object> request = api ->
+                api.getSummaryStats("org", GitHubApiInsightsTimeWindowFilter.of(Instant.parse("2026-01-01T00:00:00Z")));
 
-        final GitHubApiInsightsSummaryStats stats;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            stats = organizations
-                    .api()
-                    .apiInsights()
-                    .getSummaryStatsByActor(ORG, GitHubApiInsightsActorType.OAUTH_APP, ACTOR_ID, MIN_TIMESTAMP)
-                    .orElseThrow();
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(stats).isEqualTo(expectedSummaryStats());
-        HTTP.verifyRequested(GET, SUMMARY_STATS_BY_ACTOR_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/summary-stats");
     }
 
     @Test
-    void getTimeStats_shouldReturnTimeStats_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, TIME_STATS_PATH, okJson(json("api-insights-time-stats.json")));
+    void getSummaryStatsByUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/insights/api/summary-stats/users/user_id",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubApiInsightsSummaryStats.class, "api-insights-summary-stats.json")));
 
-        final List<GitHubApiInsightsTimeStat> stats;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            stats = organizations.api().apiInsights().getTimeStats(ORG, MIN_TIMESTAMP, TIMESTAMP_INCREMENT);
-        }
+        final Optional<GitHubApiInsightsSummaryStats> result = call(api -> api.getSummaryStatsByUser(
+                "org", "user_id", GitHubApiInsightsTimeWindowFilter.of(Instant.parse("2026-01-01T00:00:00Z"))));
 
-        assertThat(stats).containsExactlyElementsOf(expectedTimeStats());
-        HTTP.verifyRequested(GET, TIME_STATS_PATH);
+        assertThat(result).contains(OrganizationsCatalogFixtures.apiInsightsSummaryStats());
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/summary-stats/users/user_id");
+        HTTP.verifyQueryParam(
+                GET, "/orgs/org/insights/api/summary-stats/users/user_id", "min_timestamp", "2026-01-01T00:00:00Z");
+        HTTP.verifyNoQueryParam(GET, "/orgs/org/insights/api/summary-stats/users/user_id", "max_timestamp");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/insights/api/summary-stats/users/user_id");
     }
 
     @Test
-    void getTimeStatsByUser_shouldReturnTimeStats_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, TIME_STATS_BY_USER_PATH, okJson(json("api-insights-time-stats.json")));
+    void getSummaryStatsByUser_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/insights/api/summary-stats/users/user_id", GitHubApiStubSupport.notFound());
 
-        final List<GitHubApiInsightsTimeStat> stats;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            stats = organizations
-                    .api()
-                    .apiInsights()
-                    .getTimeStatsByUser(ORG, USER_ID, MIN_TIMESTAMP, TIMESTAMP_INCREMENT);
-        }
+        final Optional<GitHubApiInsightsSummaryStats> result = call(api -> api.getSummaryStatsByUser(
+                "org", "user_id", GitHubApiInsightsTimeWindowFilter.of(Instant.parse("2026-01-01T00:00:00Z"))));
 
-        assertThat(stats).containsExactlyElementsOf(expectedTimeStats());
-        HTTP.verifyRequested(GET, TIME_STATS_BY_USER_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/summary-stats/users/user_id");
     }
 
     @Test
-    void getTimeStatsByActor_shouldReturnTimeStats_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, TIME_STATS_BY_ACTOR_PATH, okJson(json("api-insights-time-stats.json")));
+    void getSummaryStatsByActor_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/insights/api/summary-stats/installation/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubApiInsightsSummaryStats.class, "api-insights-summary-stats.json")));
 
-        final List<GitHubApiInsightsTimeStat> stats;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            stats = organizations
-                    .api()
-                    .apiInsights()
-                    .getTimeStatsByActor(
-                            ORG, GitHubApiInsightsActorType.OAUTH_APP, ACTOR_ID, MIN_TIMESTAMP, TIMESTAMP_INCREMENT);
-        }
+        final Optional<GitHubApiInsightsSummaryStats> result = call(api -> api.getSummaryStatsByActor(
+                "org",
+                GitHubApiInsightsActorType.INSTALLATION,
+                3_000_000_000L,
+                GitHubApiInsightsTimeWindowFilter.of(Instant.parse("2026-01-01T00:00:00Z"))));
 
-        assertThat(stats).containsExactlyElementsOf(expectedTimeStats());
-        HTTP.verifyRequested(GET, TIME_STATS_BY_ACTOR_PATH);
+        assertThat(result).contains(OrganizationsCatalogFixtures.apiInsightsSummaryStats());
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/summary-stats/installation/3000000000");
+        HTTP.verifyQueryParam(
+                GET,
+                "/orgs/org/insights/api/summary-stats/installation/3000000000",
+                "min_timestamp",
+                "2026-01-01T00:00:00Z");
+        HTTP.verifyNoQueryParam(GET, "/orgs/org/insights/api/summary-stats/installation/3000000000", "max_timestamp");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/insights/api/summary-stats/installation/3000000000");
     }
 
     @Test
-    void getUserStats_shouldReturnUserStats_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, USER_STATS_PATH, okJson(json("api-insights-user-stats.json")));
+    void getSummaryStatsByActor_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/insights/api/summary-stats/installation/3000000000", GitHubApiStubSupport.notFound());
 
-        final GitHubPage<GitHubApiInsightsUserStat> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().apiInsights().getUserStats(ORG, USER_ID, MIN_TIMESTAMP);
-        }
+        final Optional<GitHubApiInsightsSummaryStats> result = call(api -> api.getSummaryStatsByActor(
+                "org",
+                GitHubApiInsightsActorType.INSTALLATION,
+                3_000_000_000L,
+                GitHubApiInsightsTimeWindowFilter.of(Instant.parse("2026-01-01T00:00:00Z"))));
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedUserStats());
-        HTTP.verifyRequested(GET, USER_STATS_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/summary-stats/installation/3000000000");
     }
 
-    private static byte[] json(final String fileName) {
-        return jsonBytes(GitHubOrganizationsApiInsightsApiIntegrationTest.class, fileName);
+    @Test
+    void getTimeStats_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/insights/api/time-stats",
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubApiInsightsTimeStat.class, "api-insights-time-stat.json") + "]"));
+
+        final List<GitHubApiInsightsTimeStat> result = call(api -> api.getTimeStats(
+                "org",
+                GitHubApiInsightsTimeStatsFilter.of(Instant.parse("2026-01-01T00:00:00Z"), "timestamp_increment")));
+
+        assertThat(result).containsExactly(OrganizationsCatalogFixtures.apiInsightsTimeStat());
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/time-stats");
+        HTTP.verifyQueryParam(GET, "/orgs/org/insights/api/time-stats", "min_timestamp", "2026-01-01T00:00:00Z");
+        HTTP.verifyQueryParam(GET, "/orgs/org/insights/api/time-stats", "timestamp_increment", "timestamp_increment");
+        HTTP.verifyNoQueryParam(GET, "/orgs/org/insights/api/time-stats", "max_timestamp");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/insights/api/time-stats");
     }
 
-    private static List<GitHubApiInsightsRouteStat> expectedRouteStats() {
-        return Arrays.asList(CODEC.decode(json("api-insights-route-stats.json"), GitHubApiInsightsRouteStat[].class));
+    @Test
+    void getTimeStatsByUser_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/insights/api/time-stats/users/user_id",
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubApiInsightsTimeStat.class, "api-insights-time-stat.json") + "]"));
+
+        final List<GitHubApiInsightsTimeStat> result = call(api -> api.getTimeStatsByUser(
+                "org",
+                "user_id",
+                GitHubApiInsightsTimeStatsFilter.of(Instant.parse("2026-01-01T00:00:00Z"), "timestamp_increment")));
+
+        assertThat(result).containsExactly(OrganizationsCatalogFixtures.apiInsightsTimeStat());
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/time-stats/users/user_id");
+        HTTP.verifyQueryParam(
+                GET, "/orgs/org/insights/api/time-stats/users/user_id", "min_timestamp", "2026-01-01T00:00:00Z");
+        HTTP.verifyQueryParam(
+                GET, "/orgs/org/insights/api/time-stats/users/user_id", "timestamp_increment", "timestamp_increment");
+        HTTP.verifyNoQueryParam(GET, "/orgs/org/insights/api/time-stats/users/user_id", "max_timestamp");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/insights/api/time-stats/users/user_id");
     }
 
-    private static List<GitHubApiInsightsSubjectStat> expectedSubjectStats() {
-        return Arrays.asList(
-                CODEC.decode(json("api-insights-subject-stats.json"), GitHubApiInsightsSubjectStat[].class));
+    @Test
+    void getTimeStatsByActor_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/insights/api/time-stats/installation/3000000000",
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubApiInsightsTimeStat.class, "api-insights-time-stat.json") + "]"));
+
+        final List<GitHubApiInsightsTimeStat> result = call(api -> api.getTimeStatsByActor(
+                "org",
+                GitHubApiInsightsActorType.INSTALLATION,
+                3_000_000_000L,
+                GitHubApiInsightsTimeStatsFilter.of(Instant.parse("2026-01-01T00:00:00Z"), "timestamp_increment")));
+
+        assertThat(result).containsExactly(OrganizationsCatalogFixtures.apiInsightsTimeStat());
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/time-stats/installation/3000000000");
+        HTTP.verifyQueryParam(
+                GET,
+                "/orgs/org/insights/api/time-stats/installation/3000000000",
+                "min_timestamp",
+                "2026-01-01T00:00:00Z");
+        HTTP.verifyQueryParam(
+                GET,
+                "/orgs/org/insights/api/time-stats/installation/3000000000",
+                "timestamp_increment",
+                "timestamp_increment");
+        HTTP.verifyNoQueryParam(GET, "/orgs/org/insights/api/time-stats/installation/3000000000", "max_timestamp");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/insights/api/time-stats/installation/3000000000");
     }
 
-    private static GitHubApiInsightsSummaryStats expectedSummaryStats() {
-        return CODEC.decode(json("api-insights-summary-stats.json"), GitHubApiInsightsSummaryStats.class);
-    }
+    @Test
+    void getUserStats_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/insights/api/user-stats/user_id",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubApiInsightsUserStat.class, "api-insights-user-stat.json")
+                                + "]")
+                        .header("Link", "<" + base + "/orgs/org/insights/api/user-stats/user_id?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubApiInsightsUserStat.class, "api-insights-user-stat.json") + "]"));
 
-    private static List<GitHubApiInsightsTimeStat> expectedTimeStats() {
-        return Arrays.asList(CODEC.decode(json("api-insights-time-stats.json"), GitHubApiInsightsTimeStat[].class));
-    }
+        final List<GitHubApiInsightsUserStat> items = call(api -> api.getUserStats(
+                        "org", "user_id", GitHubApiInsightsUserStatsFilter.of(Instant.parse("2026-01-01T00:00:00Z")))
+                .all());
 
-    private static List<GitHubApiInsightsUserStat> expectedUserStats() {
-        return Arrays.asList(CODEC.decode(json("api-insights-user-stats.json"), GitHubApiInsightsUserStat[].class));
+        assertThat(items)
+                .containsExactly(
+                        OrganizationsCatalogFixtures.apiInsightsUserStat(),
+                        OrganizationsCatalogFixtures.apiInsightsUserStat());
+        HTTP.verifyRequested(GET, "/orgs/org/insights/api/user-stats/user_id", 2);
     }
 }

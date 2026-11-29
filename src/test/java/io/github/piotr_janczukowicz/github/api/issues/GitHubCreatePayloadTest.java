@@ -12,51 +12,50 @@ import org.junit.jupiter.api.Test;
 class GitHubCreatePayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenTitleNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreatePayloadBuilder.builder().title(null).build());
+    void constructor_shouldRefuseNull_whenTitleIsNull() {
+        final GitHubCreatePayloadBuilder builder = GitHubCreatePayloadBuilder.builder(
+                        IssuesCatalogFixtures.createPayload())
+                .title(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("title");
     }
 
     @Test
-    void constructor_shouldCopyLabels_whenPresent() {
-        final List<GitHubCreateIssueLabel> labels = new ArrayList<>(List.of(GitHubCreateIssueLabel.ofName("bug")));
+    void constructor_shouldCopyLabels_whenSourceChanges() {
+        final List<GitHubCreateIssueLabel> source = new ArrayList<>(List.of(GitHubCreateIssueLabel.of("text")));
+        final GitHubCreatePayload value = GitHubCreatePayloadBuilder.builder(IssuesCatalogFixtures.createPayload())
+                .labels(source)
+                .build();
 
-        final GitHubCreatePayload payload =
-                GitHubCreatePayloadBuilder.builder().title("Bug").labels(labels).build();
-        labels.add(GitHubCreateIssueLabel.ofName("enhancement"));
+        source.clear();
 
-        assertThat(payload.labels()).containsExactly(GitHubCreateIssueLabel.ofName("bug"));
+        assertThat(value.labels()).isEqualTo(List.of(GitHubCreateIssueLabel.of("text")));
     }
 
     @Test
-    void constructor_shouldCopyAssignees_whenPresent() {
-        final List<String> assignees = new ArrayList<>(List.of("octocat"));
-
-        final GitHubCreatePayload payload = GitHubCreatePayloadBuilder.builder()
-                .title("Bug")
-                .assignees(assignees)
+    void constructor_shouldCopyAssignees_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubCreatePayload value = GitHubCreatePayloadBuilder.builder(IssuesCatalogFixtures.createPayload())
+                .assignees(source)
                 .build();
-        assignees.add("hubot");
 
-        assertThat(payload.assignees()).containsExactly("octocat");
+        source.clear();
+
+        assertThat(value.assignees()).isEqualTo(List.of("item-0"));
     }
 
     @Test
-    void constructor_shouldCopyIssueFieldValues_whenPresent() {
-        final List<GitHubCreateIssueFieldValue> fieldValues =
-                new ArrayList<>(List.of(GitHubCreateIssueFieldValueBuilder.builder()
-                        .fieldId(1)
-                        .value(GitHubIssueFieldValueWire.text("high"))
-                        .build()));
-
-        final GitHubCreatePayload payload = GitHubCreatePayloadBuilder.builder()
-                .title("Bug")
-                .issueFieldValues(fieldValues)
+    void constructor_shouldCopyIssueFieldValues_whenSourceChanges() {
+        final List<GitHubCreateIssueFieldValue> source =
+                new ArrayList<>(List.of(IssuesCatalogFixtures.createIssueFieldValue()));
+        final GitHubCreatePayload value = GitHubCreatePayloadBuilder.builder(IssuesCatalogFixtures.createPayload())
+                .issueFieldValues(source)
                 .build();
-        fieldValues.clear();
 
-        assertThat(payload.issueFieldValues()).hasSize(1);
+        source.clear();
+
+        assertThat(value.issueFieldValues()).isEqualTo(List.of(IssuesCatalogFixtures.createIssueFieldValue()));
     }
 }

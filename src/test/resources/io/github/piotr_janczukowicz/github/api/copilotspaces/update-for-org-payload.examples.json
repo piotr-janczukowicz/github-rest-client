@@ -1,0 +1,34 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot-spaces~1{space_number}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Updated Team Planning Space",
+        "description": "Updated organization space for team planning and coordination",
+        "general_instructions": "Updated instructions to help the team with planning and coordination tasks",
+        "resources_attributes": [
+          {
+            "resource_type": "github_file",
+            "metadata": {
+              "repository_id": 123456,
+              "file_path": "docs/updated-planning.md"
+            }
+          },
+          {
+            "id": 789,
+            "_destroy": true
+          },
+          {
+            "id": 456,
+            "resource_type": "free_text",
+            "metadata": {
+              "name": "Updated Team Guidelines",
+              "text": "Our updated team follows agile methodology and holds daily standups"
+            }
+          }
+        ]
+      },
+      "mismatch": "the example has a property no schema of the type declares (also _destroy)"
+    }
+  ]
+}

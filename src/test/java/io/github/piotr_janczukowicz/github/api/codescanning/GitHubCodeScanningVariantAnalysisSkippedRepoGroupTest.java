@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubCodeScanningVariantAnalysisSkippedRepoGroupTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoriesNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningVariantAnalysisSkippedRepoGroupBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningVariantAnalysisSkippedRepoGroup())
-                .repositories(null)
-                .build());
+    void constructor_shouldRefuseNull_whenRepositoriesIsNull() {
+        final GitHubCodeScanningVariantAnalysisSkippedRepoGroupBuilder builder =
+                GitHubCodeScanningVariantAnalysisSkippedRepoGroupBuilder.builder(
+                                CodeScanningCatalogFixtures.codeScanningVariantAnalysisSkippedRepoGroup())
+                        .repositories(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repositories");
     }

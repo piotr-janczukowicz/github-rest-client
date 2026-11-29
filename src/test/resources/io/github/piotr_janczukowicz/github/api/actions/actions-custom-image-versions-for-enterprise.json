@@ -2,11 +2,11 @@
   "total_count": 1,
   "image_versions": [
     {
-      "version": "version-sample",
-      "state": "state-sample",
+      "version": "1.0.0",
+      "state": "Ready",
       "size_gb": 1,
       "created_on": "2026-01-01T00:00:00Z",
-      "state_details": "stateDetails-sample"
+      "state_details": "None"
     }
   ]
 }

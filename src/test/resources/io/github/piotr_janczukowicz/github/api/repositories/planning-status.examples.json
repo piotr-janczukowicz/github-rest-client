@@ -1,0 +1,60 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1planning-statuses/get/responses/200/content/application~1json/examples/default/value[0]",
+      "json": {
+        "id": 2,
+        "name": "Backlog",
+        "category": "backlog"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1planning-statuses/get/responses/200/content/application~1json/examples/default/value[1]",
+      "json": {
+        "id": 3,
+        "name": "Todo",
+        "category": "planned"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1planning-statuses/get/responses/200/content/application~1json/examples/default/value[2]",
+      "json": {
+        "id": 4,
+        "name": "In progress",
+        "category": "started"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1planning-statuses/get/responses/200/content/application~1json/examples/default/value[3]",
+      "json": {
+        "id": 8,
+        "name": "In review",
+        "category": "started"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1planning-statuses/get/responses/200/content/application~1json/examples/default/value[4]",
+      "json": {
+        "id": 5,
+        "name": "Done",
+        "category": "completed"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1planning-statuses/get/responses/200/content/application~1json/examples/default/value[5]",
+      "json": {
+        "id": 6,
+        "name": "Not planned",
+        "category": "not_planned"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1planning-statuses/get/responses/200/content/application~1json/examples/default/value[6]",
+      "json": {
+        "id": 7,
+        "name": "Duplicate",
+        "category": "duplicate"
+      }
+    }
+  ]
+}

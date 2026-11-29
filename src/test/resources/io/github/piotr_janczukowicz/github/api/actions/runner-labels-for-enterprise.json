@@ -2,8 +2,8 @@
   "total_count": 1,
   "labels": [
     {
-      "id": 1,
-      "name": "name-sample",
+      "id": 3000000000,
+      "name": "name",
       "type": "read-only"
     }
   ]

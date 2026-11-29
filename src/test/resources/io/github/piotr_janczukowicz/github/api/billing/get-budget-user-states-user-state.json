@@ -1,6 +1,6 @@
 {
-  "user": "octocat",
-  "consumed_amount": 42.5,
-  "target_amount": 100.0,
-  "override_budget_id": "2066deda-923f-43f9"
+  "user": "user",
+  "consumed_amount": 1.5,
+  "target_amount": 1.5,
+  "override_budget_id": "override_budget_id"
 }

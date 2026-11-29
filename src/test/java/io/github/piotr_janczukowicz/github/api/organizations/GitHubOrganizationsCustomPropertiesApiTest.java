@@ -5,401 +5,889 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.github.json.GitHubJsonCodecs;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCustomProperty;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCustomPropertySetPayload;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubOrganizationsCustomPropertiesApiTest {
 
-    private static final String ORG = "github";
-    private static final String PROPERTY_NAME = "environment";
-    private static final String SCHEMA_PATH = "/orgs/github/properties/schema";
-    private static final String DEFINITION_PATH = "/orgs/github/properties/schema/environment";
-    private static final String VALUES_PATH = "/orgs/github/properties/values";
-    private static final String INSTALLATIONS_PATH = "/orgs/github/properties/installations";
-    private static final String INSTALLATIONS_SCHEMA_PATH = "/orgs/github/properties/installations/schema";
-    private static final String INSTALLATIONS_VALUES_PATH = "/orgs/github/properties/installations/values";
-    private static final String INSTALLATIONS_VALUES_PROPERTY_PATH =
-            "/orgs/github/properties/installations/values/environment";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubOrganizationsCustomPropertiesApi api() {
+        return new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubOrganizationsCustomPropertiesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listDefinitions_shouldReturnDefinitions_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("custom-properties.json")));
+    void externalPropertiesForReposGetOrganizationAppInstallations_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final List<GitHubCustomProperty> definitions = callApi(api -> api.listDefinitions(ORG));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.externalPropertiesForReposGetOrganizationAppInstallations("org"));
 
-        assertSoftly(softly -> {
-            softly.assertThat(definitions)
-                    .containsExactlyElementsOf(OrganizationsCatalogFixtures.customPropertyDefinitions());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + SCHEMA_PATH);
-        });
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void createOrUpdateDefinitions_shouldPatchSchema_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("custom-properties.json")));
-        final GitHubCreateOrUpdateOrganizationDefinitionsPayload payload =
-                OrganizationsCatalogFixtures.createOrUpdateOrganizationDefinitionsPayload();
+    void externalPropertiesForReposGetOrganizationAppInstallations_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        callApi(api -> api.createOrUpdateDefinitions(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.externalPropertiesForReposGetOrganizationAppInstallations("org"));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + SCHEMA_PATH);
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo(new String(GitHubJsonCodecs.defaults().encode(payload), StandardCharsets.UTF_8));
-        });
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
     @Test
-    void getDefinition_shouldReturnDefinition_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("custom-property.json")));
-
-        final Optional<GitHubCustomProperty> definition = callApi(api -> api.getDefinition(ORG, PROPERTY_NAME));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(definition)
-                    .map(GitHubCustomProperty::propertyName)
-                    .contains(PROPERTY_NAME);
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + DEFINITION_PATH);
-        });
-    }
-
-    @Test
-    void getDefinition_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final Optional<GitHubCustomProperty> definition = callApi(api -> api.getDefinition(ORG, "missing"));
-
-        assertThat(definition).isEmpty();
-    }
-
-    @Test
-    void createOrUpdateDefinition_shouldPutDefinition_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("custom-property.json")));
-        final GitHubCustomPropertySetPayload payload = OrganizationsCatalogFixtures.customPropertySetPayload();
-
-        callApi(api -> api.createOrUpdateDefinition(ORG, PROPERTY_NAME, payload));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + DEFINITION_PATH);
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo(new String(GitHubJsonCodecs.defaults().encode(payload), StandardCharsets.UTF_8));
-        });
-    }
-
-    @Test
-    void deleteDefinition_shouldDeleteDefinition_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        callApiVoid(api -> api.deleteDefinition(ORG, PROPERTY_NAME));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + DEFINITION_PATH);
-        });
-    }
-
-    @Test
-    void listValues_shouldReturnValues_whenResponseIsOk() throws Exception {
+    void externalPropertiesForReposGetOrganizationAppInstallations_shouldReturnTheItems_whenResponseIsOk()
+            throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-repo-custom-property-values.json")));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrganizationExternalPropertyInstallation.class,
+                                        "organization-external-property-installation.json")
+                                + "]"));
 
-        final GitHubPage<GitHubOrgRepoCustomPropertyValues> page = callApi(api -> api.listValues(ORG));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgRepoCustomPropertyValues());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com" + VALUES_PATH + "?page=1&" + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void listValues_shouldSendRepositoryQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-repo-custom-property-values.json")));
-        final GitHubOrganizationsCustomPropertyValuesFilter filter =
-                GitHubOrganizationsCustomPropertyValuesFilterBuilder.builder()
-                        .repositoryQuery("Hello-World")
-                        .build();
-
-        callApi(api -> api.listValues(ORG, filter, GitHubPageRequest.none()));
-        final HttpRequest request = captureSingleRequest();
-
-        assertThat(request.uri()).hasToString("https://api.github.com" + VALUES_PATH + "?repository_query=Hello-World");
-    }
-
-    @Test
-    void listValues_shouldReturnValues_whenFilterOverloadUsed() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-repo-custom-property-values.json")));
-        final GitHubOrganizationsCustomPropertyValuesFilter filter =
-                GitHubOrganizationsCustomPropertyValuesFilterBuilder.builder()
-                        .repositoryQuery("Hello-World")
-                        .build();
-
-        final GitHubPage<GitHubOrgRepoCustomPropertyValues> page = callApi(api -> api.listValues(ORG, filter));
+        final List<GitHubOrganizationExternalPropertyInstallation> result =
+                api().externalPropertiesForReposGetOrganizationAppInstallations("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgRepoCustomPropertyValues());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-    }
-
-    @Test
-    void listValues_shouldReturnValues_whenRequestOverloadUsed() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-repo-custom-property-values.json")));
-
-        final GitHubPage<GitHubOrgRepoCustomPropertyValues> page =
-                callApi(api -> api.listValues(ORG, GitHubPageRequest.none()));
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgRepoCustomPropertyValues());
-            softly.assertThat(page.totalCount()).isNull();
-        });
-    }
-
-    @Test
-    void createOrUpdateValues_shouldPatchValues_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-        final GitHubCreateOrUpdateOrganizationValuesPayload payload =
-                OrganizationsCatalogFixtures.createOrUpdateOrganizationValuesPayload();
-
-        callApiVoid(api -> api.createOrUpdateValues(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + VALUES_PATH);
-        });
-    }
-
-    @Test
-    void listExternalAppInstallations_shouldReturnInstallations_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("organization-external-property-installations.json")));
-
-        final List<GitHubOrganizationExternalPropertyInstallation> installations =
-                callApi(api -> api.listExternalAppInstallations(ORG));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(installations)
+            softly.assertThat(result)
                     .containsExactly(OrganizationsCatalogFixtures.organizationExternalPropertyInstallation());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + INSTALLATIONS_PATH);
-        });
-    }
-
-    @Test
-    void registerExternalAppInstallation_shouldPostInstallation_whenCalled() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.CREATED.code(), json("organization-external-property-installation.json")));
-        final GitHubExternalPropertiesRegisterInstallationPayload payload =
-                OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload();
-
-        final GitHubOrganizationExternalPropertyInstallation installation =
-                callApi(api -> api.registerExternalAppInstallation(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(installation)
-                    .isEqualTo(OrganizationsCatalogFixtures.organizationExternalPropertyInstallation());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + INSTALLATIONS_PATH);
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo(new String(GitHubJsonCodecs.defaults().encode(payload), StandardCharsets.UTF_8));
-        });
-    }
-
-    @Test
-    void registerExternalAppInstallation_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(() -> callApi(api -> api.registerExternalAppInstallation(ORG, null)));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void listExternalDefinitions_shouldReturnDefinitions_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("external-properties.json")));
-
-        final List<GitHubExternalProperty> definitions = callApi(api -> api.listExternalDefinitions(ORG));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(definitions).containsExactlyElementsOf(OrganizationsCatalogFixtures.externalProperties());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + INSTALLATIONS_SCHEMA_PATH);
-        });
-    }
-
-    @Test
-    void createOrUpdateExternalValues_shouldPatchValues_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-        final GitHubExternalPropertiesCreateOrUpdateValuesPayload payload =
-                OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdateValuesPayload();
-
-        callApiVoid(api -> api.createOrUpdateExternalValues(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + INSTALLATIONS_VALUES_PATH);
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo(new String(GitHubJsonCodecs.defaults().encode(payload), StandardCharsets.UTF_8));
-        });
-    }
-
-    @Test
-    void createOrUpdateExternalValues_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(api -> api.createOrUpdateExternalValues(ORG, null)));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void createOrUpdateExternalValuesForProperty_shouldPatchValues_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-        final GitHubExternalPropertiesCreateOrUpdatePropertyValuesPayload payload =
-                OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdatePropertyValuesPayload();
-
-        callApiVoid(api -> api.createOrUpdateExternalValuesForProperty(ORG, PROPERTY_NAME, payload));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + INSTALLATIONS_VALUES_PROPERTY_PATH);
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo(new String(GitHubJsonCodecs.defaults().encode(payload), StandardCharsets.UTF_8));
-        });
-    }
-
-    @Test
-    void createOrUpdateExternalValuesForProperty_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(
-                () -> callApiVoid(api -> api.createOrUpdateExternalValuesForProperty(ORG, PROPERTY_NAME, null)));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void deleteExternalValues_shouldDeleteValues_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        callApiVoid(api -> api.deleteExternalValues(ORG, PROPERTY_NAME));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + INSTALLATIONS_VALUES_PROPERTY_PATH);
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/properties/installations");
         });
     }
 
     @ParameterizedTest
-    @MethodSource("unsupportedPaginationRequests")
-    void listValues_shouldThrow_whenUnsupportedPagination(
-            final CustomPropertiesApiCall call, final String messageFragment) {
-        final Throwable thrown = catchThrowable(() -> callApiVoid(call));
+    @ValueSource(strings = {"", " "})
+    void externalPropertiesForReposGetOrganizationAppInstallations_shouldRefuse_whenAPathVariableIsBlank(
+            final String value) throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
+        final Throwable thrown =
+                catchThrowable(() -> api.externalPropertiesForReposGetOrganizationAppInstallations(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @FunctionalInterface
-    interface CustomPropertiesApiCall {
-        void execute(GitHubOrganizationsCustomPropertiesApi api) throws Exception;
+    @Test
+    void externalPropertiesForReposRegisterOrganizationAppInstallation_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.externalPropertiesForReposRegisterOrganizationAppInstallation(
+                        "org", OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    @FunctionalInterface
-    private interface CustomPropertiesApiAction<T> {
-        T apply(GitHubOrganizationsCustomPropertiesApi api) throws Exception;
+    @Test
+    void
+            externalPropertiesForReposRegisterOrganizationAppInstallation_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+                    throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.externalPropertiesForReposRegisterOrganizationAppInstallation(
+                        "org", OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private void callApiVoid(final CustomPropertiesApiCall action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            action.execute(new GitHubOrganizationsCustomPropertiesApi(TestClients.caller(client)));
-        }
+    @Test
+    void externalPropertiesForReposRegisterOrganizationAppInstallation_shouldReturnTheResource_whenResponseIsOk()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationExternalPropertyInstallation.class,
+                                "organization-external-property-installation.json")));
+
+        final GitHubOrganizationExternalPropertyInstallation result =
+                api().externalPropertiesForReposRegisterOrganizationAppInstallation(
+                                "org", OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(OrganizationsCatalogFixtures.organizationExternalPropertyInstallation());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/properties/installations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"installation_id\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    private <T> T callApi(final CustomPropertiesApiAction<T> action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubOrganizationsCustomPropertiesApi(TestClients.caller(client)));
-        }
+    @Test
+    void externalPropertiesForReposRegisterOrganizationAppInstallation_shouldThrowNotFound_whenResponseIsNotFound()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().externalPropertiesForReposRegisterOrganizationAppInstallation(
+                                "org", OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static Stream<Arguments> unsupportedPaginationRequests() {
-        final GitHubPageRequest unsupportedForPageLists = GitHubPageRequest.bySince();
-        final GitHubPageRequest unsupportedCursorForPageLists = GitHubPageRequest.byCursor();
-        return Stream.of(
-                Arguments.of(
-                        (CustomPropertiesApiCall) api -> api.listValues(ORG, unsupportedCursorForPageLists),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (CustomPropertiesApiCall) api -> api.listValues(ORG, unsupportedForPageLists),
-                        "unsupported pagination request: since"));
+    @Test
+    void externalPropertiesForReposRegisterOrganizationAppInstallation_shouldRefuseNull_whenPayloadIsNull()
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.externalPropertiesForReposRegisterOrganizationAppInstallation("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubOrganizationsCustomPropertiesApiTest.class, fileName);
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void externalPropertiesForReposRegisterOrganizationAppInstallation_shouldRefuse_whenAPathVariableIsBlank(
+            final String value) throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+        final GitHubExternalPropertiesRegisterInstallationPayload payload =
+                OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.externalPropertiesForReposRegisterOrganizationAppInstallation(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void externalPropertiesForReposGetOrganizationDefinitions_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.externalPropertiesForReposGetOrganizationDefinitions("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void externalPropertiesForReposGetOrganizationDefinitions_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.externalPropertiesForReposGetOrganizationDefinitions("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void externalPropertiesForReposGetOrganizationDefinitions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubExternalProperty.class, "external-property.json") + "]"));
+
+        final List<GitHubExternalProperty> result = api().externalPropertiesForReposGetOrganizationDefinitions("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(OrganizationsCatalogFixtures.externalProperty());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/properties/installations/schema");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void externalPropertiesForReposGetOrganizationDefinitions_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.externalPropertiesForReposGetOrganizationDefinitions(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void externalPropertiesForReposCreateOrUpdateOrganizationValues_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.externalPropertiesForReposCreateOrUpdateOrganizationValues(
+                        "org", OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdateValuesPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void
+            externalPropertiesForReposCreateOrUpdateOrganizationValues_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+                    throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.externalPropertiesForReposCreateOrUpdateOrganizationValues(
+                        "org", OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdateValuesPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void externalPropertiesForReposCreateOrUpdateOrganizationValues_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().externalPropertiesForReposCreateOrUpdateOrganizationValues(
+                        "org", OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdateValuesPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /orgs/org/properties/installations/values");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"repository_names\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void externalPropertiesForReposCreateOrUpdateOrganizationValues_shouldThrowNotFound_whenResponseIsNotFound()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().externalPropertiesForReposCreateOrUpdateOrganizationValues(
+                        "org", OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdateValuesPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void externalPropertiesForReposCreateOrUpdateOrganizationValues_shouldRefuseNull_whenPayloadIsNull()
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.externalPropertiesForReposCreateOrUpdateOrganizationValues("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void externalPropertiesForReposCreateOrUpdateOrganizationValues_shouldRefuse_whenAPathVariableIsBlank(
+            final String value) throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+        final GitHubExternalPropertiesCreateOrUpdateValuesPayload payload =
+                OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdateValuesPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.externalPropertiesForReposCreateOrUpdateOrganizationValues(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void
+            externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty(
+                        "org",
+                        "property_name",
+                        OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdatePropertyValuesPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void
+            externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+                    throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty(
+                        "org",
+                        "property_name",
+                        OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdatePropertyValuesPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void
+            externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty_shouldSendTheRequest_whenResponseIsNoContent()
+                    throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty(
+                        "org",
+                        "property_name",
+                        OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdatePropertyValuesPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /orgs/org/properties/installations/values/property_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"repository_values\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void
+            externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty_shouldThrowNotFound_whenResponseIsNotFound()
+                    throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty(
+                                "org",
+                                "property_name",
+                                OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdatePropertyValuesPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty_shouldRefuseNull_whenPayloadIsNull()
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty(
+                        "org", "property_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty_shouldRefuse_whenAPathVariableIsBlank(
+            final String value) throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+        final GitHubExternalPropertiesCreateOrUpdatePropertyValuesPayload payload =
+                OrganizationsCatalogFixtures.externalPropertiesCreateOrUpdatePropertyValuesPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty(
+                        value, "property_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void externalPropertiesForReposDeleteOrganizationValues_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.externalPropertiesForReposDeleteOrganizationValues("org", "property_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void externalPropertiesForReposDeleteOrganizationValues_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi otherFlavor =
+                new GitHubOrganizationsCustomPropertiesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.externalPropertiesForReposDeleteOrganizationValues("org", "property_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void externalPropertiesForReposDeleteOrganizationValues_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().externalPropertiesForReposDeleteOrganizationValues("org", "property_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/properties/installations/values/property_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void externalPropertiesForReposDeleteOrganizationValues_shouldThrowNotFound_whenResponseIsNotFound()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().externalPropertiesForReposDeleteOrganizationValues("org", "property_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void externalPropertiesForReposDeleteOrganizationValues_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.externalPropertiesForReposDeleteOrganizationValues(value, "property_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void customPropertiesForReposGetOrganizationDefinitions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubCustomProperty.class, "custom-property.json") + "]"));
+
+        final List<GitHubCustomProperty> result = api().customPropertiesForReposGetOrganizationDefinitions("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.customProperty());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/properties/schema");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void customPropertiesForReposGetOrganizationDefinitions_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.customPropertiesForReposGetOrganizationDefinitions(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void customPropertiesForReposCreateOrUpdateOrganizationDefinitions_shouldReturnTheItems_whenResponseIsOk()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubCustomProperty.class, "custom-property.json") + "]"));
+
+        final List<GitHubCustomProperty> result = api().customPropertiesForReposCreateOrUpdateOrganizationDefinitions(
+                        "org", OrganizationsCatalogFixtures.createOrUpdateOrganizationDefinitionsPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.customProperty());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org/properties/schema");
+        });
+    }
+
+    @Test
+    void customPropertiesForReposCreateOrUpdateOrganizationDefinitions_shouldRefuseNull_whenPayloadIsNull()
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.customPropertiesForReposCreateOrUpdateOrganizationDefinitions("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void customPropertiesForReposCreateOrUpdateOrganizationDefinitions_shouldRefuse_whenAPathVariableIsBlank(
+            final String value) throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+        final GitHubCreateOrUpdateOrganizationDefinitionsPayload payload =
+                OrganizationsCatalogFixtures.createOrUpdateOrganizationDefinitionsPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.customPropertiesForReposCreateOrUpdateOrganizationDefinitions(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void customPropertiesForReposGetOrganizationDefinition_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCustomProperty.class, "custom-property.json")));
+
+        final Optional<GitHubCustomProperty> result =
+                api().customPropertiesForReposGetOrganizationDefinition("org", "custom_property_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CommonCatalogFixtures.customProperty());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/properties/schema/custom_property_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void customPropertiesForReposGetOrganizationDefinition_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubCustomProperty> result =
+                api().customPropertiesForReposGetOrganizationDefinition("org", "custom_property_name");
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void customPropertiesForReposGetOrganizationDefinition_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.customPropertiesForReposGetOrganizationDefinition(value, "custom_property_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void customPropertiesForReposCreateOrUpdateOrganizationDefinition_shouldReturnTheResource_whenResponseIsOk()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCustomProperty.class, "custom-property.json")));
+
+        final GitHubCustomProperty result = api().customPropertiesForReposCreateOrUpdateOrganizationDefinition(
+                        "org", "custom_property_name", CommonCatalogFixtures.customPropertySetPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.customProperty());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/properties/schema/custom_property_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"value_type\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void customPropertiesForReposCreateOrUpdateOrganizationDefinition_shouldThrowNotFound_whenResponseIsNotFound()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().customPropertiesForReposCreateOrUpdateOrganizationDefinition(
+                                "org", "custom_property_name", CommonCatalogFixtures.customPropertySetPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void customPropertiesForReposCreateOrUpdateOrganizationDefinition_shouldRefuseNull_whenPayloadIsNull()
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown = catchThrowable(() ->
+                api.customPropertiesForReposCreateOrUpdateOrganizationDefinition("org", "custom_property_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void customPropertiesForReposCreateOrUpdateOrganizationDefinition_shouldRefuse_whenAPathVariableIsBlank(
+            final String value) throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+        final GitHubCustomPropertySetPayload payload = CommonCatalogFixtures.customPropertySetPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.customPropertiesForReposCreateOrUpdateOrganizationDefinition(
+                value, "custom_property_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void customPropertiesForReposDeleteOrganizationDefinition_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().customPropertiesForReposDeleteOrganizationDefinition("org", "custom_property_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/properties/schema/custom_property_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void customPropertiesForReposDeleteOrganizationDefinition_shouldThrowNotFound_whenResponseIsNotFound()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().customPropertiesForReposDeleteOrganizationDefinition("org", "custom_property_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void customPropertiesForReposDeleteOrganizationDefinition_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.customPropertiesForReposDeleteOrganizationDefinition(value, "custom_property_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void customPropertiesForReposGetOrganizationValues_shouldReturnTheFirstPage_whenCalledWithTheDefaults()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrgRepoCustomPropertyValues.class, "org-repo-custom-property-values.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrgRepoCustomPropertyValues> page =
+                api().customPropertiesForReposGetOrganizationValues("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgRepoCustomPropertyValues());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/properties/values");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void customPropertiesForReposGetOrganizationValues_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrgRepoCustomPropertyValues.class, "org-repo-custom-property-values.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrgRepoCustomPropertyValues> page = api().customPropertiesForReposGetOrganizationValues(
+                        "org", OrganizationsCatalogFixtures.organizationsCustomPropertyValuesFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgRepoCustomPropertyValues());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/properties/values");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("repository_query", "repository_query");
+        });
+    }
+
+    @Test
+    void customPropertiesForReposGetOrganizationValues_shouldReturnTheFirstPage_whenAPageRequestIsGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrgRepoCustomPropertyValues.class, "org-repo-custom-property-values.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrgRepoCustomPropertyValues> page =
+                api().customPropertiesForReposGetOrganizationValues("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgRepoCustomPropertyValues());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/properties/values");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void customPropertiesForReposGetOrganizationValues_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrgRepoCustomPropertyValues.class, "org-repo-custom-property-values.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrgRepoCustomPropertyValues> page = api().customPropertiesForReposGetOrganizationValues(
+                        "org",
+                        OrganizationsCatalogFixtures.organizationsCustomPropertyValuesFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgRepoCustomPropertyValues());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/properties/values");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("repository_query", "repository_query");
+        });
+    }
+
+    @Test
+    void customPropertiesForReposGetOrganizationValues_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.customPropertiesForReposGetOrganizationValues(
+                "org", (GitHubOrganizationsCustomPropertyValuesFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void customPropertiesForReposGetOrganizationValues_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.customPropertiesForReposGetOrganizationValues("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void customPropertiesForReposGetOrganizationValues_shouldRefuse_whenThePageRequestKindIsUnsupported()
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.customPropertiesForReposGetOrganizationValues("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void customPropertiesForReposGetOrganizationValues_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.customPropertiesForReposGetOrganizationValues(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void customPropertiesForReposCreateOrUpdateOrganizationValues_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().customPropertiesForReposCreateOrUpdateOrganizationValues(
+                        "org", OrganizationsCatalogFixtures.createOrUpdateOrganizationValuesPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org/properties/values");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"repository_names\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void customPropertiesForReposCreateOrUpdateOrganizationValues_shouldThrowNotFound_whenResponseIsNotFound()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().customPropertiesForReposCreateOrUpdateOrganizationValues(
+                        "org", OrganizationsCatalogFixtures.createOrUpdateOrganizationValuesPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void customPropertiesForReposCreateOrUpdateOrganizationValues_shouldRefuseNull_whenPayloadIsNull()
+            throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.customPropertiesForReposCreateOrUpdateOrganizationValues("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void customPropertiesForReposCreateOrUpdateOrganizationValues_shouldRefuse_whenAPathVariableIsBlank(
+            final String value) throws Exception {
+        final GitHubOrganizationsCustomPropertiesApi api = api();
+        final GitHubCreateOrUpdateOrganizationValuesPayload payload =
+                OrganizationsCatalogFixtures.createOrUpdateOrganizationValuesPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.customPropertiesForReposCreateOrUpdateOrganizationValues(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

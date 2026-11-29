@@ -10,9 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubSetSelfHostedRunnersPermissionsOrganizationPayloadTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenEnabledRepositoriesNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubSetSelfHostedRunnersPermissionsOrganizationPayload(null));
+    void constructor_shouldRefuseNull_whenEnabledRepositoriesIsNull() {
+        final GitHubSetSelfHostedRunnersPermissionsOrganizationPayloadBuilder builder =
+                GitHubSetSelfHostedRunnersPermissionsOrganizationPayloadBuilder.builder(
+                                ActionsCatalogFixtures.setSelfHostedRunnersPermissionsOrganizationPayload())
+                        .enabledRepositories(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("enabledRepositories");
     }

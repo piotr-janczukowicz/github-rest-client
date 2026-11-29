@@ -4,38 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubBillingUsageSummaryReportUserTest {
 
-    @Test
-    void constructor_shouldThrow_whenTimePeriodNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBillingUsageSummaryReportUserBuilder.builder(
-                        BillingCatalogFixtures.billingUsageSummaryReportUser())
-                .timePeriod(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("timePeriod");
+    private static GitHubBillingUsageSummaryReportUserBuilder valid() {
+        return GitHubBillingUsageSummaryReportUserBuilder.builder(
+                BillingCatalogFixtures.billingUsageSummaryReportUser());
     }
 
-    @Test
-    void constructor_shouldThrow_whenUserNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBillingUsageSummaryReportUserBuilder.builder(
-                        BillingCatalogFixtures.billingUsageSummaryReportUser())
-                .user(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("user");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("timePeriod", valid().timePeriod(null)),
+                Arguments.of("user", valid().user(null)),
+                Arguments.of("usageItems", valid().usageItems(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenUsageItemsNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBillingUsageSummaryReportUserBuilder.builder(
-                        BillingCatalogFixtures.billingUsageSummaryReportUser())
-                .usageItems(null)
-                .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubBillingUsageSummaryReportUserBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("usageItems");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

@@ -10,18 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubGetManageConfigApplyEventsFilterTest {
 
     @Test
-    void toQueryParameters_shouldBeEmpty_whenNothingSet() {
-        final Map<String, String> query =
-                GitHubGetManageConfigApplyEventsFilter.empty().toQueryParameters();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetManageConfigApplyEventsFilter filter = GitHubGetManageConfigApplyEventsFilterBuilder.builder()
+                .lastRequestId("last_request_id")
+                .build();
 
-        assertThat(query).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("last_request_id", "last_request_id"));
     }
 
     @Test
-    void toQueryParameters_shouldListEverything_whenAllSet() {
-        final Map<String, String> query = EnterpriseAdminCatalogFixtures.getManageConfigApplyEventsFilter()
-                .toQueryParameters();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetManageConfigApplyEventsFilter filter = GitHubGetManageConfigApplyEventsFilter.empty();
 
-        assertThat(query).containsExactly(Map.entry("last_request_id", "last_request_id"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

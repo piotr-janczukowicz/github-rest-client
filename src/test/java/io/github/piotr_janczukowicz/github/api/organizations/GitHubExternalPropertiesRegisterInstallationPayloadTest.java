@@ -10,50 +10,50 @@ import org.junit.jupiter.api.Test;
 class GitHubExternalPropertiesRegisterInstallationPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenDisplayNameNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubExternalPropertiesRegisterInstallationPayload(null, null));
+    void constructor_shouldRefuseNull_whenDisplayNameIsNull() {
+        final GitHubExternalPropertiesRegisterInstallationPayloadBuilder builder =
+                GitHubExternalPropertiesRegisterInstallationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload())
+                        .displayName(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("displayName");
     }
 
     @Test
-    void constructor_shouldThrow_whenDisplayNameEmpty() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubExternalPropertiesRegisterInstallationPayload(null, ""));
+    void constructor_shouldRefuse_whenDisplayNameIsTooShort() {
+        final GitHubExternalPropertiesRegisterInstallationPayloadBuilder builder =
+                GitHubExternalPropertiesRegisterInstallationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload())
+                        .displayName("");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenDisplayNameIsTooLong() {
+        final GitHubExternalPropertiesRegisterInstallationPayloadBuilder builder =
+                GitHubExternalPropertiesRegisterInstallationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload())
+                        .displayName("x".repeat(16));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenDisplayNameDoesNotMatchThePattern() {
+        final GitHubExternalPropertiesRegisterInstallationPayloadBuilder builder =
+                GitHubExternalPropertiesRegisterInstallationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload())
+                        .displayName("!");
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("displayName");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenDisplayNameTooLong() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubExternalPropertiesRegisterInstallationPayload(null, "a".repeat(16)));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("displayName");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenDisplayNameHasInvalidCharacters() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubExternalPropertiesRegisterInstallationPayload(null, "Acme Corp"));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("displayName");
-    }
-
-    @Test
-    void constructor_shouldAcceptDisplayName_whenAtBounds() {
-        assertThat(new GitHubExternalPropertiesRegisterInstallationPayload(null, "a").displayName())
-                .isEqualTo("a");
-        assertThat(new GitHubExternalPropertiesRegisterInstallationPayload(null, "a".repeat(15)).displayName())
-                .hasSize(15);
-    }
-
-    @Test
-    void constructor_shouldLeaveInstallationIdNull_whenNull() {
-        final GitHubExternalPropertiesRegisterInstallationPayload payload =
-                new GitHubExternalPropertiesRegisterInstallationPayload(null, "Acme");
-
-        assertThat(payload.installationId()).isNull();
     }
 }

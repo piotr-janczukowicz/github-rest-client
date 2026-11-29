@@ -10,20 +10,26 @@ import org.junit.jupiter.api.Test;
 class GitHubRepositoryFineGrainedPermissionTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubRepositoryFineGrainedPermission value =
-                OrganizationsCatalogFixtures.repositoryFineGrainedPermission();
-        final GitHubRepositoryFineGrainedPermission expected =
-                OrganizationsCatalogFixtures.repositoryFineGrainedPermission();
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubRepositoryFineGrainedPermissionBuilder builder =
+                GitHubRepositoryFineGrainedPermissionBuilder.builder(
+                                OrganizationsCatalogFixtures.repositoryFineGrainedPermission())
+                        .name(null);
 
-        assertThat(value.name()).isEqualTo(expected.name());
-        assertThat(value.description()).isEqualTo(expected.description());
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubRepositoryFineGrainedPermission(null, "d"));
+    void constructor_shouldRefuseNull_whenDescriptionIsNull() {
+        final GitHubRepositoryFineGrainedPermissionBuilder builder =
+                GitHubRepositoryFineGrainedPermissionBuilder.builder(
+                                OrganizationsCatalogFixtures.repositoryFineGrainedPermission())
+                        .description(null);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("description");
     }
 }

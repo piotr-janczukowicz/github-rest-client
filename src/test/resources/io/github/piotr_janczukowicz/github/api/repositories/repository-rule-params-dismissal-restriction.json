@@ -1,9 +1,0 @@
-{
-  "enabled": true,
-  "allowed_actors": [
-    {
-      "id": 1,
-      "type": "Team"
-    }
-  ]
-}

@@ -10,9 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateTeamLegacyPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubUpdateTeamLegacyPayload(null, null, null, null, null, null, null));
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubUpdateTeamLegacyPayloadBuilder builder = GitHubUpdateTeamLegacyPayloadBuilder.builder(
+                        TeamsCatalogFixtures.updateTeamLegacyPayload())
+                .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }

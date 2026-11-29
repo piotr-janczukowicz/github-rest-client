@@ -10,15 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateIssueFieldOptionTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUpdateIssueFieldOption(null, null, null, null, 0));
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubUpdateIssueFieldOptionBuilder builder = GitHubUpdateIssueFieldOptionBuilder.builder(
+                        OrganizationsCatalogFixtures.updateIssueFieldOption())
+                .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrow_whenColorNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUpdateIssueFieldOption(null, "Backlog", null, null, 0));
+    void constructor_shouldRefuseNull_whenColorIsNull() {
+        final GitHubUpdateIssueFieldOptionBuilder builder = GitHubUpdateIssueFieldOptionBuilder.builder(
+                        OrganizationsCatalogFixtures.updateIssueFieldOption())
+                .color(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("color");
     }

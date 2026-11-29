@@ -5,662 +5,1656 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.GhesVersion;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubManagementCredentials;
-import io.github.piotr_janczukowicz.http.HttpHeaderNames;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.http.MultipartFormData;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
-import io.github.piotr_janczukowicz.test.TestHosts;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 @UnitTest
 class GitHubEnterpriseAdminManageGhesApiTest {
 
-    private static final URI GHES_BASE = TestHosts.GHES;
-    private static final String MANAGE = "https://ghe.example/manage/v1";
-    private static final GitHubManagementCredentials CREDENTIALS = new GitHubManagementCredentials("secret");
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubEnterpriseAdminManageGhesApi api() {
+        return new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.consoleCaller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenCallerNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubEnterpriseAdminManageGhesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getVersion_shouldSendBasicAuthOfTheConsole_whenCredentialsGiven() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-version.json") + "]"));
+    void getManageSsh_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        api().getVersion(CREDENTIALS);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageSsh(new GitHubManagementCredentials("secret")));
 
-        assertThat(request.headers().get(HttpHeaderNames.AUTHORIZATION)).contains("Basic YXBpX2tleTpzZWNyZXQ=");
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void getVersion_shouldThrow_whenCredentialsNull() {
+    void getManageSsh_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageSsh(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getManageSsh_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubManageSshKey.class, "manage-ssh-key.json") + "]"));
+
+        final List<GitHubManageSshKey> result = api().getManageSsh(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageSshKey());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/access/ssh");
+        });
+    }
+
+    @Test
+    void setManageSsh_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setManageSsh(
+                new GitHubManagementCredentials("secret"), EnterpriseAdminCatalogFixtures.manageSetSshPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setManageSsh_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setManageSsh(
+                new GitHubManagementCredentials("secret"), EnterpriseAdminCatalogFixtures.manageSetSshPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setManageSsh_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubManageSetSshResult.class, "manage-set-ssh-result.json")
+                                + "]"));
+
+        final List<GitHubManageSetSshResult> result = api().setManageSsh(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.manageSetSshPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageSetSshResult());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/access/ssh");
+        });
+    }
+
+    @Test
+    void setManageSsh_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
 
-        final Throwable thrown = catchThrowable(() -> api.getVersion(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("credentials");
-    }
-
-    @Test
-    void getManageSsh_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-ssh-key.json") + "]"));
-
-        final List<GitHubManageSshKey> result = api().getManageSsh(CREDENTIALS);
-
-        assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageSshKey());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/access/ssh");
-    }
-
-    @Test
-    void setManageSsh_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-set-ssh-result.json") + "]"));
-
-        final List<GitHubManageSetSshResult> result =
-                api().setManageSsh(CREDENTIALS, EnterpriseAdminCatalogFixtures.manageSetSshPayload());
-
-        assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageSetSshResult());
-        assertThat(line(captureSingleRequest())).startsWith("POST " + MANAGE + "/access/ssh");
-    }
-
-    @Test
-    void setManageSsh_shouldThrow_whenPayloadNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.setManageSsh(CREDENTIALS, null));
+        final Throwable thrown = catchThrowable(() -> api.setManageSsh(credentials, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteManageSsh_shouldReturnResult_whenResponseIsOk() throws Exception {
+    void deleteManageSsh_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteManageSsh(
+                new GitHubManagementCredentials("secret"), EnterpriseAdminCatalogFixtures.manageDeleteSshPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteManageSsh_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteManageSsh(
+                new GitHubManagementCredentials("secret"), EnterpriseAdminCatalogFixtures.manageDeleteSshPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteManageSsh_shouldReturnTheItems_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-delete-ssh-result.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubManageDeleteSshResult.class, "manage-delete-ssh-result.json")
+                                + "]"));
 
-        final List<GitHubManageDeleteSshResult> result =
-                api().deleteManageSsh(CREDENTIALS, EnterpriseAdminCatalogFixtures.manageDeleteSshPayload());
+        final List<GitHubManageDeleteSshResult> result = api().deleteManageSsh(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.manageDeleteSshPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageDeleteSshResult());
-        assertThat(line(captureSingleRequest())).startsWith("DELETE " + MANAGE + "/access/ssh");
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageDeleteSshResult());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /manage/v1/access/ssh");
+        });
     }
 
     @Test
-    void deleteManageSsh_shouldThrow_whenPayloadNull() {
+    void deleteManageSsh_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
 
-        final Throwable thrown = catchThrowable(() -> api.deleteManageSsh(CREDENTIALS, null));
+        final Throwable thrown = catchThrowable(() -> api.deleteManageSsh(credentials, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getChecksSystemRequirements_shouldReturnResult_whenResponseIsOk() throws Exception {
+    void getChecksSystemRequirements_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.getChecksSystemRequirements(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getChecksSystemRequirements_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.getChecksSystemRequirements(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getChecksSystemRequirements_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("manage-system-requirements.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubManageSystemRequirements.class, "manage-system-requirements.json")));
 
-        final GitHubManageSystemRequirements result = api().getChecksSystemRequirements(CREDENTIALS);
+        final GitHubManageSystemRequirements result =
+                api().getChecksSystemRequirements(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageSystemRequirements());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/checks/system-requirements");
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageSystemRequirements());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /manage/v1/checks/system-requirements");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
-    void getClusterStatus_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("manage-cluster-status.json")));
+    void getChecksSystemRequirements_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubManageClusterStatus result = api().getClusterStatus(CREDENTIALS);
+        final Throwable thrown =
+                catchThrowable(() -> api().getChecksSystemRequirements(new GitHubManagementCredentials("secret")));
 
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageClusterStatus());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/cluster/status");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void getManageConfigApplyStatus_shouldReturnResult_whenResponseIsOk() throws Exception {
+    void getClusterStatus_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getClusterStatus(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getClusterStatus_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getClusterStatus(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getClusterStatus_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("manage-config-apply-status.json")));
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubManageClusterStatus.class, "manage-cluster-status.json")));
 
-        final GitHubManageConfigApplyStatus result = api().getManageConfigApplyStatus(CREDENTIALS);
+        final GitHubManageClusterStatus result = api().getClusterStatus(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageConfigApplyStatus());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/config/apply");
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageClusterStatus());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/cluster/status");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
-    void getManageConfigApplyStatus_shouldSendFilter_whenFilterGiven() throws Exception {
+    void getClusterStatus_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().getClusterStatus(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getManageConfigApplyStatus_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageConfigApplyStatus(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getManageConfigApplyStatus_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageConfigApplyStatus(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getManageConfigApplyStatus_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("manage-config-apply-status.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubManageConfigApplyStatus.class, "manage-config-apply-status.json")));
+
+        final GitHubManageConfigApplyStatus result =
+                api().getManageConfigApplyStatus(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageConfigApplyStatus());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/config/apply");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getManageConfigApplyStatus_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().getManageConfigApplyStatus(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getManageConfigApplyStatus_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubManageConfigApplyStatus.class, "manage-config-apply-status.json")));
 
         api().getManageConfigApplyStatus(
-                        CREDENTIALS, EnterpriseAdminCatalogFixtures.getManageConfigApplyStatusFilter());
-        final String requestLine = line(captureSingleRequest());
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.getManageConfigApplyStatusFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestLine).contains("?");
+        assertThat(request.uri()).hasParameter("run_id", "run_id");
     }
 
     @Test
-    void getManageConfigApplyStatus_shouldThrow_whenFilterNull() {
+    void getManageConfigApplyStatus_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
 
-        final Throwable thrown = catchThrowable(() -> api.getManageConfigApplyStatus(CREDENTIALS, null));
+        final Throwable thrown = catchThrowable(() -> api.getManageConfigApplyStatus(credentials, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void postManageRunConfigApply_shouldReturnResult_whenResponseIsOk() throws Exception {
+    void postManageRunConfigApply_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.postManageRunConfigApply(
+                new GitHubManagementCredentials("secret"),
+                EnterpriseAdminCatalogFixtures.manageRunConfigApplyPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void postManageRunConfigApply_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.postManageRunConfigApply(
+                new GitHubManagementCredentials("secret"),
+                EnterpriseAdminCatalogFixtures.manageRunConfigApplyPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void postManageRunConfigApply_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("manage-run-config-apply-result.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubManageRunConfigApplyResult.class, "manage-run-config-apply-result.json")));
 
-        final GitHubManageRunConfigApplyResult result = api().postManageRunConfigApply(CREDENTIALS);
+        final GitHubManageRunConfigApplyResult result = api().postManageRunConfigApply(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.manageRunConfigApplyPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageRunConfigApplyResult());
-        assertThat(line(captureSingleRequest())).startsWith("POST " + MANAGE + "/config/apply");
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageRunConfigApplyResult());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/config/apply");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"run_id\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
     @Test
-    void postManageRunConfigApply_shouldSendPayload_whenPayloadGiven() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("manage-run-config-apply-result.json")));
+    void postManageRunConfigApply_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().postManageRunConfigApply(CREDENTIALS, EnterpriseAdminCatalogFixtures.manageRunConfigApplyPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().postManageRunConfigApply(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.manageRunConfigApplyPayload()));
 
-        assertThat(request.body().isAbsent()).isFalse();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void postManageRunConfigApply_shouldThrow_whenPayloadNull() {
+    void postManageRunConfigApply_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
 
-        final Throwable thrown = catchThrowable(() -> api.postManageRunConfigApply(CREDENTIALS, null));
+        final Throwable thrown = catchThrowable(() -> api.postManageRunConfigApply(credentials, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getManageConfigApplyEvents_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("manage-config-apply-events.json")));
+    void postManageRunConfigApplyWithoutBody_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        final GitHubManageConfigApplyEvents result = api().getManageConfigApplyEvents(CREDENTIALS);
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.postManageRunConfigApply(new GitHubManagementCredentials("secret")));
 
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageConfigApplyEvents());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/config/apply/events");
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void getManageConfigApplyEvents_shouldSendFilter_whenFilterGiven() throws Exception {
+    void postManageRunConfigApplyWithoutBody_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.postManageRunConfigApply(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void postManageRunConfigApplyWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("manage-config-apply-events.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubManageRunConfigApplyResult.class, "manage-run-config-apply-result.json")));
+
+        final GitHubManageRunConfigApplyResult result =
+                api().postManageRunConfigApply(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageRunConfigApplyResult());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/config/apply");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void postManageRunConfigApplyWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().postManageRunConfigApply(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getManageConfigApplyEvents_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageConfigApplyEvents(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getManageConfigApplyEvents_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageConfigApplyEvents(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getManageConfigApplyEvents_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubManageConfigApplyEvents.class, "manage-config-apply-events.json")));
+
+        final GitHubManageConfigApplyEvents result =
+                api().getManageConfigApplyEvents(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageConfigApplyEvents());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/config/apply/events");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getManageConfigApplyEvents_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().getManageConfigApplyEvents(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getManageConfigApplyEvents_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubManageConfigApplyEvents.class, "manage-config-apply-events.json")));
 
         api().getManageConfigApplyEvents(
-                        CREDENTIALS, EnterpriseAdminCatalogFixtures.getManageConfigApplyEventsFilter());
-        final String requestLine = line(captureSingleRequest());
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.getManageConfigApplyEventsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestLine).contains("?");
+        assertThat(request.uri()).hasParameter("last_request_id", "last_request_id");
     }
 
     @Test
-    void getManageConfigApplyEvents_shouldThrow_whenFilterNull() {
+    void getManageConfigApplyEvents_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
 
-        final Throwable thrown = catchThrowable(() -> api.getManageConfigApplyEvents(CREDENTIALS, null));
+        final Throwable thrown = catchThrowable(() -> api.getManageConfigApplyEvents(credentials, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void licenseInfo_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("manage-license-info.json")));
+    void initializeInstanceConfiguration_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        final GitHubManageLicenseInfo result = api().licenseInfo(CREDENTIALS);
+        final Throwable thrown = catchThrowable(() -> otherFlavor.initializeInstanceConfiguration(
+                new GitHubManagementCredentials("secret"),
+                MultipartFormData.builder().text("field", "value").build()));
 
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageLicenseInfo());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/config/license");
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void licenseCheck_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("manage-license-check.json")));
+    void initializeInstanceConfiguration_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        final GitHubManageLicenseCheck result = api().licenseCheck(CREDENTIALS);
+        final Throwable thrown = catchThrowable(() -> otherFlavor.initializeInstanceConfiguration(
+                new GitHubManagementCredentials("secret"),
+                MultipartFormData.builder().text("field", "value").build()));
 
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageLicenseCheck());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/config/license/check");
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
     @Test
-    void getConfigNodes_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("manage-config-nodes.json")));
+    void initializeInstanceConfiguration_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final GitHubManageConfigNodes result = api().getConfigNodes(CREDENTIALS);
+        api().initializeInstanceConfiguration(
+                        new GitHubManagementCredentials("secret"),
+                        MultipartFormData.builder().text("field", "value").build());
 
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageConfigNodes());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/config/nodes");
-    }
-
-    @Test
-    void getConfigNodes_shouldSendFilter_whenFilterGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("manage-config-nodes.json")));
-
-        api().getConfigNodes(CREDENTIALS, EnterpriseAdminCatalogFixtures.getConfigNodesFilter());
-        final String requestLine = line(captureSingleRequest());
-
-        assertThat(requestLine).contains("?");
-    }
-
-    @Test
-    void getConfigNodes_shouldThrow_whenFilterNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getConfigNodes(CREDENTIALS, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-    }
-
-    @Test
-    void getManageSettings_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("manage-settings.json")));
-
-        final GitHubManageSettings result = api().getManageSettings(CREDENTIALS);
-
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageSettings());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/config/settings");
-    }
-
-    @Test
-    void setManageSettings_shouldPutSettings_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().setManageSettings(CREDENTIALS, Map.of("public_pages", true));
-        final HttpRequest request = captureSingleRequest();
-
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(line(request)).isEqualTo("PUT " + MANAGE + "/config/settings");
-            softly.assertThat(new String(request.body().bytes(), StandardCharsets.UTF_8))
-                    .contains("public_pages");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/config/init");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("name=\"field\"");
         });
     }
 
     @Test
-    void setManageSettings_shouldThrow_whenSettingsNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
+    void initializeInstanceConfiguration_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> api.setManageSettings(CREDENTIALS, null));
+        final Throwable thrown = catchThrowable(() -> api().initializeInstanceConfiguration(
+                        new GitHubManagementCredentials("secret"),
+                        MultipartFormData.builder().text("field", "value").build()));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("settings");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void setManageSettings_shouldThrowNullPointerException_whenSettingsHoldsNullValue() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-        final Map<String, Object> settings = new HashMap<>();
-        settings.put("public_pages", null);
+    void licenseInfo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        final Throwable thrown = catchThrowable(() -> api.setManageSettings(CREDENTIALS, settings));
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.licenseInfo(new GitHubManagementCredentials("secret")));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void getManageMaintenance_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-maintenance-status.json") + "]"));
+    void licenseInfo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        final List<GitHubManageMaintenanceStatus> result = api().getManageMaintenance(CREDENTIALS);
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.licenseInfo(new GitHubManagementCredentials("secret")));
 
-        assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageMaintenanceStatus());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/maintenance");
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
     @Test
-    void getManageMaintenance_shouldSendFilter_whenFilterGiven() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-maintenance-status.json") + "]"));
-
-        api().getManageMaintenance(CREDENTIALS, EnterpriseAdminCatalogFixtures.getManageMaintenanceFilter());
-        final String requestLine = line(captureSingleRequest());
-
-        assertThat(requestLine).contains("?");
-    }
-
-    @Test
-    void getManageMaintenance_shouldThrow_whenFilterNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getManageMaintenance(CREDENTIALS, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-    }
-
-    @Test
-    void setManageMaintenance_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-set-maintenance-result.json") + "]"));
-
-        final List<GitHubManageSetMaintenanceResult> result =
-                api().setManageMaintenance(CREDENTIALS, EnterpriseAdminCatalogFixtures.manageSetMaintenancePayload());
-
-        assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageSetMaintenanceResult());
-        assertThat(line(captureSingleRequest())).startsWith("POST " + MANAGE + "/maintenance");
-    }
-
-    @Test
-    void setManageMaintenance_shouldThrow_whenPayloadNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.setManageMaintenance(CREDENTIALS, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void getReplicationStatus_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("manage-replication-status.json")));
-
-        final GitHubManageReplicationStatus result = api().getReplicationStatus(CREDENTIALS);
-
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageReplicationStatus());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/replication/status");
-    }
-
-    @Test
-    void getReplicationStatus_shouldSendFilter_whenFilterGiven() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("manage-replication-status.json")));
-
-        api().getReplicationStatus(CREDENTIALS, EnterpriseAdminCatalogFixtures.getReplicationStatusFilter());
-        final String requestLine = line(captureSingleRequest());
-
-        assertThat(requestLine).contains("?");
-    }
-
-    @Test
-    void getReplicationStatus_shouldThrow_whenFilterNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getReplicationStatus(CREDENTIALS, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-    }
-
-    @Test
-    void applyManageUpgrade_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-apply-upgrade-result.json") + "]"));
-
-        final List<GitHubManageApplyUpgradeResult> result =
-                api().applyManageUpgrade(CREDENTIALS, EnterpriseAdminCatalogFixtures.manageApplyUpgradePayload());
-
-        assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageApplyUpgradeResult());
-        assertThat(line(captureSingleRequest())).startsWith("POST " + MANAGE + "/upgrade/apply");
-    }
-
-    @Test
-    void applyManageUpgrade_shouldThrow_whenPayloadNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.applyManageUpgrade(CREDENTIALS, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void getManageUpgradeDownloadStatus_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("manage-upgrade-download-status.json")));
-
-        final GitHubManageUpgradeDownloadStatus result = api().getManageUpgradeDownloadStatus(CREDENTIALS);
-
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageUpgradeDownloadStatus());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/upgrade/download/status");
-    }
-
-    @Test
-    void getManageUpgradeDownloadStatus_shouldSendFilter_whenFilterGiven() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("manage-upgrade-download-status.json")));
-
-        api().getManageUpgradeDownloadStatus(
-                        CREDENTIALS, EnterpriseAdminCatalogFixtures.getManageUpgradeDownloadStatusFilter());
-        final String requestLine = line(captureSingleRequest());
-
-        assertThat(requestLine).contains("?");
-    }
-
-    @Test
-    void getManageUpgradeDownloadStatus_shouldThrow_whenFilterNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getManageUpgradeDownloadStatus(CREDENTIALS, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-    }
-
-    @Test
-    void getManageUpgradeStatus_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-upgrade-status.json") + "]"));
-
-        final List<GitHubManageUpgradeStatus> result = api().getManageUpgradeStatus(CREDENTIALS);
-
-        assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageUpgradeStatus());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/upgrade/status");
-    }
-
-    @Test
-    void getManageUpgradeStatus_shouldSendFilter_whenFilterGiven() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-upgrade-status.json") + "]"));
-
-        api().getManageUpgradeStatus(CREDENTIALS, EnterpriseAdminCatalogFixtures.getManageUpgradeStatusFilter());
-        final String requestLine = line(captureSingleRequest());
-
-        assertThat(requestLine).contains("?");
-    }
-
-    @Test
-    void getManageUpgradeStatus_shouldThrow_whenFilterNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getManageUpgradeStatus(CREDENTIALS, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-    }
-
-    @Test
-    void getVersion_shouldReturnResult_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-version.json") + "]"));
-
-        final List<GitHubManageVersion> result = api().getVersion(CREDENTIALS);
-
-        assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageVersion());
-        assertThat(line(captureSingleRequest())).startsWith("GET " + MANAGE + "/version");
-    }
-
-    @Test
-    void getVersion_shouldSendFilter_whenFilterGiven() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("manage-version.json") + "]"));
-
-        api().getVersion(CREDENTIALS, EnterpriseAdminCatalogFixtures.getVersionFilter());
-        final String requestLine = line(captureSingleRequest());
-
-        assertThat(requestLine).contains("?");
-    }
-
-    @Test
-    void getVersion_shouldThrow_whenFilterNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getVersion(CREDENTIALS, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-    }
-
-    @Test
-    void initializeInstanceConfiguration_shouldSendMultipartWithLicenseAndPassword_whenPayloadGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), null));
-
-        api().initializeInstanceConfiguration(CREDENTIALS, EnterpriseAdminCatalogFixtures.manageConfigInitPayload());
-        final HttpRequest request = captureSingleRequest();
-        final String body = new String(request.body().bytes(), StandardCharsets.UTF_8);
-
-        assertSoftly(softly -> {
-            softly.assertThat(line(request)).isEqualTo("POST " + MANAGE + "/config/init");
-            softly.assertThat(
-                            request.headers().get(HttpHeaderNames.CONTENT_TYPE).orElse(""))
-                    .startsWith("multipart/form-data; boundary=");
-            softly.assertThat(body).contains("name=\"license\"; filename=\"license.ghl\"");
-            softly.assertThat(body).contains("name=\"password\"");
-        });
-    }
-
-    @Test
-    void initializeInstanceConfiguration_shouldThrow_whenPayloadNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.initializeInstanceConfiguration(CREDENTIALS, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void licenseUpload_shouldSendMultipartLicense_whenPayloadGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
-
-        api().licenseUpload(CREDENTIALS, EnterpriseAdminCatalogFixtures.manageUploadLicensePayload());
-        final HttpRequest request = captureSingleRequest();
-        final String body = new String(request.body().bytes(), StandardCharsets.UTF_8);
-
-        assertSoftly(softly -> {
-            softly.assertThat(line(request)).isEqualTo("PUT " + MANAGE + "/config/license");
-            softly.assertThat(body).contains("name=\"license\"; filename=\"license.ghl\"");
-        });
-    }
-
-    @Test
-    void licenseUpload_shouldSendApply_whenFilterGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
-
-        api().licenseUpload(
-                        CREDENTIALS,
-                        EnterpriseAdminCatalogFixtures.manageUploadLicensePayload(),
-                        EnterpriseAdminCatalogFixtures.licenseUploadFilter());
-        final HttpRequest request = captureSingleRequest();
-
-        assertThat(line(request)).isEqualTo("PUT " + MANAGE + "/config/license?apply=true");
-    }
-
-    @Test
-    void licenseUpload_shouldThrow_whenPayloadNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.licenseUpload(CREDENTIALS, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @Test
-    void licenseUpload_shouldThrow_whenFilterNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
-        final GitHubManageUploadLicensePayload payload = EnterpriseAdminCatalogFixtures.manageUploadLicensePayload();
-
-        final Throwable thrown = catchThrowable(() -> api.licenseUpload(CREDENTIALS, payload, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-    }
-
-    @Test
-    void downloadManageUpgrade_shouldReturnNodes_whenResponseIsOk() throws Exception {
+    void licenseInfo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(
-                        response(HttpStatus.OK.code(), "[" + json("manage-download-upgrade-node-result.json") + "]"));
+                        response(200, FileUtils.readString(GitHubManageLicenseInfo.class, "manage-license-info.json")));
 
-        final GitHubManageDownloadUpgradeResult result = api().downloadManageUpgrade(CREDENTIALS);
-
-        assertThat(result)
-                .isEqualTo(new GitHubManageDownloadUpgradeNodes(
-                        List.of(EnterpriseAdminCatalogFixtures.manageDownloadUpgradeNodeResult())));
-    }
-
-    @Test
-    void downloadManageUpgrade_shouldReturnOrchestration_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.ACCEPTED.code(), json("manage-download-upgrade-orchestration.json")));
-
-        final GitHubManageDownloadUpgradeResult result = api().downloadManageUpgrade(CREDENTIALS);
-
-        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageDownloadUpgradeOrchestration());
-    }
-
-    @Test
-    void downloadManageUpgrade_shouldSendPayload_whenPayloadGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
-
-        api().downloadManageUpgrade(CREDENTIALS, EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubManageLicenseInfo result = api().licenseInfo(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(line(request)).isEqualTo("POST " + MANAGE + "/upgrade/download");
-            softly.assertThat(request.body().isAbsent()).isFalse();
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageLicenseInfo());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/config/license");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void downloadManageUpgrade_shouldThrow_whenPayloadNull() {
-        final GitHubEnterpriseAdminManageGhesApi api = api();
+    void licenseInfo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> api.downloadManageUpgrade(CREDENTIALS, null));
+        final Throwable thrown = catchThrowable(() -> api().licenseInfo(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void licenseUpload_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.licenseUpload(
+                new GitHubManagementCredentials("secret"),
+                MultipartFormData.builder().text("field", "value").build()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void licenseUpload_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.licenseUpload(
+                new GitHubManagementCredentials("secret"),
+                MultipartFormData.builder().text("field", "value").build()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void licenseUpload_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().licenseUpload(
+                        new GitHubManagementCredentials("secret"),
+                        MultipartFormData.builder().text("field", "value").build());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /manage/v1/config/license");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("name=\"field\"");
+        });
+    }
+
+    @Test
+    void licenseUpload_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().licenseUpload(
+                        new GitHubManagementCredentials("secret"),
+                        MultipartFormData.builder().text("field", "value").build()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void licenseUpload_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().licenseUpload(
+                        new GitHubManagementCredentials("secret"),
+                        MultipartFormData.builder().text("field", "value").build(),
+                        EnterpriseAdminCatalogFixtures.licenseUploadFilter());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertThat(request.uri()).hasParameter("apply", "true");
+    }
+
+    @Test
+    void licenseUpload_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
+        final MultipartFormData form =
+                MultipartFormData.builder().text("field", "value").build();
+
+        final Throwable thrown = catchThrowable(() -> api.licenseUpload(credentials, form, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void licenseCheck_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.licenseCheck(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void licenseCheck_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.licenseCheck(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void licenseCheck_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubManageLicenseCheck.class, "manage-license-check.json")));
+
+        final GitHubManageLicenseCheck result = api().licenseCheck(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageLicenseCheck());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/config/license/check");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void licenseCheck_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().licenseCheck(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getConfigNodes_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getConfigNodes(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getConfigNodes_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getConfigNodes(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getConfigNodes_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubManageConfigNodes.class, "manage-config-nodes.json")));
+
+        final GitHubManageConfigNodes result = api().getConfigNodes(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageConfigNodes());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/config/nodes");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getConfigNodes_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getConfigNodes(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getConfigNodes_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubManageConfigNodes.class, "manage-config-nodes.json")));
+
+        api().getConfigNodes(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.getConfigNodesFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("uuid", "uuid");
+    }
+
+    @Test
+    void getConfigNodes_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
+
+        final Throwable thrown = catchThrowable(() -> api.getConfigNodes(credentials, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getManageSettings_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageSettings(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getManageSettings_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageSettings(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getManageSettings_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubManageSettings.class, "manage-settings.json")));
+
+        final GitHubManageSettings result = api().getManageSettings(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageSettings());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/config/settings");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getManageSettings_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().getManageSettings(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setManageSettings_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.setManageSettings(new GitHubManagementCredentials("secret"), Map.of("alpha", "x")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setManageSettings_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.setManageSettings(new GitHubManagementCredentials("secret"), Map.of("alpha", "x")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setManageSettings_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().setManageSettings(new GitHubManagementCredentials("secret"), Map.of("alpha", "x"));
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /manage/v1/config/settings");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"alpha\":");
+        });
+    }
+
+    @Test
+    void setManageSettings_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().setManageSettings(new GitHubManagementCredentials("secret"), Map.of("alpha", "x")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getManageMaintenance_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageMaintenance(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getManageMaintenance_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageMaintenance(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getManageMaintenance_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubManageMaintenanceStatus.class, "manage-maintenance-status.json")
+                                + "]"));
+
+        final List<GitHubManageMaintenanceStatus> result =
+                api().getManageMaintenance(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageMaintenanceStatus());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/maintenance");
+        });
+    }
+
+    @Test
+    void getManageMaintenance_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
+
+        final Throwable thrown = catchThrowable(() -> api.getManageMaintenance(credentials, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setManageMaintenance_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setManageMaintenance(
+                new GitHubManagementCredentials("secret"),
+                EnterpriseAdminCatalogFixtures.manageSetMaintenancePayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setManageMaintenance_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setManageMaintenance(
+                new GitHubManagementCredentials("secret"),
+                EnterpriseAdminCatalogFixtures.manageSetMaintenancePayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setManageMaintenance_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubManageSetMaintenanceResult.class, "manage-set-maintenance-result.json")
+                                + "]"));
+
+        final List<GitHubManageSetMaintenanceResult> result = api().setManageMaintenance(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.manageSetMaintenancePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageSetMaintenanceResult());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/maintenance");
+        });
+    }
+
+    @Test
+    void setManageMaintenance_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
+
+        final Throwable thrown = catchThrowable(() -> api.setManageMaintenance(credentials, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private GitHubEnterpriseAdminManageGhesApi api() {
-        return new GitHubEnterpriseAdminManageGhesApi(TestClients.caller(GHES_BASE, transport));
+    @Test
+    void getReplicationStatus_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getReplicationStatus(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubEnterpriseAdminManageGhesApiTest.class, fileName);
+    @Test
+    void getReplicationStatus_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getReplicationStatus(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void getReplicationStatus_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubManageReplicationStatus.class, "manage-replication-status.json")));
+
+        final GitHubManageReplicationStatus result =
+                api().getReplicationStatus(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageReplicationStatus());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/replication/status");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    private static String line(final HttpRequest request) {
-        return request.method() + " " + request.uri();
+    @Test
+    void getReplicationStatus_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().getReplicationStatus(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getReplicationStatus_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubManageReplicationStatus.class, "manage-replication-status.json")));
+
+        api().getReplicationStatus(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.getReplicationStatusFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("uuid", "uuid");
+    }
+
+    @Test
+    void getReplicationStatus_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
+
+        final Throwable thrown = catchThrowable(() -> api.getReplicationStatus(credentials, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void applyManageUpgrade_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.applyManageUpgrade(
+                new GitHubManagementCredentials("secret"), EnterpriseAdminCatalogFixtures.manageApplyUpgradePayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void applyManageUpgrade_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.applyManageUpgrade(
+                new GitHubManagementCredentials("secret"), EnterpriseAdminCatalogFixtures.manageApplyUpgradePayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void applyManageUpgrade_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubEnterpriseAdminManageGhesApi oldGhes =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 21)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.applyManageUpgrade(
+                new GitHubManagementCredentials("secret"), EnterpriseAdminCatalogFixtures.manageApplyUpgradePayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void applyManageUpgrade_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi oldGhes =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 21)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.applyManageUpgrade(
+                new GitHubManagementCredentials("secret"), EnterpriseAdminCatalogFixtures.manageApplyUpgradePayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void applyManageUpgrade_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubManageApplyUpgradeResult.class, "manage-apply-upgrade-result.json")
+                                + "]"));
+
+        final List<GitHubManageApplyUpgradeResult> result = api().applyManageUpgrade(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.manageApplyUpgradePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageApplyUpgradeResult());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/upgrade/apply");
+        });
+    }
+
+    @Test
+    void applyManageUpgrade_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
+
+        final Throwable thrown = catchThrowable(() -> api.applyManageUpgrade(credentials, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void downloadManageUpgrade_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.downloadManageUpgrade(
+                new GitHubManagementCredentials("secret"),
+                EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void downloadManageUpgrade_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.downloadManageUpgrade(
+                new GitHubManagementCredentials("secret"),
+                EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void downloadManageUpgrade_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubEnterpriseAdminManageGhesApi oldGhes =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 21)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.downloadManageUpgrade(
+                new GitHubManagementCredentials("secret"),
+                EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void downloadManageUpgrade_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi oldGhes =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 21)));
+
+        final Throwable thrown = catchThrowable(() -> oldGhes.downloadManageUpgrade(
+                new GitHubManagementCredentials("secret"),
+                EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void downloadManageUpgrade_shouldReturnOk_whenTheStatusIs200() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubManageDownloadUpgradeNodeResult.class,
+                                        "manage-download-upgrade-node-result.json")
+                                + "]"));
+
+        final GitHubManageDownloadUpgradeResult result = api().downloadManageUpgrade(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(new GitHubManageDownloadUpgradeResult.Ok(
+                            List.of(EnterpriseAdminCatalogFixtures.manageDownloadUpgradeNodeResult())));
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/upgrade/download");
+        });
+    }
+
+    @Test
+    void downloadManageUpgrade_shouldReturnAccepted_whenTheStatusIs202() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        202,
+                        FileUtils.readString(
+                                GitHubManageDownloadUpgradeOrchestration.class,
+                                "manage-download-upgrade-orchestration.json")));
+
+        final GitHubManageDownloadUpgradeResult result = api().downloadManageUpgrade(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(new GitHubManageDownloadUpgradeResult.Accepted(
+                            EnterpriseAdminCatalogFixtures.manageDownloadUpgradeOrchestration()));
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/upgrade/download");
+        });
+    }
+
+    @Test
+    void downloadManageUpgrade_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().downloadManageUpgrade(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void downloadManageUpgrade_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
+
+        final Throwable thrown = catchThrowable(() -> api.downloadManageUpgrade(credentials, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void downloadManageUpgradeWithoutBody_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.downloadManageUpgrade(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void downloadManageUpgradeWithoutBody_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.downloadManageUpgrade(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void downloadManageUpgradeWithoutBody_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubEnterpriseAdminManageGhesApi oldGhes =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 21)));
+
+        final Throwable thrown =
+                catchThrowable(() -> oldGhes.downloadManageUpgrade(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void downloadManageUpgradeWithoutBody_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi oldGhes =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 21)));
+
+        final Throwable thrown =
+                catchThrowable(() -> oldGhes.downloadManageUpgrade(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void downloadManageUpgradeWithoutBody_shouldReturnOk_whenTheStatusIs200() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubManageDownloadUpgradeNodeResult.class,
+                                        "manage-download-upgrade-node-result.json")
+                                + "]"));
+
+        final GitHubManageDownloadUpgradeResult result =
+                api().downloadManageUpgrade(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(new GitHubManageDownloadUpgradeResult.Ok(
+                            List.of(EnterpriseAdminCatalogFixtures.manageDownloadUpgradeNodeResult())));
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/upgrade/download");
+        });
+    }
+
+    @Test
+    void downloadManageUpgradeWithoutBody_shouldReturnAccepted_whenTheStatusIs202() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        202,
+                        FileUtils.readString(
+                                GitHubManageDownloadUpgradeOrchestration.class,
+                                "manage-download-upgrade-orchestration.json")));
+
+        final GitHubManageDownloadUpgradeResult result =
+                api().downloadManageUpgrade(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(new GitHubManageDownloadUpgradeResult.Accepted(
+                            EnterpriseAdminCatalogFixtures.manageDownloadUpgradeOrchestration()));
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/upgrade/download");
+        });
+    }
+
+    @Test
+    void downloadManageUpgradeWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().downloadManageUpgrade(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getManageUpgradeDownloadStatus_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.getManageUpgradeDownloadStatus(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getManageUpgradeDownloadStatus_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.getManageUpgradeDownloadStatus(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getManageUpgradeDownloadStatus_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubEnterpriseAdminManageGhesApi oldGhes =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 21)));
+
+        final Throwable thrown =
+                catchThrowable(() -> oldGhes.getManageUpgradeDownloadStatus(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getManageUpgradeDownloadStatus_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi oldGhes =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 21)));
+
+        final Throwable thrown =
+                catchThrowable(() -> oldGhes.getManageUpgradeDownloadStatus(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getManageUpgradeDownloadStatus_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubManageUpgradeDownloadStatus.class, "manage-upgrade-download-status.json")));
+
+        final GitHubManageUpgradeDownloadStatus result =
+                api().getManageUpgradeDownloadStatus(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.manageUpgradeDownloadStatus());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/upgrade/download/status");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getManageUpgradeDownloadStatus_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().getManageUpgradeDownloadStatus(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getManageUpgradeDownloadStatus_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubManageUpgradeDownloadStatus.class, "manage-upgrade-download-status.json")));
+
+        api().getManageUpgradeDownloadStatus(
+                        new GitHubManagementCredentials("secret"),
+                        EnterpriseAdminCatalogFixtures.getManageUpgradeDownloadStatusFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("uuid", "uuid");
+    }
+
+    @Test
+    void getManageUpgradeDownloadStatus_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
+
+        final Throwable thrown = catchThrowable(() -> api.getManageUpgradeDownloadStatus(credentials, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getManageUpgradeStatus_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageUpgradeStatus(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getManageUpgradeStatus_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getManageUpgradeStatus(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getManageUpgradeStatus_shouldRefuse_whenTheGhesVersionIsTooOld() {
+        final GitHubEnterpriseAdminManageGhesApi oldGhes =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 21)));
+
+        final Throwable thrown =
+                catchThrowable(() -> oldGhes.getManageUpgradeStatus(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getManageUpgradeStatus_shouldSendNoRequest_whenTheGhesVersionIsTooOld() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi oldGhes =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, new GhesVersion(3, 21)));
+
+        final Throwable thrown =
+                catchThrowable(() -> oldGhes.getManageUpgradeStatus(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getManageUpgradeStatus_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubManageUpgradeStatus.class, "manage-upgrade-status.json")
+                                + "]"));
+
+        final List<GitHubManageUpgradeStatus> result =
+                api().getManageUpgradeStatus(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageUpgradeStatus());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/upgrade/status");
+        });
+    }
+
+    @Test
+    void getManageUpgradeStatus_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
+
+        final Throwable thrown = catchThrowable(() -> api.getManageUpgradeStatus(credentials, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getVersion_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getVersion(new GitHubManagementCredentials("secret")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getVersion_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi otherFlavor =
+                new GitHubEnterpriseAdminManageGhesApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getVersion(new GitHubManagementCredentials("secret")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getVersion_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubManageVersion.class, "manage-version.json") + "]"));
+
+        final List<GitHubManageVersion> result = api().getVersion(new GitHubManagementCredentials("secret"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.manageVersion());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /manage/v1/version");
+        });
+    }
+
+    @Test
+    void getVersion_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
+
+        final Throwable thrown = catchThrowable(() -> api.getVersion(credentials, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

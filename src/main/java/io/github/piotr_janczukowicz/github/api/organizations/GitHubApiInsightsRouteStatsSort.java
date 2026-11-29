@@ -1,14 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** API Insights route stats sort query parameter item. */
-@CatalogSchema("components/parameters/api-insights-route-stats-sort/schema/items")
 public enum GitHubApiInsightsRouteStatsSort {
     LAST_RATE_LIMITED_TIMESTAMP("last_rate_limited_timestamp"),
     LAST_REQUEST_TIMESTAMP("last_request_timestamp"),
@@ -17,40 +12,30 @@ public enum GitHubApiInsightsRouteStatsSort {
     API_ROUTE("api_route"),
     TOTAL_REQUEST_COUNT("total_request_count");
 
-    private static final EnumUtils.WireIndex<GitHubApiInsightsRouteStatsSort> WIRE_INDEX =
-            EnumUtils.index(GitHubApiInsightsRouteStatsSort.class, GitHubApiInsightsRouteStatsSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubApiInsightsRouteStatsSort> VALUE_INDEX =
+            EnumUtils.index(GitHubApiInsightsRouteStatsSort.class, GitHubApiInsightsRouteStatsSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubApiInsightsRouteStatsSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubApiInsightsRouteStatsSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Route stats sort field from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching sort field
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known sort field
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubApiInsightsRouteStatsSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub API insights route stats sort: " + value));
+    public static GitHubApiInsightsRouteStatsSort of(final String value) {
+        return VALUE_INDEX.require(value, "api insights route stats sort");
     }
 }

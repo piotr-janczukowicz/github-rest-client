@@ -2,13 +2,13 @@
   "total_count": 1,
   "actions_caches": [
     {
-      "id": 1,
-      "ref": "ref-sample",
-      "key": "key-sample",
-      "version": "version-sample",
-      "last_accessed_at": "2024-01-02T03:04:05Z",
-      "created_at": "2024-01-02T03:04:05Z",
-      "size_in_bytes": 1
+      "id": 3000000000,
+      "ref": "refs/heads/main",
+      "key": "Linux-node-958aff96db2d75d67787d1e634ae70b659de937b",
+      "version": "73885106f58cc52a7df9ec4d4a5622a5614813162cb516c759a30af6bf56e6f0",
+      "last_accessed_at": "2026-01-01T00:00:00Z",
+      "created_at": "2026-01-01T00:00:00Z",
+      "size_in_bytes": 3000000000
     }
   ]
 }

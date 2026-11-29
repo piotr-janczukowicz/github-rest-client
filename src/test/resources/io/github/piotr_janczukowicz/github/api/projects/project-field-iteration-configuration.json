@@ -1,11 +1,11 @@
 {
   "start_date": "2026-01-01",
-  "duration": 14,
+  "duration": 1,
   "iterations": [
     {
-      "title": "Sprint 1",
+      "title": "title",
       "start_date": "2026-01-01",
-      "duration": 14
+      "duration": 1
     }
   ]
 }

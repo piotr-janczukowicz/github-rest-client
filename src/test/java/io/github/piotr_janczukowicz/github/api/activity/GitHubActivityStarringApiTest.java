@@ -1,395 +1,902 @@
 package io.github.piotr_janczukowicz.github.api.activity;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.ACCEPT;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRepository;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.github.api.users.UsersCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubActivityStarringApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String USERNAME = "octocat";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubActivityStarringApi api() {
+        return new GitHubActivityStarringApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubActivityStarringApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listStargazersWithStarredAt_shouldSendStarMediaType_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("stargazer.json") + "]"));
+    void listStargazersForRepo_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        final GitHubPage<GitHubStargazer> page = api().listStargazersWithStarredAt(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubSimpleUser> page = api().listStargazersForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/stargazers");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listStargazersForRepo_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
+
+        final GitHubPage<GitHubSimpleUser> page =
+                api().listStargazersForRepo("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleUser());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/stargazers");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listStargazersForRepo_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listStargazersForRepo("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listStargazersForRepo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActivityStarringApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listStargazersForRepo("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listStargazersForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listStargazersForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listStargazersForRepoWithStarredAt_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubStargazer.class, "stargazer.json") + "]"));
+
+        final GitHubPage<GitHubStargazer> page = api().listStargazersForRepoWithStarredAt("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.stargazer());
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/vnd.github.star+json");
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/stargazers?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/stargazers");
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.star+json");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listStargazersForRepo_shouldRequestStargazersPath_whenResponseIsOk() throws Exception {
+    void listStargazersForRepoWithStarredAt_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubStargazer.class, "stargazer.json") + "]"));
+
+        final GitHubPage<GitHubStargazer> page =
+                api().listStargazersForRepoWithStarredAt("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.stargazer());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/stargazers");
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.star+json");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listStargazersForRepoWithStarredAt_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listStargazersForRepoWithStarredAt("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listStargazersForRepoWithStarredAt_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActivityStarringApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listStargazersForRepoWithStarredAt("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listStargazersForRepoWithStarredAt_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listStargazersForRepoWithStarredAt(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getStargazerCountForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubActivityStarringApi otherFlavor =
+                new GitHubActivityStarringApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getStargazerCountForRepo("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getStargazerCountForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubActivityStarringApi otherFlavor =
+                new GitHubActivityStarringApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getStargazerCountForRepo("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getStargazerCountForRepo_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.OK.code(),
-                        "[" + FileUtils.readString(UsersCatalogFixtures.class, "simple-user-octocat.json") + "]"));
+                        200,
+                        FileUtils.readString(
+                                GitHubGetStargazerCountForRepoResponse.class,
+                                "get-stargazer-count-for-repo-response.json")));
 
-        final GitHubPage<GitHubSimpleUser> page = api().listStargazersForRepo(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(UsersCatalogFixtures.octocat());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/stargazers?page=1&"
-                            + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void listReposStarredByUser_shouldRequestUserStarredPath_whenUsernameOnly() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), listRepositoryJson()));
-
-        final GitHubPage<GitHubRepository> page = api().listReposStarredByUser(USERNAME);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubGetStargazerCountForRepoResponse result = api().getStargazerCountForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(RepositoriesCatalogFixtures.teamEnvironmentRepository());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/users/octocat/starred?page=1&" + TestClients.perPageQuery());
-        });
-    }
-
-    @Test
-    void getStargazerCountForRepo_shouldReturnCount_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("get-stargazer-count-for-repo-response.json")));
-
-        final GitHubGetStargazerCountForRepoResponse count = api().getStargazerCountForRepo(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(count).isEqualTo(ActivityCatalogFixtures.getStargazerCountForRepoResponse());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/stargazers/count");
+            softly.assertThat(result).isEqualTo(ActivityCatalogFixtures.getStargazerCountForRepoResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/stargazers/count");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getStargazerCountForRepo_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubActivityStarringApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getStargazerCountForRepo(OWNER, REPO));
+        final Throwable thrown = catchThrowable(() -> api().getStargazerCountForRepo("owner", "repo"));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @Test
-    void getStargazerHistoryForRepo_shouldReturnHistory_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("stargazer-history.json") + "]"));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getStargazerCountForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActivityStarringApi api = api();
 
-        final GitHubPage<GitHubStargazerHistory> page = api().getStargazerHistoryForRepo(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getStargazerCountForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getStargazerHistoryForRepo_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubActivityStarringApi otherFlavor =
+                new GitHubActivityStarringApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getStargazerHistoryForRepo("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getStargazerHistoryForRepo_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubActivityStarringApi otherFlavor =
+                new GitHubActivityStarringApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getStargazerHistoryForRepo("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getStargazerHistoryForRepo_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubStargazerHistory.class, "stargazer-history.json") + "]"));
+
+        final GitHubPage<GitHubStargazerHistory> page = api().getStargazerHistoryForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.stargazerHistory());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/stargazers/history");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/stargazers/history");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void getStargazerHistoryForRepo_shouldNotRequestNextPage_whenRequestIsNone() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("stargazer-history.json") + "]"));
-
-        final GitHubPage<GitHubStargazerHistory> page =
-                api().getStargazerHistoryForRepo(OWNER, REPO, GitHubPageRequest.none());
-
-        assertThat(page.next()).isEmpty();
-    }
-
-    @Test
-    void getStargazerHistoryForRepo_shouldThrow_whenRequestNull() {
-        final GitHubActivityStarringApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getStargazerHistoryForRepo(OWNER, REPO, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-    }
-
-    @Test
-    void listReposStarredByAuthenticatedUser_shouldRequestStarredPath_whenResponseIsOk() throws Exception {
+    void getStargazerHistoryForRepo_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.OK.code(),
-                        "[" + FileUtils.readString(RepositoriesCatalogFixtures.class, "repository.json") + "]"));
+                        200, "[" + FileUtils.readString(GitHubStargazerHistory.class, "stargazer-history.json") + "]"));
 
-        final GitHubPage<GitHubRepository> page = api().listReposStarredByAuthenticatedUser(
-                        ActivityCatalogFixtures.listReposStarredByAuthenticatedUserFilter(),
-                        GitHubPageRequest.byPage());
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubStargazerHistory> page =
+                api().getStargazerHistoryForRepo("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(RepositoriesCatalogFixtures.teamEnvironmentRepository());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/user/starred");
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.stargazerHistory());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/stargazers/history");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void listReposStarredByAuthenticatedUserWithStarredAt_shouldSendStarMediaType_whenResponseIsOk() throws Exception {
+    void getStargazerHistoryForRepo_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getStargazerHistoryForRepo("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getStargazerHistoryForRepo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActivityStarringApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.getStargazerHistoryForRepo("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getStargazerHistoryForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getStargazerHistoryForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposStarredByAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("starred-repository.json") + "]"));
-
-        final GitHubPage<GitHubStarredRepository> page =
-                api().listReposStarredByAuthenticatedUserWithStarredAt(GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/vnd.github.star+json");
-            softly.assertThat(request.uri().getPath()).isEqualTo("/user/starred");
-        });
-    }
-
-    @Test
-    void listReposStarredByAuthenticatedUserWithStarredAt_shouldSendStarMediaType_whenNoArguments() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("starred-repository.json") + "]"));
-
-        final GitHubPage<GitHubStarredRepository> page = api().listReposStarredByAuthenticatedUserWithStarredAt();
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/vnd.github.star+json");
-            softly.assertThat(request.uri().getPath()).isEqualTo("/user/starred");
-        });
-    }
-
-    @Test
-    void checkRepoIsStarredByAuthenticatedUser_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        final boolean starred = api().checkRepoIsStarredByAuthenticatedUser(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(starred).isTrue();
-            softly.assertThat(requestUri).hasToString("https://api.github.com/user/starred/octocat/Hello-World");
-        });
-    }
-
-    @Test
-    void starRepoForAuthenticatedUser_shouldSendPut_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().starRepoForAuthenticatedUser(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/starred/octocat/Hello-World");
-        });
-    }
-
-    @Test
-    void unstarRepoForAuthenticatedUser_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().unstarRepoForAuthenticatedUser(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/user/starred/octocat/Hello-World");
-        });
-    }
-
-    @Test
-    void listReposStarredByUserWithStarredAt_shouldSendStarMediaType_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("starred-repository.json") + "]"));
-
-        final GitHubPage<GitHubStarredRepository> page = api().listReposStarredByUserWithStarredAt(USERNAME);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/vnd.github.star+json");
-            softly.assertThat(request.uri().getPath()).isEqualTo("/users/octocat/starred");
-        });
-    }
-
-    @Test
-    void listStargazersWithStarredAt_shouldSendStarMediaType_whenDefaultRequest() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("stargazer.json") + "]"));
-
-        final GitHubPage<GitHubStargazer> page = api().listStargazersWithStarredAt(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.stargazer());
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/vnd.github.star+json");
-        });
-    }
-
-    @Test
-    void listReposStarredByAuthenticatedUser_shouldRequestStarredPath_whenNoArguments() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), listRepositoryJson()));
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubRepository.class, "repository.json") + "]"));
 
         final GitHubPage<GitHubRepository> page = api().listReposStarredByAuthenticatedUser();
-        final URI requestUri = captureSingleRequest().uri();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(RepositoriesCatalogFixtures.teamEnvironmentRepository());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/user/starred");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/starred");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listReposStarredByAuthenticatedUser_shouldRequestStarredPath_whenFilterGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), listRepositoryJson()));
+    void listReposStarredByAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubRepository.class, "repository.json") + "]"));
 
         final GitHubPage<GitHubRepository> page = api().listReposStarredByAuthenticatedUser(
                         ActivityCatalogFixtures.listReposStarredByAuthenticatedUserFilter());
-        final URI requestUri = captureSingleRequest().uri();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(RepositoriesCatalogFixtures.teamEnvironmentRepository());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/user/starred");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/starred");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
         });
     }
 
     @Test
-    void listReposStarredByAuthenticatedUser_shouldRequestStarredPath_whenRequestGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), listRepositoryJson()));
-
-        final GitHubPage<GitHubRepository> page = api().listReposStarredByAuthenticatedUser(GitHubPageRequest.byPage());
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(RepositoriesCatalogFixtures.teamEnvironmentRepository());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/user/starred");
-        });
-    }
-
-    @Test
-    void listReposStarredByAuthenticatedUserWithStarredAt_shouldSendStarMediaType_whenRequestGiven() throws Exception {
+    void listReposStarredByAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("starred-repository.json") + "]"));
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubRepository.class, "repository.json") + "]"));
 
-        final GitHubPage<GitHubStarredRepository> page =
-                api().listReposStarredByAuthenticatedUserWithStarredAt(GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubRepository> page =
+                api().listReposStarredByAuthenticatedUser(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/vnd.github.star+json");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/starred");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void listReposStarredByUser_shouldRequestUserStarredPath_whenRequestGiven() throws Exception {
+    void listReposStarredByAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubRepository.class, "repository.json") + "]"));
+
+        final GitHubPage<GitHubRepository> page = api().listReposStarredByAuthenticatedUser(
+                        ActivityCatalogFixtures.listReposStarredByAuthenticatedUserFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/starred");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
+        });
+    }
+
+    @Test
+    void listReposStarredByAuthenticatedUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listReposStarredByAuthenticatedUser((GitHubListReposStarredByAuthenticatedUserFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposStarredByAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listReposStarredByAuthenticatedUser((GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposStarredByAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActivityStarringApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposStarredByAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposStarredByAuthenticatedUserWithStarredAt_shouldReturnTheFirstPage_whenCalledWithTheDefaults()
+            throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.OK.code(),
-                        "[" + FileUtils.readString(RepositoriesCatalogFixtures.class, "repository.json") + "]"));
+                        200,
+                        "[" + FileUtils.readString(GitHubStarredRepository.class, "starred-repository.json") + "]"));
 
-        final GitHubPage<GitHubRepository> page = api().listReposStarredByUser(USERNAME, GitHubPageRequest.byPage());
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(RepositoriesCatalogFixtures.teamEnvironmentRepository());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/users/octocat/starred");
-        });
-    }
-
-    @Test
-    void listReposStarredByUserWithStarredAt_shouldSendStarMediaType_whenUsernameOnly() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("starred-repository.json") + "]"));
-
-        final GitHubPage<GitHubStarredRepository> page = api().listReposStarredByUserWithStarredAt(USERNAME);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubStarredRepository> page = api().listReposStarredByAuthenticatedUserWithStarredAt();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/vnd.github.star+json");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/starred");
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.star+json");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listReposStarredByUserWithStarredAt_shouldSendStarMediaType_whenRequestGiven() throws Exception {
+    void listReposStarredByAuthenticatedUserWithStarredAt_shouldReturnTheFirstPage_whenAFilterIsGiven()
+            throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("starred-repository.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubStarredRepository.class, "starred-repository.json") + "]"));
+
+        final GitHubPage<GitHubStarredRepository> page = api().listReposStarredByAuthenticatedUserWithStarredAt(
+                        ActivityCatalogFixtures.listReposStarredByAuthenticatedUserFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/starred");
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.star+json");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
+        });
+    }
+
+    @Test
+    void listReposStarredByAuthenticatedUserWithStarredAt_shouldReturnTheFirstPage_whenAPageRequestIsGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubStarredRepository.class, "starred-repository.json") + "]"));
 
         final GitHubPage<GitHubStarredRepository> page =
-                api().listReposStarredByUserWithStarredAt(USERNAME, GitHubPageRequest.byPage());
-        final HttpRequest request = captureSingleRequest();
+                api().listReposStarredByAuthenticatedUserWithStarredAt(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/vnd.github.star+json");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/starred");
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.star+json");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
-    private GitHubActivityStarringApi api() {
-        return new GitHubActivityStarringApi(TestClients.caller(transport));
+    @Test
+    void listReposStarredByAuthenticatedUserWithStarredAt_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubStarredRepository.class, "starred-repository.json") + "]"));
+
+        final GitHubPage<GitHubStarredRepository> page = api().listReposStarredByAuthenticatedUserWithStarredAt(
+                        ActivityCatalogFixtures.listReposStarredByAuthenticatedUserFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/starred");
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.star+json");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
+        });
     }
 
-    private static String listRepositoryJson() {
-        return "[" + FileUtils.readString(RepositoriesCatalogFixtures.class, "repository.json") + "]";
+    @Test
+    void listReposStarredByAuthenticatedUserWithStarredAt_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposStarredByAuthenticatedUserWithStarredAt(
+                (GitHubListReposStarredByAuthenticatedUserFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubActivityStarringApiTest.class, fileName);
+    @Test
+    void listReposStarredByAuthenticatedUserWithStarredAt_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listReposStarredByAuthenticatedUserWithStarredAt((GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void listReposStarredByAuthenticatedUserWithStarredAt_shouldRefuse_whenThePageRequestKindIsUnsupported()
+            throws Exception {
+        final GitHubActivityStarringApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposStarredByAuthenticatedUserWithStarredAt(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void checkRepoIsStarredByAuthenticatedUser_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, null));
+
+        final boolean exists = api().checkRepoIsStarredByAuthenticatedUser("owner", "repo");
+
+        assertThat(exists).isTrue();
+    }
+
+    @Test
+    void checkRepoIsStarredByAuthenticatedUser_shouldReturnFalse_whenTheResourceIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final boolean exists = api().checkRepoIsStarredByAuthenticatedUser("owner", "repo");
+
+        assertThat(exists).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void checkRepoIsStarredByAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.checkRepoIsStarredByAuthenticatedUser(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void starRepoForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().starRepoForAuthenticatedUser("owner", "repo");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /user/starred/owner/repo");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void starRepoForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().starRepoForAuthenticatedUser("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void starRepoForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.starRepoForAuthenticatedUser(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void unstarRepoForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().unstarRepoForAuthenticatedUser("owner", "repo");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /user/starred/owner/repo");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void unstarRepoForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().unstarRepoForAuthenticatedUser("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void unstarRepoForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.unstarRepoForAuthenticatedUser(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposStarredByUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubRepository.class, "repository.json") + "]"));
+
+        final GitHubPage<GitHubRepository> page = api().listReposStarredByUser("username");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/starred");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listReposStarredByUser_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubRepository.class, "repository.json") + "]"));
+
+        final GitHubPage<GitHubRepository> page =
+                api().listReposStarredByUser("username", ActivityCatalogFixtures.listReposStarredByUserFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/starred");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
+        });
+    }
+
+    @Test
+    void listReposStarredByUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubRepository.class, "repository.json") + "]"));
+
+        final GitHubPage<GitHubRepository> page =
+                api().listReposStarredByUser("username", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/starred");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listReposStarredByUser_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubRepository.class, "repository.json") + "]"));
+
+        final GitHubPage<GitHubRepository> page = api().listReposStarredByUser(
+                        "username",
+                        ActivityCatalogFixtures.listReposStarredByUserFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/starred");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
+        });
+    }
+
+    @Test
+    void listReposStarredByUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listReposStarredByUser("username", (GitHubListReposStarredByUserFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposStarredByUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposStarredByUser("username", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposStarredByUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActivityStarringApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposStarredByUser("username", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listReposStarredByUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposStarredByUser(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposStarredByUserWithStarredAt_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubStarredRepository.class, "starred-repository.json") + "]"));
+
+        final GitHubPage<GitHubStarredRepository> page = api().listReposStarredByUserWithStarredAt("username");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/starred");
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.star+json");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listReposStarredByUserWithStarredAt_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubStarredRepository.class, "starred-repository.json") + "]"));
+
+        final GitHubPage<GitHubStarredRepository> page = api().listReposStarredByUserWithStarredAt(
+                        "username", ActivityCatalogFixtures.listReposStarredByUserFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/starred");
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.star+json");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
+        });
+    }
+
+    @Test
+    void listReposStarredByUserWithStarredAt_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubStarredRepository.class, "starred-repository.json") + "]"));
+
+        final GitHubPage<GitHubStarredRepository> page =
+                api().listReposStarredByUserWithStarredAt("username", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/starred");
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.star+json");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listReposStarredByUserWithStarredAt_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubStarredRepository.class, "starred-repository.json") + "]"));
+
+        final GitHubPage<GitHubStarredRepository> page = api().listReposStarredByUserWithStarredAt(
+                        "username",
+                        ActivityCatalogFixtures.listReposStarredByUserFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.starredRepository());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/starred");
+            softly.assertThat(request.headers().get("Accept")).contains("application/vnd.github.v3.star+json");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("sort", "created");
+        });
+    }
+
+    @Test
+    void listReposStarredByUserWithStarredAt_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listReposStarredByUserWithStarredAt("username", (GitHubListReposStarredByUserFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposStarredByUserWithStarredAt_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listReposStarredByUserWithStarredAt("username", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposStarredByUserWithStarredAt_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActivityStarringApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposStarredByUserWithStarredAt("username", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listReposStarredByUserWithStarredAt_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubActivityStarringApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposStarredByUserWithStarredAt(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

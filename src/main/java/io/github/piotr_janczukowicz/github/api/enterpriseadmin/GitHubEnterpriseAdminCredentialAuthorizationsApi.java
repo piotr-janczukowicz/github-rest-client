@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -9,41 +10,34 @@ import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
-import org.jspecify.annotations.Nullable;
 
-/** GitHub Enterprise Cloud credential authorization REST resource for API version {@code 2026-03-10}. */
 public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitHubResourceApi {
-
-    private static final PathTemplate CREDENTIAL_AUTHORIZATIONS =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_USERNAME = "username";
+    private static final PathTemplate GRANT_CREDENTIAL_AUTHORIZATIONS =
             PathTemplate.of("/enterprises/{enterprise}/credential-authorizations");
-    private static final PathTemplate REVOKE_ALL =
+    private static final PathTemplate REVOKE_ALL_CREDENTIAL_AUTHORIZATIONS =
             PathTemplate.of("/enterprises/{enterprise}/credential-authorizations/revoke-all");
-    private static final PathTemplate REVOKE_CREDENTIAL_TYPE =
+    private static final PathTemplate REVOKE_CREDENTIAL_TYPE_FOR_ENTERPRISE =
             PathTemplate.of("/enterprises/{enterprise}/credential-authorizations/revoke-credential-type");
-    private static final PathTemplate REVOKE_USER =
+    private static final PathTemplate REVOKE_CREDENTIAL_AUTHORIZATIONS_FOR_USE =
             PathTemplate.of("/enterprises/{enterprise}/credential-authorizations/{username}/revoke");
-    private static final PathTemplate REVOKE_USER_CREDENTIAL_TYPE =
+    private static final PathTemplate REVOKE_CREDENTIAL_TYPE_FOR_USER =
             PathTemplate.of("/enterprises/{enterprise}/credential-authorizations/{username}/revoke-credential-type");
 
-    /**
-     * Credential authorization resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubEnterpriseAdminCredentialAuthorizationsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Grant credential authorizations to organizations of an enterprise ({@code POST
-     * /enterprises/{enterprise}/credential-authorizations}).
+     * Grant credential authorizations ({@code POST /enterprises/{enterprise}/credential-authorizations}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload the credential and the organizations to authorize it for
-     * @return the granted credential authorizations
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
@@ -52,22 +46,38 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
     public GitHubGrantCredentialAuthorizationsResponse grantCredentialAuthorizations(
             final String enterprise, final GitHubGrantCredentialAuthorizationsPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(CREDENTIAL_AUTHORIZATIONS, enterprise), payload),
+                caller.json(post(GRANT_CREDENTIAL_AUTHORIZATIONS, enterprise), payload),
                 GitHubGrantCredentialAuthorizationsResponse.class);
     }
 
     /**
-     * Revoke delegated credential authorizations of a GitHub App integration ({@code DELETE
-     * /enterprises/{enterprise}/credential-authorizations}).
+     * Revoke delegated credential authorizations ({@code DELETE /enterprises/{enterprise}/credential-authorizations}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param filter query filters selecting the integration
-     * @return the queued revocation
+     * @param enterprise the enterprise
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public GitHubRevokeDelegatedCredentialAuthorizationsResponse revokeDelegatedCredentialAuthorizations(
+            final String enterprise) throws IOException {
+        return revokeDelegatedCredentialAuthorizations(
+                enterprise, GitHubRevokeDelegatedCredentialAuthorizationsFilter.empty());
+    }
+
+    /**
+     * Revoke delegated credential authorizations ({@code DELETE /enterprises/{enterprise}/credential-authorizations}).
+     *
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
@@ -77,44 +87,67 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
             final String enterprise, final GitHubRevokeDelegatedCredentialAuthorizationsFilter filter)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        requireNonNull(filter, PARAM_FILTER);
-
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(filter, "filter");
         return caller.fetch(
-                delete(CREDENTIAL_AUTHORIZATIONS, enterprise).withQuery(filter.toQueryParameters()),
+                delete(GRANT_CREDENTIAL_AUTHORIZATIONS, enterprise).withQuery(filter.toQueryParameters()),
                 GitHubRevokeDelegatedCredentialAuthorizationsResponse.class);
     }
 
     /**
-     * Revoke all credential authorizations of an enterprise ({@code POST
+     * Revoke all credential authorizations ({@code POST
      * /enterprises/{enterprise}/credential-authorizations/revoke-all}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload whether to revoke the credentials as well, or {@code null} to send no body
-     * @return the queued revocation
-     * @throws IllegalArgumentException if {@code enterprise} is empty
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
     @Flavors(GitHubFlavor.GHEC)
     public GitHubRevokeAllCredentialAuthorizationsResponse revokeAllCredentialAuthorizations(
-            final String enterprise, final @Nullable GitHubRevokeAllCredentialAuthorizationsPayload payload)
-            throws IOException {
+            final String enterprise, final GitHubRevokeAllCredentialAuthorizationsPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
-                caller.jsonIfPresent(post(REVOKE_ALL, enterprise), payload),
+                caller.json(post(REVOKE_ALL_CREDENTIAL_AUTHORIZATIONS, enterprise), payload),
                 GitHubRevokeAllCredentialAuthorizationsResponse.class);
     }
 
     /**
-     * Revoke a credential type of an enterprise ({@code POST
+     * Revoke all credential authorizations ({@code POST
+     * /enterprises/{enterprise}/credential-authorizations/revoke-all}).
+     *
+     * @param enterprise the enterprise
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public GitHubRevokeAllCredentialAuthorizationsResponse revokeAllCredentialAuthorizations(final String enterprise)
+            throws IOException {
+        requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(
+                post(REVOKE_ALL_CREDENTIAL_AUTHORIZATIONS, enterprise),
+                GitHubRevokeAllCredentialAuthorizationsResponse.class);
+    }
+
+    /**
+     * Revoke credential type for enterprise ({@code POST
      * /enterprises/{enterprise}/credential-authorizations/revoke-credential-type}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload the credential type to revoke
-     * @return the queued revocation
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
@@ -123,22 +156,23 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
     public GitHubRevokeCredentialTypeForEnterpriseResponse revokeCredentialTypeForEnterprise(
             final String enterprise, final GitHubRevokeCredentialTypeForEnterprisePayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(REVOKE_CREDENTIAL_TYPE, enterprise), payload),
+                caller.json(post(REVOKE_CREDENTIAL_TYPE_FOR_ENTERPRISE, enterprise), payload),
                 GitHubRevokeCredentialTypeForEnterpriseResponse.class);
     }
 
     /**
-     * Revoke the credential authorizations of a user ({@code POST
+     * Revoke credential authorizations for user ({@code POST
      * /enterprises/{enterprise}/credential-authorizations/{username}/revoke}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param username the handle for the user account
-     * @param payload whether to revoke the credentials as well, or {@code null} to send no body
-     * @return the queued revocation
-     * @throws IllegalArgumentException if {@code enterprise} or {@code username} is empty
+     * @param enterprise the enterprise
+     * @param username the username
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} or {@code username} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
@@ -147,24 +181,50 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
     public GitHubRevokeCredentialAuthorizationsForUserResponse revokeCredentialAuthorizationsForUser(
             final String enterprise,
             final String username,
-            final @Nullable GitHubRevokeCredentialAuthorizationsForUserPayload payload)
+            final GitHubRevokeCredentialAuthorizationsForUserPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
-                caller.jsonIfPresent(post(REVOKE_USER, enterprise, username), payload),
+                caller.json(post(REVOKE_CREDENTIAL_AUTHORIZATIONS_FOR_USE, enterprise, username), payload),
                 GitHubRevokeCredentialAuthorizationsForUserResponse.class);
     }
 
     /**
-     * Revoke a credential type of a user ({@code POST
+     * Revoke credential authorizations for user ({@code POST
+     * /enterprises/{enterprise}/credential-authorizations/{username}/revoke}).
+     *
+     * @param enterprise the enterprise
+     * @param username the username
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} or {@code username} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public GitHubRevokeCredentialAuthorizationsForUserResponse revokeCredentialAuthorizationsForUser(
+            final String enterprise, final String username) throws IOException {
+        requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.fetch(
+                post(REVOKE_CREDENTIAL_AUTHORIZATIONS_FOR_USE, enterprise, username),
+                GitHubRevokeCredentialAuthorizationsForUserResponse.class);
+    }
+
+    /**
+     * Revoke credential type for user ({@code POST
      * /enterprises/{enterprise}/credential-authorizations/{username}/revoke-credential-type}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param username the handle for the user account
-     * @param payload the credential type to revoke
-     * @return the queued revocation
+     * @param enterprise the enterprise
+     * @param username the username
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} or {@code username} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code username} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
@@ -174,10 +234,11 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
             final String enterprise, final String username, final GitHubRevokeCredentialTypeForUserPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(REVOKE_USER_CREDENTIAL_TYPE, enterprise, username), payload),
+                caller.json(post(REVOKE_CREDENTIAL_TYPE_FOR_USER, enterprise, username), payload),
                 GitHubRevokeCredentialTypeForUserResponse.class);
     }
 }

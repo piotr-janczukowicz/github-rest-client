@@ -1,0 +1,12 @@
+{
+  "enabled": true,
+  "stream_type": "HTTPS Event Collector",
+  "vendor_specific": {
+    "domain": "domain",
+    "port": 1,
+    "key_id": "key_id",
+    "encrypted_token": "encrypted_token",
+    "path": "path",
+    "ssl_verify": true
+  }
+}

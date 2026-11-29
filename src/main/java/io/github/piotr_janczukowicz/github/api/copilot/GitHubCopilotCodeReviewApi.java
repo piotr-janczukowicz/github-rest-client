@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -10,37 +11,29 @@ import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 
-/** GitHub Copilot code review REST resource for API version {@code 2026-03-10}. */
-@SuppressWarnings("PMD.LinguisticNaming")
 public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
-
-    private static final PathTemplate ENTERPRISE_CODE_REVIEW_POLICY =
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final PathTemplate GET_ENTERPRISE_CODE_REVIEW_POLICY =
             PathTemplate.of("/enterprises/{enterprise}/copilot/policies/code-review");
-    private static final PathTemplate ORG_CODE_REVIEW_RUNNER =
+    private static final PathTemplate GET_ORGANIZATION_CODE_REVIEW_RUNNER =
             PathTemplate.of("/orgs/{org}/copilot/code-review/runner");
-    private static final PathTemplate ORG_CODE_REVIEW_SETTINGS =
+    private static final PathTemplate GET_ORGANIZATION_CODE_REVIEW_SETTINGS =
             PathTemplate.of("/orgs/{org}/copilot/code-review/settings");
-    private static final PathTemplate ORG_CODE_REVIEW_POLICY =
+    private static final PathTemplate GET_ORGANIZATION_CODE_REVIEW_POLICY =
             PathTemplate.of("/orgs/{org}/copilot/policies/code-review");
-    private static final PathTemplate REPO_CODE_REVIEW_SETTINGS =
+    private static final PathTemplate GET_REPOSITORY_CODE_REVIEW_SETTINGS =
             PathTemplate.of("/repos/{owner}/{repo}/copilot/code-review/settings");
 
-    /**
-     * Copilot code review resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubCopilotCodeReviewApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get the Copilot code review policy for an enterprise ({@code GET
-     * /enterprises/{enterprise}/copilot/policies/code-review}).
+     * Get enterprise code review policy ({@code GET /enterprises/{enterprise}/copilot/policies/code-review}).
      *
-     * @param enterprise enterprise slug
-     * @return configured enterprise policy
+     * @param enterprise the enterprise
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -48,40 +41,40 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubEnterpriseCopilotCodeReviewPolicy getEnterprisePolicy(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(
-                get(ENTERPRISE_CODE_REVIEW_POLICY, enterprise), GitHubEnterpriseCopilotCodeReviewPolicy.class);
-    }
-
-    /**
-     * Set the Copilot code review policy for an enterprise ({@code PUT
-     * /enterprises/{enterprise}/copilot/policies/code-review}).
-     *
-     * @param enterprise enterprise slug
-     * @param payload policy state to set
-     * @throws IllegalArgumentException if {@code enterprise} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void setEnterprisePolicy(final String enterprise, final GitHubSetEnterpriseCodeReviewPolicyPayload payload)
+    public GitHubEnterpriseCopilotCodeReviewPolicy getEnterpriseCodeReviewPolicy(final String enterprise)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_CODE_REVIEW_POLICY, enterprise), payload));
+        requireNotBlank(enterprise, "enterprise");
+        return caller.fetch(
+                get(GET_ENTERPRISE_CODE_REVIEW_POLICY, enterprise), GitHubEnterpriseCopilotCodeReviewPolicy.class);
     }
 
     /**
-     * Get the Copilot code review runner configuration for an organization ({@code GET
-     * /orgs/{org}/copilot/code-review/runner}).
+     * Set enterprise code review policy ({@code PUT /enterprises/{enterprise}/copilot/policies/code-review}).
      *
-     * @param org organization name
-     * @return effective runner configuration
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public void setEnterpriseCodeReviewPolicy(
+            final String enterprise, final GitHubSetEnterpriseCodeReviewPolicyPayload payload) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, "enterprise");
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_ENTERPRISE_CODE_REVIEW_POLICY, enterprise), payload));
+    }
+
+    /**
+     * Get organization code review runner ({@code GET /orgs/{org}/copilot/code-review/runner}).
+     *
+     * @param org the org
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -89,18 +82,20 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubOrganizationCopilotCodeReviewRunner getOrganizationRunner(final String org) throws IOException {
+    public GitHubOrganizationCopilotCodeReviewRunner getOrganizationCodeReviewRunner(final String org)
+            throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(ORG_CODE_REVIEW_RUNNER, org), GitHubOrganizationCopilotCodeReviewRunner.class);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(
+                get(GET_ORGANIZATION_CODE_REVIEW_RUNNER, org), GitHubOrganizationCopilotCodeReviewRunner.class);
     }
 
     /**
-     * Set the Copilot code review runner configuration for an organization ({@code PUT
-     * /orgs/{org}/copilot/code-review/runner}).
+     * Set organization code review runner ({@code PUT /orgs/{org}/copilot/code-review/runner}).
      *
-     * @param org organization name
-     * @param payload runner configuration to set
-     * @return effective runner configuration after the update
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -109,21 +104,22 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubOrganizationCopilotCodeReviewRunner setOrganizationRunner(
+    @SuppressWarnings("PMD.LinguisticNaming")
+    public GitHubOrganizationCopilotCodeReviewRunner setOrganizationCodeReviewRunner(
             final String org, final GitHubSetOrganizationCodeReviewRunnerPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(put(ORG_CODE_REVIEW_RUNNER, org), payload),
+                caller.json(put(GET_ORGANIZATION_CODE_REVIEW_RUNNER, org), payload),
                 GitHubOrganizationCopilotCodeReviewRunner.class);
     }
 
     /**
-     * Get Copilot code review settings for an organization ({@code GET /orgs/{org}/copilot/code-review/settings}).
+     * Get organization code review settings ({@code GET /orgs/{org}/copilot/code-review/settings}).
      *
-     * @param org organization name
-     * @return organization settings
+     * @param org the org
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -131,17 +127,20 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubOrganizationCopilotCodeReviewSettings getOrganizationSettings(final String org) throws IOException {
+    public GitHubOrganizationCopilotCodeReviewSettings getOrganizationCodeReviewSettings(final String org)
+            throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(ORG_CODE_REVIEW_SETTINGS, org), GitHubOrganizationCopilotCodeReviewSettings.class);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(
+                get(GET_ORGANIZATION_CODE_REVIEW_SETTINGS, org), GitHubOrganizationCopilotCodeReviewSettings.class);
     }
 
     /**
-     * Update Copilot code review settings for an organization ({@code PATCH /orgs/{org}/copilot/code-review/settings}).
+     * Update organization code review settings ({@code PATCH /orgs/{org}/copilot/code-review/settings}).
      *
-     * @param org organization name
-     * @param payload settings changes
-     * @return organization settings after the update
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -150,21 +149,21 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubOrganizationCopilotCodeReviewSettings updateOrganizationSettings(
+    public GitHubOrganizationCopilotCodeReviewSettings updateOrganizationCodeReviewSettings(
             final String org, final GitHubUpdateOrganizationCodeReviewSettingsPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(ORG_CODE_REVIEW_SETTINGS, org), payload),
+                caller.json(patch(GET_ORGANIZATION_CODE_REVIEW_SETTINGS, org), payload),
                 GitHubOrganizationCopilotCodeReviewSettings.class);
     }
 
     /**
-     * Get the Copilot code review policy for an organization ({@code GET /orgs/{org}/copilot/policies/code-review}).
+     * Get organization code review policy ({@code GET /orgs/{org}/copilot/policies/code-review}).
      *
-     * @param org organization name
-     * @return configured and effective policy
+     * @param org the org
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -172,61 +171,64 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubOrganizationCopilotCodeReviewPolicy getOrganizationPolicy(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(ORG_CODE_REVIEW_POLICY, org), GitHubOrganizationCopilotCodeReviewPolicy.class);
-    }
-
-    /**
-     * Set the Copilot code review policy for an organization ({@code PUT /orgs/{org}/copilot/policies/code-review}).
-     *
-     * @param org organization name
-     * @param payload policy state to set
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void setOrganizationPolicy(final String org, final GitHubSetOrganizationCodeReviewPolicyPayload payload)
+    public GitHubOrganizationCopilotCodeReviewPolicy getOrganizationCodeReviewPolicy(final String org)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_CODE_REVIEW_POLICY, org), payload));
-    }
-
-    /**
-     * Get Copilot code review settings for a repository ({@code GET
-     * /repos/{owner}/{repo}/copilot/code-review/settings}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return repository settings
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubRepositoryCopilotCodeReviewSettings getRepositorySettings(final String owner, final String repo)
-            throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
-                get(REPO_CODE_REVIEW_SETTINGS, owner, repo), GitHubRepositoryCopilotCodeReviewSettings.class);
+                get(GET_ORGANIZATION_CODE_REVIEW_POLICY, org), GitHubOrganizationCopilotCodeReviewPolicy.class);
     }
 
     /**
-     * Update Copilot code review settings for a repository ({@code PATCH
-     * /repos/{owner}/{repo}/copilot/code-review/settings}).
+     * Set organization code review policy ({@code PUT /orgs/{org}/copilot/policies/code-review}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload settings changes
-     * @return repository settings after the update
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public void setOrganizationCodeReviewPolicy(
+            final String org, final GitHubSetOrganizationCodeReviewPolicyPayload payload) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_ORGANIZATION_CODE_REVIEW_POLICY, org), payload));
+    }
+
+    /**
+     * Get repository code review settings ({@code GET /repos/{owner}/{repo}/copilot/code-review/settings}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubRepositoryCopilotCodeReviewSettings getRepositoryCodeReviewSettings(
+            final String owner, final String repo) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
+        return caller.fetch(
+                get(GET_REPOSITORY_CODE_REVIEW_SETTINGS, owner, repo), GitHubRepositoryCopilotCodeReviewSettings.class);
+    }
+
+    /**
+     * Update repository code review settings ({@code PATCH /repos/{owner}/{repo}/copilot/code-review/settings}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -235,14 +237,15 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubRepositoryCopilotCodeReviewSettings updateRepositorySettings(
+    public GitHubRepositoryCopilotCodeReviewSettings updateRepositoryCodeReviewSettings(
             final String owner, final String repo, final GitHubUpdateRepositoryCodeReviewSettingsPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(REPO_CODE_REVIEW_SETTINGS, owner, repo), payload),
+                caller.json(patch(GET_REPOSITORY_CODE_REVIEW_SETTINGS, owner, repo), payload),
                 GitHubRepositoryCopilotCodeReviewSettings.class);
     }
 }

@@ -1,13 +1,13 @@
 {
-  "id": 1,
-  "node_id": "nodeId-sample",
-  "name": "name-sample",
-  "path": "path-sample",
+  "id": 3000000000,
+  "node_id": "MDg6V29ya2Zsb3cxMg==",
+  "name": "CI",
+  "path": "ruby.yaml",
   "state": "active",
-  "created_at": "2024-01-02T03:04:05Z",
-  "updated_at": "2024-01-02T03:04:05Z",
-  "url": "https://api.github.com/example",
-  "html_url": "https://github.com/example",
-  "badge_url": "https://api.github.com/example",
-  "deleted_at": "2024-01-02T03:04:05Z"
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "url": "https://api.github.com/repos/actions/setup-ruby/workflows/5",
+  "html_url": "https://github.com/actions/setup-ruby/blob/master/.github/workflows/ruby.yaml",
+  "badge_url": "https://github.com/actions/setup-ruby/workflows/CI/badge.svg",
+  "deleted_at": "2026-01-01T00:00:00Z"
 }

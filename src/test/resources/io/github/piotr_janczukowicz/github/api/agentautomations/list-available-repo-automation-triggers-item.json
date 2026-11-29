@@ -1,18 +1,17 @@
 {
-  "id": "automation-1",
-  "title": "Issue tools",
-  "description": "Reads issues and pull requests.",
+  "id": "id",
+  "title": "title",
+  "description": "description",
   "fields": [
     {
-      "id": "automation-1",
-      "label": "Branch",
+      "id": "id",
+      "label": "label",
       "required": true,
-      "description": "Reads issues and pull requests.",
+      "description": "description",
       "schema": {
         "type": "string",
         "enum": [
-          "low",
-          "high"
+          "enum"
         ],
         "minLength": 1
       }

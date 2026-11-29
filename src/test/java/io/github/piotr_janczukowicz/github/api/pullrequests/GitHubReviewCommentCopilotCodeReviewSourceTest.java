@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubReviewCommentCopilotCodeReviewSourceTest {
 
     @Test
-    void constructor_shouldThrow_whenKindNull() {
+    void constructor_shouldRefuseNull_whenKindIsNull() {
         final GitHubReviewCommentCopilotCodeReviewSourceBuilder builder =
                 GitHubReviewCommentCopilotCodeReviewSourceBuilder.builder(
                                 PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource())
@@ -22,7 +22,7 @@ class GitHubReviewCommentCopilotCodeReviewSourceTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubReviewCommentCopilotCodeReviewSourceBuilder builder =
                 GitHubReviewCommentCopilotCodeReviewSourceBuilder.builder(
                                 PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource())

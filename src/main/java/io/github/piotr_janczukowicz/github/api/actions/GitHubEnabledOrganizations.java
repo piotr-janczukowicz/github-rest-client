@@ -1,55 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The policy that controls the organizations in the enterprise that are allowed to run GitHub Actions. */
-@CatalogSchema("components/schemas/enabled-organizations")
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
 public enum GitHubEnabledOrganizations {
     ALL("all"),
     NONE("none"),
-    SELECTED("selected");
+    SELECTED("selected"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubEnabledOrganizations> WIRE_INDEX =
-            EnumUtils.index(GitHubEnabledOrganizations.class, GitHubEnabledOrganizations::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubEnabledOrganizations> VALUE_INDEX =
+            EnumUtils.index(GitHubEnabledOrganizations.class, GitHubEnabledOrganizations::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubEnabledOrganizations(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubEnabledOrganizations(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
      */
     @JsonCreator
-    public static GitHubEnabledOrganizations fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHubEnabledOrganizations value: " + value));
+    public static GitHubEnabledOrganizations of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

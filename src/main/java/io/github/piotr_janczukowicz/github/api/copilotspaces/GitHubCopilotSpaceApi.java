@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.copilotspaces;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -16,32 +17,29 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub Copilot Spaces REST resource for API version {@code 2026-03-10}. */
 public final class GitHubCopilotSpaceApi extends GitHubResourceApi {
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_USERNAME = "username";
+    private static final PathTemplate LIST_FOR_ORG = PathTemplate.of("/orgs/{org}/copilot-spaces");
+    private static final PathTemplate GET_FOR_ORG = PathTemplate.of("/orgs/{org}/copilot-spaces/{space_number}");
+    private static final PathTemplate LIST_FOR_USER = PathTemplate.of("/users/{username}/copilot-spaces");
+    private static final PathTemplate GET_FOR_USER = PathTemplate.of("/users/{username}/copilot-spaces/{space_number}");
+    private static final GitHubListSpec<GitHubCopilotSpace> COPILOT_SPACES_PAGE_CURSOR_SPEC = GitHubListSpec.wrapped(
+            GitHubPageRequestKindValidators.CURSOR,
+            GitHubCopilotSpacesPage.class,
+            GitHubCopilotSpacesPage::spaces,
+            null);
 
-    private static final PathTemplate ORG_COPILOT_SPACES = PathTemplate.of("/orgs/{org}/copilot-spaces");
-    private static final PathTemplate ORG_COPILOT_SPACE = PathTemplate.of("/orgs/{org}/copilot-spaces/{space_number}");
-    private static final PathTemplate USERS_COPILOT_SPACES = PathTemplate.of("/users/{username}/copilot-spaces");
-    private static final PathTemplate USERS_COPILOT_SPACE =
-            PathTemplate.of("/users/{username}/copilot-spaces/{space_number}");
-
-    /**
-     * Copilot Spaces resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubCopilotSpaceApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List organization Copilot Spaces ({@code GET /orgs/{org}/copilot-spaces}).
+     * List for org ({@code GET /orgs/{org}/copilot-spaces}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()}. See {@link #listForOrg(String, GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @return first HTTP page of Copilot Spaces
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -54,12 +52,12 @@ public final class GitHubCopilotSpaceApi extends GitHubResourceApi {
     }
 
     /**
-     * List organization Copilot Spaces ({@code GET /orgs/{org}/copilot-spaces}).
+     * List for org ({@code GET /orgs/{org}/copilot-spaces}).
      *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of Copilot Spaces
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a page or since variant
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -70,26 +68,17 @@ public final class GitHubCopilotSpaceApi extends GitHubResourceApi {
     public GitHubPage<GitHubCopilotSpace> listForOrg(final String org, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ORG_COPILOT_SPACES,
-                Map.of(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.CURSOR,
-                        GitHubCopilotSpacesPage.class,
-                        GitHubCopilotSpacesPage::spaces,
-                        null),
-                org);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, "request");
+        return pageList(LIST_FOR_ORG, Map.of(), request, COPILOT_SPACES_PAGE_CURSOR_SPEC, org);
     }
 
     /**
-     * Create an organization Copilot Space ({@code POST /orgs/{org}/copilot-spaces}).
+     * Create for org ({@code POST /orgs/{org}/copilot-spaces}).
      *
-     * @param org organization name
-     * @param payload space to create
-     * @return the created space
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -101,36 +90,37 @@ public final class GitHubCopilotSpaceApi extends GitHubResourceApi {
     public GitHubCopilotSpace createForOrg(final String org, final GitHubCreateForOrgPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(ORG_COPILOT_SPACES, org), payload), GitHubCopilotSpace.class);
+        return caller.fetch(caller.json(post(LIST_FOR_ORG, org), payload), GitHubCopilotSpace.class);
     }
 
     /**
-     * Get an organization Copilot Space ({@code GET /orgs/{org}/copilot-spaces/{space_number}}).
+     * Get for org ({@code GET /orgs/{org}/copilot-spaces/{space_number}}).
      *
-     * @param org organization name
-     * @param spaceNumber Copilot Space number
-     * @return the space, or empty on HTTP 404
+     * @param org the org
+     * @param spaceNumber the space_number
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubCopilotSpace> getForOrg(final String org, final long spaceNumber) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(get(ORG_COPILOT_SPACE, org, spaceNumber), GitHubCopilotSpace.class);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.find(get(GET_FOR_ORG, org, spaceNumber), GitHubCopilotSpace.class);
     }
 
     /**
-     * Set an organization Copilot Space ({@code PUT /orgs/{org}/copilot-spaces/{space_number}}).
+     * Update for org ({@code PUT /orgs/{org}/copilot-spaces/{space_number}}).
      *
-     * @param org organization name
-     * @param spaceNumber Copilot Space number
-     * @param payload updated space fields
-     * @return the updated space
+     * @param org the org
+     * @param spaceNumber the space_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -142,16 +132,16 @@ public final class GitHubCopilotSpaceApi extends GitHubResourceApi {
     public GitHubCopilotSpace updateForOrg(
             final String org, final long spaceNumber, final GitHubUpdateForOrgPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(put(ORG_COPILOT_SPACE, org, spaceNumber), payload), GitHubCopilotSpace.class);
+        return caller.fetch(caller.json(put(GET_FOR_ORG, org, spaceNumber), payload), GitHubCopilotSpace.class);
     }
 
     /**
-     * Delete an organization Copilot Space ({@code DELETE /orgs/{org}/copilot-spaces/{space_number}}).
+     * Delete for org ({@code DELETE /orgs/{org}/copilot-spaces/{space_number}}).
      *
-     * @param org organization name
-     * @param spaceNumber Copilot Space number
+     * @param org the org
+     * @param spaceNumber the space_number
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -161,16 +151,15 @@ public final class GitHubCopilotSpaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteForOrg(final String org, final long spaceNumber) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(ORG_COPILOT_SPACE, org, spaceNumber));
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(GET_FOR_ORG, org, spaceNumber));
     }
 
     /**
-     * List Copilot Spaces for a user ({@code GET /users/{username}/copilot-spaces}).
+     * List for user ({@code GET /users/{username}/copilot-spaces}).
      *
-     * <p>Uses {@link GitHubPageRequest#byCursor()}. See {@link #listForUser(String, GitHubPageRequest)}.
-     *
-     * @param username user login
-     * @return first HTTP page of Copilot Spaces
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -183,12 +172,12 @@ public final class GitHubCopilotSpaceApi extends GitHubResourceApi {
     }
 
     /**
-     * List Copilot Spaces for a user ({@code GET /users/{username}/copilot-spaces}).
+     * List for user ({@code GET /users/{username}/copilot-spaces}).
      *
-     * @param username user login
-     * @param request pagination token
-     * @return first HTTP page of Copilot Spaces
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is a page or since variant
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -199,26 +188,17 @@ public final class GitHubCopilotSpaceApi extends GitHubResourceApi {
     public GitHubPage<GitHubCopilotSpace> listForUser(final String username, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                USERS_COPILOT_SPACES,
-                Map.of(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.CURSOR,
-                        GitHubCopilotSpacesPage.class,
-                        GitHubCopilotSpacesPage::spaces,
-                        null),
-                username);
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(request, "request");
+        return pageList(LIST_FOR_USER, Map.of(), request, COPILOT_SPACES_PAGE_CURSOR_SPEC, username);
     }
 
     /**
-     * Create a Copilot Space for a user ({@code POST /users/{username}/copilot-spaces}).
+     * Create for user ({@code POST /users/{username}/copilot-spaces}).
      *
-     * @param username user login
-     * @param payload space to create
-     * @return the created space
+     * @param username the username
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -230,36 +210,37 @@ public final class GitHubCopilotSpaceApi extends GitHubResourceApi {
     public GitHubCopilotSpace createForUser(final String username, final GitHubCreateForUserPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(USERS_COPILOT_SPACES, username), payload), GitHubCopilotSpace.class);
+        return caller.fetch(caller.json(post(LIST_FOR_USER, username), payload), GitHubCopilotSpace.class);
     }
 
     /**
-     * Get a Copilot Space for a user ({@code GET /users/{username}/copilot-spaces/{space_number}}).
+     * Get for user ({@code GET /users/{username}/copilot-spaces/{space_number}}).
      *
-     * @param username user login
-     * @param spaceNumber Copilot Space number
-     * @return the space, or empty on HTTP 404
+     * @param username the username
+     * @param spaceNumber the space_number
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubCopilotSpace> getForUser(final String username, final long spaceNumber) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(get(USERS_COPILOT_SPACE, username, spaceNumber), GitHubCopilotSpace.class);
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.find(get(GET_FOR_USER, username, spaceNumber), GitHubCopilotSpace.class);
     }
 
     /**
-     * Set a Copilot Space for a user ({@code PUT /users/{username}/copilot-spaces/{space_number}}).
+     * Update for user ({@code PUT /users/{username}/copilot-spaces/{space_number}}).
      *
-     * @param username user login
-     * @param spaceNumber Copilot Space number
-     * @param payload updated space fields
-     * @return the updated space
+     * @param username the username
+     * @param spaceNumber the space_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -272,17 +253,16 @@ public final class GitHubCopilotSpaceApi extends GitHubResourceApi {
             final String username, final long spaceNumber, final GitHubUpdateForUserPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(
-                caller.json(put(USERS_COPILOT_SPACE, username, spaceNumber), payload), GitHubCopilotSpace.class);
+        return caller.fetch(caller.json(put(GET_FOR_USER, username, spaceNumber), payload), GitHubCopilotSpace.class);
     }
 
     /**
-     * Delete a Copilot Space for a user ({@code DELETE /users/{username}/copilot-spaces/{space_number}}).
+     * Delete for user ({@code DELETE /users/{username}/copilot-spaces/{space_number}}).
      *
-     * @param username user login
-     * @param spaceNumber Copilot Space number
+     * @param username the username
+     * @param spaceNumber the space_number
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -292,6 +272,7 @@ public final class GitHubCopilotSpaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteForUser(final String username, final long spaceNumber) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(USERS_COPILOT_SPACE, username, spaceNumber));
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(delete(GET_FOR_USER, username, spaceNumber));
     }
 }

@@ -1,7 +1,7 @@
 {
   "query": "query",
   "assignees": [
-    "assignees"
+    "assignee"
   ],
   "write_scope": "trigger",
   "allow_copilot_triggers": true

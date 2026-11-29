@@ -1,28 +1,14 @@
 package io.github.piotr_janczukowicz.github.api.gitignore;
 
-final class GitignoreCatalogFixtures {
+public final class GitignoreCatalogFixtures {
 
     private GitignoreCatalogFixtures() {}
 
-    static GitHubGitignoreTemplate gitignoreTemplate() {
-        return new GitHubGitignoreTemplate("C", """
-                # Object files
-                *.o
-
-                # Libraries
-                *.lib
-                *.a
-
-                # Shared objects (inc. Windows DLLs)
-                *.dll
-                *.so
-                *.so.*
-                *.dylib
-
-                # Executables
-                *.exe
-                *.out
-                *.app
-                """);
+    public static GitHubGitignoreTemplate gitignoreTemplate() {
+        return GitHubGitignoreTemplateBuilder.builder()
+                .name("C")
+                .source(
+                        "# Object files\n*.o\n\n# Libraries\n*.lib\n*.a\n\n# Shared objects (inc. Windows DLLs)\n*.dll\n*.so\n*.so.*\n*.dylib\n\n# Executables\n*.exe\n*.out\n*.app\n")
+                .build();
     }
 }

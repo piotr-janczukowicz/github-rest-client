@@ -1,21 +1,23 @@
 package io.github.piotr_janczukowicz.github.api.apps;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.AUTHORIZATION;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
+import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.client;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorization;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.github.client.GitHubClients;
-import io.github.piotr_janczukowicz.http.client.authentication.AuthenticationProviders;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -25,54 +27,129 @@ class GitHubAppsOauthApplicationsApiIntegrationTest {
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void checkToken_shouldPostPayload_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                POST,
-                "/applications/Iv1.25b5d1e65ffc4022/token",
-                okJson(jsonBytes(GitHubAppsOauthApplicationsApiIntegrationTest.class, "authorization.json")));
-
-        final GitHubAuthorization authorization;
-        try (final GitHubApiWireMockSupport.WireMockClient wireMock = client(HTTP)) {
-            authorization = new GitHubAppsOauthApplicationsApi(wireMock.caller())
-                    .checkToken("Iv1.25b5d1e65ffc4022", AppsCatalogFixtures.checkTokenPayload());
+    private static <R> R call(final IoFunction<GitHubAppsOauthApplicationsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubAppsOauthApplicationsApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(authorization).isEqualTo(AppsCatalogFixtures.authorization());
-        HTTP.verifyRequested(POST, "/applications/Iv1.25b5d1e65ffc4022/token");
+    private static void run(final IoConsumer<GitHubAppsOauthApplicationsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubAppsOauthApplicationsApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void checkToken_shouldSendBasicCredentials_whenClientCredentials() throws Exception {
-        HTTP.stub(
-                POST,
-                "/applications/Iv1.25b5d1e65ffc4022/token",
-                okJson(jsonBytes(GitHubAppsOauthApplicationsApiIntegrationTest.class, "authorization.json")));
+    void deleteAuthorization_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/applications/client_id/grant", GitHubApiStubSupport.noContent());
 
-        try (final GitHubClient client = GitHubClients.create(
-                AuthenticationProviders.basic("Iv1.25b5d1e65ffc4022", "s3cr3t"),
-                TestClients.USER_AGENT,
-                TestClients.configuration(HTTP.baseUri()))) {
-            new GitHubAppsOauthApplicationsApi(TestClients.caller(client))
-                    .checkToken("Iv1.25b5d1e65ffc4022", AppsCatalogFixtures.checkTokenPayload());
-        }
+        run(api -> api.deleteAuthorization("client_id", AppsCatalogFixtures.deleteAuthorizationPayload()));
 
-        HTTP.verifyHeader(
-                POST,
-                "/applications/Iv1.25b5d1e65ffc4022/token",
-                AUTHORIZATION,
-                "Basic SXYxLjI1YjVkMWU2NWZmYzQwMjI6czNjcjN0");
+        HTTP.verifyRequested(DELETE, "/applications/client_id/grant");
+        HTTP.verifyBody(
+                DELETE,
+                "/applications/client_id/grant",
+                GitHubApiStubSupport.json(AppsCatalogFixtures.deleteAuthorizationPayload()));
+        HTTP.verifyHeader(DELETE, "/applications/client_id/grant", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteToken_shouldSendDelete_whenNoContent() throws Exception {
-        HTTP.stub(DELETE, "/applications/Iv1.25b5d1e65ffc4022/token", noContent());
+    void deleteAuthorization_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/applications/client_id/grant", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAppsOauthApplicationsApi> request =
+                api -> api.deleteAuthorization("client_id", AppsCatalogFixtures.deleteAuthorizationPayload());
 
-        try (final GitHubApiWireMockSupport.WireMockClient wireMock = client(HTTP)) {
-            new GitHubAppsOauthApplicationsApi(wireMock.caller())
-                    .deleteToken("Iv1.25b5d1e65ffc4022", AppsCatalogFixtures.deleteTokenPayload());
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(DELETE, "/applications/Iv1.25b5d1e65ffc4022/token");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/applications/client_id/grant");
+    }
+
+    @Test
+    void checkToken_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/applications/client_id/token",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubAuthorization.class, "authorization.json")));
+
+        final GitHubAuthorization result =
+                call(api -> api.checkToken("client_id", AppsCatalogFixtures.checkTokenPayload()));
+
+        assertThat(result).isEqualTo(CommonCatalogFixtures.authorization());
+        HTTP.verifyRequested(POST, "/applications/client_id/token");
+        HTTP.verifyBody(
+                POST,
+                "/applications/client_id/token",
+                GitHubApiStubSupport.json(AppsCatalogFixtures.checkTokenPayload()));
+        HTTP.verifyHeader(POST, "/applications/client_id/token", "Content-Type", "application/json");
+    }
+
+    @Test
+    void checkToken_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/applications/client_id/token", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAppsOauthApplicationsApi, Object> request =
+                api -> api.checkToken("client_id", AppsCatalogFixtures.checkTokenPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/applications/client_id/token");
+    }
+
+    @Test
+    void resetToken_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/applications/client_id/token",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubAuthorization.class, "authorization.json")));
+
+        final GitHubAuthorization result =
+                call(api -> api.resetToken("client_id", AppsCatalogFixtures.resetTokenPayload()));
+
+        assertThat(result).isEqualTo(CommonCatalogFixtures.authorization());
+        HTTP.verifyRequested(PATCH, "/applications/client_id/token");
+        HTTP.verifyBody(
+                PATCH,
+                "/applications/client_id/token",
+                GitHubApiStubSupport.json(AppsCatalogFixtures.resetTokenPayload()));
+        HTTP.verifyHeader(PATCH, "/applications/client_id/token", "Content-Type", "application/json");
+    }
+
+    @Test
+    void resetToken_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/applications/client_id/token", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAppsOauthApplicationsApi, Object> request =
+                api -> api.resetToken("client_id", AppsCatalogFixtures.resetTokenPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/applications/client_id/token");
+    }
+
+    @Test
+    void deleteToken_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/applications/client_id/token", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteToken("client_id", AppsCatalogFixtures.deleteTokenPayload()));
+
+        HTTP.verifyRequested(DELETE, "/applications/client_id/token");
+        HTTP.verifyBody(
+                DELETE,
+                "/applications/client_id/token",
+                GitHubApiStubSupport.json(AppsCatalogFixtures.deleteTokenPayload()));
+        HTTP.verifyHeader(DELETE, "/applications/client_id/token", "Content-Type", "application/json");
+    }
+
+    @Test
+    void deleteToken_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/applications/client_id/token", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAppsOauthApplicationsApi> request =
+                api -> api.deleteToken("client_id", AppsCatalogFixtures.deleteTokenPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/applications/client_id/token");
     }
 }

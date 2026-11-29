@@ -1,7 +1,7 @@
 {
-  "ahead": 0,
-  "behind": 0,
-  "has_unpushed_changes": false,
+  "ahead": 1,
+  "behind": 1,
+  "has_unpushed_changes": true,
   "has_uncommitted_changes": true,
   "ref": "main"
 }

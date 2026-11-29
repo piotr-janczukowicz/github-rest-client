@@ -10,19 +10,25 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateEnvironmentVariablePayloadTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenNameNull() {
-        final String value = "value-sample";
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateEnvironmentVariablePayloadBuilder builder =
+                GitHubCreateEnvironmentVariablePayloadBuilder.builder(
+                                ActionsCatalogFixtures.createEnvironmentVariablePayload())
+                        .name(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateEnvironmentVariablePayload(null, value));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenValueNull() {
-        final String name = "name-sample";
+    void constructor_shouldRefuseNull_whenValueIsNull() {
+        final GitHubCreateEnvironmentVariablePayloadBuilder builder =
+                GitHubCreateEnvironmentVariablePayloadBuilder.builder(
+                                ActionsCatalogFixtures.createEnvironmentVariablePayload())
+                        .value(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateEnvironmentVariablePayload(name, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }

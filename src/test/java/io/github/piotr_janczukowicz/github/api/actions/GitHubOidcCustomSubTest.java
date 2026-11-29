@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubOidcCustomSubTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenIncludeClaimKeysNull() {
-        final Boolean useImmutableSubject = true;
+    void constructor_shouldRefuseNull_whenIncludeClaimKeysIsNull() {
+        final GitHubOidcCustomSubBuilder builder = GitHubOidcCustomSubBuilder.builder(
+                        ActionsCatalogFixtures.oidcCustomSub())
+                .includeClaimKeys(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubOidcCustomSub(null, useImmutableSubject));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("includeClaimKeys");
     }

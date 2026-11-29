@@ -1,12 +1,12 @@
 {
-  "server_id": "sample-server_id",
+  "server_id": "server_id",
   "collection_date": "2026-01-01T00:00:00Z",
-  "schema_version": "sample-schema_version",
-  "ghes_version": "sample-ghes_version",
-  "host_name": "sample-host_name",
+  "schema_version": "schema_version",
+  "ghes_version": "ghes_version",
+  "host_name": "host_name",
   "github_connect": {
     "features_enabled": [
-      "sample-features_enabled"
+      "features_enabled"
     ]
   },
   "ghe_stats": {
@@ -67,11 +67,11 @@
   },
   "dormant_users": {
     "total_dormant_users": 1,
-    "dormancy_threshold": "sample-dormancy_threshold"
+    "dormancy_threshold": "dormancy_threshold"
   },
   "actions_stats": {
     "number_of_repos_using_actions": 1,
-    "percentage_of_repos_using_actions": "sample-percentage_of_repos_using_actions"
+    "percentage_of_repos_using_actions": "percentage_of_repos_using_actions"
   },
   "packages_stats": {
     "registry_enabled": true,

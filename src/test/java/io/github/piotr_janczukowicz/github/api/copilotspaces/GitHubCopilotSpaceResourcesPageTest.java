@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCopilotSpaceResourcesPageTest {
 
     @Test
-    void constructor_shouldThrow_whenResourcesNull() {
+    void constructor_shouldRefuseNull_whenResourcesIsNull() {
         final GitHubCopilotSpaceResourcesPageBuilder builder = GitHubCopilotSpaceResourcesPageBuilder.builder(
                         CopilotSpacesCatalogFixtures.copilotSpaceResourcesPage())
                 .resources(null);

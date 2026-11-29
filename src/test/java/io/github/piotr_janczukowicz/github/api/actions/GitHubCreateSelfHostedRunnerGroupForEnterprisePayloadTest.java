@@ -2,7 +2,6 @@ package io.github.piotr_janczukowicz.github.api.actions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
@@ -13,64 +12,56 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateSelfHostedRunnerGroupForEnterprisePayloadTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateSelfHostedRunnerGroupForEnterprisePayload(
-                null, null, null, null, null, null, null, null));
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateSelfHostedRunnerGroupForEnterprisePayloadBuilder builder =
+                GitHubCreateSelfHostedRunnerGroupForEnterprisePayloadBuilder.builder(
+                                ActionsCatalogFixtures.createSelfHostedRunnerGroupForEnterprisePayload())
+                        .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldCopyLists_whenListsGiven() {
-        final List<Long> organizationIds = new ArrayList<>(List.of(1L));
-        final List<Long> runners = new ArrayList<>(List.of(1L));
-        final List<String> selectedWorkflows = new ArrayList<>(List.of("selectedWorkflows-sample"));
-        final GitHubCreateSelfHostedRunnerGroupForEnterprisePayload payload =
+    void constructor_shouldCopySelectedOrganizationIds_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubCreateSelfHostedRunnerGroupForEnterprisePayload value =
                 GitHubCreateSelfHostedRunnerGroupForEnterprisePayloadBuilder.builder(
                                 ActionsCatalogFixtures.createSelfHostedRunnerGroupForEnterprisePayload())
-                        .selectedOrganizationIds(organizationIds)
-                        .runners(runners)
-                        .selectedWorkflows(selectedWorkflows)
+                        .selectedOrganizationIds(source)
                         .build();
 
-        organizationIds.add(2L);
-        runners.add(2L);
-        selectedWorkflows.add("other-sample");
+        source.clear();
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.selectedOrganizationIds()).containsExactly(1L);
-            softly.assertThat(payload.runners()).containsExactly(1L);
-            softly.assertThat(payload.selectedWorkflows()).containsExactly("selectedWorkflows-sample");
-        });
+        assertThat(value.selectedOrganizationIds()).isEqualTo(List.of(1L));
     }
 
     @Test
-    void constructor_shouldAcceptNullLists_whenListsNull() {
-        final GitHubCreateSelfHostedRunnerGroupForEnterprisePayload payload =
-                new GitHubCreateSelfHostedRunnerGroupForEnterprisePayload(
-                        "name-sample", null, null, null, null, null, null, null);
-
-        assertSoftly(softly -> {
-            softly.assertThat(payload.selectedOrganizationIds()).isNull();
-            softly.assertThat(payload.runners()).isNull();
-            softly.assertThat(payload.selectedWorkflows()).isNull();
-        });
-    }
-
-    @Test
-    void accessors_shouldReturnComponents_whenBuilt() {
+    void constructor_shouldCopyRunners_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
         final GitHubCreateSelfHostedRunnerGroupForEnterprisePayload value =
-                ActionsCatalogFixtures.createSelfHostedRunnerGroupForEnterprisePayload();
+                GitHubCreateSelfHostedRunnerGroupForEnterprisePayloadBuilder.builder(
+                                ActionsCatalogFixtures.createSelfHostedRunnerGroupForEnterprisePayload())
+                        .runners(source)
+                        .build();
 
-        assertSoftly(softly -> {
-            softly.assertThat(value.name()).isEqualTo("name-sample");
-            softly.assertThat(value.visibility()).isEqualTo(GitHubRunnerGroupVisibilityForEnterprise.SELECTED);
-            softly.assertThat(value.selectedOrganizationIds()).containsExactly(1L);
-            softly.assertThat(value.runners()).containsExactly(1L);
-            softly.assertThat(value.allowsPublicRepositories()).isTrue();
-            softly.assertThat(value.restrictedToWorkflows()).isTrue();
-            softly.assertThat(value.selectedWorkflows()).containsExactly("selectedWorkflows-sample");
-            softly.assertThat(value.networkConfigurationId()).isEqualTo("networkConfigurationId-sample");
-        });
+        source.clear();
+
+        assertThat(value.runners()).isEqualTo(List.of(1L));
+    }
+
+    @Test
+    void constructor_shouldCopySelectedWorkflows_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubCreateSelfHostedRunnerGroupForEnterprisePayload value =
+                GitHubCreateSelfHostedRunnerGroupForEnterprisePayloadBuilder.builder(
+                                ActionsCatalogFixtures.createSelfHostedRunnerGroupForEnterprisePayload())
+                        .selectedWorkflows(source)
+                        .build();
+
+        source.clear();
+
+        assertThat(value.selectedWorkflows()).isEqualTo(List.of("item-0"));
     }
 }

@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1ldap~1users~1{username}~1sync/post/responses/201/content/application~1json/examples/default/value",
+      "json": {
+        "status": "queued"
+      }
+    }
+  ]
+}

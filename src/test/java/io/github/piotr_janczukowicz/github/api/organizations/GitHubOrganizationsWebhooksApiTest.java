@@ -5,293 +5,659 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubHookDelivery;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubHookDeliveryItem;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubListWebhookDeliveriesFilterBuilder;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubUpdateWebhookConfigForRepoPayload;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubWebhookConfig;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubWebhookDeliveryStatus;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubHookDelivery;
+import io.github.piotr_janczukowicz.github.api.common.GitHubHookDeliveryItem;
+import io.github.piotr_janczukowicz.github.api.common.GitHubListWebhookDeliveriesFilter;
+import io.github.piotr_janczukowicz.github.api.common.GitHubUpdateWebhookConfigForRepoPayload;
+import io.github.piotr_janczukowicz.github.api.common.GitHubWebhookConfig;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.pagination.GitHubDeliveryCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubOrganizationsWebhooksApiTest {
 
-    private static final String ORG = "octocat";
-    private static final long HOOK_ID = 1L;
-    private static final long DELIVERY_ID = 42L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubOrganizationsWebhooksApi api() {
+        return new GitHubOrganizationsWebhooksApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubOrganizationsWebhooksApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listWebhooks_shouldReturnHooks_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + orgHookJson() + "]"));
+    void listWebhooks_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubOrgHook.class, "org-hook.json") + "]"));
 
-        final GitHubPage<GitHubOrgHook> page = callApi(api -> api.listWebhooks(ORG));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubOrgHook> page = api().listWebhooks("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgHook());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octocat/hooks?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/hooks");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void getWebhook_shouldReturnHook_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), orgHookJson()));
+    void listWebhooks_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubOrgHook.class, "org-hook.json") + "]"));
 
-        final Optional<GitHubOrgHook> hook = callApi(api -> api.getWebhook(ORG, HOOK_ID));
+        final GitHubPage<GitHubOrgHook> page = api().listWebhooks("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(hook).contains(OrganizationsCatalogFixtures.orgHook());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.orgHook());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/hooks");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listWebhooks_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listWebhooks("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listWebhooks_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listWebhooks("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listWebhooks_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listWebhooks(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createWebhook_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubOrgHook.class, "org-hook.json")));
+
+        final GitHubOrgHook result = api().createWebhook("org", OrganizationsCatalogFixtures.createOrgWebhookPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgHook());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/hooks");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createWebhook_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().createWebhook("org", OrganizationsCatalogFixtures.createOrgWebhookPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createWebhook_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createWebhook("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createWebhook_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+        final GitHubCreateOrgWebhookPayload payload = OrganizationsCatalogFixtures.createOrgWebhookPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createWebhook(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getWebhook_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubOrgHook.class, "org-hook.json")));
+
+        final Optional<GitHubOrgHook> result = api().getWebhook("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(OrganizationsCatalogFixtures.orgHook());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/hooks/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getWebhook_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubOrgHook> hook = callApi(api -> api.getWebhook(ORG, HOOK_ID));
+        final Optional<GitHubOrgHook> result = api().getWebhook("org", 3_000_000_000L);
 
-        assertThat(hook).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getWebhook_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getWebhook(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void createWebhook_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), orgHookJson()));
-        final GitHubCreateOrgWebhookPayload payload = OrganizationsCatalogFixtures.createOrgWebhookPayload();
+    void updateWebhook_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubOrgHook.class, "org-hook.json")));
 
-        final GitHubOrgHook hook = callApi(api -> api.createWebhook(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubOrgHook result =
+                api().updateWebhook("org", 3_000_000_000L, OrganizationsCatalogFixtures.updateOrgWebhookPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(hook).isEqualTo(OrganizationsCatalogFixtures.orgHook());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/octocat/hooks");
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgHook());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org/hooks/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"config\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void createWebhook_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(() -> callApi(api -> api.createWebhook(ORG, null)));
+    void updateWebhook_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        final Throwable thrown = catchThrowable(() ->
+                api().updateWebhook("org", 3_000_000_000L, OrganizationsCatalogFixtures.updateOrgWebhookPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void updateWebhook_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), orgHookJson()));
+    void updateWebhook_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateWebhook("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateWebhook_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
         final GitHubUpdateOrgWebhookPayload payload = OrganizationsCatalogFixtures.updateOrgWebhookPayload();
 
-        final GitHubOrgHook hook = callApi(api -> api.updateWebhook(ORG, HOOK_ID, payload));
+        final Throwable thrown = catchThrowable(() -> api.updateWebhook(value, 3_000_000_000L, payload));
 
-        assertThat(hook).isEqualTo(OrganizationsCatalogFixtures.orgHook());
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void updateWebhook_shouldThrow_whenPayloadNull() {
-        final Throwable thrown = catchThrowable(() -> callApi(api -> api.updateWebhook(ORG, HOOK_ID, null)));
+    void updateWebhookWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubOrgHook.class, "org-hook.json")));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        final GitHubOrgHook result = api().updateWebhook("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgHook());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org/hooks/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
-    void deleteWebhook_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void updateWebhookWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        callApiVoid(api -> api.deleteWebhook(ORG, HOOK_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().updateWebhook("org", 3_000_000_000L));
 
-        assertThat(request.uri()).hasToString("https://api.github.com/orgs/octocat/hooks/1");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateWebhookWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateWebhook(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getWebhookConfigForOrg_shouldReturnConfig_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), webhookConfigJson()));
+    void deleteWebhook_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final GitHubWebhookConfig config =
-                callApi(api -> api.getWebhookConfigForOrg(ORG, HOOK_ID).orElseThrow());
+        api().deleteWebhook("org", 3_000_000_000L);
 
-        assertThat(config).isEqualTo(RepositoriesCatalogFixtures.webhookConfig());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /orgs/org/hooks/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteWebhook_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteWebhook("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteWebhook_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteWebhook(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getWebhookConfigForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWebhookConfig.class, "webhook-config.json")));
+
+        final Optional<GitHubWebhookConfig> result = api().getWebhookConfigForOrg("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CommonCatalogFixtures.webhookConfig());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/hooks/3000000000/config");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getWebhookConfigForOrg_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubWebhookConfig> config = callApi(api -> api.getWebhookConfigForOrg(ORG, HOOK_ID));
+        final Optional<GitHubWebhookConfig> result = api().getWebhookConfigForOrg("org", 3_000_000_000L);
 
-        assertThat(config).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getWebhookConfigForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getWebhookConfigForOrg(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void updateWebhookConfigForOrg_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), webhookConfigJson()));
+    void updateWebhookConfigForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWebhookConfig.class, "webhook-config.json")));
+
+        final GitHubWebhookConfig result = api().updateWebhookConfigForOrg(
+                        "org", 3_000_000_000L, CommonCatalogFixtures.updateWebhookConfigForRepoPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.webhookConfig());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org/hooks/3000000000/config");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"url\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateWebhookConfigForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateWebhookConfigForOrg(
+                        "org", 3_000_000_000L, CommonCatalogFixtures.updateWebhookConfigForRepoPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateWebhookConfigForOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateWebhookConfigForOrg("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateWebhookConfigForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
         final GitHubUpdateWebhookConfigForRepoPayload payload =
-                RepositoriesCatalogFixtures.updateWebhookConfigForRepoPayload();
+                CommonCatalogFixtures.updateWebhookConfigForRepoPayload();
 
-        final GitHubWebhookConfig config = callApi(api -> api.updateWebhookConfigForOrg(ORG, HOOK_ID, payload));
+        final Throwable thrown = catchThrowable(() -> api.updateWebhookConfigForOrg(value, 3_000_000_000L, payload));
 
-        assertThat(config).isEqualTo(RepositoriesCatalogFixtures.webhookConfig());
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void updateWebhookConfigForOrg_shouldPatchWithoutBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), webhookConfigJson()));
+    void updateWebhookConfigForOrgWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWebhookConfig.class, "webhook-config.json")));
 
-        callApiVoid(api -> api.updateWebhookConfigForOrg(ORG, HOOK_ID, null));
-        final HttpRequest request = captureSingleRequest();
-
-        assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-    }
-
-    @Test
-    void listWebhookDeliveries_shouldReturnDeliveries_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + hookDeliveryItemJson() + "]"));
-
-        final GitHubPage<GitHubHookDeliveryItem> page = callApi(api -> api.listWebhookDeliveries(ORG, HOOK_ID));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubWebhookConfig result = api().updateWebhookConfigForOrg("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(RepositoriesCatalogFixtures.hookDeliveryItem());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString(
-                            "https://api.github.com/orgs/octocat/hooks/1/deliveries?" + TestClients.perPageQuery());
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.webhookConfig());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /orgs/org/hooks/3000000000/config");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void listWebhookDeliveries_shouldSendStatusFilter_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + hookDeliveryItemJson() + "]"));
+    void updateWebhookConfigForOrgWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        callApiVoid(api -> api.listWebhookDeliveries(
-                ORG,
-                HOOK_ID,
-                GitHubListWebhookDeliveriesFilterBuilder.builder()
-                        .status(GitHubWebhookDeliveryStatus.SUCCESS)
-                        .build(),
-                GitHubPageRequest.byDeliveryCursor()));
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().updateWebhookConfigForOrg("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateWebhookConfigForOrgWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateWebhookConfigForOrg(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listWebhookDeliveries_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubHookDeliveryItem.class, "hook-delivery-item.json") + "]"));
+
+        final GitHubPage<GitHubHookDeliveryItem> page = api().listWebhookDeliveries("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(requestUri).hasParameter("status", "success");
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octocat/hooks/1/deliveries?status=success&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.hookDeliveryItem());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/hooks/3000000000/deliveries");
         });
     }
 
     @Test
-    void getWebhookDelivery_shouldReturnDelivery_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), hookDeliveryJson()));
+    void listWebhookDeliveries_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubHookDeliveryItem.class, "hook-delivery-item.json") + "]"));
 
-        final GitHubHookDelivery delivery =
-                callApi(api -> api.getWebhookDelivery(ORG, HOOK_ID, DELIVERY_ID).orElseThrow());
+        final GitHubPage<GitHubHookDeliveryItem> page =
+                api().listWebhookDeliveries("org", 3_000_000_000L, CommonCatalogFixtures.listWebhookDeliveriesFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(delivery).isEqualTo(RepositoriesCatalogFixtures.sampleHookDelivery());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.hookDeliveryItem());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/hooks/3000000000/deliveries");
+            softly.assertThat(request.uri()).hasParameter("status", "success");
+        });
+    }
+
+    @Test
+    void listWebhookDeliveries_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubHookDeliveryItem.class, "hook-delivery-item.json") + "]"));
+
+        final GitHubPage<GitHubHookDeliveryItem> page =
+                api().listWebhookDeliveries("org", 3_000_000_000L, GitHubDeliveryCursorRequest.of("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.hookDeliveryItem());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/hooks/3000000000/deliveries");
+            softly.assertThat(request.uri()).hasParameter("cursor", "c");
+        });
+    }
+
+    @Test
+    void listWebhookDeliveries_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubHookDeliveryItem.class, "hook-delivery-item.json") + "]"));
+
+        final GitHubPage<GitHubHookDeliveryItem> page = api().listWebhookDeliveries(
+                        "org",
+                        3_000_000_000L,
+                        CommonCatalogFixtures.listWebhookDeliveriesFilter(),
+                        GitHubDeliveryCursorRequest.of("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.hookDeliveryItem());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/hooks/3000000000/deliveries");
+            softly.assertThat(request.uri()).hasParameter("cursor", "c");
+            softly.assertThat(request.uri()).hasParameter("status", "success");
+        });
+    }
+
+    @Test
+    void listWebhookDeliveries_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listWebhookDeliveries("org", 3_000_000_000L, (GitHubListWebhookDeliveriesFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listWebhookDeliveries_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listWebhookDeliveries("org", 3_000_000_000L, (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listWebhookDeliveries_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listWebhookDeliveries("org", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listWebhookDeliveries_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listWebhookDeliveries(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getWebhookDelivery_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubHookDelivery.class, "hook-delivery.json")));
+
+        final Optional<GitHubHookDelivery> result = api().getWebhookDelivery("org", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CommonCatalogFixtures.hookDelivery());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/hooks/3000000000/deliveries/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getWebhookDelivery_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubHookDelivery> delivery = callApi(api -> api.getWebhookDelivery(ORG, HOOK_ID, DELIVERY_ID));
+        final Optional<GitHubHookDelivery> result = api().getWebhookDelivery("org", 3_000_000_000L, 3_000_000_000L);
 
-        assertThat(delivery).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getWebhookDelivery_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getWebhookDelivery(value, 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void pingWebhook_shouldPost_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void redeliverWebhookDelivery_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        callApiVoid(api -> api.pingWebhook(ORG, HOOK_ID));
-        final HttpRequest request = captureSingleRequest();
+        api().redeliverWebhookDelivery("org", 3_000_000_000L, 3_000_000_000L);
 
-        assertThat(request.uri()).hasToString("https://api.github.com/orgs/octocat/hooks/1/pings");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/hooks/3000000000/deliveries/3000000000/attempts");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
-    void redeliverWebhookDelivery_shouldPost_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), null));
+    void redeliverWebhookDelivery_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        callApiVoid(api -> api.redeliverWebhookDelivery(ORG, HOOK_ID, DELIVERY_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> api().redeliverWebhookDelivery("org", 3_000_000_000L, 3_000_000_000L));
 
-        assertThat(request.uri()).hasToString("https://api.github.com/orgs/octocat/hooks/1/deliveries/42/attempts");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @FunctionalInterface
-    private interface WebhooksApiAction<T> {
-        T apply(GitHubOrganizationsWebhooksApi api) throws Exception;
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void redeliverWebhookDelivery_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.redeliverWebhookDelivery(value, 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @FunctionalInterface
-    private interface WebhooksApiVoidAction {
-        void execute(GitHubOrganizationsWebhooksApi api) throws Exception;
+    @Test
+    void pingWebhook_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().pingWebhook("org", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/hooks/3000000000/pings");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    private void callApiVoid(final WebhooksApiVoidAction action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            action.execute(new GitHubOrganizationsWebhooksApi(TestClients.caller(client)));
-        }
+    @Test
+    void pingWebhook_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().pingWebhook("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private <T> T callApi(final WebhooksApiAction<T> action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubOrganizationsWebhooksApi(TestClients.caller(client)));
-        }
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void pingWebhook_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsWebhooksApi api = api();
 
-    private static String orgHookJson() {
-        return FileUtils.readString(GitHubOrganizationsWebhooksApiTest.class, "org-hook.json");
-    }
+        final Throwable thrown = catchThrowable(() -> api.pingWebhook(value, 3_000_000_000L));
 
-    private static String webhookConfigJson() {
-        return FileUtils.readString(GitHubWebhookConfig.class, "webhook-config.json");
-    }
-
-    private static String hookDeliveryItemJson() {
-        return FileUtils.readString(GitHubHookDeliveryItem.class, "hook-delivery-item.json");
-    }
-
-    private static String hookDeliveryJson() {
-        return FileUtils.readString(GitHubHookDelivery.class, "hook-delivery.json");
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

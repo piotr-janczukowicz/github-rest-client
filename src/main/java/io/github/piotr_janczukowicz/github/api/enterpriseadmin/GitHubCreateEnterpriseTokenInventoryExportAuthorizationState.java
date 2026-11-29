@@ -1,59 +1,42 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Enterprise-access status to filter the export by. */
-@CatalogSchema(
-        "operations/enterprise-admin/create-enterprise-token-inventory-export/requestBody/properties/authorization_state")
 @Flavors(GitHubFlavor.GHEC)
 public enum GitHubCreateEnterpriseTokenInventoryExportAuthorizationState {
-    /** Currently authorized. */
     CURRENTLY_AUTHORIZED("currently_authorized"),
-    /** Member owned only. */
     MEMBER_OWNED_ONLY("member_owned_only");
 
-    private static final EnumUtils.WireIndex<GitHubCreateEnterpriseTokenInventoryExportAuthorizationState> WIRE_INDEX =
-            EnumUtils.index(
+    private static final EnumUtils.ValueIndex<GitHubCreateEnterpriseTokenInventoryExportAuthorizationState>
+            VALUE_INDEX = EnumUtils.index(
                     GitHubCreateEnterpriseTokenInventoryExportAuthorizationState.class,
-                    GitHubCreateEnterpriseTokenInventoryExportAuthorizationState::wireValue);
+                    GitHubCreateEnterpriseTokenInventoryExportAuthorizationState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCreateEnterpriseTokenInventoryExportAuthorizationState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCreateEnterpriseTokenInventoryExportAuthorizationState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Value from a wire string.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCreateEnterpriseTokenInventoryExportAuthorizationState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub create enterprise token inventory export authorization state: " + value));
+    public static GitHubCreateEnterpriseTokenInventoryExportAuthorizationState of(final String value) {
+        return VALUE_INDEX.require(value, "create enterprise token inventory export authorization state");
     }
 }

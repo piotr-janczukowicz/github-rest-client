@@ -10,11 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsRuleRestrictActionEventsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenTypeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubActionsRuleRestrictActionEventsBuilder.builder(
-                        ActionsCatalogFixtures.actionsRuleRestrictActionEvents())
-                .type(null)
-                .build());
+    void constructor_shouldRefuseNull_whenTypeIsNull() {
+        final GitHubActionsRuleRestrictActionEventsBuilder builder =
+                GitHubActionsRuleRestrictActionEventsBuilder.builder(
+                                ActionsCatalogFixtures.actionsRuleRestrictActionEvents())
+                        .type(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
     }

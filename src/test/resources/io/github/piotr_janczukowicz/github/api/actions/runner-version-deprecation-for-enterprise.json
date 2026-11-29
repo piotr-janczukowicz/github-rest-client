@@ -1,5 +1,5 @@
 {
-  "runner_version": "2.300.0",
-  "registration_deprecates_at": "2026-08-01T00:00:00Z",
-  "runtime_deprecates_at": "2026-09-01T00:00:00Z"
+  "runner_version": "2.328.0",
+  "registration_deprecates_at": "2026-01-01T00:00:00Z",
+  "runtime_deprecates_at": "2026-01-01T00:00:00Z"
 }

@@ -1,6 +1,6 @@
 {
-  "ref": "ref-sample",
-  "key": "key-sample",
+  "ref": "ref",
+  "key": "key",
   "sort": "created_at",
   "direction": "asc"
 }

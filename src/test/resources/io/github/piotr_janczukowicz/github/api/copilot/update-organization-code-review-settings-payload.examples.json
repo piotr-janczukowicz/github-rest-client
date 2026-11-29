@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot~1code-review~1settings/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "default_review_effort": "balanced"
+      }
+    }
+  ]
+}

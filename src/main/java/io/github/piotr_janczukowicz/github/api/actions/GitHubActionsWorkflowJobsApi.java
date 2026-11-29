@@ -1,7 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireAtLeast;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -14,111 +14,191 @@ import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.net.URI;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub Actions workflow jobs REST resource for API version {@code 2026-03-10}. */
 public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
-
-    private static final PathTemplate REPO_JOB = PathTemplate.of("/repos/{owner}/{repo}/actions/jobs/{job_id}");
-    private static final PathTemplate REPO_JOB_LOGS =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate GET_JOB_FOR_WORKFLOW_RUN =
+            PathTemplate.of("/repos/{owner}/{repo}/actions/jobs/{job_id}");
+    private static final PathTemplate DOWNLOAD_JOB_LOGS_FOR_WORKFLOW_RUN =
             PathTemplate.of("/repos/{owner}/{repo}/actions/jobs/{job_id}/logs");
-    private static final PathTemplate REPO_JOB_STEP_LOGS =
+    private static final PathTemplate DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB =
             PathTemplate.of("/repos/{owner}/{repo}/actions/jobs/{job_id}/steps/{step_number}/logs");
-    private static final PathTemplate REPO_RUN_ATTEMPT_JOBS =
+    private static final PathTemplate LIST_JOBS_FOR_WORKFLOW_RUN_ATTEMPT =
             PathTemplate.of("/repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs");
-    private static final PathTemplate REPO_RUN_JOBS =
+    private static final PathTemplate LIST_JOBS_FOR_WORKFLOW_RUN =
             PathTemplate.of("/repos/{owner}/{repo}/actions/runs/{run_id}/jobs");
-
-    private static final GitHubListSpec<GitHubJob> JOBS_SPEC = GitHubListSpec.wrapper(
+    private static final GitHubListSpec<GitHubJob> JOBS_SPEC = GitHubListSpec.wrapped(
             GitHubPageRequestKindValidators.PAGE, GitHubJobs.class, GitHubJobs::jobs, GitHubJobs::totalCount);
 
-    /**
-     * Workflow jobs resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubActionsWorkflowJobsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get a job for a workflow run ({@code GET /repos/{owner}/{repo}/actions/jobs/{job_id}}).
+     * Get job for workflow run ({@code GET /repos/{owner}/{repo}/actions/jobs/{job_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param jobId job ID
-     * @return job, or empty on HTTP 404
+     * @param owner the owner
+     * @param repo the repo
+     * @param jobId the job_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubJob> getJobForWorkflowRun(final String owner, final String repo, final long jobId)
             throws IOException {
-        return caller.fetchOrEmpty(get(REPO_JOB, owner, repo, jobId), GitHubJob.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_JOB_FOR_WORKFLOW_RUN, owner, repo, jobId), GitHubJob.class);
     }
 
     /**
-     * Download the logs of a job ({@code GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs}).
+     * Download job logs for workflow run ({@code GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs}).
      *
-     * <p>GitHub answers with a redirect to the log archive; this method returns that location.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param jobId job ID
-     * @return redirect location of the logs
+     * @param owner the owner
+     * @param repo the repo
+     * @param jobId the job_id
+     * @return the location GitHub redirects to
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful, or is a redirect without a usable {@code Location}
-     * @throws IllegalStateException if the response is successful (HTTP 2xx) and so is not a redirect
+     * @throws GitHubApiException if the response is unsuccessful
      */
     public URI downloadJobLogsForWorkflowRun(final String owner, final String repo, final long jobId)
             throws IOException {
-        return caller.redirectLocation(get(REPO_JOB_LOGS, owner, repo, jobId));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.location(get(DOWNLOAD_JOB_LOGS_FOR_WORKFLOW_RUN, owner, repo, jobId));
     }
 
     /**
-     * Download the logs of one step of a job ({@code GET
+     * Download job logs for workflow run ({@code GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param jobId the job_id
+     * @return the number of bytes written
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public long downloadJobLogsForWorkflowRun(
+            final String owner, final String repo, final long jobId, final OutputStream out) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(out, "out");
+        return caller.download(get(DOWNLOAD_JOB_LOGS_FOR_WORKFLOW_RUN, owner, repo, jobId), out);
+    }
+
+    /**
+     * Download job logs for workflow run ({@code GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param jobId the job_id
+     * @return the file that was written
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Path downloadJobLogsForWorkflowRun(
+            final String owner, final String repo, final long jobId, final Path target) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(target, "target");
+        return caller.download(get(DOWNLOAD_JOB_LOGS_FOR_WORKFLOW_RUN, owner, repo, jobId), target);
+    }
+
+    /**
+     * Download step logs for workflow run job ({@code GET
      * /repos/{owner}/{repo}/actions/jobs/{job_id}/steps/{step_number}/logs}).
      *
-     * <p>GitHub answers with a redirect to a plain text file of the step logs that expires after one minute; this
-     * method returns that location. To download the complete job logs use {@link #downloadJobLogsForWorkflowRun(String,
-     * String, long)}.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param jobId job ID
-     * @param stepNumber zero-based position number of the step in the job
-     * @return redirect location of the step logs
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code stepNumber} is negative
+     * @param owner the owner
+     * @param repo the repo
+     * @param jobId the job_id
+     * @param stepNumber the step_number
+     * @return the location GitHub redirects to
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful, or is a redirect without a usable {@code Location}
-     * @throws IllegalStateException if the response is successful (HTTP 2xx) and so is not a redirect
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public URI downloadStepLogsForWorkflowRunJob(
-            final String owner, final String repo, final long jobId, final int stepNumber) throws IOException {
+            final String owner, final String repo, final long jobId, final long stepNumber) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireAtLeast(stepNumber, 0, "stepNumber");
-
-        return caller.redirectLocation(get(REPO_JOB_STEP_LOGS, owner, repo, jobId, stepNumber));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.location(get(DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, owner, repo, jobId, stepNumber));
     }
 
     /**
-     * List jobs of a run attempt ({@code GET
+     * Download step logs for workflow run job ({@code GET
+     * /repos/{owner}/{repo}/actions/jobs/{job_id}/steps/{step_number}/logs}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param jobId the job_id
+     * @param stepNumber the step_number
+     * @return the number of bytes written
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public long downloadStepLogsForWorkflowRunJob(
+            final String owner, final String repo, final long jobId, final long stepNumber, final OutputStream out)
+            throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(out, "out");
+        return caller.download(get(DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, owner, repo, jobId, stepNumber), out);
+    }
+
+    /**
+     * Download step logs for workflow run job ({@code GET
+     * /repos/{owner}/{repo}/actions/jobs/{job_id}/steps/{step_number}/logs}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param jobId the job_id
+     * @param stepNumber the step_number
+     * @return the file that was written
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public Path downloadStepLogsForWorkflowRunJob(
+            final String owner, final String repo, final long jobId, final long stepNumber, final Path target)
+            throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(target, "target");
+        return caller.download(get(DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, owner, repo, jobId, stepNumber), target);
+    }
+
+    /**
+     * List jobs for workflow run attempt ({@code GET
      * /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param runId workflow run ID
-     * @param attemptNumber attempt number
-     * @return first HTTP page of jobs
+     * @param owner the owner
+     * @param repo the repo
+     * @param runId the run_id
+     * @param attemptNumber the attempt_number
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -129,16 +209,16 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
     }
 
     /**
-     * List jobs of a run attempt ({@code GET
+     * List jobs for workflow run attempt ({@code GET
      * /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param runId workflow run ID
-     * @param attemptNumber attempt number
-     * @param request pagination token
-     * @return first HTTP page of jobs
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param runId the run_id
+     * @param attemptNumber the attempt_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -150,38 +230,39 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
             final long attemptNumber,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(REPO_RUN_ATTEMPT_JOBS, Map.of(), request, JOBS_SPEC, owner, repo, runId, attemptNumber);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, "request");
+        return pageList(
+                LIST_JOBS_FOR_WORKFLOW_RUN_ATTEMPT, Map.of(), request, JOBS_SPEC, owner, repo, runId, attemptNumber);
     }
 
     /**
-     * List jobs of a workflow run ({@code GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs}).
+     * List jobs for workflow run ({@code GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()} and an empty filter.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param runId workflow run ID
-     * @return first HTTP page of jobs
+     * @param owner the owner
+     * @param repo the repo
+     * @param runId the run_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubJob> listJobsForWorkflowRun(final String owner, final String repo, final long runId)
             throws IOException {
-        return listJobsForWorkflowRun(owner, repo, runId, GitHubPageRequest.byPage());
+        return listJobsForWorkflowRun(
+                owner, repo, runId, GitHubListJobsForWorkflowRunFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
-     * List jobs of a workflow run ({@code GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs}).
+     * List jobs for workflow run ({@code GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param runId workflow run ID
-     * @param request pagination token
-     * @return first HTTP page of jobs
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param runId the run_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -193,15 +274,34 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
     }
 
     /**
-     * List jobs of a workflow run ({@code GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs}).
+     * List jobs for workflow run ({@code GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param runId workflow run ID
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of jobs
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param runId the run_id
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubJob> listJobsForWorkflowRun(
+            final String owner, final String repo, final long runId, final GitHubListJobsForWorkflowRunFilter filter)
+            throws IOException {
+        return listJobsForWorkflowRun(owner, repo, runId, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List jobs for workflow run ({@code GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param runId the run_id
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -213,9 +313,10 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
             final GitHubListJobsForWorkflowRunFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(REPO_RUN_JOBS, filter.toQueryParameters(), request, JOBS_SPEC, owner, repo, runId);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(filter, "filter");
+        requireNonNull(request, "request");
+        return pageList(LIST_JOBS_FOR_WORKFLOW_RUN, filter.toQueryParameters(), request, JOBS_SPEC, owner, repo, runId);
     }
 }

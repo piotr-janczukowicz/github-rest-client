@@ -1,53 +1,39 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Reason for locking an issue conversation. */
-@CatalogSchema("operations/issues/lock/requestBody/properties/lock_reason")
 public enum GitHubIssueLockReason {
     OFF_TOPIC("off-topic"),
     TOO_HEATED("too heated"),
     RESOLVED("resolved"),
     SPAM("spam");
 
-    private static final EnumUtils.WireIndex<GitHubIssueLockReason> WIRE_INDEX =
-            EnumUtils.index(GitHubIssueLockReason.class, GitHubIssueLockReason::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubIssueLockReason> VALUE_INDEX =
+            EnumUtils.index(GitHubIssueLockReason.class, GitHubIssueLockReason::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubIssueLockReason(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubIssueLockReason(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Lock reason from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching lock reason
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known lock reason
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubIssueLockReason fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub issue lock reason: " + value));
+    public static GitHubIssueLockReason of(final String value) {
+        return VALUE_INDEX.require(value, "issue lock reason");
     }
 }

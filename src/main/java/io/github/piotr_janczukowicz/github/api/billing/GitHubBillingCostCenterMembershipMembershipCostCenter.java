@@ -6,18 +6,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 
-/**
- * Cost center.
- *
- * @param id The unique identifier of the cost center.
- * @param name The name of the cost center.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("components/schemas/billing-cost-center-membership/properties/memberships/items/properties/cost_center")
 @Flavors(GitHubFlavor.GHEC)
+@RecordBuilder
 public record GitHubBillingCostCenterMembershipMembershipCostCenter(String id, String name) {
     public GitHubBillingCostCenterMembershipMembershipCostCenter {
         requireNonNull(id, "id");

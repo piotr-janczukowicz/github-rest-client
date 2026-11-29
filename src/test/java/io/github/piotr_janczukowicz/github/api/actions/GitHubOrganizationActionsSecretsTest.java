@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubOrganizationActionsSecretsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenSecretsNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenSecretsIsNull() {
+        final GitHubOrganizationActionsSecretsBuilder builder = GitHubOrganizationActionsSecretsBuilder.builder(
+                        ActionsCatalogFixtures.organizationActionsSecrets())
+                .secrets(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubOrganizationActionsSecrets(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("secrets");
     }

@@ -1,8 +1,8 @@
 {
-  "url": "https://api.github.com/projects/columns/cards/1",
-  "id": 1,
-  "project_url": "https://api.github.com/projects/1",
-  "project_id": 1,
-  "column_name": "Done",
-  "previous_column_name": "In Progress"
+  "url": "url",
+  "id": 3000000000,
+  "project_url": "project_url",
+  "project_id": 3000000000,
+  "column_name": "column_name",
+  "previous_column_name": "previous_column_name"
 }

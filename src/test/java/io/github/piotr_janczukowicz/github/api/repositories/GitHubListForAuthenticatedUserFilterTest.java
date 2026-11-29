@@ -1,7 +1,6 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.time.Instant;
@@ -12,51 +11,47 @@ import org.junit.jupiter.api.Test;
 class GitHubListForAuthenticatedUserFilterTest {
 
     @Test
-    void empty_shouldReturnAllNulls_whenCalled() {
-        final GitHubListForAuthenticatedUserFilter filter = GitHubListForAuthenticatedUserFilter.empty();
-
-        assertSoftly(softly -> {
-            softly.assertThat(filter.visibility()).isNull();
-            softly.assertThat(filter.affiliation()).isNull();
-            softly.assertThat(filter.type()).isNull();
-            softly.assertThat(filter.sort()).isNull();
-            softly.assertThat(filter.direction()).isNull();
-            softly.assertThat(filter.since()).isNull();
-            softly.assertThat(filter.before()).isNull();
-        });
-    }
-
-    @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenAllNull() {
-        final Map<String, String> query =
-                GitHubListForAuthenticatedUserFilter.empty().toQueryParameters();
-
-        assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldOmitNulls_whenSomeFieldsSet() {
-        final Instant since = Instant.parse("2024-01-01T00:00:00Z");
-        final Instant before = Instant.parse("2024-06-01T00:00:00Z");
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListForAuthenticatedUserFilter filter = GitHubListForAuthenticatedUserFilterBuilder.builder()
-                .visibility(GitHubAuthenticatedUserReposVisibility.PUBLIC)
-                .affiliation("owner,collaborator")
-                .type(GitHubAuthenticatedUserReposType.MEMBER)
-                .sort(GitHubReposSort.FULL_NAME)
+                .visibility(GitHubAuthenticatedUserReposVisibility.ALL)
+                .affiliation("affiliation")
+                .type(GitHubAuthenticatedUserReposType.ALL)
+                .sort(GitHubReposSort.CREATED)
                 .direction(GitHubReposSortDirection.ASC)
-                .since(since)
-                .before(before)
+                .since(Instant.parse("2026-01-01T00:00:00Z"))
+                .before(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query)
-                .containsEntry("visibility", "public")
-                .containsEntry("affiliation", "owner,collaborator")
-                .containsEntry("type", "member")
-                .containsEntry("sort", "full_name")
-                .containsEntry("direction", "asc")
-                .containsEntry("since", since.toString())
-                .containsEntry("before", before.toString());
+                .containsExactly(
+                        Map.entry("visibility", "all"),
+                        Map.entry("affiliation", "affiliation"),
+                        Map.entry("type", "all"),
+                        Map.entry("sort", "created"),
+                        Map.entry("direction", "asc"),
+                        Map.entry("since", "2026-01-01T00:00:00Z"),
+                        Map.entry("before", "2026-01-01T00:00:00Z"));
+    }
+
+    @Test
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListForAuthenticatedUserFilter filter = GitHubListForAuthenticatedUserFilterBuilder.builder()
+                .visibility(GitHubAuthenticatedUserReposVisibility.ALL)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("visibility", "all"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListForAuthenticatedUserFilter filter = GitHubListForAuthenticatedUserFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

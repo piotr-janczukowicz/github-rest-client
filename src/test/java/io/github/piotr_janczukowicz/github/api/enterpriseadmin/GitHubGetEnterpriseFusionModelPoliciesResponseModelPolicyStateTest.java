@@ -1,49 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyStateTest {
+class GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyStateTest
+        extends AbstractOpenStringEnumTest<GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState> {
 
-    @ParameterizedTest
-    @CsvSource({"enabled,ENABLED", "disabled,DISABLED"})
-    void fromWire_shouldReturnConstant_whenKnownValue(
-            final String wire, final GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState value) {
-        final GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState decoded =
-                GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(value);
-            softly.assertThat(decoded.wireValue()).isEqualTo(wire);
-        });
-    }
-
-    @Test
-    void fromWire_shouldThrow_whenValueNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState.fromWire(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
-    }
-
-    @Test
-    void fromWire_shouldReturnUnrecognized_whenValueNotKnown() {
-        final String wire = "brand_new_value";
-
-        final GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState decoded =
-                GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded)
-                    .isEqualTo(GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState.UNRECOGNIZED);
-            softly.assertThat(decoded.wireValue()).isEqualTo("unrecognized");
-        });
+    GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyStateTest() {
+        super(
+                GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState.class,
+                GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState::of,
+                GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState::value,
+                "unknown-value",
+                GitHubGetEnterpriseFusionModelPoliciesResponseModelPolicyState.UNRECOGNIZED);
     }
 }

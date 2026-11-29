@@ -7,7 +7,7 @@
   "target_repository_name": "target_repository_name",
   "target_visibility": "target_visibility",
   "target_api_endpoint": "target_api_endpoint",
-  "target_migration_id": 1,
+  "target_migration_id": 3000000000,
   "created_at": "2026-01-01T00:00:00Z",
   "started_at": "2026-01-01T00:00:00Z",
   "completed_at": "2026-01-01T00:00:00Z",

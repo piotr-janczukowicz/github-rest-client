@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1users~1{username}/patch/responses/202/content/application~1json/examples/default/value",
+      "json": {
+        "message": "Job queued to rename user. It may take a few minutes to complete.",
+        "url": "https://api.github.com/user/1"
+      }
+    }
+  ]
+}

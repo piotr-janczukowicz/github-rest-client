@@ -1,0 +1,9 @@
+{
+  "field_id": 3000000000,
+  "value": 1.5,
+  "rationale": "rationale",
+  "suggest": true,
+  "confidence": "low",
+  "ignored": true,
+  "ignored_reason": "already_applied"
+}

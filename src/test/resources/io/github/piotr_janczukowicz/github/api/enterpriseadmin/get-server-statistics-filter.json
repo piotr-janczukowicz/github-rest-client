@@ -1,4 +1,4 @@
 {
-  "date_start": "cursor-start",
-  "date_end": "cursor-end"
+  "date_start": "date_start",
+  "date_end": "date_end"
 }

@@ -1,7 +1,7 @@
 {
-  "field_id": 1,
-  "value": "value",
-  "rationale": "because",
+  "field_id": 3000000000,
+  "value": "text",
+  "rationale": "rationale",
   "suggest": true,
-  "confidence": "high"
+  "confidence": "low"
 }

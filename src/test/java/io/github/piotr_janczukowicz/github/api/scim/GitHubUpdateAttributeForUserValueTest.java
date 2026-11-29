@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -11,38 +13,56 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateAttributeForUserValueTest {
 
     @Test
-    void text_shouldHoldOnlyText_whenValueGiven() {
-        final GitHubUpdateAttributeForUserValue value = GitHubUpdateAttributeForUserValue.text("false");
-
-        assertThat(value.text()).isEqualTo("false");
-        assertThat(value.object()).isNull();
-        assertThat(value.array()).isNull();
-    }
-
-    @Test
-    void object_shouldHoldOnlyObject_whenValueGiven() {
+    void of_shouldGiveItems() {
         final GitHubUpdateAttributeForUserValue value =
-                GitHubUpdateAttributeForUserValue.object(ScimCatalogFixtures.updateAttributeForUserValueObject());
+                GitHubUpdateAttributeForUserValue.of(List.of(ScimCatalogFixtures.updateAttributeForUserValueEmail()));
 
-        assertThat(value.object().givenName().value()).isEqualTo("Monalisa");
-        assertThat(value.text()).isNull();
-        assertThat(value.array()).isNull();
+        assertThat(value)
+                .isEqualTo(new GitHubUpdateAttributeForUserValue.Items(
+                        List.of(ScimCatalogFixtures.updateAttributeForUserValueEmail())));
     }
 
     @Test
-    void array_shouldHoldOnlyArray_whenValueGiven() {
-        final GitHubUpdateAttributeForUserValue value = GitHubUpdateAttributeForUserValue.array(
-                List.of(ScimCatalogFixtures.updateAttributeForUserValueEmail()));
+    void of_shouldGiveText() {
+        final GitHubUpdateAttributeForUserValue value = GitHubUpdateAttributeForUserValue.of("text");
 
-        assertThat(value.array()).hasSize(1);
-        assertThat(value.text()).isNull();
-        assertThat(value.object()).isNull();
+        assertThat(value).isEqualTo(new GitHubUpdateAttributeForUserValue.Text("text"));
     }
 
     @Test
-    void constructor_shouldThrowIllegalArgumentException_whenNoBranchSet() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUpdateAttributeForUserValue(null, null, null));
+    void constructor_shouldRefuseNull_whenTextValueIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubUpdateAttributeForUserValue.Text(null));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("exactly one");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenItemsItemsIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubUpdateAttributeForUserValue.Items(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("items");
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenAItemsItemIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubUpdateAttributeForUserValue.Items(
+                Arrays.asList(ScimCatalogFixtures.updateAttributeForUserValueEmail(), null)));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void constructor_shouldCopyItems_whenSourceChanges() {
+        final List<GitHubUpdateAttributeForUserValueEmail> source = new ArrayList<>(List.of(
+                ScimCatalogFixtures.updateAttributeForUserValueEmail(),
+                ScimCatalogFixtures.updateAttributeForUserValueEmail()));
+        final GitHubUpdateAttributeForUserValue.Items value = new GitHubUpdateAttributeForUserValue.Items(source);
+
+        source.clear();
+
+        assertThat(value.items())
+                .isEqualTo(List.of(
+                        ScimCatalogFixtures.updateAttributeForUserValueEmail(),
+                        ScimCatalogFixtures.updateAttributeForUserValueEmail()));
     }
 }

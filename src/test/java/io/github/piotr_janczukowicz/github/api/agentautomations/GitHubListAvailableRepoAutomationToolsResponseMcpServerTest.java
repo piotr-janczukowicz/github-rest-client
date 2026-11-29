@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListAvailableRepoAutomationToolsResponseMcpServerTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubListAvailableRepoAutomationToolsResponseMcpServerBuilder builder =
                 GitHubListAvailableRepoAutomationToolsResponseMcpServerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponseMcpServer())
@@ -22,7 +22,7 @@ class GitHubListAvailableRepoAutomationToolsResponseMcpServerTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenToolsNull() {
+    void constructor_shouldRefuseNull_whenToolsIsNull() {
         final GitHubListAvailableRepoAutomationToolsResponseMcpServerBuilder builder =
                 GitHubListAvailableRepoAutomationToolsResponseMcpServerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponseMcpServer())

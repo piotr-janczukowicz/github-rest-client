@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1invitations/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "email": "octocat@github.com",
+        "role": "direct_member",
+        "team_ids": [
+          12,
+          26
+        ]
+      }
+    }
+  ]
+}

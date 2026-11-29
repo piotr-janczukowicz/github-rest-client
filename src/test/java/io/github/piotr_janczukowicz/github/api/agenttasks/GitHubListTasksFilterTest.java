@@ -4,31 +4,50 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.time.Instant;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubListTasksFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters_whenCalled() {
-        assertThat(GitHubListTasksFilter.empty().toQueryParameters()).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldEncodeAllFields_whenSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListTasksFilter filter = GitHubListTasksFilterBuilder.builder()
                 .sort(GitHubListTasksSort.UPDATED_AT)
-                .direction(GitHubListTasksDirection.DESC)
-                .state("queued")
+                .direction(GitHubListTasksDirection.ASC)
+                .state("state")
                 .isArchived(true)
                 .since(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
 
-        assertThat(filter.toQueryParameters())
-                .containsEntry("sort", "updated_at")
-                .containsEntry("direction", "desc")
-                .containsEntry("state", "queued")
-                .containsEntry("is_archived", "true")
-                .containsEntry("since", "2026-01-01T00:00:00Z");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("sort", "updated_at"),
+                        Map.entry("direction", "asc"),
+                        Map.entry("state", "state"),
+                        Map.entry("is_archived", "true"),
+                        Map.entry("since", "2026-01-01T00:00:00Z"));
+    }
+
+    @Test
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListTasksFilter filter = GitHubListTasksFilterBuilder.builder()
+                .sort(GitHubListTasksSort.UPDATED_AT)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("sort", "updated_at"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListTasksFilter filter = GitHubListTasksFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

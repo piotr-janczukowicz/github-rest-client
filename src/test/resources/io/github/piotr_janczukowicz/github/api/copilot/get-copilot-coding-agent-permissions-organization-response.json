@@ -1,4 +1,4 @@
 {
-  "enabled_repositories": "selected",
-  "selected_repositories_url": "https://api.github.com/orgs/octo-org/copilot/coding-agent/permissions/repositories"
+  "enabled_repositories": "all",
+  "selected_repositories_url": "selected_repositories_url"
 }

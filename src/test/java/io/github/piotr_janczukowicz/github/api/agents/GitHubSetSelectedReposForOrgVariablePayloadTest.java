@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubSetSelectedReposForOrgVariablePayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenSelectedRepositoryIdsNull() {
+    void constructor_shouldRefuseNull_whenSelectedRepositoryIdsIsNull() {
         final GitHubSetSelectedReposForOrgVariablePayloadBuilder builder =
                 GitHubSetSelectedReposForOrgVariablePayloadBuilder.builder(
                                 AgentsCatalogFixtures.setSelectedReposForOrgVariablePayload())
@@ -24,17 +24,16 @@ class GitHubSetSelectedReposForOrgVariablePayloadTest {
     }
 
     @Test
-    void constructor_shouldCopySelectedRepositoryIds_whenMutableList() {
-        final GitHubSetSelectedReposForOrgVariablePayload source =
-                AgentsCatalogFixtures.setSelectedReposForOrgVariablePayload();
-        final int size = source.selectedRepositoryIds().size();
-        final List<Long> mutable = new ArrayList<>(source.selectedRepositoryIds());
-        final GitHubSetSelectedReposForOrgVariablePayload sut =
-                GitHubSetSelectedReposForOrgVariablePayloadBuilder.builder(source)
-                        .selectedRepositoryIds(mutable)
+    void constructor_shouldCopySelectedRepositoryIds_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubSetSelectedReposForOrgVariablePayload value =
+                GitHubSetSelectedReposForOrgVariablePayloadBuilder.builder(
+                                AgentsCatalogFixtures.setSelectedReposForOrgVariablePayload())
+                        .selectedRepositoryIds(source)
                         .build();
-        mutable.clear();
 
-        assertThat(sut.selectedRepositoryIds()).hasSize(size);
+        source.clear();
+
+        assertThat(value.selectedRepositoryIds()).isEqualTo(List.of(1L));
     }
 }

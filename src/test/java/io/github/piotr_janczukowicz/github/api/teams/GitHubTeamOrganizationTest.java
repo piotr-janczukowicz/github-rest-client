@@ -4,66 +4,42 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubTeamOrganizationTest {
 
-    @Test
-    void constructor_shouldThrow_whenLoginNull() {
-        final GitHubTeamOrganization base = TeamOrganizationCatalogFixtures.sampleOrganization();
+    private static GitHubTeamOrganizationBuilder valid() {
+        return GitHubTeamOrganizationBuilder.builder(TeamsCatalogFixtures.teamOrganization());
+    }
 
-        final Throwable thrown = catchThrowable(() -> new GitHubTeamOrganization(
-                null,
-                base.id(),
-                base.nodeId(),
-                base.url(),
-                base.reposUrl(),
-                base.eventsUrl(),
-                base.hooksUrl(),
-                base.issuesUrl(),
-                base.membersUrl(),
-                base.publicMembersUrl(),
-                base.avatarUrl(),
-                base.description(),
-                base.name(),
-                base.company(),
-                base.blog(),
-                base.location(),
-                base.email(),
-                base.twitterUsername(),
-                base.isVerified(),
-                base.hasOrganizationProjects(),
-                base.hasRepositoryProjects(),
-                base.publicRepos(),
-                base.publicGists(),
-                base.followers(),
-                base.following(),
-                base.htmlUrl(),
-                base.createdAt(),
-                base.type(),
-                base.totalPrivateRepos(),
-                base.ownedPrivateRepos(),
-                base.privateGists(),
-                base.diskUsage(),
-                base.collaborators(),
-                base.billingEmail(),
-                base.plan(),
-                base.defaultRepositoryPermission(),
-                base.membersCanCreateRepositories(),
-                base.twoFactorRequirementEnabled(),
-                base.membersAllowedRepositoryCreationType(),
-                base.membersCanCreatePublicRepositories(),
-                base.membersCanCreatePrivateRepositories(),
-                base.membersCanCreateInternalRepositories(),
-                base.membersCanCreatePages(),
-                base.membersCanCreatePublicPages(),
-                base.membersCanCreatePrivatePages(),
-                base.membersCanForkPrivateRepositories(),
-                base.webCommitSignoffRequired(),
-                base.updatedAt(),
-                base.archivedAt()));
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("login", valid().login(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("reposUrl", valid().reposUrl(null)),
+                Arguments.of("eventsUrl", valid().eventsUrl(null)),
+                Arguments.of("hooksUrl", valid().hooksUrl(null)),
+                Arguments.of("issuesUrl", valid().issuesUrl(null)),
+                Arguments.of("membersUrl", valid().membersUrl(null)),
+                Arguments.of("publicMembersUrl", valid().publicMembersUrl(null)),
+                Arguments.of("avatarUrl", valid().avatarUrl(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("type", valid().type(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)));
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("login");
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubTeamOrganizationBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

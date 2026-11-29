@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1code-security~1configurations~1{configuration_id}~1defaults/put/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "default_for_new_repos": "all",
+        "configuration": {
+          "$ref": "#/components/examples/code-security-configuration"
+        }
+      },
+      "mismatch": "the example has a property no schema of the type declares"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "url": "https://api.github.com/repos/octocat/Hello-World/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e",
+  "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+  "node_id": "MDY6Q29tbWl0NmRjYjA5YjViNTc4NzVmMzM0ZjYxYWViZWQ2OTVlMmU0MTkzZGI1ZQ==",
+  "html_url": "https://github.com/octocat/Hello-World/commit/6dcb09b5b57875f334f61aebed695e2e4193db5e",
+  "comments_url": "https://api.github.com/repos/octocat/Hello-World/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e/comments",
+  "commit": {
+    "url": "https://api.github.com/repos/octocat/Hello-World/commits/6dcb09b5b57875f334f61aebed695e2e4193db5e",
+    "author": {
+      "name": "\"Chris Wanstrath\"",
+      "email": "\"chris@ozmm.org\"",
+      "date": "2026-01-01T00:00:00Z"
+    },
+    "committer": {
+      "name": "\"Chris Wanstrath\"",
+      "email": "\"chris@ozmm.org\"",
+      "date": "2026-01-01T00:00:00Z"
+    },
+    "message": "Fix all the bugs",
+    "comment_count": 1,
+    "tree": {
+      "sha": "827efc6d56897b048c772eb4087f854f46256132",
+      "url": "https://api.github.com/repos/octocat/Hello-World/tree/827efc6d56897b048c772eb4087f854f46256132"
+    },
+    "verification": {
+      "verified": true,
+      "reason": "reason",
+      "payload": "payload",
+      "signature": "signature",
+      "verified_at": "2026-01-01T00:00:00Z"
+    }
+  },
+  "author": {},
+  "committer": {},
+  "parents": [
+    {
+      "sha": "7638417db6d59f3c431d3e1f261cc637155684cd",
+      "url": "https://api.github.com/repos/octocat/Hello-World/commits/7638417db6d59f3c431d3e1f261cc637155684cd",
+      "html_url": "https://github.com/octocat/Hello-World/commit/7638417db6d59f3c431d3e1f261cc637155684cd"
+    }
+  ],
+  "stats": {
+    "additions": 1,
+    "deletions": 1,
+    "total": 1
+  },
+  "files": [
+    {
+      "sha": "bbcd538c8e72b8c175046e27cc8f907076331401",
+      "filename": "file1.txt",
+      "status": "added",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 1,
+      "blob_url": "https://github.com/octocat/Hello-World/blob/6dcb09b5b57875f334f61aebed695e2e4193db5e/file1.txt",
+      "raw_url": "https://github.com/octocat/Hello-World/raw/6dcb09b5b57875f334f61aebed695e2e4193db5e/file1.txt",
+      "contents_url": "https://api.github.com/repos/octocat/Hello-World/contents/file1.txt?ref=6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "patch": "@@ -132,7 +132,7 @@ module Test @@ -1000,7 +1000,7 @@ module Test",
+      "previous_filename": "file.txt"
+    }
+  ]
+}

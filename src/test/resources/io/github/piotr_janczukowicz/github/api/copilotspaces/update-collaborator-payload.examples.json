@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot-spaces~1{space_number}~1collaborators~1{actor_type}~1{actor_identifier}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "role": "admin"
+      }
+    }
+  ]
+}

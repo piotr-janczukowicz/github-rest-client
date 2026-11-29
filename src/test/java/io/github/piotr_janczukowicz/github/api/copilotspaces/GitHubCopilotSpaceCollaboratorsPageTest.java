@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCopilotSpaceCollaboratorsPageTest {
 
     @Test
-    void constructor_shouldThrow_whenCollaboratorsNull() {
+    void constructor_shouldRefuseNull_whenCollaboratorsIsNull() {
         final GitHubCopilotSpaceCollaboratorsPageBuilder builder = GitHubCopilotSpaceCollaboratorsPageBuilder.builder(
                         CopilotSpacesCatalogFixtures.copilotSpaceCollaboratorsPage())
                 .collaborators(null);

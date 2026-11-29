@@ -1,4 +1,4 @@
 {
   "runner_type": "standard",
-  "runner_label": "ubuntu-latest"
+  "runner_label": "runner_label"
 }

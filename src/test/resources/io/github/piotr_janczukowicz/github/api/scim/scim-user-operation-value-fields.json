@@ -1,0 +1,7 @@
+{
+  "op": "add",
+  "path": "path",
+  "value": {
+    "key": "value"
+  }
+}

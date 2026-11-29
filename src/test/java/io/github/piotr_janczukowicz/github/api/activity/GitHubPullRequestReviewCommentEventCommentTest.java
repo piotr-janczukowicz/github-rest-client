@@ -4,164 +4,42 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubPullRequestReviewCommentEventCommentTest {
 
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .nodeId(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+    private static GitHubPullRequestReviewCommentEventCommentBuilder valid() {
+        return GitHubPullRequestReviewCommentEventCommentBuilder.builder(
+                ActivityCatalogFixtures.pullRequestReviewCommentEventComment());
     }
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .url(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("diffHunk", valid().diffHunk(null)),
+                Arguments.of("path", valid().path(null)),
+                Arguments.of("commitId", valid().commitId(null)),
+                Arguments.of("body", valid().body(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("pullRequestUrl", valid().pullRequestUrl(null)),
+                Arguments.of("links", valid().links(null)),
+                Arguments.of("originalCommitId", valid().originalCommitId(null)),
+                Arguments.of("reactions", valid().reactions(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenDiffHunkNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .diffHunk(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubPullRequestReviewCommentEventCommentBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("diffHunk");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenPathNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .path(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("path");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCommitIdNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .commitId(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("commitId");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenBodyNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .body(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("body");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .createdAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUpdatedAtNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .updatedAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("updatedAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenHtmlUrlNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .htmlUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("htmlUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenPullRequestUrlNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .pullRequestUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("pullRequestUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenLinksNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .links(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("links");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenOriginalCommitIdNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .originalCommitId(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("originalCommitId");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenReactionsNull() {
-        final GitHubPullRequestReviewCommentEventCommentBuilder builder =
-                GitHubPullRequestReviewCommentEventCommentBuilder.builder(
-                                ActivityCatalogFixtures.pullRequestReviewCommentEventComment())
-                        .reactions(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("reactions");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

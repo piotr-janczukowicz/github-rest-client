@@ -1,8 +1,8 @@
 {
   "allowed_actors": [
     {
-      "id": 1234,
-      "type": "Team"
+      "id": 3000000000,
+      "type": "User"
     }
   ]
 }

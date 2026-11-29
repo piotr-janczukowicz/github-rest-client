@@ -6,47 +6,27 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/**
- * GitHubLiveMigrationListMigration
- *
- * @param migrationId migration id
- * @param status status
- * @param sourceOrganizationLogin source organization login
- * @param targetOrganizationLogin target organization login
- * @param sourceRepositoryName source repository name
- * @param targetRepositoryName target repository name
- * @param targetVisibility target visibility
- * @param targetApiEndpoint target api endpoint
- * @param targetMigrationId target migration id
- * @param createdAt created at
- * @param startedAt started at
- * @param completedAt completed at
- * @param expiresAt expires at
- * @param repositories repositories
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("operations/enterprise-admin/live-migration-list/200/properties/migrations/items")
 @Flavors(GitHubFlavor.GHES)
+@RecordBuilder
 public record GitHubLiveMigrationListMigration(
         String migrationId,
-        @Nullable String status,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String status,
         String sourceOrganizationLogin,
         String targetOrganizationLogin,
         String sourceRepositoryName,
         String targetRepositoryName,
-        @Nullable String targetVisibility,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String targetVisibility,
         String targetApiEndpoint,
         long targetMigrationId,
-        @Nullable Instant createdAt,
-        @Nullable Instant startedAt,
-        @Nullable Instant completedAt,
-        @Nullable Instant expiresAt,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant createdAt,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant startedAt,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant completedAt,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant expiresAt,
         List<GitHubLiveMigrationListMigrationRepository> repositories) {
     public GitHubLiveMigrationListMigration {
         requireNonNull(migrationId, "migrationId");

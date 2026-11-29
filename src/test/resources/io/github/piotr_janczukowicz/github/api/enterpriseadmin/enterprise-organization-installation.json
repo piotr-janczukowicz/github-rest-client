@@ -1,9 +1,9 @@
 {
-  "id": 1,
-  "app_slug": "octo-app",
-  "client_id": "Iv1.8a61f9b3a7aba766",
-  "repository_selection": "selected",
-  "repositories_url": "https://api.github.com/organizations/octo-org/installations/1/repositories",
+  "id": 3000000000,
+  "app_slug": "github/github-actions",
+  "client_id": "Iv1.ab1112223334445c",
+  "repository_selection": "all",
+  "repositories_url": "https://api.github.com/enterprises/acme-corp/apps/organizations/some-org/installations/1/repositories",
   "permissions": {
     "actions": "read",
     "administration": "read",
@@ -60,17 +60,16 @@
     "gpg_keys": "read",
     "interaction_limits": "read",
     "profile": "write",
-    "enterprise_custom_properties": "read",
     "starring": "read",
     "enterprise_custom_properties_for_organizations": "read",
     "enterprise_administration": "read",
+    "enterprise_organization_installations": "read",
     "enterprise_organization_installation_repositories": "read",
-    "enterprise_organization_installations": "read"
+    "enterprise_custom_properties": "read"
   },
   "events": [
-    "push",
-    "pull_request"
+    "event"
   ],
-  "created_at": "2023-01-01T00:00:00Z",
-  "updated_at": "2023-01-01T12:00:00Z"
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z"
 }

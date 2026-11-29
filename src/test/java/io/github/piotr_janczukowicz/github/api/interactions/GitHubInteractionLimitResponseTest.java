@@ -4,33 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubInteractionLimitResponseTest {
 
-    @Test
-    void constructor_shouldThrow_whenLimitNull() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubInteractionLimitResponse(null, "repository", Instant.parse("2018-08-17T04:18:39Z")));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("limit");
+    private static GitHubInteractionLimitResponseBuilder valid() {
+        return GitHubInteractionLimitResponseBuilder.builder(InteractionsCatalogFixtures.interactionLimitResponse());
     }
 
-    @Test
-    void constructor_shouldThrow_whenOriginNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubInteractionLimitResponse(
-                GitHubInteractionGroup.COLLABORATORS_ONLY, null, Instant.parse("2018-08-17T04:18:39Z")));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("origin");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("limit", valid().limit(null)),
+                Arguments.of("origin", valid().origin(null)),
+                Arguments.of("expiresAt", valid().expiresAt(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenExpiresAtNull() {
-        final Throwable thrown = catchThrowable(() ->
-                new GitHubInteractionLimitResponse(GitHubInteractionGroup.COLLABORATORS_ONLY, "repository", null));
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubInteractionLimitResponseBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("expiresAt");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

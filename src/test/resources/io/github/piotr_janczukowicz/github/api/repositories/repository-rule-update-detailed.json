@@ -1,0 +1,9 @@
+{
+  "type": "update",
+  "parameters": {
+    "update_allows_fetch_and_merge": true
+  },
+  "ruleset_source_type": "Repository",
+  "ruleset_source": "ruleset_source",
+  "ruleset_id": 3000000000
+}

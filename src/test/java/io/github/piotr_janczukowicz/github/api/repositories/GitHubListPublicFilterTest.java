@@ -10,25 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubListPublicFilterTest {
 
     @Test
-    void empty_shouldLeaveVisibilityUnset_whenCalled() {
-        final GitHubListPublicFilter filter = GitHubListPublicFilter.empty();
-
-        assertThat(filter.visibility()).isNull();
-    }
-
-    @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenVisibilityUnset() {
-        final Map<String, String> query = GitHubListPublicFilter.empty().toQueryParameters();
-
-        assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldSendVisibility_whenVisibilitySet() {
-        final GitHubListPublicFilter filter = new GitHubListPublicFilter(GitHubPublicReposVisibility.ALL);
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListPublicFilter filter = GitHubListPublicFilterBuilder.builder()
+                .visibility(GitHubPublicReposVisibility.ALL)
+                .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query).containsExactly(Map.entry("visibility", "all"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListPublicFilter filter = GitHubListPublicFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

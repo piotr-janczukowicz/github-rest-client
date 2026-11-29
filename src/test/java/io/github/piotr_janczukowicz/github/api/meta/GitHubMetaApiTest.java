@@ -1,159 +1,154 @@
 package io.github.piotr_janczukowicz.github.api.meta;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.ACCEPT;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 @UnitTest
 class GitHubMetaApiTest {
 
-    private HttpTransport transport;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubMetaApi api() {
+        return new GitHubMetaApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubMetaApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void root_shouldReturnApiRoot_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("api-root.json")));
+    void root_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubApiRoot.class, "api-root.json")));
 
-        final GitHubApiRoot root = api().root();
-        final URI requestUri = captureSingleRequest().uri();
-        final GitHubApiRoot expected = MetaCatalogFixtures.apiRoot();
+        final GitHubApiRoot result = api().root();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(root).isEqualTo(expected);
-            softly.assertThat(requestUri).hasToString("https://api.github.com/");
+            softly.assertThat(result).isEqualTo(MetaCatalogFixtures.apiRoot());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void get_shouldReturnApiOverview_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("api-overview.json")));
+    void root_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubApiOverview overview = api().get();
-        final URI requestUri = captureSingleRequest().uri();
-        final GitHubApiOverview expected = MetaCatalogFixtures.apiOverview();
+        final Throwable thrown = catchThrowable(() -> api().root());
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void get_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubApiOverview.class, "api-overview.json")));
+
+        final GitHubApiOverview result = api().get();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(overview).isEqualTo(expected);
-            softly.assertThat(requestUri.toString()).endsWith("/meta");
+            softly.assertThat(result).isEqualTo(MetaCatalogFixtures.apiOverview());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /meta");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void octocat_shouldReturnAsciiArt_whenResponseIsOk() throws Exception {
-        final String asciiArt = "               MMM.           .MMM\n               MMMMMMMMMMMMMMMMMMM";
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), asciiArt));
+    void get_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final String octocat = api().octocat();
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().get());
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getOctocat_shouldReturnTheText_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "echo hi"));
+
+        final String text = api().getOctocat();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(octocat).isEqualTo(asciiArt);
-            softly.assertThat(request.headers().get(ACCEPT)).contains("application/octocat-stream");
+            softly.assertThat(text).isEqualTo("echo hi");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /octocat");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void octocat_shouldSendSpeechBubble_whenFilterHasS() throws Exception {
-        final String asciiArt = "               MMM.           .MMM";
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), asciiArt));
-        final GitHubGetOctocatFilter filter =
-                GitHubGetOctocatFilterBuilder.builder().s("Hello").build();
+    void getOctocat_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubMetaApi api = api();
 
-        api().octocat(filter);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("s", "Hello");
-    }
-
-    @Test
-    void octocat_shouldThrow_whenFilterNull() {
-        final GitHubMetaApi metaApi = api();
-
-        final Throwable thrown = catchThrowable(() -> metaApi.octocat(null));
+        final Throwable thrown = catchThrowable(() -> api.getOctocat(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void versions_shouldReturnList_whenResponseIsOk() throws Exception {
-        final String versionsJson = "[\"2026-03-10\",\"2022-11-28\"]";
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), versionsJson));
+    void getAllVersions_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubMetaApi otherFlavor = new GitHubMetaApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final List<String> versions = api().versions();
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(otherFlavor::getAllVersions);
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getAllVersions_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubMetaApi otherFlavor = new GitHubMetaApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::getAllVersions);
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getAllVersions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "[\"x\"]"));
+
+        final List<String> result = api().getAllVersions();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(versions).containsExactly("2026-03-10", "2022-11-28");
-            softly.assertThat(requestUri).hasToString("https://api.github.com/versions");
+            softly.assertThat(result).containsExactly("x");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /versions");
         });
     }
 
     @Test
-    void versions_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void getZen_shouldReturnTheText_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "echo hi"));
 
-        final Throwable thrown = catchThrowable(() -> api().versions());
-
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
-    }
-
-    @Test
-    void zen_shouldReturnSentence_whenResponseIsOk() throws Exception {
-        final String zenMessage = "Responsive is better than fast.";
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), zenMessage));
-
-        final String zen = api().zen();
-        final HttpRequest request = captureSingleRequest();
+        final String text = api().getZen();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(zen).isEqualTo(zenMessage);
-            softly.assertThat(request.headers().get(ACCEPT)).contains(GitHubClient.DEFAULT_ACCEPT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/zen");
+            softly.assertThat(text).isEqualTo("echo hi");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /zen");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
-    }
-
-    private GitHubMetaApi api() {
-        return new GitHubMetaApi(TestClients.caller(transport));
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubMetaApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
     }
 }

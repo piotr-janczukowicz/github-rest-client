@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1billing~1selected_enterprise_teams/delete/responses/202/content/application~1json/examples/response/value",
+      "json": {
+        "message": "Status for delete command"
+      }
+    }
+  ]
+}

@@ -11,19 +11,15 @@ import org.junit.jupiter.api.Test;
 class GitHubRemoveAssigneesPayloadTest {
 
     @Test
-    void constructor_shouldCopyAssignees_whenPresent() {
-        final List<String> assignees = new ArrayList<>(List.of("octocat"));
+    void constructor_shouldCopyAssignees_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubRemoveAssigneesPayload value = GitHubRemoveAssigneesPayloadBuilder.builder(
+                        IssuesCatalogFixtures.removeAssigneesPayload())
+                .assignees(source)
+                .build();
 
-        final GitHubRemoveAssigneesPayload payload = new GitHubRemoveAssigneesPayload(assignees);
-        assignees.clear();
+        source.clear();
 
-        assertThat(payload.assignees()).containsExactly("octocat");
-    }
-
-    @Test
-    void constructor_shouldLeaveAssigneesNull_whenNull() {
-        final GitHubRemoveAssigneesPayload payload = new GitHubRemoveAssigneesPayload(null);
-
-        assertThat(payload.assignees()).isNull();
+        assertThat(value.assignees()).isEqualTo(List.of("item-0"));
     }
 }

@@ -12,44 +12,40 @@ import org.junit.jupiter.api.Test;
 class GitHubStartForAuthenticatedUserPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoriesNull() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubStartForAuthenticatedUserPayload(null, null, null, null, null, null, null, null, null));
+    void constructor_shouldCopyExclude_whenSourceChanges() {
+        final List<GitHubMigrationExclude> source = new ArrayList<>(List.of(GitHubMigrationExclude.REPOSITORIES));
+        final GitHubStartForAuthenticatedUserPayload value = GitHubStartForAuthenticatedUserPayloadBuilder.builder(
+                        MigrationsCatalogFixtures.startForAuthenticatedUserPayload())
+                .exclude(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.exclude()).isEqualTo(List.of(GitHubMigrationExclude.REPOSITORIES));
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenRepositoriesIsNull() {
+        final GitHubStartForAuthenticatedUserPayloadBuilder builder =
+                GitHubStartForAuthenticatedUserPayloadBuilder.builder(
+                                MigrationsCatalogFixtures.startForAuthenticatedUserPayload())
+                        .repositories(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repositories");
     }
 
     @Test
-    void constructor_shouldAllowEmptyRepositories_whenListEmpty() {
-        final GitHubStartForAuthenticatedUserPayload payload = GitHubStartForAuthenticatedUserPayloadBuilder.builder()
-                .repositories(List.of())
+    void constructor_shouldCopyRepositories_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubStartForAuthenticatedUserPayload value = GitHubStartForAuthenticatedUserPayloadBuilder.builder(
+                        MigrationsCatalogFixtures.startForAuthenticatedUserPayload())
+                .repositories(source)
                 .build();
 
-        assertThat(payload.repositories()).isEmpty();
-    }
+        source.clear();
 
-    @Test
-    void constructor_shouldCopyRepositories_whenSourceMutatedAfterConstruction() {
-        final List<String> repositories = new ArrayList<>(List.of("Hello-World"));
-
-        final GitHubStartForAuthenticatedUserPayload payload = GitHubStartForAuthenticatedUserPayloadBuilder.builder()
-                .repositories(repositories)
-                .build();
-        repositories.add("other-repo");
-
-        assertThat(payload.repositories()).containsExactly("Hello-World");
-    }
-
-    @Test
-    void constructor_shouldCopyExclude_whenSourceMutatedAfterConstruction() {
-        final List<GitHubMigrationExclude> exclude = new ArrayList<>(List.of(GitHubMigrationExclude.REPOSITORIES));
-
-        final GitHubStartForAuthenticatedUserPayload payload = GitHubStartForAuthenticatedUserPayloadBuilder.builder()
-                .repositories(List.of("Hello-World"))
-                .exclude(exclude)
-                .build();
-        exclude.clear();
-
-        assertThat(payload.exclude()).containsExactly(GitHubMigrationExclude.REPOSITORIES);
+        assertThat(value.repositories()).isEqualTo(List.of("item-0"));
     }
 }

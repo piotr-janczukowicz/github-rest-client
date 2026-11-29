@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDiscussionUserTest {
 
     @Test
-    void constructor_shouldThrow_whenLoginNull() {
+    void constructor_shouldRefuseNull_whenLoginIsNull() {
         final GitHubDiscussionUserBuilder builder = GitHubDiscussionUserBuilder.builder(
                         ActivityCatalogFixtures.discussionUser())
                 .login(null);

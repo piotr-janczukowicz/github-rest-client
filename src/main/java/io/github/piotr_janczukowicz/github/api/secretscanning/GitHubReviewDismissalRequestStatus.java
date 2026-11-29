@@ -1,56 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The review action to perform on the dismissal request. */
-@CatalogSchema("operations/secret-scanning/review-dismissal-request/requestBody/properties/status")
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
 public enum GitHubReviewDismissalRequestStatus {
-    /** Approve. */
     APPROVE("approve"),
-    /** Deny. */
     DENY("deny");
 
-    private static final EnumUtils.WireIndex<GitHubReviewDismissalRequestStatus> WIRE_INDEX =
-            EnumUtils.index(GitHubReviewDismissalRequestStatus.class, GitHubReviewDismissalRequestStatus::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubReviewDismissalRequestStatus> VALUE_INDEX =
+            EnumUtils.index(GitHubReviewDismissalRequestStatus.class, GitHubReviewDismissalRequestStatus::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubReviewDismissalRequestStatus(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubReviewDismissalRequestStatus(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the review dismissal request status from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubReviewDismissalRequestStatus
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known review dismissal request status
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubReviewDismissalRequestStatus fromWire(final String value) {
-        requireNonNull(value, "value");
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub review dismissal request status: " + value));
+    public static GitHubReviewDismissalRequestStatus of(final String value) {
+        return VALUE_INDEX.require(value, "review dismissal request status");
     }
 }

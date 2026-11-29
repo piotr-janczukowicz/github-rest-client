@@ -3,7 +3,7 @@
   "display_message": "display_message",
   "ready_for_cutover": true,
   "cutover_blockers": [
-    "cutover_blockers"
+    "cutover_blocker"
   ],
   "repositories": [
     {

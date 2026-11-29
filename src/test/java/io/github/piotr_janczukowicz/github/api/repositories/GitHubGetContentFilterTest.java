@@ -10,21 +10,21 @@ import org.junit.jupiter.api.Test;
 class GitHubGetContentFilterTest {
 
     @Test
-    void empty_shouldReturnEmptyQuery_whenCalled() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetContentFilter filter =
+                GitHubGetContentFilterBuilder.builder().ref("ref").build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("ref", "ref"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
         final GitHubGetContentFilter filter = GitHubGetContentFilter.empty();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeRef_whenProvided() {
-        final GitHubGetContentFilter filter =
-                GitHubGetContentFilterBuilder.builder().ref("main").build();
-
-        final Map<String, String> query = filter.toQueryParameters();
-
-        assertThat(query).containsEntry("ref", "main");
     }
 }

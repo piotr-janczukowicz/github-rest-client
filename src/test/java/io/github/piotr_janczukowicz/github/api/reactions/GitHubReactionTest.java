@@ -4,32 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubReactionTest {
 
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubReaction(1L, null, null, GitHubReactionContent.HEART, Instant.EPOCH));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+    private static GitHubReactionBuilder valid() {
+        return GitHubReactionBuilder.builder(ReactionsCatalogFixtures.reaction());
     }
 
-    @Test
-    void constructor_shouldThrow_whenContentNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubReaction(1L, "n", null, null, Instant.EPOCH));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("content");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("content", valid().content(null)),
+                Arguments.of("createdAt", valid().createdAt(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubReaction(1L, "n", null, GitHubReactionContent.HEART, null));
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubReactionBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

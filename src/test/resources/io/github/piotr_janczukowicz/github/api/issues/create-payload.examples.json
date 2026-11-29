@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1issues/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "title": "Found a bug",
+        "body": "I'm having a problem with this.",
+        "assignees": [
+          "octocat"
+        ],
+        "milestone": 1,
+        "labels": [
+          "bug"
+        ]
+      }
+    }
+  ]
+}

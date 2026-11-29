@@ -1,0 +1,36 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/referrer-traffic-items/value[0]",
+      "json": {
+        "referrer": "Google",
+        "count": 4,
+        "uniques": 3
+      }
+    },
+    {
+      "from": "cloud#/components/examples/referrer-traffic-items/value[1]",
+      "json": {
+        "referrer": "stackoverflow.com",
+        "count": 2,
+        "uniques": 2
+      }
+    },
+    {
+      "from": "cloud#/components/examples/referrer-traffic-items/value[2]",
+      "json": {
+        "referrer": "eggsonbread.com",
+        "count": 1,
+        "uniques": 1
+      }
+    },
+    {
+      "from": "cloud#/components/examples/referrer-traffic-items/value[3]",
+      "json": {
+        "referrer": "yandex.ru",
+        "count": 1,
+        "uniques": 1
+      }
+    }
+  ]
+}

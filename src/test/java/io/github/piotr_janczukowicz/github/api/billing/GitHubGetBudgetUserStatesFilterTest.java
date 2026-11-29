@@ -10,23 +10,41 @@ import org.junit.jupiter.api.Test;
 class GitHubGetBudgetUserStatesFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters() {
-        assertThat(GitHubGetBudgetUserStatesFilter.empty().toQueryParameters()).isEmpty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetBudgetUserStatesFilter filter = GitHubGetBudgetUserStatesFilterBuilder.builder()
+                .sortOrder(GitHubGetBudgetUserStatesSortOrder.DESCENDING)
+                .user("user")
+                .thresholdLowerBound(1)
+                .thresholdUpperBound(1)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("sort_order", "0"),
+                        Map.entry("user", "user"),
+                        Map.entry("threshold_lower_bound", "1"),
+                        Map.entry("threshold_upper_bound", "1"));
     }
 
     @Test
-    void toQueryParameters_shouldEncodeEveryField() {
-        final GitHubGetBudgetUserStatesFilter filter = BillingCatalogFixtures.getBudgetUserStatesFilter();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubGetBudgetUserStatesFilter filter = GitHubGetBudgetUserStatesFilterBuilder.builder()
+                .sortOrder(GitHubGetBudgetUserStatesSortOrder.DESCENDING)
+                .build();
 
-        assertThat(filter.toQueryParameters())
-                .isEqualTo(Map.of(
-                        "sort_order",
-                        "1",
-                        "user",
-                        "octocat",
-                        "threshold_lower_bound",
-                        "10",
-                        "threshold_upper_bound",
-                        "90"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("sort_order", "0"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetBudgetUserStatesFilter filter = GitHubGetBudgetUserStatesFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

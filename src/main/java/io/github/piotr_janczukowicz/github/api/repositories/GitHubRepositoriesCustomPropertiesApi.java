@@ -1,7 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubCustomPropertyValue;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
@@ -11,58 +13,54 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 
-/** GitHub repository custom properties REST resource for API version {@code 2026-03-10}. */
 public final class GitHubRepositoriesCustomPropertiesApi extends GitHubResourceApi {
-
-    private static final PathTemplate PROPERTIES_VALUES = PathTemplate.of("/repos/{owner}/{repo}/properties/values");
-
-    private static final JsonType<List<GitHubCustomPropertyValue>> CUSTOM_PROPERTY_VALUES_TYPE =
+    private static final PathTemplate CUSTOM_PROPERTIES_FOR_REPOS_GET_REPOSITO =
+            PathTemplate.of("/repos/{owner}/{repo}/properties/values");
+    private static final JsonType<List<GitHubCustomPropertyValue>> CUSTOM_PROPERTY_VALUE_LIST_TYPE =
             JsonTypes.listOf(GitHubCustomPropertyValue.class);
 
-    /**
-     * Custom properties resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubRepositoriesCustomPropertiesApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get all custom property values for a repository ({@code GET /repos/{owner}/{repo}/properties/values}).
+     * Custom properties for repos get repository values ({@code GET /repos/{owner}/{repo}/properties/values}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return custom property values
+     * @param owner the owner
+     * @param repo the repo
+     * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public List<GitHubCustomPropertyValue> getRepositoryValues(final String owner, final String repo)
-            throws IOException {
-
-        return caller.fetch(get(PROPERTIES_VALUES, owner, repo), CUSTOM_PROPERTY_VALUES_TYPE);
+    public List<GitHubCustomPropertyValue> customPropertiesForReposGetRepositoryValues(
+            final String owner, final String repo) throws IOException {
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
+        return caller.fetch(
+                get(CUSTOM_PROPERTIES_FOR_REPOS_GET_REPOSITO, owner, repo), CUSTOM_PROPERTY_VALUE_LIST_TYPE);
     }
 
     /**
-     * Create or update custom property values for a repository ({@code PATCH /repos/{owner}/{repo}/properties/values}).
+     * Custom properties for repos create or update repository values ({@code PATCH
+     * /repos/{owner}/{repo}/properties/values}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload property values
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public void createOrUpdateRepositoryValues(
+    public void customPropertiesForReposCreateOrUpdateRepositoryValues(
             final String owner,
             final String repo,
             final GitHubCustomPropertiesForReposCreateOrUpdateRepositoryValuesPayload payload)
             throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(patch(PROPERTIES_VALUES, owner, repo), payload));
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
+        requireNonNull(payload, "payload");
+        caller.send(caller.json(patch(CUSTOM_PROPERTIES_FOR_REPOS_GET_REPOSITO, owner, repo), payload));
     }
 }

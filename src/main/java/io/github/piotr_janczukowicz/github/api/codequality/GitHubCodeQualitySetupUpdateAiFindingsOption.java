@@ -1,56 +1,42 @@
 package io.github.piotr_janczukowicz.github.api.codequality;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Whether AI findings run for Code Quality on this repository. */
-@CatalogSchema("components/schemas/code-quality-setup-update/properties/ai_findings_option")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubCodeQualitySetupUpdateAiFindingsOption {
     DISABLED("disabled"),
     ON_PUSH("on_push");
 
-    private static final EnumUtils.WireIndex<GitHubCodeQualitySetupUpdateAiFindingsOption> WIRE_INDEX = EnumUtils.index(
-            GitHubCodeQualitySetupUpdateAiFindingsOption.class,
-            GitHubCodeQualitySetupUpdateAiFindingsOption::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCodeQualitySetupUpdateAiFindingsOption> VALUE_INDEX =
+            EnumUtils.index(
+                    GitHubCodeQualitySetupUpdateAiFindingsOption.class,
+                    GitHubCodeQualitySetupUpdateAiFindingsOption::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeQualitySetupUpdateAiFindingsOption(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeQualitySetupUpdateAiFindingsOption(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves code quality setup update AI findings option from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodeQualitySetupUpdateAiFindingsOption
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known code quality setup update AI findings option
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCodeQualitySetupUpdateAiFindingsOption fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub code quality setup update AI findings option: " + value));
+    public static GitHubCodeQualitySetupUpdateAiFindingsOption of(final String value) {
+        return VALUE_INDEX.require(value, "code quality setup update ai findings option");
     }
 }

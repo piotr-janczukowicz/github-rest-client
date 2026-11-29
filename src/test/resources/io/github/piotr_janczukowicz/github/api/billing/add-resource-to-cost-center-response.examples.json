@@ -1,0 +1,32 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/responses/add_resource_to_cost_center/content/application~1json/examples/default/value",
+      "json": {
+        "message": "Resources successfully added to the cost center.",
+        "reassigned_resources": [
+          {
+            "resource_type": "user",
+            "name": "monalisa",
+            "previous_cost_center": "old-cost-center"
+          },
+          {
+            "resource_type": "organization",
+            "name": "octo-org",
+            "previous_cost_center": "another-cost-center"
+          },
+          {
+            "resource_type": "repository",
+            "name": "octo-repo",
+            "previous_cost_center": "yet-another-cost-center"
+          },
+          {
+            "resource_type": "team",
+            "name": "octo-enterprise-team",
+            "previous_cost_center": "old-cost-center"
+          }
+        ]
+      }
+    }
+  ]
+}

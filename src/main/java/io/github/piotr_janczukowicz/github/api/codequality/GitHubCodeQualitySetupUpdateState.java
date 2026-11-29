@@ -1,55 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.codequality;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The desired state of code quality setup. */
-@CatalogSchema("components/schemas/code-quality-setup-update/properties/state")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubCodeQualitySetupUpdateState {
     CONFIGURED("configured"),
     NOT_CONFIGURED("not-configured");
 
-    private static final EnumUtils.WireIndex<GitHubCodeQualitySetupUpdateState> WIRE_INDEX =
-            EnumUtils.index(GitHubCodeQualitySetupUpdateState.class, GitHubCodeQualitySetupUpdateState::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCodeQualitySetupUpdateState> VALUE_INDEX =
+            EnumUtils.index(GitHubCodeQualitySetupUpdateState.class, GitHubCodeQualitySetupUpdateState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeQualitySetupUpdateState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeQualitySetupUpdateState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves code quality setup update state from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodeQualitySetupUpdateState
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known code quality setup update state
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCodeQualitySetupUpdateState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub code quality setup update state: " + value));
+    public static GitHubCodeQualitySetupUpdateState of(final String value) {
+        return VALUE_INDEX.require(value, "code quality setup update state");
     }
 }

@@ -1,51 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The scope of the vulnerable dependency. */
-@CatalogSchema("components/parameters/dependabot-alert-scope/schema")
 public enum GitHubDependabotAlertScope {
     DEVELOPMENT("development"),
     RUNTIME("runtime");
 
-    private static final EnumUtils.WireIndex<GitHubDependabotAlertScope> WIRE_INDEX =
-            EnumUtils.index(GitHubDependabotAlertScope.class, GitHubDependabotAlertScope::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDependabotAlertScope> VALUE_INDEX =
+            EnumUtils.index(GitHubDependabotAlertScope.class, GitHubDependabotAlertScope::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDependabotAlertScope(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDependabotAlertScope(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves Dependabot alert scope from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubDependabotAlertScope
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known Dependabot alert scope
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubDependabotAlertScope fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub Dependabot alert scope: " + value));
+    public static GitHubDependabotAlertScope of(final String value) {
+        return VALUE_INDEX.require(value, "dependabot alert scope");
     }
 }

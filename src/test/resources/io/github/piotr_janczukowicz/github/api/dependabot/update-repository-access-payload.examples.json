@@ -1,0 +1,21 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1enterprises~1{enterprise}~1dependabot~1repository-access/patch/requestBody/content/application~1json/examples/add-example/value",
+      "json": {
+        "repository_ids_to_add": [
+          123,
+          456
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1enterprises~1{enterprise}~1dependabot~1repository-access/patch/requestBody/content/application~1json/examples/remove-example/value",
+      "json": {
+        "repository_ids_to_remove": [
+          789
+        ]
+      }
+    }
+  ]
+}

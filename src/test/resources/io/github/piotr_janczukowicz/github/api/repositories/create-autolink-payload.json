@@ -1,5 +1,5 @@
 {
-  "key_prefix": "TICKET-",
-  "url_template": "https://example.com/TICKET?query=<num>",
+  "key_prefix": "key_prefix",
+  "url_template": "url_template",
   "is_alphanumeric": true
 }

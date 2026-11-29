@@ -1,0 +1,9 @@
+{
+  "name": "Omar Jahandar",
+  "email": "omar@example.com",
+  "blog": "blog.example.com",
+  "company": "Acme corporation",
+  "location": "Berlin, Germany",
+  "hireable": true,
+  "bio": "bio"
+}

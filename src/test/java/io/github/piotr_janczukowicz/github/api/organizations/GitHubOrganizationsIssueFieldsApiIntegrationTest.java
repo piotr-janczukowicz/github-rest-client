@@ -1,23 +1,22 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.organizationsApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -25,90 +24,117 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubOrganizationsIssueFieldsApiIntegrationTest {
 
-    private static final JsonType<List<GitHubIssueField>> ISSUE_FIELDS_TYPE = JsonTypes.listOf(GitHubIssueField.class);
-
-    private static final String ORG = "github";
-    private static final int ISSUE_FIELD_ID = 512;
-    private static final String ISSUE_FIELDS_PATH = "/orgs/github/issue-fields";
-    private static final String ISSUE_FIELD_PATH = "/orgs/github/issue-fields/512";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubOrganizationsIssueFieldsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubOrganizationsIssueFieldsApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubOrganizationsIssueFieldsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubOrganizationsIssueFieldsApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void list_shouldReturnIssueFields_whenResponseIsOk() throws Exception {
+    void listIssueFields_shouldReturnTheItems_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ISSUE_FIELDS_PATH,
-                okJson(jsonBytes(GitHubOrganizationsIssueFieldsApiIntegrationTest.class, "issue-field-items.json")));
+                "/orgs/org/issue-fields",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubIssueField.class, "issue-field.json") + "]"));
 
-        final List<GitHubIssueField> issueFields;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            issueFields = organizations.api().issueFields().list(ORG);
-        }
+        final List<GitHubIssueField> result = call(api -> api.listIssueFields("org"));
 
-        final List<GitHubIssueField> expected = CODEC.decode(
-                jsonBytes(GitHubOrganizationsIssueFieldsApiIntegrationTest.class, "issue-field-items.json"),
-                ISSUE_FIELDS_TYPE);
-
-        assertThat(issueFields).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, ISSUE_FIELDS_PATH);
+        assertThat(result).containsExactly(OrganizationsCatalogFixtures.issueField());
+        HTTP.verifyRequested(GET, "/orgs/org/issue-fields");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/issue-fields");
     }
 
     @Test
-    void create_shouldReturnIssueField_whenResponseIsOk() throws Exception {
+    void createIssueField_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                ISSUE_FIELDS_PATH,
-                okJson(jsonBytes(GitHubOrganizationsIssueFieldsApiIntegrationTest.class, "issue-field.json")));
-        final GitHubCreateIssueFieldPayload payload = OrganizationsCatalogFixtures.createIssueFieldPayload();
+                "/orgs/org/issue-fields",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubIssueField.class, "issue-field.json")));
 
-        final GitHubIssueField issueField;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            issueField = organizations.api().issueFields().create(ORG, payload);
-        }
+        final GitHubIssueField result =
+                call(api -> api.createIssueField("org", OrganizationsCatalogFixtures.createIssueFieldPayload()));
 
-        final GitHubIssueField expected = CODEC.decode(
-                jsonBytes(GitHubOrganizationsIssueFieldsApiIntegrationTest.class, "issue-field.json"),
-                GitHubIssueField.class);
-
-        assertThat(issueField).isEqualTo(expected);
-        HTTP.verifyRequested(POST, ISSUE_FIELDS_PATH);
-        HTTP.verifyHeader(POST, ISSUE_FIELDS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, ISSUE_FIELDS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.issueField());
+        HTTP.verifyRequested(POST, "/orgs/org/issue-fields");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/issue-fields",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.createIssueFieldPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/issue-fields", "Content-Type", "application/json");
     }
 
     @Test
-    void update_shouldReturnIssueField_whenResponseIsOk() throws Exception {
+    void createIssueField_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/issue-fields", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsIssueFieldsApi, Object> request =
+                api -> api.createIssueField("org", OrganizationsCatalogFixtures.createIssueFieldPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/issue-fields");
+    }
+
+    @Test
+    void updateIssueField_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                ISSUE_FIELD_PATH,
-                okJson(jsonBytes(GitHubOrganizationsIssueFieldsApiIntegrationTest.class, "issue-field.json")));
-        final GitHubUpdateIssueFieldPayload payload = OrganizationsCatalogFixtures.updateIssueFieldPayload();
+                "/orgs/org/issue-fields/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubIssueField.class, "issue-field.json")));
 
-        final GitHubIssueField issueField;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            issueField = organizations.api().issueFields().update(ORG, ISSUE_FIELD_ID, payload);
-        }
+        final GitHubIssueField result = call(api ->
+                api.updateIssueField("org", 3_000_000_000L, OrganizationsCatalogFixtures.updateIssueFieldPayload()));
 
-        final GitHubIssueField expected = CODEC.decode(
-                jsonBytes(GitHubOrganizationsIssueFieldsApiIntegrationTest.class, "issue-field.json"),
-                GitHubIssueField.class);
-
-        assertThat(issueField).isEqualTo(expected);
-        HTTP.verifyRequested(PATCH, ISSUE_FIELD_PATH);
-        HTTP.verifyHeader(PATCH, ISSUE_FIELD_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, ISSUE_FIELD_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.issueField());
+        HTTP.verifyRequested(PATCH, "/orgs/org/issue-fields/3000000000");
+        HTTP.verifyBody(
+                PATCH,
+                "/orgs/org/issue-fields/3000000000",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.updateIssueFieldPayload()));
+        HTTP.verifyHeader(PATCH, "/orgs/org/issue-fields/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void delete_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ISSUE_FIELD_PATH, noContent());
+    void updateIssueField_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org/issue-fields/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsIssueFieldsApi, Object> request = api ->
+                api.updateIssueField("org", 3_000_000_000L, OrganizationsCatalogFixtures.updateIssueFieldPayload());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().issueFields().delete(ORG, ISSUE_FIELD_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, ISSUE_FIELD_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org/issue-fields/3000000000");
+    }
+
+    @Test
+    void deleteIssueField_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/issue-fields/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteIssueField("org", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/issue-fields/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/issue-fields/3000000000");
+    }
+
+    @Test
+    void deleteIssueField_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/issue-fields/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsIssueFieldsApi> request =
+                api -> api.deleteIssueField("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/issue-fields/3000000000");
     }
 }

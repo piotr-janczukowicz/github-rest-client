@@ -1,13 +1,13 @@
 {
   "billable": {
     "UBUNTU": {
-      "total_ms": 1
+      "total_ms": 3000000000
     },
     "MACOS": {
-      "total_ms": 1
+      "total_ms": 3000000000
     },
     "WINDOWS": {
-      "total_ms": 1
+      "total_ms": 3000000000
     }
   }
 }

@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1actions~1hosted-runners~1platforms/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "total_count": 1,
+        "platforms": [
+          "linux-x64",
+          "win-x64"
+        ]
+      }
+    }
+  ]
+}

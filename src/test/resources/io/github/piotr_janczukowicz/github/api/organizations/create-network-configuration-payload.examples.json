@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1settings~1network-configurations/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "my-network-configuration",
+        "network_settings_ids": [
+          "23456789ABDCEF1"
+        ],
+        "compute_service": "actions"
+      }
+    }
+  ]
+}

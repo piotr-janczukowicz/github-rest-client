@@ -10,10 +10,11 @@ import org.junit.jupiter.api.Test;
 class GitHubArtifactsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenArtifactsNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenArtifactsIsNull() {
+        final GitHubArtifactsBuilder builder = GitHubArtifactsBuilder.builder(ActionsCatalogFixtures.artifacts())
+                .artifacts(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubArtifacts(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("artifacts");
     }

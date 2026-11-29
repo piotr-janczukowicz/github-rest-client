@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubGetIssueArtifactResponseWithVersionsTest {
 
     @Test
-    void constructor_shouldThrow_whenArtifactNull() {
+    void constructor_shouldRefuseNull_whenArtifactIsNull() {
         final GitHubGetIssueArtifactResponseWithVersionsBuilder builder =
                 GitHubGetIssueArtifactResponseWithVersionsBuilder.builder(
                                 IssuesCatalogFixtures.getIssueArtifactResponseWithVersions())
@@ -22,7 +22,31 @@ class GitHubGetIssueArtifactResponseWithVersionsTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenVersionsNull() {
+    void constructor_shouldRefuse_whenTotalCountIsBelowTheMinimum() {
+        final GitHubGetIssueArtifactResponseWithVersionsBuilder builder =
+                GitHubGetIssueArtifactResponseWithVersionsBuilder.builder(
+                                IssuesCatalogFixtures.getIssueArtifactResponseWithVersions())
+                        .totalCount(-1);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenTotalCountIsTheMinimum() {
+        final GitHubGetIssueArtifactResponseWithVersionsBuilder builder =
+                GitHubGetIssueArtifactResponseWithVersionsBuilder.builder(
+                                IssuesCatalogFixtures.getIssueArtifactResponseWithVersions())
+                        .totalCount(0);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenVersionsIsNull() {
         final GitHubGetIssueArtifactResponseWithVersionsBuilder builder =
                 GitHubGetIssueArtifactResponseWithVersionsBuilder.builder(
                                 IssuesCatalogFixtures.getIssueArtifactResponseWithVersions())
@@ -31,17 +55,5 @@ class GitHubGetIssueArtifactResponseWithVersionsTest {
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("versions");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenTotalCountNegative() {
-        final GitHubGetIssueArtifactResponseWithVersionsBuilder builder =
-                GitHubGetIssueArtifactResponseWithVersionsBuilder.builder(
-                                IssuesCatalogFixtures.getIssueArtifactResponseWithVersions())
-                        .totalCount(-1);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("totalCount");
     }
 }

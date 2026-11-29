@@ -1,5 +1,5 @@
 {
-  "type": "work",
-  "value": "mona.octocat@okta.example.com",
+  "type": "type",
+  "value": "value",
   "primary": true
 }

@@ -4,33 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubPorterLargeFileTest {
 
-    @Test
-    void constructor_shouldThrow_whenRefNameNull() {
-        final Throwable thrown = catchThrowable(() -> largeFile(null, "foo/bar/1", "oid"));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("refName");
+    private static GitHubPorterLargeFileBuilder valid() {
+        return GitHubPorterLargeFileBuilder.builder(MigrationsCatalogFixtures.porterLargeFile());
     }
 
-    @Test
-    void constructor_shouldThrow_whenPathNull() {
-        final Throwable thrown = catchThrowable(() -> largeFile("refs/heads/master", null, "oid"));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("path");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("refName", valid().refName(null)),
+                Arguments.of("path", valid().path(null)),
+                Arguments.of("oid", valid().oid(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenOidNull() {
-        final Throwable thrown = catchThrowable(() -> largeFile("refs/heads/master", "foo/bar/1", null));
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubPorterLargeFileBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("oid");
-    }
-
-    private static GitHubPorterLargeFile largeFile(final String refName, final String path, final String oid) {
-        return new GitHubPorterLargeFile(refName, path, oid, 1);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

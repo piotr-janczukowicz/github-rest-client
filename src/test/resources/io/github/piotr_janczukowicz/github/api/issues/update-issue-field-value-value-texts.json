@@ -1,0 +1,10 @@
+{
+  "field_id": 3000000000,
+  "value": [
+    "a",
+    "b"
+  ],
+  "rationale": "rationale",
+  "suggest": true,
+  "confidence": "low"
+}

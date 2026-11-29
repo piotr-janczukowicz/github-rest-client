@@ -2,7 +2,7 @@
   "hostname": "hostname",
   "uuid": "uuid",
   "status": "on",
-  "scheduled_time": "scheduled_time",
+  "scheduled_time": "2026-01-01T00:00:00Z",
   "connection_services": [
     {
       "name": "name",

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateOrganizationFeaturePoliciesResponseTest {
 
     @Test
-    void constructor_shouldThrow_whenDefaultAvailabilityNull() {
+    void constructor_shouldRefuseNull_whenDefaultAvailabilityIsNull() {
         final GitHubUpdateOrganizationFeaturePoliciesResponseBuilder builder =
                 GitHubUpdateOrganizationFeaturePoliciesResponseBuilder.builder(
                                 CopilotCatalogFixtures.updateOrganizationFeaturePoliciesResponse())

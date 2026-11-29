@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubLiveMigrationDetailsCombinedStateRepositoryTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoryNwoNull() {
+    void constructor_shouldRefuseNull_whenRepositoryNwoIsNull() {
         final GitHubLiveMigrationDetailsCombinedStateRepositoryBuilder builder =
                 GitHubLiveMigrationDetailsCombinedStateRepositoryBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsCombinedStateRepository())
@@ -22,7 +22,7 @@ class GitHubLiveMigrationDetailsCombinedStateRepositoryTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenDisplayStatusNull() {
+    void constructor_shouldRefuseNull_whenDisplayStatusIsNull() {
         final GitHubLiveMigrationDetailsCombinedStateRepositoryBuilder builder =
                 GitHubLiveMigrationDetailsCombinedStateRepositoryBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsCombinedStateRepository())

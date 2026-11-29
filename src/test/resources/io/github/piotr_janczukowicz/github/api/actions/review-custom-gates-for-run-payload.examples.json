@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1actions~1runs~1{run_id}~1deployment_protection_rule/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "environment_name": "prod-eus",
+        "state": "approved",
+        "comment": "All health checks passed."
+      }
+    }
+  ]
+}

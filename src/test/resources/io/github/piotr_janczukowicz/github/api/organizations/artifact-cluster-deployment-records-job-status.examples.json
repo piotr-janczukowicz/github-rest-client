@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1artifacts~1metadata~1deployment-record~1cluster~1{cluster}~1jobs~1{job_id}/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "job_id": 123,
+        "status": "completed",
+        "started_at": "2026-06-10T12:00:00Z",
+        "total_count": 5
+      }
+    }
+  ]
+}

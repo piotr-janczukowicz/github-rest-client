@@ -1,56 +1,42 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Artifact deployment runtime risk classification. */
-@CatalogSchema("components/schemas/artifact-deployment-record/properties/runtime_risks/items")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubArtifactRuntimeRisk {
     CRITICAL_RESOURCE("critical-resource"),
     INTERNET_EXPOSED("internet-exposed"),
     LATERAL_MOVEMENT("lateral-movement"),
-    SENSITIVE_DATA("sensitive-data");
+    SENSITIVE_DATA("sensitive-data"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubArtifactRuntimeRisk> WIRE_INDEX =
-            EnumUtils.index(GitHubArtifactRuntimeRisk.class, GitHubArtifactRuntimeRisk::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubArtifactRuntimeRisk> VALUE_INDEX =
+            EnumUtils.index(GitHubArtifactRuntimeRisk.class, GitHubArtifactRuntimeRisk::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubArtifactRuntimeRisk(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubArtifactRuntimeRisk(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Runtime risk from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching runtime risk
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known runtime risk
      */
     @JsonCreator
-    public static GitHubArtifactRuntimeRisk fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub artifact runtime risk: " + value));
+    public static GitHubArtifactRuntimeRisk of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

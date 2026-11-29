@@ -10,21 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateTagTaggerTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCreateTagTaggerBuilder.builder(GitDatabaseCatalogFixtures.createTagTagger())
-                        .name(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateTagTaggerBuilder builder = GitHubCreateTagTaggerBuilder.builder(
+                        GitDatabaseCatalogFixtures.createTagTagger())
+                .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrow_whenEmailNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCreateTagTaggerBuilder.builder(GitDatabaseCatalogFixtures.createTagTagger())
-                        .email(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenEmailIsNull() {
+        final GitHubCreateTagTaggerBuilder builder = GitHubCreateTagTaggerBuilder.builder(
+                        GitDatabaseCatalogFixtures.createTagTagger())
+                .email(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("email");
     }

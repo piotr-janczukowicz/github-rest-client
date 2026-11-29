@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/components/examples/audit-log-stream-config-request/value",
+      "json": {
+        "enabled": false,
+        "stream_type": "Azure Event Hubs",
+        "vendor_specific": {
+          "namespace": "newnamespace",
+          "shared_access_key_name": "newaccesskeyname",
+          "shared_access_key": "newaccesskey",
+          "event_hub_name": "neweventhub"
+        }
+      },
+      "refused": "required missing at /vendor_specific/name"
+    }
+  ]
+}

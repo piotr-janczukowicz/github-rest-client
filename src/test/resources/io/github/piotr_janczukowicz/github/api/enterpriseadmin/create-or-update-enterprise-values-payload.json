@@ -1,13 +1,11 @@
 {
   "organization_logins": [
-    "octo-org"
+    "organization_login"
   ],
   "properties": [
     {
-      "property_name": "environment",
-      "value": [
-        "production"
-      ]
+      "property_name": "property_name",
+      "value": "text"
     }
   ]
 }

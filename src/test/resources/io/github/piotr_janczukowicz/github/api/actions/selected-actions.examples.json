@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/selected-actions/value",
+      "json": {
+        "github_owned_allowed": true,
+        "verified_allowed": false,
+        "patterns_allowed": [
+          "monalisa/octocat@*",
+          "docker/*"
+        ]
+      }
+    }
+  ]
+}

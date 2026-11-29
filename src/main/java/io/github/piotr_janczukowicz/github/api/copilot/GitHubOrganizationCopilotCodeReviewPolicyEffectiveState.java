@@ -1,55 +1,42 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The policy that applies to the organization after enterprise policy is considered. */
-@CatalogSchema("components/schemas/organization-copilot-code-review-policy/properties/effective_state")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubOrganizationCopilotCodeReviewPolicyEffectiveState {
     ENABLED("enabled"),
     DISABLED("disabled"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubOrganizationCopilotCodeReviewPolicyEffectiveState> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubOrganizationCopilotCodeReviewPolicyEffectiveState> VALUE_INDEX =
             EnumUtils.index(
                     GitHubOrganizationCopilotCodeReviewPolicyEffectiveState.class,
-                    GitHubOrganizationCopilotCodeReviewPolicyEffectiveState::wireValue);
+                    GitHubOrganizationCopilotCodeReviewPolicyEffectiveState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrganizationCopilotCodeReviewPolicyEffectiveState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrganizationCopilotCodeReviewPolicyEffectiveState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the constant from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching constant, or {@link #UNRECOGNIZED} when the value is not known
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubOrganizationCopilotCodeReviewPolicyEffectiveState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubOrganizationCopilotCodeReviewPolicyEffectiveState of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

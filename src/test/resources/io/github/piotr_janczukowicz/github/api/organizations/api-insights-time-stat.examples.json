@@ -1,0 +1,52 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/api-insights-time-stats/value[0]",
+      "json": {
+        "timestamp": "2024-09-11T15:00:00Z",
+        "total_request_count": 34225,
+        "rate_limited_request_count": 0
+      }
+    },
+    {
+      "from": "cloud#/components/examples/api-insights-time-stats/value[1]",
+      "json": {
+        "timestamp": "2024-09-11T15:05:00Z",
+        "total_request_count": 10587,
+        "rate_limited_request_count": 18
+      }
+    },
+    {
+      "from": "cloud#/components/examples/api-insights-time-stats/value[2]",
+      "json": {
+        "timestamp": "2024-09-11T15:10:00Z",
+        "total_request_count": 43587,
+        "rate_limited_request_count": 14
+      }
+    },
+    {
+      "from": "cloud#/components/examples/api-insights-time-stats/value[3]",
+      "json": {
+        "timestamp": "2024-09-11T15:15:00Z",
+        "total_request_count": 19463,
+        "rate_limited_request_count": 4
+      }
+    },
+    {
+      "from": "cloud#/components/examples/api-insights-time-stats/value[4]",
+      "json": {
+        "timestamp": "2024-09-11T15:20:00Z",
+        "total_request_count": 60542,
+        "rate_limited_request_count": 3
+      }
+    },
+    {
+      "from": "cloud#/components/examples/api-insights-time-stats/value[5]",
+      "json": {
+        "timestamp": "2024-09-11T15:25:00Z",
+        "total_request_count": 55872,
+        "rate_limited_request_count": 23
+      }
+    }
+  ]
+}

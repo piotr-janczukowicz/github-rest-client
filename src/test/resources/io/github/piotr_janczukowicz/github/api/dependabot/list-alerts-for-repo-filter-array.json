@@ -1,0 +1,17 @@
+{
+  "classification": "classification",
+  "state": "state",
+  "severity": "severity",
+  "ecosystem": "ecosystem",
+  "package": "package",
+  "manifest": "manifest",
+  "epss_percentage": "epss_percentage",
+  "has": [
+    "patch"
+  ],
+  "assignee": "assignee",
+  "scope": "development",
+  "relationship": "relationship",
+  "sort": "created",
+  "direction": "asc"
+}

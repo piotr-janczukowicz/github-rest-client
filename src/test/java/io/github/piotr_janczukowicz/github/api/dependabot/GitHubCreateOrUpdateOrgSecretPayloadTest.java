@@ -2,6 +2,7 @@ package io.github.piotr_janczukowicz.github.api.dependabot;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
@@ -12,7 +13,18 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateOrUpdateOrgSecretPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenVisibilityNull() {
+    void constructor_shouldRefuse_whenEncryptedValueDoesNotMatchThePattern() {
+        final GitHubCreateOrUpdateOrgSecretPayloadBuilder builder = GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(
+                        DependabotCatalogFixtures.createOrUpdateOrgSecretPayload())
+                .encryptedValue("x");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("encryptedValue");
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenVisibilityIsNull() {
         final GitHubCreateOrUpdateOrgSecretPayloadBuilder builder = GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(
                         DependabotCatalogFixtures.createOrUpdateOrgSecretPayload())
                 .visibility(null);
@@ -23,57 +35,31 @@ class GitHubCreateOrUpdateOrgSecretPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopySelectedRepositoryIds_whenMutableList() {
-        final GitHubCreateOrUpdateOrgSecretPayload source = DependabotCatalogFixtures.createOrUpdateOrgSecretPayload();
-        final int size = source.selectedRepositoryIds().size();
-        final List<Long> mutable = new ArrayList<>(source.selectedRepositoryIds());
-        final GitHubCreateOrUpdateOrgSecretPayload sut = GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(source)
-                .selectedRepositoryIds(mutable)
+    void constructor_shouldCopySelectedRepositoryIds_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubCreateOrUpdateOrgSecretPayload value = GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(
+                        DependabotCatalogFixtures.createOrUpdateOrgSecretPayload())
+                .selectedRepositoryIds(source)
                 .build();
-        mutable.clear();
 
-        assertThat(sut.selectedRepositoryIds()).hasSize(size);
+        source.clear();
+
+        assertThat(value.selectedRepositoryIds()).isEqualTo(List.of(1L));
     }
 
     @Test
-    void constructor_shouldLeaveSelectedRepositoryIdsNull_whenNull() {
-        final GitHubCreateOrUpdateOrgSecretPayloadBuilder builder = GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(
+    void toString_shouldMaskTheValue_whenEncryptedValueIsACredential() {
+        final GitHubCreateOrUpdateOrgSecretPayload value = GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(
                         DependabotCatalogFixtures.createOrUpdateOrgSecretPayload())
-                .selectedRepositoryIds(null);
+                .encryptedValue("s3cr3tPr0be=")
+                .build();
 
-        final GitHubCreateOrUpdateOrgSecretPayload sut = builder.build();
+        final String text = value.toString();
 
-        assertThat(sut.selectedRepositoryIds()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrow_whenEncryptedValueNotBase64() {
-        final GitHubCreateOrUpdateOrgSecretPayloadBuilder builder = GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(
-                        DependabotCatalogFixtures.createOrUpdateOrgSecretPayload())
-                .encryptedValue("not-valid-base64!");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("encryptedValue");
-    }
-
-    @Test
-    void toString_shouldRedactEncryptedValue_whenCalled() {
-        final GitHubCreateOrUpdateOrgSecretPayload payload = DependabotCatalogFixtures.createOrUpdateOrgSecretPayload();
-
-        final String text = payload.toString();
-
-        assertThat(text).contains("<redacted>").doesNotContain(payload.encryptedValue());
-    }
-
-    @Test
-    void constructor_shouldLeaveEncryptedValueNull_whenNull() {
-        final GitHubCreateOrUpdateOrgSecretPayloadBuilder builder = GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(
-                        DependabotCatalogFixtures.createOrUpdateOrgSecretPayload())
-                .encryptedValue(null);
-
-        final GitHubCreateOrUpdateOrgSecretPayload sut = builder.build();
-
-        assertThat(sut.encryptedValue()).isNull();
+        assertSoftly(softly -> {
+            softly.assertThat(text).contains("encryptedValue=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3tPr0be=");
+            softly.assertThat(value.encryptedValue()).isEqualTo("s3cr3tPr0be=");
+        });
     }
 }

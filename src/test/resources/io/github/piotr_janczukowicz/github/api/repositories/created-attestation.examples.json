@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1attestations/post/responses/201/content/application~1json/examples/default/value",
+      "json": {
+        "id": 2
+      }
+    }
+  ]
+}

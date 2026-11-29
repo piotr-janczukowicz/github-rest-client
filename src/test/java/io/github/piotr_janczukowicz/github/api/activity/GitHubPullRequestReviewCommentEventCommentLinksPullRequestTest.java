@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubPullRequestReviewCommentEventCommentLinksPullRequestTest {
 
     @Test
-    void constructor_shouldThrow_whenHrefNull() {
+    void constructor_shouldRefuseNull_whenHrefIsNull() {
         final GitHubPullRequestReviewCommentEventCommentLinksPullRequestBuilder builder =
                 GitHubPullRequestReviewCommentEventCommentLinksPullRequestBuilder.builder(
                                 ActivityCatalogFixtures.pullRequestReviewCommentEventCommentLinksPullRequest())

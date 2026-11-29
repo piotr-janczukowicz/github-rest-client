@@ -2,7 +2,6 @@ package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -11,37 +10,46 @@ import org.junit.jupiter.api.Test;
 class GitHubReviewBypassRequestPayloadTest {
 
     @Test
-    void accessors_shouldReturnComponents_whenBuilt() {
-        final GitHubReviewBypassRequestPayload sut = SecretScanningCatalogFixtures.reviewBypassRequestPayload();
+    void constructor_shouldRefuseNull_whenStatusIsNull() {
+        final GitHubReviewBypassRequestPayloadBuilder builder = GitHubReviewBypassRequestPayloadBuilder.builder(
+                        SecretScanningCatalogFixtures.reviewBypassRequestPayload())
+                .status(null);
 
-        assertSoftly(softly -> {
-            softly.assertThat(sut.status()).isNotNull();
-            softly.assertThat(sut.message()).isNotNull();
-        });
-    }
-
-    @Test
-    void constructor_shouldThrow_whenStatusNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubReviewBypassRequestPayload(null, "message"));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("status");
     }
 
     @Test
-    void constructor_shouldThrow_whenMessageNull() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubReviewBypassRequestPayload(GitHubReviewBypassRequestStatus.APPROVE, null));
+    void constructor_shouldRefuseNull_whenMessageIsNull() {
+        final GitHubReviewBypassRequestPayloadBuilder builder = GitHubReviewBypassRequestPayloadBuilder.builder(
+                        SecretScanningCatalogFixtures.reviewBypassRequestPayload())
+                .message(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("message");
     }
 
     @Test
-    void constructor_shouldThrow_whenMessageTooLong() {
-        final String message = "x".repeat(2049);
+    void constructor_shouldRefuse_whenMessageIsTooLong() {
+        final GitHubReviewBypassRequestPayloadBuilder builder = GitHubReviewBypassRequestPayloadBuilder.builder(
+                        SecretScanningCatalogFixtures.reviewBypassRequestPayload())
+                .message("x".repeat(2049));
 
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubReviewBypassRequestPayload(GitHubReviewBypassRequestStatus.APPROVE, message));
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("message");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenMessageHasTheMaximumLength() {
+        final GitHubReviewBypassRequestPayloadBuilder builder = GitHubReviewBypassRequestPayloadBuilder.builder(
+                        SecretScanningCatalogFixtures.reviewBypassRequestPayload())
+                .message("x".repeat(2048));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

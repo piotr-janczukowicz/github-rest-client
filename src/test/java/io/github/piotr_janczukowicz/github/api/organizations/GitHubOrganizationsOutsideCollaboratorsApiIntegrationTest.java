@@ -3,22 +3,21 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.acceptedJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.organizationsApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -26,67 +25,110 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubOrganizationsOutsideCollaboratorsApiIntegrationTest {
 
-    private static final JsonType<List<GitHubSimpleUser>> USERS_TYPE = JsonTypes.listOf(GitHubSimpleUser.class);
-
-    private static final String ORG = "github";
-    private static final String OUTSIDE_COLLABORATORS_PATH = "/orgs/github/outside_collaborators";
-    private static final String OUTSIDE_COLLABORATOR_OCTOCAT_PATH = "/orgs/github/outside_collaborators/octocat";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listOutsideCollaborators_shouldReturnUsers_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, OUTSIDE_COLLABORATORS_PATH, okJson(usersJson("users-one.json")));
-
-        final GitHubPage<GitHubSimpleUser> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().outsideCollaborators().listOutsideCollaborators(ORG);
+    private static <R> R call(final IoFunction<GitHubOrganizationsOutsideCollaboratorsApi, R> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubOrganizationsOutsideCollaboratorsApi(GitHubCaller.of(client)));
         }
+    }
 
-        final List<GitHubSimpleUser> expected = CODEC.decode(usersJson("users-one.json"), USERS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, OUTSIDE_COLLABORATORS_PATH);
+    private static void run(final IoConsumer<GitHubOrganizationsOutsideCollaboratorsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubOrganizationsOutsideCollaboratorsApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void convertMemberToOutsideCollaborator_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, OUTSIDE_COLLABORATOR_OCTOCAT_PATH, noContent());
+    void listOutsideCollaborators_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/outside_collaborators",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]")
+                        .header("Link", "<" + base + "/orgs/org/outside_collaborators?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().outsideCollaborators().convertMemberToOutsideCollaborator(ORG, "octocat");
-        }
+        final List<GitHubSimpleUser> items =
+                call(api -> api.listOutsideCollaborators("org").all());
 
-        HTTP.verifyRequested(PUT, OUTSIDE_COLLABORATOR_OCTOCAT_PATH);
+        assertThat(items).containsExactly(CommonCatalogFixtures.simpleUser(), CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(GET, "/orgs/org/outside_collaborators", 2);
     }
 
     @Test
-    void convertMemberToOutsideCollaborator_shouldSucceed_whenResponseIsAccepted() throws Exception {
-        HTTP.stub(PUT, OUTSIDE_COLLABORATOR_OCTOCAT_PATH, acceptedJson("{}".getBytes(StandardCharsets.UTF_8)));
-        final GitHubConvertMemberToOutsideCollaboratorPayload payload =
-                OrganizationsCatalogFixtures.convertMemberToOutsideCollaboratorPayload();
+    void convertMemberToOutsideCollaborator_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/outside_collaborators/username", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().outsideCollaborators().convertMemberToOutsideCollaborator(ORG, "octocat", payload);
-        }
+        run(api -> api.convertMemberToOutsideCollaborator(
+                "org", "username", OrganizationsCatalogFixtures.convertMemberToOutsideCollaboratorPayload()));
 
+        HTTP.verifyRequested(PUT, "/orgs/org/outside_collaborators/username");
         HTTP.verifyBody(
-                PUT, OUTSIDE_COLLABORATOR_OCTOCAT_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+                PUT,
+                "/orgs/org/outside_collaborators/username",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.convertMemberToOutsideCollaboratorPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/outside_collaborators/username", "Content-Type", "application/json");
     }
 
     @Test
-    void removeOutsideCollaborator_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, OUTSIDE_COLLABORATOR_OCTOCAT_PATH, noContent());
+    void convertMemberToOutsideCollaborator_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/outside_collaborators/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsOutsideCollaboratorsApi> request =
+                api -> api.convertMemberToOutsideCollaborator(
+                        "org", "username", OrganizationsCatalogFixtures.convertMemberToOutsideCollaboratorPayload());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().outsideCollaborators().removeOutsideCollaborator(ORG, "octocat");
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(DELETE, OUTSIDE_COLLABORATOR_OCTOCAT_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/outside_collaborators/username");
     }
 
-    private static byte[] usersJson(final String fileName) {
-        return jsonBytes(GitHubSimpleUser.class, fileName);
+    @Test
+    void convertMemberToOutsideCollaboratorWithoutBody_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/outside_collaborators/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.convertMemberToOutsideCollaborator("org", "username"));
+
+        HTTP.verifyRequested(PUT, "/orgs/org/outside_collaborators/username");
+        HTTP.verifyAbsentBody(PUT, "/orgs/org/outside_collaborators/username");
+    }
+
+    @Test
+    void convertMemberToOutsideCollaboratorWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/outside_collaborators/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsOutsideCollaboratorsApi> request =
+                api -> api.convertMemberToOutsideCollaborator("org", "username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/outside_collaborators/username");
+    }
+
+    @Test
+    void removeOutsideCollaborator_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/outside_collaborators/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeOutsideCollaborator("org", "username"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/outside_collaborators/username");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/outside_collaborators/username");
+    }
+
+    @Test
+    void removeOutsideCollaborator_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/outside_collaborators/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsOutsideCollaboratorsApi> request =
+                api -> api.removeOutsideCollaborator("org", "username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/outside_collaborators/username");
     }
 }

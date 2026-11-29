@@ -3,31 +3,31 @@
     "repository_count": 1,
     "repositories": [
       {
-        "id": 1,
-        "name": "octo-repo",
-        "full_name": "octo-org/octo-repo",
-        "private": false,
-        "stargazers_count": 42,
-        "updated_at": "2025-01-02T10:15:30Z"
+        "id": 3000000000,
+        "name": "Hello-World",
+        "full_name": "octocat/Hello-World",
+        "private": true,
+        "stargazers_count": 1,
+        "updated_at": "2026-01-01T00:00:00Z"
       }
     ]
   },
   "not_found_repos": {
     "repository_count": 1,
     "repository_full_names": [
-      "octo-org/octo-repo"
+      "repository_full_name"
     ]
   },
   "no_codeql_db_repos": {
     "repository_count": 1,
     "repositories": [
       {
-        "id": 1,
-        "name": "octo-repo",
-        "full_name": "octo-org/octo-repo",
-        "private": false,
-        "stargazers_count": 42,
-        "updated_at": "2025-01-02T10:15:30Z"
+        "id": 3000000000,
+        "name": "Hello-World",
+        "full_name": "octocat/Hello-World",
+        "private": true,
+        "stargazers_count": 1,
+        "updated_at": "2026-01-01T00:00:00Z"
       }
     ]
   },
@@ -35,12 +35,12 @@
     "repository_count": 1,
     "repositories": [
       {
-        "id": 1,
-        "name": "octo-repo",
-        "full_name": "octo-org/octo-repo",
-        "private": false,
-        "stargazers_count": 42,
-        "updated_at": "2025-01-02T10:15:30Z"
+        "id": 3000000000,
+        "name": "Hello-World",
+        "full_name": "octocat/Hello-World",
+        "private": true,
+        "stargazers_count": 1,
+        "updated_at": "2026-01-01T00:00:00Z"
       }
     ]
   }

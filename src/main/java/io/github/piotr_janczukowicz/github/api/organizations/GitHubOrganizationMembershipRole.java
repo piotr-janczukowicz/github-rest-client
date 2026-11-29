@@ -1,56 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/**
- * Role to assign when setting organization membership for a user ({@code admin}/{@code member}).
- *
- * <p>Distinct from {@link GitHubOrgMembershipRole} on the {@code org-membership} response.
- */
-@CatalogSchema("operations/orgs/set-membership-for-user/requestBody/properties/role")
 public enum GitHubOrganizationMembershipRole {
     ADMIN("admin"),
     MEMBER("member");
 
-    private static final EnumUtils.WireIndex<GitHubOrganizationMembershipRole> WIRE_INDEX =
-            EnumUtils.index(GitHubOrganizationMembershipRole.class, GitHubOrganizationMembershipRole::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubOrganizationMembershipRole> VALUE_INDEX =
+            EnumUtils.index(GitHubOrganizationMembershipRole.class, GitHubOrganizationMembershipRole::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrganizationMembershipRole(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrganizationMembershipRole(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Role from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching role
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known role
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrganizationMembershipRole fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub organization membership role: " + value));
+    public static GitHubOrganizationMembershipRole of(final String value) {
+        return VALUE_INDEX.require(value, "organization membership role");
     }
 }

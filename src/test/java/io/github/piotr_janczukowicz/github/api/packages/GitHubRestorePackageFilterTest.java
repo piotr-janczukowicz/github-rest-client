@@ -11,45 +11,39 @@ import org.junit.jupiter.api.Test;
 class GitHubRestorePackageFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters_whenCalled() {
-        final GitHubRestorePackageFilter filter = GitHubRestorePackageFilter.empty();
-
-        final Map<String, String> query = filter.toQueryParameters();
-
-        assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeToken_whenSet() {
-        final GitHubRestorePackageFilter filter = GitHubRestorePackageFilterBuilder.builder()
-                .token("restore-token")
-                .build();
-
-        final Map<String, String> query = filter.toQueryParameters();
-
-        assertThat(query).containsEntry("token", "restore-token");
-    }
-
-    @Test
-    void toString_shouldShowNull_whenTokenNotSet() {
-        final GitHubRestorePackageFilter value = GitHubRestorePackageFilter.empty();
-
-        final String text = value.toString();
-
-        assertThat(text).isEqualTo("GitHubRestorePackageFilter[token=null]");
-    }
-
-    @Test
-    void toString_shouldHideSecrets() {
-        final GitHubRestorePackageFilter value = GitHubRestorePackageFilterBuilder.builder()
-                .token("secret-token")
+    void toString_shouldMaskTheValue_whenTokenIsACredential() {
+        final GitHubRestorePackageFilter value = GitHubRestorePackageFilterBuilder.builder(
+                        GitHubRestorePackageFilterBuilder.builder()
+                                .token("token")
+                                .build())
+                .token("s3cr3t-pr0be")
                 .build();
 
         final String text = value.toString();
 
         assertSoftly(softly -> {
             softly.assertThat(text).contains("token=<redacted>");
-            softly.assertThat(text).doesNotContain(value.token());
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.token()).isEqualTo("s3cr3t-pr0be");
         });
+    }
+
+    @Test
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubRestorePackageFilter filter =
+                GitHubRestorePackageFilterBuilder.builder().token("token").build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("token", "token"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubRestorePackageFilter filter = GitHubRestorePackageFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

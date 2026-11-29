@@ -1,0 +1,20 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/team-membership-response-if-user-is-a-team-maintainer/value",
+      "json": {
+        "url": "https://api.github.com/teams/1/memberships/octocat",
+        "role": "maintainer",
+        "state": "active"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/team-membership-response-if-users-membership-with-team-is-now-pending/value",
+      "json": {
+        "url": "https://api.github.com/teams/1/memberships/octocat",
+        "role": "member",
+        "state": "pending"
+      }
+    }
+  ]
+}

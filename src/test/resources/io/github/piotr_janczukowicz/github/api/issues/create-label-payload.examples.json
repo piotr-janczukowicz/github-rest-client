@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1labels/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "bug",
+        "description": "Something isn't working",
+        "color": "f29513"
+      }
+    }
+  ]
+}

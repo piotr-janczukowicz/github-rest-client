@@ -1,11 +1,11 @@
 {
-  "name": "sample-name",
+  "name": "name",
   "compute_service": "none",
   "network_settings_ids": [
-    "sample-network_settings_ids"
+    "network_settings_id"
   ],
   "failover_network_settings_ids": [
-    "sample-failover_network_settings_ids"
+    "failover_network_settings_id"
   ],
   "failover_network_enabled": true
 }

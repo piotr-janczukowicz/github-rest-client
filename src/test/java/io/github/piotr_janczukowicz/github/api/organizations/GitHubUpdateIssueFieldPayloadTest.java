@@ -3,6 +3,7 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -10,20 +11,16 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateIssueFieldPayloadTest {
 
     @Test
-    void constructor_shouldConstruct_whenBuilderEmpty() {
-        final GitHubUpdateIssueFieldPayload payload =
-                GitHubUpdateIssueFieldPayloadBuilder.builder().build();
-
-        assertThat(payload).isNotNull();
-    }
-
-    @Test
-    void constructor_shouldCopyOptions_whenOptionsProvided() {
-        final GitHubUpdateIssueFieldOption option = OrganizationsCatalogFixtures.updateIssueFieldOption();
-        final GitHubUpdateIssueFieldPayload payload = GitHubUpdateIssueFieldPayloadBuilder.builder()
-                .options(List.of(option))
+    void constructor_shouldCopyOptions_whenSourceChanges() {
+        final List<GitHubUpdateIssueFieldOption> source =
+                new ArrayList<>(List.of(OrganizationsCatalogFixtures.updateIssueFieldOption()));
+        final GitHubUpdateIssueFieldPayload value = GitHubUpdateIssueFieldPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.updateIssueFieldPayload())
+                .options(source)
                 .build();
 
-        assertThat(payload.options()).containsExactly(option);
+        source.clear();
+
+        assertThat(value.options()).isEqualTo(List.of(OrganizationsCatalogFixtures.updateIssueFieldOption()));
     }
 }

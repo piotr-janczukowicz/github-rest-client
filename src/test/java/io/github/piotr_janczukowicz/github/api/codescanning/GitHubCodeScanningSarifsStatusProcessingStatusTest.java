@@ -1,56 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubCodeScanningSarifsStatusProcessingStatusTest {
+class GitHubCodeScanningSarifsStatusProcessingStatusTest
+        extends AbstractOpenStringEnumTest<GitHubCodeScanningSarifsStatusProcessingStatus> {
 
-    @ParameterizedTest
-    @CsvSource({"pending,PENDING", "complete,COMPLETE", "failed,FAILED"})
-    void fromWire_shouldReturnValue_whenKnownValue(
-            final String wire, final GitHubCodeScanningSarifsStatusProcessingStatus value) {
-        final GitHubCodeScanningSarifsStatusProcessingStatus decoded =
-                GitHubCodeScanningSarifsStatusProcessingStatus.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(value);
-            softly.assertThat(decoded.wireValue()).isEqualTo(wire);
-        });
-    }
-
-    @ParameterizedTest
-    @MethodSource("invalidWire")
-    void fromWire_shouldThrow_whenInvalid(
-            final String wire, final Class<? extends Throwable> type, final String message) {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningSarifsStatusProcessingStatus.fromWire(wire));
-
-        assertThat(thrown).isInstanceOf(type).hasMessageContaining(message);
-    }
-
-    private static Stream<Arguments> invalidWire() {
-        return Stream.of(Arguments.of(null, NullPointerException.class, "value"));
-    }
-
-    @Test
-    void fromWire_shouldReturnUnrecognized_whenValueNotKnown() {
-        final String wire = "brand_new_value";
-
-        final GitHubCodeScanningSarifsStatusProcessingStatus decoded =
-                GitHubCodeScanningSarifsStatusProcessingStatus.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(GitHubCodeScanningSarifsStatusProcessingStatus.UNRECOGNIZED);
-            softly.assertThat(decoded.wireValue()).isEqualTo("unrecognized");
-        });
+    GitHubCodeScanningSarifsStatusProcessingStatusTest() {
+        super(
+                GitHubCodeScanningSarifsStatusProcessingStatus.class,
+                GitHubCodeScanningSarifsStatusProcessingStatus::of,
+                GitHubCodeScanningSarifsStatusProcessingStatus::value,
+                "unknown-value",
+                GitHubCodeScanningSarifsStatusProcessingStatus.UNRECOGNIZED);
     }
 }

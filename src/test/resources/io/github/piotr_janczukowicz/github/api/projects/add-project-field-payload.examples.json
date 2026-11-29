@@ -1,0 +1,25 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1fields/post/requestBody/content/application~1json/examples/text_field/value",
+      "json": {
+        "name": "Team notes",
+        "data_type": "text"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1fields/post/requestBody/content/application~1json/examples/number_field/value",
+      "json": {
+        "name": "Story points",
+        "data_type": "number"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1fields/post/requestBody/content/application~1json/examples/date_field/value",
+      "json": {
+        "name": "Due date",
+        "data_type": "date"
+      }
+    }
+  ]
+}

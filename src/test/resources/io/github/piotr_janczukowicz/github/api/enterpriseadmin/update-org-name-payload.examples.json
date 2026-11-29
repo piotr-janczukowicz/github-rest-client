@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1organizations~1{org}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "login": "the-new-octocats"
+      }
+    }
+  ]
+}

@@ -10,12 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubSetGithubActionsPermissionsOrganizationPayloadTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenEnabledRepositoriesNull() {
-        final GitHubAllowedActions allowedActions = GitHubAllowedActions.ALL;
-        final GitHubShaPinningRequired shaPinningRequired = ActionsCatalogFixtures.shaPinningRequired();
+    void constructor_shouldRefuseNull_whenEnabledRepositoriesIsNull() {
+        final GitHubSetGithubActionsPermissionsOrganizationPayloadBuilder builder =
+                GitHubSetGithubActionsPermissionsOrganizationPayloadBuilder.builder(
+                                ActionsCatalogFixtures.setGithubActionsPermissionsOrganizationPayload())
+                        .enabledRepositories(null);
 
-        final Throwable thrown = catchThrowable(() ->
-                new GitHubSetGithubActionsPermissionsOrganizationPayload(null, allowedActions, shaPinningRequired));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("enabledRepositories");
     }

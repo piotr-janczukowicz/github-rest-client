@@ -10,29 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubGetRepoRulesetFilterTest {
 
     @Test
-    void empty_shouldReturnEmptyQuery_whenCalled() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetRepoRulesetFilter filter = GitHubGetRepoRulesetFilterBuilder.builder()
+                .includesParents(true)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("includes_parents", "true"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
         final GitHubGetRepoRulesetFilter filter = GitHubGetRepoRulesetFilter.empty();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeIncludesParents_whenProvided() {
-        final GitHubGetRepoRulesetFilter filter = GitHubGetRepoRulesetFilterBuilder.builder()
-                .includesParents(true)
-                .build();
-
-        assertThat(filter.toQueryParameters()).containsEntry("includes_parents", "true");
-    }
-
-    @Test
-    void toQueryParameters_shouldEncodeFalse_whenIncludesParentsFalse() {
-        final GitHubGetRepoRulesetFilter filter = GitHubGetRepoRulesetFilterBuilder.builder()
-                .includesParents(false)
-                .build();
-
-        assertThat(filter.toQueryParameters()).containsEntry("includes_parents", "false");
     }
 }

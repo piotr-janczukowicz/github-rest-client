@@ -1,0 +1,19 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1hooks/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "web",
+        "events": [
+          "organization",
+          "user"
+        ],
+        "config": {
+          "url": "https://example.com/webhook",
+          "content_type": "json",
+          "secret": "secret"
+        }
+      }
+    }
+  ]
+}

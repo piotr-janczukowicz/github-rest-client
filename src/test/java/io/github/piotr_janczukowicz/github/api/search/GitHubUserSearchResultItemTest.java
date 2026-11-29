@@ -1,43 +1,46 @@
 package io.github.piotr_janczukowicz.github.api.search;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.users.GitHubUserType;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubUserSearchResultItemTest {
 
-    @Test
-    void compactConstructor_shouldLeaveTextMatchesNull_whenTextMatchesNull() {
-        final GitHubUserSearchResultItem item = minimalItem(null);
-
-        assertThat(item.textMatches()).isNull();
+    private static GitHubUserSearchResultItemBuilder valid() {
+        return GitHubUserSearchResultItemBuilder.builder(SearchCatalogFixtures.userSearchResultItem());
     }
 
-    private static GitHubUserSearchResultItem minimalItem(final List<GitHubSearchTextMatchItem> textMatches) {
-        return GitHubUserSearchResultItemBuilder.builder()
-                .login("login")
-                .id(1L)
-                .nodeId("node")
-                .avatarUrl("avatar")
-                .url("url")
-                .htmlUrl("html")
-                .followersUrl("followers")
-                .subscriptionsUrl("subscriptions")
-                .organizationsUrl("organizations")
-                .reposUrl("repos")
-                .receivedEventsUrl("received")
-                .type(GitHubUserType.USER)
-                .score(1.0d)
-                .followingUrl("following")
-                .gistsUrl("gists")
-                .starredUrl("starred")
-                .eventsUrl("events")
-                .siteAdmin(false)
-                .textMatches(textMatches)
-                .build();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("login", valid().login(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("avatarUrl", valid().avatarUrl(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("followersUrl", valid().followersUrl(null)),
+                Arguments.of("subscriptionsUrl", valid().subscriptionsUrl(null)),
+                Arguments.of("organizationsUrl", valid().organizationsUrl(null)),
+                Arguments.of("reposUrl", valid().reposUrl(null)),
+                Arguments.of("receivedEventsUrl", valid().receivedEventsUrl(null)),
+                Arguments.of("type", valid().type(null)),
+                Arguments.of("followingUrl", valid().followingUrl(null)),
+                Arguments.of("gistsUrl", valid().gistsUrl(null)),
+                Arguments.of("starredUrl", valid().starredUrl(null)),
+                Arguments.of("eventsUrl", valid().eventsUrl(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubUserSearchResultItemBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

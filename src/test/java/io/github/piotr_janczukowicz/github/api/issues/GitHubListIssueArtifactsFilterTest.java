@@ -3,22 +3,29 @@ package io.github.piotr_janczukowicz.github.api.issues;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubListIssueArtifactsFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters_whenCalled() {
-        assertThat(GitHubListIssueArtifactsFilter.empty().toQueryParameters()).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldEncodeField_whenSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListIssueArtifactsFilter filter = GitHubListIssueArtifactsFilterBuilder.builder()
                 .type(GitHubListIssueArtifactsType.GENERIC)
                 .build();
 
-        assertThat(filter.toQueryParameters()).containsEntry("type", "generic");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("type", "generic"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListIssueArtifactsFilter filter = GitHubListIssueArtifactsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

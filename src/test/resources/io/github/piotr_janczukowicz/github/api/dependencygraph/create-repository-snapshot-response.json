@@ -1,6 +1,6 @@
 {
-  "id": 12345,
-  "created_at": "2018-05-04T01:14:52Z",
-  "result": "SUCCESS",
-  "message": "Dependency results for the repo have been successfully updated."
+  "id": 3000000000,
+  "created_at": "2026-01-01T00:00:00Z",
+  "result": "result",
+  "message": "message"
 }

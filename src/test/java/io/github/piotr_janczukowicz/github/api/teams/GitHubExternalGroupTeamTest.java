@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.teams;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,10 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubExternalGroupTeamTest {
 
     @Test
-    void externalGroupTeam_shouldExposeComponents_whenBuiltFromFixture() {
-        final GitHubExternalGroupTeam value = TeamCatalogFixtures.externalGroupTeam();
+    void constructor_shouldRefuseNull_whenTeamNameIsNull() {
+        final GitHubExternalGroupTeamBuilder builder = GitHubExternalGroupTeamBuilder.builder(
+                        TeamsCatalogFixtures.externalGroupTeam())
+                .teamName(null);
 
-        assertThat(value.teamId()).isEqualTo(1L);
-        assertThat(value.teamName()).isEqualTo("team-test");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("teamName");
     }
 }

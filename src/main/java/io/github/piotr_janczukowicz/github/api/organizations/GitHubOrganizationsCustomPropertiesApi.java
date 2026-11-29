@@ -1,12 +1,16 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCustomProperty;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCustomPropertySetPayload;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -16,232 +20,46 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
-/** GitHub organization custom properties REST resource for API version {@code 2026-03-10}. */
 public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResourceApi {
-
-    private static final PathTemplate PROPERTIES_SCHEMA = PathTemplate.of("/orgs/{org}/properties/schema");
-    private static final PathTemplate PROPERTIES_SCHEMA_CUSTOM_PROPERTY =
-            PathTemplate.of("/orgs/{org}/properties/schema/{custom_property_name}");
-    private static final PathTemplate PROPERTIES_VALUES = PathTemplate.of("/orgs/{org}/properties/values");
-    private static final PathTemplate PROPERTIES_INSTALLATIONS =
+    private static final String PARAM_CUSTOMPROPERTYNAME = "customPropertyName";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final PathTemplate EXTERNAL_PROPERTIES_FOR_REPOS_GET_ORGANI =
             PathTemplate.of("/orgs/{org}/properties/installations");
-    private static final PathTemplate PROPERTIES_INSTALLATIONS_SCHEMA =
+    private static final PathTemplate EXTERNAL_PROPERTIES_FOR_REPOS_GET_ORGA_2 =
             PathTemplate.of("/orgs/{org}/properties/installations/schema");
-    private static final PathTemplate PROPERTIES_INSTALLATIONS_VALUES =
+    private static final PathTemplate EXTERNAL_PROPERTIES_FOR_REPOS_CREATE_OR =
             PathTemplate.of("/orgs/{org}/properties/installations/values");
-    private static final PathTemplate PROPERTIES_INSTALLATIONS_VALUES_PROPERTY =
+    private static final PathTemplate EXTERNAL_PROPERTIES_FOR_REPOS_CREATE_O_2 =
             PathTemplate.of("/orgs/{org}/properties/installations/values/{property_name}");
-
-    private static final JsonType<List<GitHubCustomProperty>> CUSTOM_PROPERTIES_TYPE =
-            JsonTypes.listOf(GitHubCustomProperty.class);
-    private static final JsonType<List<GitHubOrgRepoCustomPropertyValues>> ORG_REPO_VALUES_TYPE =
-            JsonTypes.listOf(GitHubOrgRepoCustomPropertyValues.class);
-    private static final JsonType<List<GitHubExternalProperty>> EXTERNAL_PROPERTIES_TYPE =
+    private static final PathTemplate CUSTOM_PROPERTIES_FOR_REPOS_GET_ORGANIZA =
+            PathTemplate.of("/orgs/{org}/properties/schema");
+    private static final PathTemplate CUSTOM_PROPERTIES_FOR_REPOS_GET_ORGANI_2 =
+            PathTemplate.of("/orgs/{org}/properties/schema/{custom_property_name}");
+    private static final PathTemplate CUSTOM_PROPERTIES_FOR_REPOS_GET_ORGANI_3 =
+            PathTemplate.of("/orgs/{org}/properties/values");
+    private static final JsonType<List<GitHubOrganizationExternalPropertyInstallation>>
+            ORGANIZATION_EXTERNAL_PROPERTY_INSTALLATION_LIST_TYPE =
+                    JsonTypes.listOf(GitHubOrganizationExternalPropertyInstallation.class);
+    private static final JsonType<List<GitHubExternalProperty>> EXTERNAL_PROPERTY_LIST_TYPE =
             JsonTypes.listOf(GitHubExternalProperty.class);
-    private static final JsonType<List<GitHubOrganizationExternalPropertyInstallation>> EXTERNAL_INSTALLATIONS_TYPE =
-            JsonTypes.listOf(GitHubOrganizationExternalPropertyInstallation.class);
+    private static final JsonType<List<GitHubCustomProperty>> CUSTOM_PROPERTY_LIST_TYPE =
+            JsonTypes.listOf(GitHubCustomProperty.class);
+    private static final JsonType<List<GitHubOrgRepoCustomPropertyValues>> ORG_REPO_CUSTOM_PROPERTY_VALUES_LIST_TYPE =
+            JsonTypes.listOf(GitHubOrgRepoCustomPropertyValues.class);
+    private static final GitHubListSpec<GitHubOrgRepoCustomPropertyValues> ORG_REPO_CUSTOM_PROPERTY_VALUES_SPEC =
+            GitHubListSpec.pages(ORG_REPO_CUSTOM_PROPERTY_VALUES_LIST_TYPE);
 
-    /**
-     * Custom properties resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubOrganizationsCustomPropertiesApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get all custom properties for an organization ({@code GET /orgs/{org}/properties/schema}).
-     *
-     * @param org organization name
-     * @return custom property definitions
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public List<GitHubCustomProperty> listDefinitions(final String org) throws IOException {
-        return caller.fetch(get(PROPERTIES_SCHEMA, org), CUSTOM_PROPERTIES_TYPE);
-    }
-
-    /**
-     * Create or update custom properties for an organization ({@code PATCH /orgs/{org}/properties/schema}).
-     *
-     * @param org organization name
-     * @param payload custom properties
-     * @return updated custom property definitions
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public List<GitHubCustomProperty> createOrUpdateDefinitions(
-            final String org, final GitHubCreateOrUpdateOrganizationDefinitionsPayload payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(patch(PROPERTIES_SCHEMA, org), payload), CUSTOM_PROPERTIES_TYPE);
-    }
-
-    /**
-     * Get a custom property for an organization ({@code GET /orgs/{org}/properties/schema/{custom_property_name}}).
-     *
-     * @param org organization name
-     * @param customPropertyName custom property name
-     * @return custom property definition, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code org} or {@code customPropertyName} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubCustomProperty> getDefinition(final String org, final String customPropertyName)
-            throws IOException {
-
-        return caller.fetchOrEmpty(
-                get(PROPERTIES_SCHEMA_CUSTOM_PROPERTY, org, customPropertyName), GitHubCustomProperty.class);
-    }
-
-    /**
-     * Create or update a custom property for an organization ({@code PUT
-     * /orgs/{org}/properties/schema/{custom_property_name}}).
-     *
-     * @param org organization name
-     * @param customPropertyName custom property name
-     * @param payload custom property fields
-     * @return updated custom property definition
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code org} or {@code customPropertyName} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubCustomProperty createOrUpdateDefinition(
-            final String org, final String customPropertyName, final GitHubCustomPropertySetPayload payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(
-                caller.json(put(PROPERTIES_SCHEMA_CUSTOM_PROPERTY, org, customPropertyName), payload),
-                GitHubCustomProperty.class);
-    }
-
-    /**
-     * Remove a custom property for an organization ({@code DELETE
-     * /orgs/{org}/properties/schema/{custom_property_name}}).
-     *
-     * @param org organization name
-     * @param customPropertyName custom property name
-     * @throws IllegalArgumentException if {@code org} or {@code customPropertyName} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void deleteDefinition(final String org, final String customPropertyName) throws IOException {
-        caller.send(delete(PROPERTIES_SCHEMA_CUSTOM_PROPERTY, org, customPropertyName));
-    }
-
-    /**
-     * List custom property values for organization repositories ({@code GET /orgs/{org}/properties/values}).
-     *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listValues(String,
-     * GitHubOrganizationsCustomPropertyValuesFilter, GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @return first HTTP page of repository custom property values
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubOrgRepoCustomPropertyValues> listValues(final String org) throws IOException {
-        return listValues(org, GitHubOrganizationsCustomPropertyValuesFilter.empty(), GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List custom property values for organization repositories ({@code GET /orgs/{org}/properties/values}).
-     *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listValues(String,
-     * GitHubOrganizationsCustomPropertyValuesFilter, GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @param filter optional query filters
-     * @return first HTTP page of repository custom property values
-     * @throws NullPointerException if {@code filter} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubOrgRepoCustomPropertyValues> listValues(
-            final String org, final GitHubOrganizationsCustomPropertyValuesFilter filter) throws IOException {
-        return listValues(org, filter, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List custom property values for organization repositories ({@code GET /orgs/{org}/properties/values}).
-     *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of repository custom property values
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubOrgRepoCustomPropertyValues> listValues(final String org, final GitHubPageRequest request)
-            throws IOException {
-        return listValues(org, GitHubOrganizationsCustomPropertyValuesFilter.empty(), request);
-    }
-
-    /**
-     * List custom property values for organization repositories ({@code GET /orgs/{org}/properties/values}).
-     *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization name
-     * @param filter optional query filters
-     * @param request pagination token
-     * @return first HTTP page of repository custom property values
-     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubOrgRepoCustomPropertyValues> listValues(
-            final String org,
-            final GitHubOrganizationsCustomPropertyValuesFilter filter,
-            final GitHubPageRequest request)
-            throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-
-        return pageList(PROPERTIES_VALUES, filter.toQueryParameters(), request, ORG_REPO_VALUES_TYPE, org);
-    }
-
-    /**
-     * Create or update custom property values for organization repositories ({@code PATCH
-     * /orgs/{org}/properties/values}).
-     *
-     * @param org organization name
-     * @param payload repository names and property values
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void createOrUpdateValues(final String org, final GitHubCreateOrUpdateOrganizationValuesPayload payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(patch(PROPERTIES_VALUES, org), payload));
-    }
-
-    /**
-     * Get registered app installations for external custom properties ({@code GET
+     * External properties for repos get organization app installations ({@code GET
      * /orgs/{org}/properties/installations}).
      *
-     * <p>A GitHub App installation token only sees its own registration; an authenticated user sees all registrations
-     * for the organization.
-     *
-     * @param org organization name
-     * @return registered app installations with their display names
+     * @param org the org
+     * @return the items
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -249,42 +67,46 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public List<GitHubOrganizationExternalPropertyInstallation> listExternalAppInstallations(final String org)
-            throws IOException {
+    public List<GitHubOrganizationExternalPropertyInstallation>
+            externalPropertiesForReposGetOrganizationAppInstallations(final String org) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(PROPERTIES_INSTALLATIONS, org), EXTERNAL_INSTALLATIONS_TYPE);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(
+                get(EXTERNAL_PROPERTIES_FOR_REPOS_GET_ORGANI, org),
+                ORGANIZATION_EXTERNAL_PROPERTY_INSTALLATION_LIST_TYPE);
     }
 
     /**
-     * Register an app installation for external custom properties ({@code POST /orgs/{org}/properties/installations}).
+     * External properties for repos register organization app installation ({@code POST
+     * /orgs/{org}/properties/installations}).
      *
-     * @param org organization name
-     * @param payload installation id and display name
-     * @return registered app installation
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubOrganizationExternalPropertyInstallation registerExternalAppInstallation(
+    public GitHubOrganizationExternalPropertyInstallation externalPropertiesForReposRegisterOrganizationAppInstallation(
             final String org, final GitHubExternalPropertiesRegisterInstallationPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(PROPERTIES_INSTALLATIONS, org), payload),
+                caller.json(post(EXTERNAL_PROPERTIES_FOR_REPOS_GET_ORGANI, org), payload),
                 GitHubOrganizationExternalPropertyInstallation.class);
     }
 
     /**
-     * Get all external custom properties for a GitHub App installation in an organization ({@code GET
+     * External properties for repos get organization definitions ({@code GET
      * /orgs/{org}/properties/installations/schema}).
      *
-     * @param org organization name
-     * @return external custom property definitions
+     * @param org the org
+     * @return the items
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -292,65 +114,68 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public List<GitHubExternalProperty> listExternalDefinitions(final String org) throws IOException {
+    public List<GitHubExternalProperty> externalPropertiesForReposGetOrganizationDefinitions(final String org)
+            throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(PROPERTIES_INSTALLATIONS_SCHEMA, org), EXTERNAL_PROPERTIES_TYPE);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(get(EXTERNAL_PROPERTIES_FOR_REPOS_GET_ORGA_2, org), EXTERNAL_PROPERTY_LIST_TYPE);
     }
 
     /**
-     * Create or update external custom property values for organization repositories ({@code PATCH
+     * External properties for repos create or update organization values ({@code PATCH
      * /orgs/{org}/properties/installations/values}).
      *
-     * @param org organization name
-     * @param payload repository names and external property values
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param org the org
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void createOrUpdateExternalValues(
+    public void externalPropertiesForReposCreateOrUpdateOrganizationValues(
             final String org, final GitHubExternalPropertiesCreateOrUpdateValuesPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(patch(PROPERTIES_INSTALLATIONS_VALUES, org), payload));
+        caller.send(caller.json(patch(EXTERNAL_PROPERTIES_FOR_REPOS_CREATE_OR, org), payload));
     }
 
     /**
-     * Create or update external custom property values for a property across organization repositories ({@code PATCH
+     * External properties for repos create or update values for organization property ({@code PATCH
      * /orgs/{org}/properties/installations/values/{property_name}}).
      *
-     * @param org organization name
-     * @param propertyName external custom property name
-     * @param payload repository names and the values of the named property
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param org the org
+     * @param propertyName the property_name
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} or {@code propertyName} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void createOrUpdateExternalValuesForProperty(
+    public void externalPropertiesForReposCreateOrUpdateValuesForOrganizationProperty(
             final String org,
             final String propertyName,
             final GitHubExternalPropertiesCreateOrUpdatePropertyValuesPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(propertyName, "propertyName");
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(patch(PROPERTIES_INSTALLATIONS_VALUES_PROPERTY, org, propertyName), payload));
+        caller.send(caller.json(patch(EXTERNAL_PROPERTIES_FOR_REPOS_CREATE_O_2, org, propertyName), payload));
     }
 
     /**
-     * Remove all external custom property values for a property across all organization repositories ({@code DELETE
+     * External properties for repos delete organization values ({@code DELETE
      * /orgs/{org}/properties/installations/values/{property_name}}).
      *
-     * @param org organization name
-     * @param propertyName external custom property name
+     * @param org the org
+     * @param propertyName the property_name
      * @throws IllegalArgumentException if {@code org} or {@code propertyName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -358,8 +183,199 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void deleteExternalValues(final String org, final String propertyName) throws IOException {
+    public void externalPropertiesForReposDeleteOrganizationValues(final String org, final String propertyName)
+            throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(PROPERTIES_INSTALLATIONS_VALUES_PROPERTY, org, propertyName));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(propertyName, "propertyName");
+        caller.send(delete(EXTERNAL_PROPERTIES_FOR_REPOS_CREATE_O_2, org, propertyName));
+    }
+
+    /**
+     * Custom properties for repos get organization definitions ({@code GET /orgs/{org}/properties/schema}).
+     *
+     * @param org the org
+     * @return the items
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public List<GitHubCustomProperty> customPropertiesForReposGetOrganizationDefinitions(final String org)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(get(CUSTOM_PROPERTIES_FOR_REPOS_GET_ORGANIZA, org), CUSTOM_PROPERTY_LIST_TYPE);
+    }
+
+    /**
+     * Custom properties for repos create or update organization definitions ({@code PATCH
+     * /orgs/{org}/properties/schema}).
+     *
+     * @param org the org
+     * @param payload the request body
+     * @return the items
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public List<GitHubCustomProperty> customPropertiesForReposCreateOrUpdateOrganizationDefinitions(
+            final String org, final GitHubCreateOrUpdateOrganizationDefinitionsPayload payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(patch(CUSTOM_PROPERTIES_FOR_REPOS_GET_ORGANIZA, org), payload), CUSTOM_PROPERTY_LIST_TYPE);
+    }
+
+    /**
+     * Custom properties for repos get organization definition ({@code GET
+     * /orgs/{org}/properties/schema/{custom_property_name}}).
+     *
+     * @param org the org
+     * @param customPropertyName the custom_property_name
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code org} or {@code customPropertyName} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Optional<GitHubCustomProperty> customPropertiesForReposGetOrganizationDefinition(
+            final String org, final String customPropertyName) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(customPropertyName, PARAM_CUSTOMPROPERTYNAME);
+        return caller.find(
+                get(CUSTOM_PROPERTIES_FOR_REPOS_GET_ORGANI_2, org, customPropertyName), GitHubCustomProperty.class);
+    }
+
+    /**
+     * Custom properties for repos create or update organization definition ({@code PUT
+     * /orgs/{org}/properties/schema/{custom_property_name}}).
+     *
+     * @param org the org
+     * @param customPropertyName the custom_property_name
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} or {@code customPropertyName} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubCustomProperty customPropertiesForReposCreateOrUpdateOrganizationDefinition(
+            final String org, final String customPropertyName, final GitHubCustomPropertySetPayload payload)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(customPropertyName, PARAM_CUSTOMPROPERTYNAME);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(put(CUSTOM_PROPERTIES_FOR_REPOS_GET_ORGANI_2, org, customPropertyName), payload),
+                GitHubCustomProperty.class);
+    }
+
+    /**
+     * Custom properties for repos delete organization definition ({@code DELETE
+     * /orgs/{org}/properties/schema/{custom_property_name}}).
+     *
+     * @param org the org
+     * @param customPropertyName the custom_property_name
+     * @throws IllegalArgumentException if {@code org} or {@code customPropertyName} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void customPropertiesForReposDeleteOrganizationDefinition(final String org, final String customPropertyName)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(customPropertyName, PARAM_CUSTOMPROPERTYNAME);
+        caller.send(delete(CUSTOM_PROPERTIES_FOR_REPOS_GET_ORGANI_2, org, customPropertyName));
+    }
+
+    /**
+     * Custom properties for repos get organization values ({@code GET /orgs/{org}/properties/values}).
+     *
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubOrgRepoCustomPropertyValues> customPropertiesForReposGetOrganizationValues(final String org)
+            throws IOException {
+        return customPropertiesForReposGetOrganizationValues(
+                org, GitHubOrganizationsCustomPropertyValuesFilter.empty(), GitHubPageRequest.byPage());
+    }
+
+    /**
+     * Custom properties for repos get organization values ({@code GET /orgs/{org}/properties/values}).
+     *
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubOrgRepoCustomPropertyValues> customPropertiesForReposGetOrganizationValues(
+            final String org, final GitHubPageRequest request) throws IOException {
+        return customPropertiesForReposGetOrganizationValues(
+                org, GitHubOrganizationsCustomPropertyValuesFilter.empty(), request);
+    }
+
+    /**
+     * Custom properties for repos get organization values ({@code GET /orgs/{org}/properties/values}).
+     *
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubOrgRepoCustomPropertyValues> customPropertiesForReposGetOrganizationValues(
+            final String org, final GitHubOrganizationsCustomPropertyValuesFilter filter) throws IOException {
+        return customPropertiesForReposGetOrganizationValues(org, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * Custom properties for repos get organization values ({@code GET /orgs/{org}/properties/values}).
+     *
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubOrgRepoCustomPropertyValues> customPropertiesForReposGetOrganizationValues(
+            final String org,
+            final GitHubOrganizationsCustomPropertyValuesFilter filter,
+            final GitHubPageRequest request)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(filter, "filter");
+        requireNonNull(request, "request");
+        return pageList(
+                CUSTOM_PROPERTIES_FOR_REPOS_GET_ORGANI_3,
+                filter.toQueryParameters(),
+                request,
+                ORG_REPO_CUSTOM_PROPERTY_VALUES_SPEC,
+                org);
+    }
+
+    /**
+     * Custom properties for repos create or update organization values ({@code PATCH /orgs/{org}/properties/values}).
+     *
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void customPropertiesForReposCreateOrUpdateOrganizationValues(
+            final String org, final GitHubCreateOrUpdateOrganizationValuesPayload payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(patch(CUSTOM_PROPERTIES_FOR_REPOS_GET_ORGANI_3, org), payload));
     }
 }

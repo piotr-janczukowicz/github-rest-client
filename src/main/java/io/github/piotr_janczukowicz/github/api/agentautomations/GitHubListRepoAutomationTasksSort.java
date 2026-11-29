@@ -1,54 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.agentautomations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The field to sort results by. Can be {@code updated_at} or {@code created_at}. */
-@CatalogSchema("operations/agent-automations/list-repo-automation-tasks/parameters/5")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubListRepoAutomationTasksSort {
     UPDATED_AT("updated_at"),
     CREATED_AT("created_at");
 
-    private static final EnumUtils.WireIndex<GitHubListRepoAutomationTasksSort> WIRE_INDEX =
-            EnumUtils.index(GitHubListRepoAutomationTasksSort.class, GitHubListRepoAutomationTasksSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubListRepoAutomationTasksSort> VALUE_INDEX =
+            EnumUtils.index(GitHubListRepoAutomationTasksSort.class, GitHubListRepoAutomationTasksSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubListRepoAutomationTasksSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubListRepoAutomationTasksSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the constant from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching constant
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubListRepoAutomationTasksSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub list automation tasks sort: " + value));
+    public static GitHubListRepoAutomationTasksSort of(final String value) {
+        return VALUE_INDEX.require(value, "list repo automation tasks sort");
     }
 }

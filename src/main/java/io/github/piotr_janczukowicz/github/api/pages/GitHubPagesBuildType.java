@@ -1,55 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.pages;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** GitHub Pages build type. */
-@CatalogSchema({
-    "components/schemas/page/properties/build_type",
-    "operations/repos/create-pages-site/requestBody/properties/build_type",
-    "operations/repos/update-information-about-pages-site/requestBody/properties/build_type"
-})
 public enum GitHubPagesBuildType {
     LEGACY("legacy"),
-    WORKFLOW("workflow");
+    WORKFLOW("workflow"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubPagesBuildType> WIRE_INDEX =
-            EnumUtils.index(GitHubPagesBuildType.class, GitHubPagesBuildType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubPagesBuildType> VALUE_INDEX =
+            EnumUtils.index(GitHubPagesBuildType.class, GitHubPagesBuildType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubPagesBuildType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubPagesBuildType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Build type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
      */
     @JsonCreator
-    public static GitHubPagesBuildType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub Pages build type: " + value));
+    public static GitHubPagesBuildType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

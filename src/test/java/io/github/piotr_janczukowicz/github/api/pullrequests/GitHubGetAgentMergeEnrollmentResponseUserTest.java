@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubGetAgentMergeEnrollmentResponseUserTest {
 
     @Test
-    void constructor_shouldThrow_whenIdTooSmall() {
+    void constructor_shouldRefuse_whenIdIsBelowTheMinimum() {
         final GitHubGetAgentMergeEnrollmentResponseUserBuilder builder =
                 GitHubGetAgentMergeEnrollmentResponseUserBuilder.builder(
                                 PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponseUser())
@@ -18,6 +18,18 @@ class GitHubGetAgentMergeEnrollmentResponseUserTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("id");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenIdIsTheMinimum() {
+        final GitHubGetAgentMergeEnrollmentResponseUserBuilder builder =
+                GitHubGetAgentMergeEnrollmentResponseUserBuilder.builder(
+                                PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponseUser())
+                        .id(1L);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

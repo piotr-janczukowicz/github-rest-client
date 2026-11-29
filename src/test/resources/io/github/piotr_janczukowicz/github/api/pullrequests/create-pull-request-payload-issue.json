@@ -1,0 +1,9 @@
+{
+  "head": "head",
+  "head_repo": "octo-org/octo-repo",
+  "base": "base",
+  "body": "body",
+  "maintainer_can_modify": true,
+  "draft": true,
+  "issue": 3000000000
+}

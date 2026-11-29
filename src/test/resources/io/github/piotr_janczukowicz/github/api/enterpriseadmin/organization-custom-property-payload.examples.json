@@ -1,0 +1,17 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1org-properties~1schema~1{custom_property_name}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "value_type": "single_select",
+        "required": true,
+        "default_value": "production",
+        "description": "Prod or dev environment",
+        "allowed_values": [
+          "production",
+          "development"
+        ]
+      }
+    }
+  ]
+}

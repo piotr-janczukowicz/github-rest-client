@@ -1,7 +1,7 @@
 {
   "state": "open",
+  "head": "head",
+  "base": "base",
   "sort": "created",
-  "head": "octocat:new-feature",
-  "base": "master",
-  "direction": "desc"
+  "direction": "asc"
 }

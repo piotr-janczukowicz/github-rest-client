@@ -1,24 +1,24 @@
 {
-  "userName": "mona.octocat@okta.example.com",
-  "displayName": "Monalisa Octocat",
+  "userName": "someone@example.com",
+  "displayName": "Jon Doe",
   "name": {
-    "givenName": "Monalisa",
-    "familyName": "Octocat",
-    "formatted": "Monalisa Octocat"
+    "givenName": "givenName",
+    "familyName": "familyName",
+    "formatted": "formatted"
   },
   "emails": [
     {
-      "type": "work",
-      "value": "mona.octocat@okta.example.com",
-      "primary": true
+      "value": "value",
+      "primary": true,
+      "type": "type"
     }
   ],
   "schemas": [
-    "urn:ietf:params:scim:schemas:core:2.0:User"
+    "schema"
   ],
-  "externalId": "a7d0f98382",
+  "externalId": "externalId",
   "groups": [
-    "engineering"
+    "group"
   ],
   "active": true
 }

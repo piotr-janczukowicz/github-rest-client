@@ -1,9 +1,8 @@
 package io.github.piotr_janczukowicz.github.api.securityadvisories;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -12,37 +11,37 @@ import org.junit.jupiter.api.Test;
 class GitHubListRepositoryAdvisoriesFilterTest {
 
     @Test
-    void empty_shouldReturnAllNulls_whenCalled() {
-        final GitHubListRepositoryAdvisoriesFilter filter = GitHubListRepositoryAdvisoriesFilter.empty();
-
-        assertSoftly(softly -> {
-            softly.assertThat(filter.direction()).isNull();
-            softly.assertThat(filter.sort()).isNull();
-            softly.assertThat(filter.state()).isNull();
-        });
-    }
-
-    @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenAllNull() {
-        final Map<String, String> query =
-                GitHubListRepositoryAdvisoriesFilter.empty().toQueryParameters();
-
-        assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldOmitNulls_whenSomeFieldsSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListRepositoryAdvisoriesFilter filter = GitHubListRepositoryAdvisoriesFilterBuilder.builder()
                 .direction(GitHubDirection.ASC)
-                .sort(GitHubRepositoryAdvisoriesSort.PUBLISHED)
-                .state(GitHubRepositoryAdvisoriesFilterState.DRAFT)
+                .sort(GitHubRepositoryAdvisoriesSort.CREATED)
+                .state(GitHubRepositoryAdvisoriesFilterState.TRIAGE)
                 .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query)
-                .containsEntry("direction", "asc")
-                .containsEntry("sort", "published")
-                .containsEntry("state", "draft");
+                .containsExactly(
+                        Map.entry("direction", "asc"), Map.entry("sort", "created"), Map.entry("state", "triage"));
+    }
+
+    @Test
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListRepositoryAdvisoriesFilter filter = GitHubListRepositoryAdvisoriesFilterBuilder.builder()
+                .direction(GitHubDirection.ASC)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("direction", "asc"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListRepositoryAdvisoriesFilter filter = GitHubListRepositoryAdvisoriesFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

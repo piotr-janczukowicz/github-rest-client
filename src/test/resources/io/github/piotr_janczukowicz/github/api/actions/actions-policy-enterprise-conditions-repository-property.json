@@ -1,0 +1,38 @@
+{
+  "organization_name": {
+    "include": [
+      "include"
+    ],
+    "exclude": [
+      "exclude"
+    ]
+  },
+  "workflow_path": {
+    "include": [
+      "include"
+    ],
+    "exclude": [
+      "exclude"
+    ]
+  },
+  "repository_property": {
+    "include": [
+      {
+        "name": "name",
+        "property_values": [
+          "property_value"
+        ],
+        "source": "custom"
+      }
+    ],
+    "exclude": [
+      {
+        "name": "name",
+        "property_values": [
+          "property_value"
+        ],
+        "source": "custom"
+      }
+    ]
+  }
+}

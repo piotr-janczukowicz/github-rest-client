@@ -4,52 +4,36 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubLicenseContentTest {
 
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final GitHubLicenseContent valid = LicensesCatalogFixtures.licenseContent();
-
-        final Throwable thrown = catchThrowable(() -> new GitHubLicenseContent(
-                valid.size(),
-                null,
-                valid.path(),
-                valid.sha(),
-                valid.url(),
-                valid.type(),
-                valid.content(),
-                valid.encoding(),
-                valid.htmlUrl(),
-                valid.gitUrl(),
-                valid.downloadUrl(),
-                valid.links(),
-                valid.license()));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+    private static GitHubLicenseContentBuilder valid() {
+        return GitHubLicenseContentBuilder.builder(LicensesCatalogFixtures.licenseContent());
     }
 
-    @Test
-    void constructor_shouldThrow_whenLinksNull() {
-        final GitHubLicenseContent valid = LicensesCatalogFixtures.licenseContent();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("path", valid().path(null)),
+                Arguments.of("sha", valid().sha(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("type", valid().type(null)),
+                Arguments.of("content", valid().content(null)),
+                Arguments.of("encoding", valid().encoding(null)),
+                Arguments.of("links", valid().links(null)));
+    }
 
-        final Throwable thrown = catchThrowable(() -> new GitHubLicenseContent(
-                valid.size(),
-                valid.name(),
-                valid.path(),
-                valid.sha(),
-                valid.url(),
-                valid.type(),
-                valid.content(),
-                valid.encoding(),
-                valid.htmlUrl(),
-                valid.gitUrl(),
-                valid.downloadUrl(),
-                null,
-                valid.license()));
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubLicenseContentBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("links");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

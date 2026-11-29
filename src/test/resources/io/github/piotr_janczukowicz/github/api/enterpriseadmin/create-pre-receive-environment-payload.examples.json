@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1pre-receive-environments/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "DevTools Hook Env",
+        "image_url": "https://fileserver.example.com/path/to/devtools_env.tar.gz"
+      }
+    }
+  ]
+}

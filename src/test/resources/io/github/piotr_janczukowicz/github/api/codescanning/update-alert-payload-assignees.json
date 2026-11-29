@@ -1,0 +1,8 @@
+{
+  "dismissed_reason": "false positive",
+  "dismissed_comment": "dismissed_comment",
+  "create_request": true,
+  "assignees": [
+    "assignee"
+  ]
+}

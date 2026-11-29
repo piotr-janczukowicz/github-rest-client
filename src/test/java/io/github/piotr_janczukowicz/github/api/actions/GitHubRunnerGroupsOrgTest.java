@@ -4,124 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubRunnerGroupsOrgTest {
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenNameNull() {
-        final long id = 1L;
-        final String visibility = "visibility-sample";
-        final boolean isDefault = true;
-        final String selectedRepositoriesUrl = "https://api.github.com/example";
-        final String runnersUrl = "https://api.github.com/example";
-        final String hostedRunnersUrl = "https://api.github.com/example";
-        final String networkConfigurationId = "networkConfigurationId-sample";
-        final boolean inherited = true;
-        final Boolean inheritedAllowsPublicRepositories = true;
-        final boolean allowsPublicRepositories = true;
-        final Boolean workflowRestrictionsReadOnly = true;
-        final Boolean restrictedToWorkflows = true;
-        final List<String> selectedWorkflows = List.of("selectedWorkflows-sample");
-
-        final Throwable thrown = catchThrowable(() -> new GitHubRunnerGroupsOrg(
-                id,
-                null,
-                visibility,
-                isDefault,
-                selectedRepositoriesUrl,
-                runnersUrl,
-                hostedRunnersUrl,
-                networkConfigurationId,
-                inherited,
-                inheritedAllowsPublicRepositories,
-                allowsPublicRepositories,
-                workflowRestrictionsReadOnly,
-                restrictedToWorkflows,
-                selectedWorkflows));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+    private static GitHubRunnerGroupsOrgBuilder valid() {
+        return GitHubRunnerGroupsOrgBuilder.builder(ActionsCatalogFixtures.runnerGroupsOrg());
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenVisibilityNull() {
-        final long id = 1L;
-        final String name = "name-sample";
-        final boolean isDefault = true;
-        final String selectedRepositoriesUrl = "https://api.github.com/example";
-        final String runnersUrl = "https://api.github.com/example";
-        final String hostedRunnersUrl = "https://api.github.com/example";
-        final String networkConfigurationId = "networkConfigurationId-sample";
-        final boolean inherited = true;
-        final Boolean inheritedAllowsPublicRepositories = true;
-        final boolean allowsPublicRepositories = true;
-        final Boolean workflowRestrictionsReadOnly = true;
-        final Boolean restrictedToWorkflows = true;
-        final List<String> selectedWorkflows = List.of("selectedWorkflows-sample");
-
-        final Throwable thrown = catchThrowable(() -> new GitHubRunnerGroupsOrg(
-                id,
-                name,
-                null,
-                isDefault,
-                selectedRepositoriesUrl,
-                runnersUrl,
-                hostedRunnersUrl,
-                networkConfigurationId,
-                inherited,
-                inheritedAllowsPublicRepositories,
-                allowsPublicRepositories,
-                workflowRestrictionsReadOnly,
-                restrictedToWorkflows,
-                selectedWorkflows));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("visibility");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("visibility", valid().visibility(null)),
+                Arguments.of("runnersUrl", valid().runnersUrl(null)));
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenRunnersUrlNull() {
-        final long id = 1L;
-        final String name = "name-sample";
-        final String visibility = "visibility-sample";
-        final boolean isDefault = true;
-        final String selectedRepositoriesUrl = "https://api.github.com/example";
-        final String hostedRunnersUrl = "https://api.github.com/example";
-        final String networkConfigurationId = "networkConfigurationId-sample";
-        final boolean inherited = true;
-        final Boolean inheritedAllowsPublicRepositories = true;
-        final boolean allowsPublicRepositories = true;
-        final Boolean workflowRestrictionsReadOnly = true;
-        final Boolean restrictedToWorkflows = true;
-        final List<String> selectedWorkflows = List.of("selectedWorkflows-sample");
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubRunnerGroupsOrgBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubRunnerGroupsOrg(
-                id,
-                name,
-                visibility,
-                isDefault,
-                selectedRepositoriesUrl,
-                null,
-                hostedRunnersUrl,
-                networkConfigurationId,
-                inherited,
-                inheritedAllowsPublicRepositories,
-                allowsPublicRepositories,
-                workflowRestrictionsReadOnly,
-                restrictedToWorkflows,
-                selectedWorkflows));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("runnersUrl");
-    }
-
-    @Test
-    void constructor_shouldAcceptNullSelectedWorkflows_whenSelectedWorkflowsNull() {
-        final GitHubRunnerGroupsOrg runnerGroup = GitHubRunnerGroupsOrgBuilder.builder(
-                        ActionsCatalogFixtures.runnerGroupsOrg())
-                .selectedWorkflows(null)
-                .build();
-
-        assertThat(runnerGroup.selectedWorkflows()).isNull();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

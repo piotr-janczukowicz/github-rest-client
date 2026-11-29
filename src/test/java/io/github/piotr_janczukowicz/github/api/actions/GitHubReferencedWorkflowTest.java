@@ -10,21 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubReferencedWorkflowTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenPathNull() {
-        final String sha = "sha-sample";
-        final String ref = "ref-sample";
+    void constructor_shouldRefuseNull_whenPathIsNull() {
+        final GitHubReferencedWorkflowBuilder builder = GitHubReferencedWorkflowBuilder.builder(
+                        ActionsCatalogFixtures.referencedWorkflow())
+                .path(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubReferencedWorkflow(null, sha, ref));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("path");
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenShaNull() {
-        final String path = "path-sample";
-        final String ref = "ref-sample";
+    void constructor_shouldRefuseNull_whenShaIsNull() {
+        final GitHubReferencedWorkflowBuilder builder = GitHubReferencedWorkflowBuilder.builder(
+                        ActionsCatalogFixtures.referencedWorkflow())
+                .sha(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubReferencedWorkflow(path, null, ref));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sha");
     }

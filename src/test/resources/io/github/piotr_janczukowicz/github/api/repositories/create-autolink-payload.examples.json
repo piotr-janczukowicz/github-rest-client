@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1autolinks/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "key_prefix": "TICKET-",
+        "url_template": "https://example.com/TICKET?query=<num>",
+        "is_alphanumeric": true
+      }
+    }
+  ]
+}

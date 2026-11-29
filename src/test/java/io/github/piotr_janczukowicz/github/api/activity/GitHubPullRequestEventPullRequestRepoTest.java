@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class GitHubPullRequestEventPullRequestRepoTest {
 
     @Test
-    void constructor_shouldThrow_whenUrlNull() {
+    void constructor_shouldRefuseNull_whenUrlIsNull() {
         final GitHubPullRequestEventPullRequestRepoBuilder builder =
                 GitHubPullRequestEventPullRequestRepoBuilder.builder(
                                 ActivityCatalogFixtures.pullRequestEventPullRequestRepo())
@@ -23,7 +23,7 @@ class GitHubPullRequestEventPullRequestRepoTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubPullRequestEventPullRequestRepoBuilder builder =
                 GitHubPullRequestEventPullRequestRepoBuilder.builder(
                                 ActivityCatalogFixtures.pullRequestEventPullRequestRepo())
@@ -35,16 +35,18 @@ class GitHubPullRequestEventPullRequestRepoTest {
     }
 
     @Test
-    void toString_shouldOmitTheCloneToken_whenRepositoryHasOne() {
-        final GitHubPullRequestEventPullRequestRepo repository =
-                ActivityCatalogFixtures.pullRequestEventPullRequestRepo();
+    void toString_shouldMaskTheValue_whenTempCloneTokenIsACredential() {
+        final GitHubPullRequestEventPullRequestRepo value = GitHubPullRequestEventPullRequestRepoBuilder.builder(
+                        ActivityCatalogFixtures.pullRequestEventPullRequestRepo())
+                .tempCloneToken("s3cr3t-pr0be")
+                .build();
 
-        final String text = repository.toString();
+        final String text = value.toString();
 
         assertSoftly(softly -> {
-            softly.assertThat(repository.tempCloneToken()).isNotNull();
-            softly.assertThat(text).contains("id=" + repository.id()).contains(repository.name());
-            softly.assertThat(text).doesNotContain(repository.tempCloneToken());
+            softly.assertThat(text).contains("tempCloneToken=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.tempCloneToken()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1interaction-limits/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "limit": "collaborators_only",
+        "expiry": "one_month"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1interaction-limits/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "limit": "collaborators_only",
+        "expiry": "one_day"
+      }
+    }
+  ]
+}

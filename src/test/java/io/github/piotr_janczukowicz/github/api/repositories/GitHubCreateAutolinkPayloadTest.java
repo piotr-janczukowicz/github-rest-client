@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateAutolinkPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenKeyPrefixNull() {
-        final GitHubCreateAutolinkPayloadBuilder builder = GitHubCreateAutolinkPayloadBuilder.builder()
-                .keyPrefix(null)
-                .urlTemplate("https://example.com/TICKET?query=<num>");
+    void constructor_shouldRefuseNull_whenKeyPrefixIsNull() {
+        final GitHubCreateAutolinkPayloadBuilder builder = GitHubCreateAutolinkPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createAutolinkPayload())
+                .keyPrefix(null);
 
         final Throwable thrown = catchThrowable(builder::build);
 
@@ -21,9 +21,9 @@ class GitHubCreateAutolinkPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenUrlTemplateNull() {
-        final GitHubCreateAutolinkPayloadBuilder builder = GitHubCreateAutolinkPayloadBuilder.builder()
-                .keyPrefix("TICKET-")
+    void constructor_shouldRefuseNull_whenUrlTemplateIsNull() {
+        final GitHubCreateAutolinkPayloadBuilder builder = GitHubCreateAutolinkPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createAutolinkPayload())
                 .urlTemplate(null);
 
         final Throwable thrown = catchThrowable(builder::build);

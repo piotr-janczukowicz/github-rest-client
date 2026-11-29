@@ -5,209 +5,216 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRuleSuite;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRuleSuiteListItem;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuite;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteListItem;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubOrganizationsRuleSuitesApiTest {
 
-    private static final String ORG = "my-org";
-    private static final long RULE_SUITE_ID = 1L;
-    private static final String ORG_RULE_SUITES_PATH = "/orgs/my-org/rulesets/rule-suites";
-    private static final String ORG_RULE_SUITE_PATH = "/orgs/my-org/rulesets/rule-suites/1";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubOrganizationsRuleSuitesApi api() {
+        return new GitHubOrganizationsRuleSuitesApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubOrganizationsRuleSuitesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void list_shouldReturnSuites_whenResponseIsOk() throws Exception {
+    void getOrgRuleSuites_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("git-hub-rule-suite-list-item.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubRuleSuiteListItem.class, "rule-suite-list-item.json") + "]"));
 
-        final GitHubPage<GitHubRuleSuiteListItem> page = callApi(api -> api.list(ORG));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubRuleSuiteListItem> page = api().getOrgRuleSuites("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).isEqualTo(List.of(RepositoriesCatalogFixtures.ruleSuiteListItem()));
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com" + ORG_RULE_SUITES_PATH + "?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.ruleSuiteListItem());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/rulesets/rule-suites");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void list_shouldSendFilterAndPageQuery_whenFilterAndRequestProvided() throws Exception {
+    void getOrgRuleSuites_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("git-hub-rule-suite-list-item.json") + "]"));
-        final GitHubListOrgRuleSuitesFilter filter = GitHubListOrgRuleSuitesFilterBuilder.builder()
-                .ref("refs/heads/main")
-                .build();
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubRuleSuiteListItem.class, "rule-suite-list-item.json") + "]"));
 
-        callApi(api -> api.list(ORG, filter, GitHubPageNumberRequest.of(2, 10)));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubRuleSuiteListItem> page =
+                api().getOrgRuleSuites("org", OrganizationsCatalogFixtures.listOrgRuleSuitesFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com" + ORG_RULE_SUITES_PATH
-                            + "?ref=refs%2Fheads%2Fmain&page=2&per_page=10");
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.ruleSuiteListItem());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/rulesets/rule-suites");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("ref", "ref");
         });
     }
 
     @Test
-    void list_shouldThrow_whenOrgBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRuleSuitesApi api =
-                    new GitHubOrganizationsRuleSuitesApi(TestClients.caller(client));
+    void getOrgRuleSuites_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubRuleSuiteListItem.class, "rule-suite-list-item.json") + "]"));
 
-            final Throwable thrown = catchThrowable(() -> api.list(" "));
-
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
-    }
-
-    @Test
-    void list_shouldThrow_whenFilterNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRuleSuitesApi api =
-                    new GitHubOrganizationsRuleSuitesApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.list(ORG, null, GitHubPageRequest.byPage()));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-        }
-    }
-
-    @Test
-    void list_shouldThrow_whenRequestNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRuleSuitesApi api =
-                    new GitHubOrganizationsRuleSuitesApi(TestClients.caller(client));
-
-            final Throwable thrown = catchThrowable(() -> api.list(ORG, GitHubListOrgRuleSuitesFilter.empty(), null));
-
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-        }
-    }
-
-    @Test
-    void get_shouldReturnSuite_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("rule-suite.json")));
-
-        final Optional<GitHubRuleSuite> suite = callApi(api -> api.get(ORG, RULE_SUITE_ID));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubRuleSuiteListItem> page = api().getOrgRuleSuites("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(suite).contains(RepositoriesCatalogFixtures.ruleSuite());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORG_RULE_SUITE_PATH);
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.ruleSuiteListItem());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/rulesets/rule-suites");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+    void getOrgRuleSuites_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubRuleSuiteListItem.class, "rule-suite-list-item.json") + "]"));
 
-        final Optional<GitHubRuleSuite> suite = callApi(api -> api.get(ORG, RULE_SUITE_ID));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubRuleSuiteListItem> page = api().getOrgRuleSuites(
+                        "org", OrganizationsCatalogFixtures.listOrgRuleSuitesFilter(), GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(suite).isEmpty();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com" + ORG_RULE_SUITE_PATH);
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.ruleSuiteListItem());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/rulesets/rule-suites");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("ref", "ref");
         });
     }
 
     @Test
-    void get_shouldSendIncludeMetadataQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("rule-suite.json")));
-        final GitHubGetOrgRuleSuiteFilter filter = OrganizationsCatalogFixtures.getOrgRuleSuiteFilter();
+    void getOrgRuleSuites_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationsRuleSuitesApi api = api();
 
-        callApi(api -> api.get(ORG, RULE_SUITE_ID, filter));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> api.getOrgRuleSuites("org", (GitHubListOrgRuleSuitesFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgRuleSuites_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubOrganizationsRuleSuitesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRuleSuites("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgRuleSuites_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubOrganizationsRuleSuitesApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRuleSuites("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgRuleSuites_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsRuleSuitesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRuleSuites(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgRuleSuite_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubRuleSuite.class, "rule-suite.json")));
+
+        final Optional<GitHubRuleSuite> result = api().getOrgRuleSuite("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com" + ORG_RULE_SUITE_PATH + "?include_metadata=true");
+            softly.assertThat(result).contains(CommonCatalogFixtures.ruleSuite());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/rulesets/rule-suites/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void get_shouldThrow_whenFilterNull() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRuleSuitesApi api =
-                    new GitHubOrganizationsRuleSuitesApi(TestClients.caller(client));
+    void getOrgRuleSuite_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-            final Throwable thrown = catchThrowable(() -> api.get(ORG, RULE_SUITE_ID, null));
+        final Optional<GitHubRuleSuite> result = api().getOrgRuleSuite("org", 3_000_000_000L);
 
-            assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
-        }
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void get_shouldThrow_whenOrgBlank() {
-        try (GitHubClient client = TestClients.client(transport)) {
-            final GitHubOrganizationsRuleSuitesApi api =
-                    new GitHubOrganizationsRuleSuitesApi(TestClients.caller(client));
+    void getOrgRuleSuite_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubRuleSuite.class, "rule-suite.json")));
 
-            final Throwable thrown = catchThrowable(() -> api.get(" ", RULE_SUITE_ID));
+        api().getOrgRuleSuite("org", 3_000_000_000L, OrganizationsCatalogFixtures.getOrgRuleSuiteFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-            assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
-        }
+        assertThat(request.uri()).hasParameter("include_metadata", "true");
     }
 
-    @FunctionalInterface
-    private interface RuleSuitesApiAction<T> {
-        T apply(GitHubOrganizationsRuleSuitesApi api) throws Exception;
+    @Test
+    void getOrgRuleSuite_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubOrganizationsRuleSuitesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgRuleSuite("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private <T> T callApi(final RuleSuitesApiAction<T> action) throws Exception {
-        try (GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubOrganizationsRuleSuitesApi(TestClients.caller(client)));
-        }
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgRuleSuite_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubOrganizationsRuleSuitesApi api = api();
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubRuleSuite.class, fileName);
-    }
+        final Throwable thrown = catchThrowable(() -> api.getOrgRuleSuite(value, 3_000_000_000L));
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

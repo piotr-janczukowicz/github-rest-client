@@ -1,401 +1,1170 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LOCATION;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.deployments.DeploymentsCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.deployments.GitHubDeployment;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDeployment;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.http.HttpBody;
-import io.github.piotr_janczukowicz.http.HttpHeaders;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpResponse;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.http.HttpStreamResponse;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
+import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubActionsWorkflowRunsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String WORKFLOW = "ci.yml";
-    private static final URI LOGS_LOCATION = URI.create("https://example.com/logs.zip");
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubActionsWorkflowRunsApi api() {
+        return new GitHubActionsWorkflowRunsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubActionsWorkflowRunsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void deleteWorkflowRun_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void reRunJobForWorkflowRun_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().deleteWorkflowRun(OWNER, REPO, 1L);
+        api().reRunJobForWorkflowRun(
+                        "owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.reRunJobForWorkflowRunPayload());
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("DELETE https://api.github.com/repos/octocat/Hello-World/actions/runs/1");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/actions/jobs/3000000000/rerun");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"enable_debug_logging\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
     @Test
-    void getWorkflowRun_shouldReturnRun_whenRequestOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("workflow-run.json")));
+    void reRunJobForWorkflowRun_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubWorkflowRun run = api().getWorkflowRun(OWNER, REPO, 1L).orElseThrow();
+        final Throwable thrown = catchThrowable(() -> api().reRunJobForWorkflowRun(
+                        "owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.reRunJobForWorkflowRunPayload()));
 
-        assertThat(run).isEqualTo(ActionsCatalogFixtures.workflowRun());
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void reRunJobForWorkflowRun_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.reRunJobForWorkflowRun("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void reRunJobForWorkflowRun_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+        final GitHubReRunJobForWorkflowRunPayload payload = ActionsCatalogFixtures.reRunJobForWorkflowRunPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.reRunJobForWorkflowRun(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void reRunJobForWorkflowRunWithoutBody_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().reRunJobForWorkflowRun("owner", "repo", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/actions/jobs/3000000000/rerun");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void reRunJobForWorkflowRunWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().reRunJobForWorkflowRun("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void reRunJobForWorkflowRunWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.reRunJobForWorkflowRun(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listWorkflowRunsForRepo_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRuns.class, "workflow-runs.json")));
+
+        final GitHubPage<GitHubWorkflowRun> page = api().listWorkflowRunsForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.workflowRuns().workflowRuns());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/actions/runs");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listWorkflowRunsForRepo_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRuns.class, "workflow-runs.json")));
+
+        final GitHubPage<GitHubWorkflowRun> page =
+                api().listWorkflowRunsForRepo("owner", "repo", ActionsCatalogFixtures.listWorkflowRunsForRepoFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.workflowRuns().workflowRuns());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/actions/runs");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("actor", "actor");
+        });
+    }
+
+    @Test
+    void listWorkflowRunsForRepo_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRuns.class, "workflow-runs.json")));
+
+        final GitHubPage<GitHubWorkflowRun> page =
+                api().listWorkflowRunsForRepo("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.workflowRuns().workflowRuns());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/actions/runs");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listWorkflowRunsForRepo_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRuns.class, "workflow-runs.json")));
+
+        final GitHubPage<GitHubWorkflowRun> page = api().listWorkflowRunsForRepo(
+                        "owner",
+                        "repo",
+                        ActionsCatalogFixtures.listWorkflowRunsForRepoFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.workflowRuns().workflowRuns());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/actions/runs");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("actor", "actor");
+        });
+    }
+
+    @Test
+    void listWorkflowRunsForRepo_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listWorkflowRunsForRepo("owner", "repo", (GitHubListWorkflowRunsForRepoFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listWorkflowRunsForRepo_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listWorkflowRunsForRepo("owner", "repo", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listWorkflowRunsForRepo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listWorkflowRunsForRepo("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listWorkflowRunsForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listWorkflowRunsForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getWorkflowRun_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRun.class, "workflow-run.json")));
+
+        final Optional<GitHubWorkflowRun> result = api().getWorkflowRun("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(ActionsCatalogFixtures.workflowRun());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/runs/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getWorkflowRun_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubWorkflowRun> result = api().getWorkflowRun(OWNER, REPO, 1L);
+        final Optional<GitHubWorkflowRun> result = api().getWorkflowRun("owner", "repo", 3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void getWorkflowRun_shouldSendFilterQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("workflow-run.json")));
-
-        api().getWorkflowRun(
-                        OWNER,
-                        REPO,
-                        1L,
-                        GitHubGetWorkflowRunFilterBuilder.builder()
-                                .excludePullRequests(true)
-                                .build());
-
-        assertThat(captureSingleRequest().uri()).hasParameter("exclude_pull_requests", "true");
-    }
-
-    @Test
-    void getReviewsForRun_shouldReturnApprovals_whenResponseIsOk() throws Exception {
+    void getWorkflowRun_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("environment-approvals.json") + "]"));
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRun.class, "workflow-run.json")));
 
-        final List<GitHubEnvironmentApprovals> approvals = api().getReviewsForRun(OWNER, REPO, 1L);
+        api().getWorkflowRun("owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.getWorkflowRunFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(approvals).containsExactly(ActionsCatalogFixtures.environmentApprovals());
+        assertThat(request.uri()).hasParameter("exclude_pull_requests", "true");
     }
 
     @Test
-    void approveWorkflowRun_shouldSendPost_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
+    void getWorkflowRun_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
 
-        api().approveWorkflowRun(OWNER, REPO, 1L);
+        final Throwable thrown = catchThrowable(() -> api.getWorkflowRun("owner", "repo", 3_000_000_000L, null));
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/repos/octocat/Hello-World/actions/runs/1/approve");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getWorkflowRun_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getWorkflowRun(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getWorkflowRunAttempt_shouldReturnAttempt_whenFilterOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("workflow-run.json")));
+    void deleteWorkflowRun_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final GitHubWorkflowRun attempt =
-                api().getWorkflowRunAttempt(OWNER, REPO, 1L, 2L).orElseThrow();
+        api().deleteWorkflowRun("owner", "repo", 3_000_000_000L);
 
-        assertThat(attempt).isEqualTo(ActionsCatalogFixtures.workflowRun());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/actions/runs/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteWorkflowRun_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteWorkflowRun("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteWorkflowRun_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteWorkflowRun(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getReviewsForRun_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubEnvironmentApprovals.class, "environment-approvals.json")
+                                + "]"));
+
+        final List<GitHubEnvironmentApprovals> result = api().getReviewsForRun("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(ActionsCatalogFixtures.environmentApprovals());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/runs/3000000000/approvals");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getReviewsForRun_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getReviewsForRun(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void approveWorkflowRun_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubActionsWorkflowRunsApi otherFlavor =
+                new GitHubActionsWorkflowRunsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.approveWorkflowRun("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void approveWorkflowRun_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubActionsWorkflowRunsApi otherFlavor =
+                new GitHubActionsWorkflowRunsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.approveWorkflowRun("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void approveWorkflowRun_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().approveWorkflowRun("owner", "repo", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/actions/runs/3000000000/approve");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void approveWorkflowRun_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().approveWorkflowRun("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void approveWorkflowRun_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.approveWorkflowRun(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getWorkflowRunAttempt_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRun.class, "workflow-run.json")));
+
+        final Optional<GitHubWorkflowRun> result =
+                api().getWorkflowRunAttempt("owner", "repo", 3_000_000_000L, 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(ActionsCatalogFixtures.workflowRun());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/runs/3000000000/attempts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getWorkflowRunAttempt_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubWorkflowRun> result = api().getWorkflowRunAttempt(OWNER, REPO, 1L, 2L);
+        final Optional<GitHubWorkflowRun> result =
+                api().getWorkflowRunAttempt("owner", "repo", 3_000_000_000L, 3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void getWorkflowRunAttempt_shouldSendFilterQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("workflow-run.json")));
+    void getWorkflowRunAttempt_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRun.class, "workflow-run.json")));
 
         api().getWorkflowRunAttempt(
-                        OWNER,
-                        REPO,
-                        1L,
-                        2L,
-                        GitHubGetWorkflowRunAttemptFilterBuilder.builder()
-                                .excludePullRequests(true)
-                                .build());
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        3_000_000_000L,
+                        ActionsCatalogFixtures.getWorkflowRunAttemptFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(captureSingleRequest().uri()).hasParameter("exclude_pull_requests", "true");
+        assertThat(request.uri()).hasParameter("exclude_pull_requests", "true");
     }
 
     @Test
-    void downloadWorkflowRunAttemptLogs_shouldReturnLocation_whenResponseIsFound() throws Exception {
-        when(transport.execute(any())).thenReturn(redirectResponse(HttpStatus.FOUND.code(), LOGS_LOCATION.toString()));
+    void getWorkflowRunAttempt_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
 
-        final URI location = api().downloadWorkflowRunAttemptLogs(OWNER, REPO, 1L, 2L);
+        final Throwable thrown =
+                catchThrowable(() -> api.getWorkflowRunAttempt("owner", "repo", 3_000_000_000L, 3_000_000_000L, null));
 
-        assertThat(location).isEqualTo(LOGS_LOCATION);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getWorkflowRunAttempt_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.getWorkflowRunAttempt(value, "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void cancelWorkflowRun_shouldSendPost_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), null));
-
-        api().cancelWorkflowRun(OWNER, REPO, 1L);
-
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/repos/octocat/Hello-World/actions/runs/1/cancel");
-    }
-
-    @Test
-    void reviewCustomGatesForRun_shouldSendPost_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().reviewCustomGatesForRun(OWNER, REPO, 1L, ActionsCatalogFixtures.reviewCustomGatesForRunPayload());
-
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo(
-                        "POST https://api.github.com/repos/octocat/Hello-World/actions/runs/1/deployment_protection_rule");
-    }
-
-    @Test
-    void forceCancelWorkflowRun_shouldSendPost_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), null));
-
-        api().forceCancelWorkflowRun(OWNER, REPO, 1L);
-
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/repos/octocat/Hello-World/actions/runs/1/force-cancel");
-    }
-
-    @Test
-    void downloadWorkflowRunLogs_shouldReturnLocation_whenResponseIsFound() throws Exception {
-        when(transport.execute(any())).thenReturn(redirectResponse(HttpStatus.FOUND.code(), LOGS_LOCATION.toString()));
-
-        final URI location = api().downloadWorkflowRunLogs(OWNER, REPO, 1L);
-
-        assertThat(location).isEqualTo(LOGS_LOCATION);
-    }
-
-    @Test
-    void deleteWorkflowRunLogs_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().deleteWorkflowRunLogs(OWNER, REPO, 1L);
-
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("DELETE https://api.github.com/repos/octocat/Hello-World/actions/runs/1/logs");
-    }
-
-    @Test
-    void getPendingDeploymentsForRun_shouldReturnDeployments_whenResponseIsOk() throws Exception {
+    void downloadWorkflowRunAttemptLogs_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("pending-deployment.json") + "]"));
+                .thenReturn(response(302, null, "Location", "https://github.example.test/files/1"));
 
-        final List<GitHubPendingDeployment> deployments = api().getPendingDeploymentsForRun(OWNER, REPO, 1L);
+        final URI location = api().downloadWorkflowRunAttemptLogs("owner", "repo", 3_000_000_000L, 3_000_000_000L);
 
-        assertThat(deployments).containsExactly(ActionsCatalogFixtures.pendingDeployment());
+        assertThat(location).hasToString("https://github.example.test/files/1");
     }
 
     @Test
-    void reviewPendingDeploymentsForRun_shouldReturnDeployments_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("deployment.json") + "]"));
+    void downloadWorkflowRunAttemptLogs_shouldWriteTheBytes_whenResponseIsOk() throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        final List<GitHubDeployment> deployments = api().reviewPendingDeploymentsForRun(
-                        OWNER, REPO, 1L, ActionsCatalogFixtures.reviewPendingDeploymentsForRunPayload());
+        final long written = api().downloadWorkflowRunAttemptLogs("owner", "repo", 3_000_000_000L, 3_000_000_000L, out);
 
-        assertThat(deployments).containsExactly(DeploymentsCatalogFixtures.deployment());
+        assertSoftly(softly -> {
+            softly.assertThat(written).isEqualTo(3L);
+            softly.assertThat(out).hasToString("abc");
+        });
     }
 
     @Test
-    void reRunWorkflow_shouldSendPost_whenPayloadOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
+    void downloadWorkflowRunAttemptLogs_shouldWriteTheFile_whenTheTargetIsAPath(@TempDir final Path directory)
+            throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final Path target = directory.resolve("download.bin");
 
-        api().reRunWorkflow(OWNER, REPO, 1L);
+        final Path written =
+                api().downloadWorkflowRunAttemptLogs("owner", "repo", 3_000_000_000L, 3_000_000_000L, target);
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/repos/octocat/Hello-World/actions/runs/1/rerun");
+        assertThat(written).hasContent("abc");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void downloadWorkflowRunAttemptLogs_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.downloadWorkflowRunAttemptLogs(value, "repo", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void reRunWorkflow_shouldSendPayload_whenPayloadProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
+    void cancelWorkflowRun_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().reRunWorkflow(OWNER, REPO, 1L, ActionsCatalogFixtures.reRunWorkflowPayload());
+        api().cancelWorkflowRun("owner", "repo", 3_000_000_000L);
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/repos/octocat/Hello-World/actions/runs/1/rerun");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/actions/runs/3000000000/cancel");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
-    void reRunWorkflowFailedJobs_shouldSendPost_whenPayloadOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
+    void cancelWorkflowRun_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().reRunWorkflowFailedJobs(OWNER, REPO, 1L);
+        final Throwable thrown = catchThrowable(() -> api().cancelWorkflowRun("owner", "repo", 3_000_000_000L));
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/repos/octocat/Hello-World/actions/runs/1/rerun-failed-jobs");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void cancelWorkflowRun_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.cancelWorkflowRun(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void reRunWorkflowFailedJobs_shouldSendPayload_whenPayloadProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
+    void reviewCustomGatesForRun_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().reRunWorkflowFailedJobs(OWNER, REPO, 1L, ActionsCatalogFixtures.reRunWorkflowFailedJobsPayload());
+        api().reviewCustomGatesForRun(
+                        "owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.reviewCustomGatesForRunPayload());
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/repos/octocat/Hello-World/actions/runs/1/rerun-failed-jobs");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/actions/runs/3000000000/deployment_protection_rule");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"environment_name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
     @Test
-    void getWorkflowRunUsage_shouldReturnUsage_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("workflow-run-usage.json")));
+    void reviewCustomGatesForRun_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubWorkflowRunUsage usage =
-                api().getWorkflowRunUsage(OWNER, REPO, 1L).orElseThrow();
+        final Throwable thrown = catchThrowable(() -> api().reviewCustomGatesForRun(
+                        "owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.reviewCustomGatesForRunPayload()));
 
-        assertThat(usage).isEqualTo(ActionsCatalogFixtures.workflowRunUsage());
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void reviewCustomGatesForRun_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.reviewCustomGatesForRun("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void reviewCustomGatesForRun_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+        final GitHubReviewCustomGatesForRunPayload payload = ActionsCatalogFixtures.reviewCustomGatesForRunPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.reviewCustomGatesForRun(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void forceCancelWorkflowRun_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().forceCancelWorkflowRun("owner", "repo", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/actions/runs/3000000000/force-cancel");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void forceCancelWorkflowRun_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().forceCancelWorkflowRun("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void forceCancelWorkflowRun_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.forceCancelWorkflowRun(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void downloadWorkflowRunLogs_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(302, null, "Location", "https://github.example.test/files/1"));
+
+        final URI location = api().downloadWorkflowRunLogs("owner", "repo", 3_000_000_000L);
+
+        assertThat(location).hasToString("https://github.example.test/files/1");
+    }
+
+    @Test
+    void downloadWorkflowRunLogs_shouldWriteTheBytes_whenResponseIsOk() throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        final long written = api().downloadWorkflowRunLogs("owner", "repo", 3_000_000_000L, out);
+
+        assertSoftly(softly -> {
+            softly.assertThat(written).isEqualTo(3L);
+            softly.assertThat(out).hasToString("abc");
+        });
+    }
+
+    @Test
+    void downloadWorkflowRunLogs_shouldWriteTheFile_whenTheTargetIsAPath(@TempDir final Path directory)
+            throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final Path target = directory.resolve("download.bin");
+
+        final Path written = api().downloadWorkflowRunLogs("owner", "repo", 3_000_000_000L, target);
+
+        assertThat(written).hasContent("abc");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void downloadWorkflowRunLogs_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.downloadWorkflowRunLogs(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteWorkflowRunLogs_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteWorkflowRunLogs("owner", "repo", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/actions/runs/3000000000/logs");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteWorkflowRunLogs_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteWorkflowRunLogs("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteWorkflowRunLogs_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteWorkflowRunLogs(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getPendingDeploymentsForRun_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubPendingDeployment.class, "pending-deployment.json") + "]"));
+
+        final List<GitHubPendingDeployment> result = api().getPendingDeploymentsForRun("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(ActionsCatalogFixtures.pendingDeployment());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/runs/3000000000/pending_deployments");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getPendingDeploymentsForRun_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getPendingDeploymentsForRun(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void reviewPendingDeploymentsForRun_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubDeployment.class, "deployment.json") + "]"));
+
+        final List<GitHubDeployment> result = api().reviewPendingDeploymentsForRun(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        ActionsCatalogFixtures.reviewPendingDeploymentsForRunPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.deployment());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/actions/runs/3000000000/pending_deployments");
+        });
+    }
+
+    @Test
+    void reviewPendingDeploymentsForRun_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.reviewPendingDeploymentsForRun("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void reviewPendingDeploymentsForRun_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+        final GitHubReviewPendingDeploymentsForRunPayload payload =
+                ActionsCatalogFixtures.reviewPendingDeploymentsForRunPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.reviewPendingDeploymentsForRun(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void reRunWorkflow_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().reRunWorkflow("owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.reRunWorkflowPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/actions/runs/3000000000/rerun");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"enable_debug_logging\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void reRunWorkflow_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() ->
+                api().reRunWorkflow("owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.reRunWorkflowPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void reRunWorkflow_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.reRunWorkflow("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void reRunWorkflow_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+        final GitHubReRunWorkflowPayload payload = ActionsCatalogFixtures.reRunWorkflowPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.reRunWorkflow(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void reRunWorkflowWithoutBody_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().reRunWorkflow("owner", "repo", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/actions/runs/3000000000/rerun");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void reRunWorkflowWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().reRunWorkflow("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void reRunWorkflowWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.reRunWorkflow(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void reRunWorkflowFailedJobs_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().reRunWorkflowFailedJobs(
+                        "owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.reRunWorkflowFailedJobsPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/actions/runs/3000000000/rerun-failed-jobs");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"enable_debug_logging\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void reRunWorkflowFailedJobs_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().reRunWorkflowFailedJobs(
+                        "owner", "repo", 3_000_000_000L, ActionsCatalogFixtures.reRunWorkflowFailedJobsPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void reRunWorkflowFailedJobs_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.reRunWorkflowFailedJobs("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void reRunWorkflowFailedJobs_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+        final GitHubReRunWorkflowFailedJobsPayload payload = ActionsCatalogFixtures.reRunWorkflowFailedJobsPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.reRunWorkflowFailedJobs(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void reRunWorkflowFailedJobsWithoutBody_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().reRunWorkflowFailedJobs("owner", "repo", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/actions/runs/3000000000/rerun-failed-jobs");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void reRunWorkflowFailedJobsWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().reRunWorkflowFailedJobs("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void reRunWorkflowFailedJobsWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.reRunWorkflowFailedJobs(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getWorkflowRunUsage_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubActionsWorkflowRunsApi otherFlavor =
+                new GitHubActionsWorkflowRunsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getWorkflowRunUsage("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getWorkflowRunUsage_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubActionsWorkflowRunsApi otherFlavor =
+                new GitHubActionsWorkflowRunsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getWorkflowRunUsage("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getWorkflowRunUsage_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubWorkflowRunUsage.class, "workflow-run-usage.json")));
+
+        final Optional<GitHubWorkflowRunUsage> result = api().getWorkflowRunUsage("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(ActionsCatalogFixtures.workflowRunUsage());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/runs/3000000000/timing");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getWorkflowRunUsage_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubWorkflowRunUsage> result = api().getWorkflowRunUsage(OWNER, REPO, 1L);
+        final Optional<GitHubWorkflowRunUsage> result = api().getWorkflowRunUsage("owner", "repo", 3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void listWorkflowRunsForRepo_shouldReturnRuns_whenRequestOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("workflow-runs.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getWorkflowRunUsage_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
 
-        final GitHubPage<GitHubWorkflowRun> page = api().listWorkflowRunsForRepo(OWNER, REPO);
+        final Throwable thrown = catchThrowable(() -> api.getWorkflowRunUsage(value, "repo", 3_000_000_000L));
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(ActionsCatalogFixtures.workflowRuns().workflowRuns());
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listWorkflowRunsForRepo_shouldSendPageNumber_whenRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("workflow-runs.json")));
+    void listWorkflowRuns_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRuns.class, "workflow-runs.json")));
 
-        api().listWorkflowRunsForRepo(OWNER, REPO, GitHubPageNumberRequest.of(2, 10));
+        final GitHubPage<GitHubWorkflowRun> page = api().listWorkflowRuns("owner", "repo", "workflow_id");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(captureSingleRequest().uri()).hasParameter("page", "2");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.workflowRuns().workflowRuns());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/workflows/workflow_id/runs");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
     }
 
     @Test
-    void listWorkflowRunsForRepo_shouldSendFilterQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("workflow-runs.json")));
+    void listWorkflowRuns_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRuns.class, "workflow-runs.json")));
 
-        api().listWorkflowRunsForRepo(
-                        OWNER,
-                        REPO,
-                        GitHubListWorkflowRunsForRepoFilterBuilder.builder()
-                                .branch("main")
-                                .build(),
-                        GitHubPageNumberRequest.of(1, 10));
+        final GitHubPage<GitHubWorkflowRun> page =
+                api().listWorkflowRuns("owner", "repo", "workflow_id", ActionsCatalogFixtures.listWorkflowRunsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(captureSingleRequest().uri()).hasParameter("branch", "main");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.workflowRuns().workflowRuns());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/workflows/workflow_id/runs");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("actor", "actor");
+        });
     }
 
     @Test
-    void reRunJobForWorkflowRun_shouldSendPost_whenPayloadOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
+    void listWorkflowRuns_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRuns.class, "workflow-runs.json")));
 
-        api().reRunJobForWorkflowRun(OWNER, REPO, 3L);
+        final GitHubPage<GitHubWorkflowRun> page =
+                api().listWorkflowRuns("owner", "repo", "workflow_id", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/repos/octocat/Hello-World/actions/jobs/3/rerun");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.workflowRuns().workflowRuns());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/workflows/workflow_id/runs");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void reRunJobForWorkflowRun_shouldSendPayload_whenPayloadProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), null));
+    void listWorkflowRuns_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubWorkflowRuns.class, "workflow-runs.json")));
 
-        api().reRunJobForWorkflowRun(OWNER, REPO, 3L, ActionsCatalogFixtures.reRunJobForWorkflowRunPayload());
+        final GitHubPage<GitHubWorkflowRun> page = api().listWorkflowRuns(
+                        "owner",
+                        "repo",
+                        "workflow_id",
+                        ActionsCatalogFixtures.listWorkflowRunsFilter(),
+                        GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(line(captureSingleRequest()))
-                .isEqualTo("POST https://api.github.com/repos/octocat/Hello-World/actions/jobs/3/rerun");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            ActionsCatalogFixtures.workflowRuns().workflowRuns());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/actions/workflows/workflow_id/runs");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("actor", "actor");
+        });
     }
 
     @Test
-    void listWorkflowRuns_shouldReturnRuns_whenRequestOmitted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("workflow-runs.json")));
+    void listWorkflowRuns_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
 
-        final GitHubPage<GitHubWorkflowRun> page = api().listWorkflowRuns(OWNER, REPO, WORKFLOW);
+        final Throwable thrown = catchThrowable(
+                () -> api.listWorkflowRuns("owner", "repo", "workflow_id", (GitHubListWorkflowRunsFilter) null));
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(ActionsCatalogFixtures.workflowRuns().workflowRuns());
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listWorkflowRuns_shouldSendPageNumber_whenRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("workflow-runs.json")));
+    void listWorkflowRuns_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
 
-        api().listWorkflowRuns(OWNER, REPO, WORKFLOW, GitHubPageNumberRequest.of(2, 10));
+        final Throwable thrown =
+                catchThrowable(() -> api.listWorkflowRuns("owner", "repo", "workflow_id", (GitHubPageRequest) null));
 
-        assertThat(captureSingleRequest().uri()).hasParameter("page", "2");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listWorkflowRuns_shouldSendFilterQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("workflow-runs.json")));
+    void listWorkflowRuns_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-        api().listWorkflowRuns(
-                        OWNER,
-                        REPO,
-                        WORKFLOW,
-                        GitHubListWorkflowRunsFilterBuilder.builder()
-                                .branch("main")
-                                .build(),
-                        GitHubPageNumberRequest.of(1, 10));
+        final Throwable thrown = catchThrowable(() -> api.listWorkflowRuns("owner", "repo", "workflow_id", request));
 
-        assertThat(captureSingleRequest().uri()).hasParameter("branch", "main");
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private GitHubActionsWorkflowRunsApi api() {
-        return new GitHubActionsWorkflowRunsApi(TestClients.caller(transport));
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listWorkflowRuns_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActionsWorkflowRunsApi api = api();
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubActionsWorkflowRunsApiTest.class, fileName);
-    }
+        final Throwable thrown = catchThrowable(() -> api.listWorkflowRuns(value, "repo", "workflow_id"));
 
-    private static HttpResponse redirectResponse(final int statusCode, final String location) {
-        return new HttpResponse(statusCode, HttpHeaders.of(Map.of(LOCATION, location)), HttpBody.absent());
-    }
-
-    private static String line(final HttpRequest request) {
-        return request.method() + " " + request.uri();
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

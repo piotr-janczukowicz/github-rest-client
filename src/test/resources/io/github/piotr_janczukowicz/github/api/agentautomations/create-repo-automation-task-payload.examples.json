@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations~1{automation_id}~1tasks/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "event": "manual",
+        "context": "New Sentry issue detected: https://contoso.sentry.io/issues/7796648726"
+      }
+    }
+  ]
+}

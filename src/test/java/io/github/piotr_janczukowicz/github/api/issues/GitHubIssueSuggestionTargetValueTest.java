@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -12,165 +14,83 @@ import org.junit.jupiter.api.Test;
 class GitHubIssueSuggestionTargetValueTest {
 
     @Test
-    void text_shouldStoreValue_whenCalled() {
-        final GitHubIssueSuggestionTargetValue value = GitHubIssueSuggestionTargetValue.text("bug");
+    void of_shouldGiveText() {
+        final GitHubIssueSuggestionTargetValue value = GitHubIssueSuggestionTargetValue.of("text");
 
-        assertThat(value.textValue()).isEqualTo("bug");
+        assertThat(value).isEqualTo(new GitHubIssueSuggestionTargetValue.Text("text"));
     }
 
     @Test
-    void text_shouldThrow_whenValueNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubIssueSuggestionTargetValue.text(null));
+    void of_shouldGiveDecimalValue() {
+        final GitHubIssueSuggestionTargetValue value = GitHubIssueSuggestionTargetValue.of(new BigDecimal("1.5"));
+
+        assertThat(value).isEqualTo(new GitHubIssueSuggestionTargetValue.DecimalValue(new BigDecimal("1.5")));
+    }
+
+    @Test
+    void of_shouldGiveFlag() {
+        final GitHubIssueSuggestionTargetValue value = GitHubIssueSuggestionTargetValue.of(true);
+
+        assertThat(value).isEqualTo(new GitHubIssueSuggestionTargetValue.Flag(true));
+    }
+
+    @Test
+    void of_shouldGiveTexts() {
+        final GitHubIssueSuggestionTargetValue value = GitHubIssueSuggestionTargetValue.of(List.of("a", "b"));
+
+        assertThat(value).isEqualTo(new GitHubIssueSuggestionTargetValue.Texts(List.of("a", "b")));
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenTextValueIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubIssueSuggestionTargetValue.Text(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }
 
     @Test
-    void number_shouldDropFraction_whenDoubleIsWhole() {
-        assertThat(GitHubIssueSuggestionTargetValue.number(42.0d).numberValue()).isEqualTo(new BigDecimal("42"));
+    void constructor_shouldRefuseNull_whenDecimalValueValueIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubIssueSuggestionTargetValue.DecimalValue(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }
 
     @Test
-    void number_shouldKeepFraction_whenDoubleIsNotWhole() {
-        assertThat(GitHubIssueSuggestionTargetValue.number(42.5d).numberValue()).isEqualTo(new BigDecimal("42.5"));
-    }
-
-    @Test
-    void number_shouldKeepLongExactly_whenAboveDoublePrecision() {
-        final long id = (1L << 53) + 1;
-
-        assertThat(GitHubIssueSuggestionTargetValue.number(id).numberValue()).isEqualTo(BigDecimal.valueOf(id));
-    }
-
-    @Test
-    void number_shouldThrow_whenDoubleIsNotFinite() {
-        final Throwable thrown = catchThrowable(() -> GitHubIssueSuggestionTargetValue.number(Double.NaN));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("finite");
-    }
-
-    @Test
-    void number_shouldStoreValue_whenCalled() {
-        final GitHubIssueSuggestionTargetValue value = GitHubIssueSuggestionTargetValue.number(7);
-
-        assertThat(value.numberValue()).isEqualTo(new BigDecimal("7"));
-    }
-
-    @Test
-    void flag_shouldStoreValue_whenCalled() {
-        final GitHubIssueSuggestionTargetValue value = GitHubIssueSuggestionTargetValue.flag(true);
-
-        assertThat(value.booleanValue()).isTrue();
-    }
-
-    @Test
-    void texts_shouldThrow_whenValuesNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubIssueSuggestionTargetValue.texts(null));
+    void constructor_shouldRefuseNull_whenTextsValuesIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubIssueSuggestionTargetValue.Texts(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("values");
     }
 
     @Test
-    void constructor_shouldThrow_whenNoBranchSet() {
-        final Throwable thrown = catchThrowable(() -> new GitHubIssueSuggestionTargetValue(null, null, null, null));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of textValue, numberValue, booleanValue, or listValue");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenMultipleBranchesSet() {
+    void constructor_shouldRefuse_whenATextsItemIsNull() {
         final Throwable thrown =
-                catchThrowable(() -> new GitHubIssueSuggestionTargetValue("a", BigDecimal.ONE, null, null));
+                catchThrowable(() -> new GitHubIssueSuggestionTargetValue.Texts(Arrays.asList("a", null)));
 
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of textValue, numberValue, booleanValue, or listValue");
+        assertThat(thrown).isInstanceOf(NullPointerException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenBooleanAndTextSet() {
-        final Throwable thrown = catchThrowable(() -> new GitHubIssueSuggestionTargetValue("a", null, true, null));
+    void constructor_shouldCopyTexts_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("a", "b"));
+        final GitHubIssueSuggestionTargetValue.Texts value = new GitHubIssueSuggestionTargetValue.Texts(source);
 
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of textValue, numberValue, booleanValue, or listValue");
+        source.clear();
+
+        assertThat(value.values()).isEqualTo(List.of("a", "b"));
     }
 
     @Test
-    void constructor_shouldThrow_whenBooleanAndNumberSet() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubIssueSuggestionTargetValue(null, BigDecimal.ONE, true, null));
+    void constructor_shouldRefuseNull_whenGitHubIssueSuggestionTargetValueUnknownValueIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubIssueSuggestionTargetValueUnknown(null));
 
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of textValue, numberValue, booleanValue, or listValue");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }
 
     @Test
-    void constructor_shouldThrow_whenBooleanAndListSet() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubIssueSuggestionTargetValue(null, null, true, List.of("a")));
+    void constructor_shouldKeepTheValue_whenGitHubIssueSuggestionTargetValueUnknownIsGivenOne() {
+        final GitHubIssueSuggestionTargetValueUnknown value = new GitHubIssueSuggestionTargetValueUnknown(true);
 
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of textValue, numberValue, booleanValue, or listValue");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenTextAndListSet() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubIssueSuggestionTargetValue("a", null, null, List.of("b")));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of textValue, numberValue, booleanValue, or listValue");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNumberAndListSet() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubIssueSuggestionTargetValue(null, BigDecimal.ONE, null, List.of("b")));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of textValue, numberValue, booleanValue, or listValue");
-    }
-
-    @Test
-    void jsonValue_shouldReturnText_whenText() {
-        final GitHubIssueSuggestionTargetValue value = GitHubIssueSuggestionTargetValue.text("bug");
-
-        final Object jsonValue = value.jsonValue();
-
-        assertThat(jsonValue).isEqualTo("bug");
-    }
-
-    @Test
-    void jsonValue_shouldReturnNumber_whenNumber() {
-        final GitHubIssueSuggestionTargetValue value = GitHubIssueSuggestionTargetValue.number(7);
-
-        final Object jsonValue = value.jsonValue();
-
-        assertThat(jsonValue).isEqualTo(new BigDecimal("7"));
-    }
-
-    @Test
-    void jsonValue_shouldReturnBoolean_whenFlag() {
-        final GitHubIssueSuggestionTargetValue value = GitHubIssueSuggestionTargetValue.flag(true);
-
-        final Object jsonValue = value.jsonValue();
-
-        assertThat(jsonValue).isEqualTo(true);
-    }
-
-    @Test
-    void jsonValue_shouldReturnList_whenTexts() {
-        final GitHubIssueSuggestionTargetValue value = GitHubIssueSuggestionTargetValue.texts(List.of("a"));
-
-        final Object jsonValue = value.jsonValue();
-
-        assertThat(jsonValue).isEqualTo(List.of("a"));
+        assertThat((Boolean) value.value()).isTrue();
     }
 }

@@ -11,34 +11,29 @@ import org.junit.jupiter.api.Test;
 class GitHubStartImportPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenVcsUrlNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubStartImportPayload(null, null, null, null, null));
+    void constructor_shouldRefuseNull_whenVcsUrlIsNull() {
+        final GitHubStartImportPayloadBuilder builder = GitHubStartImportPayloadBuilder.builder(
+                        MigrationsCatalogFixtures.startImportPayload())
+                .vcsUrl(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("vcsUrl");
     }
 
     @Test
-    void builder_shouldCreatePayload_whenCalled() {
-        final GitHubStartImportPayload payload = GitHubStartImportPayloadBuilder.builder()
-                .vcsUrl("http://svn.example.com/svn/myproject")
-                .vcs(GitHubImportVcs.SUBVERSION)
-                .build();
-
-        assertThat(payload.vcsUrl()).isEqualTo("http://svn.example.com/svn/myproject");
-    }
-
-    @Test
-    void toString_shouldRedactSecret_whenPopulated() {
-        final GitHubStartImportPayload subject = GitHubStartImportPayloadBuilder.builder(
+    void toString_shouldMaskTheValue_whenVcsPasswordIsACredential() {
+        final GitHubStartImportPayload value = GitHubStartImportPayloadBuilder.builder(
                         MigrationsCatalogFixtures.startImportPayload())
-                .vcsPassword("hunter2-password")
+                .vcsPassword("s3cr3t-pr0be")
                 .build();
 
-        final String text = subject.toString();
+        final String text = value.toString();
 
         assertSoftly(softly -> {
-            softly.assertThat(text).contains("<redacted>");
-            softly.assertThat(text).doesNotContain("hunter2-password");
+            softly.assertThat(text).contains("vcsPassword=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.vcsPassword()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

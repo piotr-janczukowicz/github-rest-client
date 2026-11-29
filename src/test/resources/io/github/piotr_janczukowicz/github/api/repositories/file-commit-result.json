@@ -1,0 +1,35 @@
+{
+  "sha": "sha",
+  "node_id": "node_id",
+  "url": "url",
+  "html_url": "html_url",
+  "author": {
+    "date": "2026-01-01T00:00:00Z",
+    "name": "name",
+    "email": "email"
+  },
+  "committer": {
+    "date": "2026-01-01T00:00:00Z",
+    "name": "name",
+    "email": "email"
+  },
+  "message": "message",
+  "tree": {
+    "url": "url",
+    "sha": "sha"
+  },
+  "parents": [
+    {
+      "url": "url",
+      "html_url": "html_url",
+      "sha": "sha"
+    }
+  ],
+  "verification": {
+    "verified": true,
+    "reason": "reason",
+    "signature": "signature",
+    "payload": "payload",
+    "verified_at": "2026-01-01T00:00:00Z"
+  }
+}

@@ -10,29 +10,48 @@ import org.junit.jupiter.api.Test;
 class GitHubGetGithubBillingUsageSummaryReportOrgFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters() {
-        assertThat(GitHubGetGithubBillingUsageSummaryReportOrgFilter.empty().toQueryParameters())
-                .isEmpty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetGithubBillingUsageSummaryReportOrgFilter filter =
+                GitHubGetGithubBillingUsageSummaryReportOrgFilterBuilder.builder()
+                        .year(1)
+                        .month(1)
+                        .day(1)
+                        .repository("repository")
+                        .product("product")
+                        .sku("sku")
+                        .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("year", "1"),
+                        Map.entry("month", "1"),
+                        Map.entry("day", "1"),
+                        Map.entry("repository", "repository"),
+                        Map.entry("product", "product"),
+                        Map.entry("sku", "sku"));
     }
 
     @Test
-    void toQueryParameters_shouldEncodeEveryField() {
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
         final GitHubGetGithubBillingUsageSummaryReportOrgFilter filter =
-                BillingCatalogFixtures.getGithubBillingUsageSummaryReportOrgFilter();
+                GitHubGetGithubBillingUsageSummaryReportOrgFilterBuilder.builder()
+                        .year(1)
+                        .build();
 
-        assertThat(filter.toQueryParameters())
-                .isEqualTo(Map.of(
-                        "year",
-                        "2026",
-                        "month",
-                        "8",
-                        "day",
-                        "1",
-                        "repository",
-                        "octo-org/octo-repo",
-                        "product",
-                        "actions",
-                        "sku",
-                        "actions_linux"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("year", "1"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetGithubBillingUsageSummaryReportOrgFilter filter =
+                GitHubGetGithubBillingUsageSummaryReportOrgFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

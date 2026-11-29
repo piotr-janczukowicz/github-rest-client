@@ -4,52 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubMarketplacePurchaseTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubMarketplacePurchaseBuilder builder = GitHubMarketplacePurchaseBuilder.builder(
-                        AppsCatalogFixtures.marketplacePurchase())
-                .url(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static GitHubMarketplacePurchaseBuilder valid() {
+        return GitHubMarketplacePurchaseBuilder.builder(AppsCatalogFixtures.marketplacePurchase());
     }
 
-    @Test
-    void constructor_shouldThrow_whenTypeNull() {
-        final GitHubMarketplacePurchaseBuilder builder = GitHubMarketplacePurchaseBuilder.builder(
-                        AppsCatalogFixtures.marketplacePurchase())
-                .type(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("type", valid().type(null)),
+                Arguments.of("login", valid().login(null)),
+                Arguments.of("marketplacePurchase", valid().marketplacePurchase(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenLoginNull() {
-        final GitHubMarketplacePurchaseBuilder builder = GitHubMarketplacePurchaseBuilder.builder(
-                        AppsCatalogFixtures.marketplacePurchase())
-                .login(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubMarketplacePurchaseBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("login");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenMarketplacePurchaseNull() {
-        final GitHubMarketplacePurchaseBuilder builder = GitHubMarketplacePurchaseBuilder.builder(
-                        AppsCatalogFixtures.marketplacePurchase())
-                .marketplacePurchase(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("marketplacePurchase");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

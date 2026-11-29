@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1app~1installations~1{installation_id}~1access_tokens/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "repositories": [
+          "Hello-World"
+        ],
+        "permissions": {
+          "issues": "write",
+          "contents": "read"
+        }
+      }
+    }
+  ]
+}

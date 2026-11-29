@@ -1,7 +1,7 @@
 {
   "environment_ids": [
-    1
+    3000000000
   ],
   "state": "approved",
-  "comment": "comment-sample"
+  "comment": "Ship it!"
 }

@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1users~1{username}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "login": "thenewmonalisa"
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1secret-scanning~1pattern-configurations/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "pattern_config_version": "0ujsswThIGTUYm2K8FjOOfXtY1K",
+        "provider_pattern_settings": [
+          {
+            "token_type": "GITHUB_PERSONAL_ACCESS_TOKEN",
+            "push_protection_setting": "enabled"
+          }
+        ],
+        "custom_pattern_settings": [
+          {
+            "token_type": "cp_2",
+            "custom_pattern_version": "0ujsswThIGTUYm2K8FjOOfXtY1K",
+            "push_protection_setting": "enabled"
+          }
+        ]
+      }
+    }
+  ]
+}

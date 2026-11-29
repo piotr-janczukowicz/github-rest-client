@@ -4,22 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubIssueSuggestionTest {
 
-    @Test
-    void constructor_shouldThrow_whenActionNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubIssueSuggestionBuilder.builder()
-                .id(1L)
-                .issueId(2L)
-                .state(GitHubIssueSuggestionState.PENDING)
-                .createdAt(Instant.parse("2020-01-01T00:00:00Z"))
-                .updatedAt(Instant.parse("2020-01-01T00:00:00Z"))
-                .build());
+    private static GitHubIssueSuggestionBuilder valid() {
+        return GitHubIssueSuggestionBuilder.builder(IssuesCatalogFixtures.issueSuggestion());
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("action");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("action", valid().action(null)),
+                Arguments.of("state", valid().state(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubIssueSuggestionBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

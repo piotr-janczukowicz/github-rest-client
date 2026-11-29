@@ -3,223 +3,108 @@ package io.github.piotr_janczukowicz.github.api.agentautomations;
 import java.time.Instant;
 import java.util.List;
 
-final class AgentAutomationsCatalogFixtures {
+public final class AgentAutomationsCatalogFixtures {
 
     private AgentAutomationsCatalogFixtures() {}
 
-    static GitHubListAvailableRepoAutomationTriggersItemFieldSchemaString
-            listAvailableRepoAutomationTriggersItemFieldSchemaString() {
-        return new GitHubListAvailableRepoAutomationTriggersItemFieldSchemaString(
-                automationTriggerFieldSchemaArrayItemsType(), List.of("low", "high"), 1);
-    }
-
-    static GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArray
-            listAvailableRepoAutomationTriggersItemFieldSchemaArray() {
-        return new GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArray(
-                listAvailableRepoAutomationTriggersItemFieldSchemaArrayType(),
-                listAvailableRepoAutomationTriggersItemFieldSchemaArrayItems(),
-                1,
-                1,
-                true);
-    }
-
-    static GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayType
-            listAvailableRepoAutomationTriggersItemFieldSchemaArrayType() {
-        return GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayType.ARRAY;
-    }
-
-    static GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItems
-            listAvailableRepoAutomationTriggersItemFieldSchemaArrayItems() {
-        return new GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItems(
-                automationTriggerFieldSchemaArrayItemsType(), List.of("low", "high"), 1);
-    }
-
-    static GitHubAutomationTriggerFieldSchemaArrayItemsType automationTriggerFieldSchemaArrayItemsType() {
-        return GitHubAutomationTriggerFieldSchemaArrayItemsType.STRING;
-    }
-
-    static GitHubListAvailableRepoAutomationTriggersItemFieldSchemaInteger
-            listAvailableRepoAutomationTriggersItemFieldSchemaInteger() {
-        return new GitHubListAvailableRepoAutomationTriggersItemFieldSchemaInteger(
-                listAvailableRepoAutomationTriggersItemFieldSchemaIntegerType(), List.of(1, 2), 0, 10);
-    }
-
-    static GitHubListAvailableRepoAutomationTriggersItemFieldSchemaIntegerType
-            listAvailableRepoAutomationTriggersItemFieldSchemaIntegerType() {
-        return GitHubListAvailableRepoAutomationTriggersItemFieldSchemaIntegerType.INTEGER;
-    }
-
-    static GitHubListRepoAutomationsResponse listRepoAutomationsResponse() {
-        return new GitHubListRepoAutomationsResponse(List.of(listRepoAutomationsAutomation()), 1);
-    }
-
-    static GitHubAutomationIntervalCadenceInput automationIntervalCadenceInput() {
-        return GitHubAutomationIntervalCadenceInput.HOURLY;
-    }
-
-    static GitHubAutomationWorkflowRunConclusionInput automationWorkflowRunConclusionInput() {
-        return GitHubAutomationWorkflowRunConclusionInput.FAILURE;
-    }
-
-    static GitHubAutomationPullRequestCommentCommentTypeInput automationPullRequestCommentCommentTypeInput() {
-        return GitHubAutomationPullRequestCommentCommentTypeInput.TIMELINE_COMMENT;
-    }
-
-    static GitHubAutomationDiscussionCommentCommentTypeInput automationDiscussionCommentCommentTypeInput() {
-        return GitHubAutomationDiscussionCommentCommentTypeInput.COMMENT;
-    }
-
-    static GitHubAutomationPullRequestReviewSubmittedStateInput automationPullRequestReviewSubmittedStateInput() {
-        return GitHubAutomationPullRequestReviewSubmittedStateInput.APPROVED;
-    }
-
-    static GitHubAutomationIntervalCadence automationIntervalCadence() {
-        return GitHubAutomationIntervalCadence.HOURLY;
-    }
-
-    static GitHubAutomationWorkflowRunConclusion automationWorkflowRunConclusion() {
-        return GitHubAutomationWorkflowRunConclusion.FAILURE;
-    }
-
-    static GitHubAutomationPullRequestCommentCommentType automationPullRequestCommentCommentType() {
-        return GitHubAutomationPullRequestCommentCommentType.TIMELINE_COMMENT;
-    }
-
-    static GitHubAutomationDiscussionCommentCommentType automationDiscussionCommentCommentType() {
-        return GitHubAutomationDiscussionCommentCommentType.COMMENT;
-    }
-
-    static GitHubAutomationPullRequestReviewSubmittedState automationPullRequestReviewSubmittedState() {
-        return GitHubAutomationPullRequestReviewSubmittedState.APPROVED;
-    }
-
-    static GitHubAutomationListType automationListType() {
-        return GitHubAutomationListType.PERSONAL;
-    }
-
-    static GitHubListAutomationsFilter listAutomationsFilter() {
-        return new GitHubListAutomationsFilter(automationListType());
-    }
-
-    static GitHubListRepoAutomationsFilter listRepoAutomationsFilter() {
-        return new GitHubListRepoAutomationsFilter(automationListType());
-    }
-
-    static GitHubListAvailableRepoAutomationTriggersItem listAvailableRepoAutomationTriggersItem() {
-        return new GitHubListAvailableRepoAutomationTriggersItem(
-                "automation-1",
-                "Issue tools",
-                "Reads issues and pull requests.",
-                List.of(listAvailableRepoAutomationTriggersItemField()));
-    }
-
-    static GitHubListAvailableRepoAutomationTriggersItemField listAvailableRepoAutomationTriggersItemField() {
-        return new GitHubListAvailableRepoAutomationTriggersItemField(
-                "automation-1",
-                "Branch",
-                true,
-                "Reads issues and pull requests.",
-                listAvailableRepoAutomationTriggersItemFieldSchemaString());
-    }
-
-    static GitHubListRepoAutomationTasksResponse listRepoAutomationTasksResponse() {
-        return new GitHubListRepoAutomationTasksResponse(List.of(listRepoAutomationTasksTask()));
-    }
-
-    static GitHubListRepoAutomationTasksTask listRepoAutomationTasksTask() {
-        return new GitHubListRepoAutomationTasksTask(
-                "automation-1",
-                "https://api.github.com/agents/tasks/1",
-                "https://github.com/octocat/Hello-World/tasks/1",
-                "Nightly triage",
-                List.of(listRepoAutomationTasksTaskClient()),
-                listRepoAutomationTasksTaskCreator(),
-                listRepoAutomationTasksTaskCreatorType(),
-                List.of(listRepoAutomationTasksTaskUserCollaborator()),
-                listRepoAutomationTasksTaskOwner(),
-                listRepoAutomationTasksTaskRepository(),
-                listRepoAutomationTasksTaskState(),
-                1,
-                List.of(listRepoAutomationTasksTaskArtifact()),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                Instant.parse("2026-01-10T12:00:00Z"),
-                listRepoAutomationTasksTaskCustomAgent());
-    }
-
-    static GitHubListRepoAutomationTasksTaskCreator listRepoAutomationTasksTaskCreator() {
-        return new GitHubListRepoAutomationTasksTaskCreator(1L);
-    }
-
-    static GitHubListRepoAutomationTasksTaskCreatorType listRepoAutomationTasksTaskCreatorType() {
-        return GitHubListRepoAutomationTasksTaskCreatorType.USER;
-    }
-
-    static GitHubListRepoAutomationTasksTaskUserCollaborator listRepoAutomationTasksTaskUserCollaborator() {
-        return new GitHubListRepoAutomationTasksTaskUserCollaborator(1L);
-    }
-
-    static GitHubListRepoAutomationTasksTaskOwner listRepoAutomationTasksTaskOwner() {
-        return new GitHubListRepoAutomationTasksTaskOwner(1L);
-    }
-
-    static GitHubListRepoAutomationTasksTaskRepository listRepoAutomationTasksTaskRepository() {
-        return new GitHubListRepoAutomationTasksTaskRepository(1L);
-    }
-
-    static GitHubListRepoAutomationTasksTaskState listRepoAutomationTasksTaskState() {
-        return GitHubListRepoAutomationTasksTaskState.QUEUED;
-    }
-
-    static GitHubListRepoAutomationTasksTaskArtifact listRepoAutomationTasksTaskArtifact() {
-        return new GitHubListRepoAutomationTasksTaskArtifact(
-                listRepoAutomationTasksTaskArtifactProvider(),
-                listRepoAutomationTasksTaskArtifactType(),
-                listRepoAutomationTasksTaskArtifactDataById());
-    }
-
-    static GitHubListRepoAutomationTasksTaskArtifactProvider listRepoAutomationTasksTaskArtifactProvider() {
-        return GitHubListRepoAutomationTasksTaskArtifactProvider.GITHUB;
-    }
-
-    static GitHubListRepoAutomationTasksTaskArtifactType listRepoAutomationTasksTaskArtifactType() {
-        return GitHubListRepoAutomationTasksTaskArtifactType.PULL;
-    }
-
-    static GitHubListRepoAutomationTasksTaskArtifactDataById listRepoAutomationTasksTaskArtifactDataById() {
-        return new GitHubListRepoAutomationTasksTaskArtifactDataById(1L, "MDExOlB1bGxSZXF1ZXN0MQ==");
-    }
-
-    static GitHubListRepoAutomationTasksTaskArtifactDataByRef listRepoAutomationTasksTaskArtifactDataByRef() {
-        return new GitHubListRepoAutomationTasksTaskArtifactDataByRef("feature/fix", "main");
-    }
-
-    static GitHubListRepoAutomationTasksTaskCustomAgent listRepoAutomationTasksTaskCustomAgent() {
-        return new GitHubListRepoAutomationTasksTaskCustomAgent("automation-1");
-    }
-
-    static GitHubListRepoAutomationTasksSort listRepoAutomationTasksSort() {
-        return GitHubListRepoAutomationTasksSort.UPDATED_AT;
-    }
-
-    static GitHubListRepoAutomationTasksDirection listRepoAutomationTasksDirection() {
-        return GitHubListRepoAutomationTasksDirection.ASC;
-    }
-
-    static GitHubListRepoAutomationTasksFilter listRepoAutomationTasksFilter() {
-        return new GitHubListRepoAutomationTasksFilter(
-                listRepoAutomationTasksSort(), listRepoAutomationTasksDirection(), "completed", false);
-    }
-
-    static GitHubListRepoAutomationTasksTaskClient listRepoAutomationTasksTaskClient() {
-        return GitHubListRepoAutomationTasksTaskClientBuilder.builder()
-                .integrationId("github-mobile-ios")
-                .slug("copilot-mobile-ios")
-                .creator(true)
+    public static GitHubAutomationAlertTrigger automationAlertTrigger() {
+        return GitHubAutomationAlertTriggerBuilder.builder()
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
                 .build();
     }
 
-    static GitHubAutomationIntervalTriggerPayload automationIntervalTriggerPayload() {
+    public static GitHubAutomationAlertTriggerPayload automationAlertTriggerPayload() {
+        return GitHubAutomationAlertTriggerPayloadBuilder.builder()
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationCompletedTrigger automationCompletedTrigger() {
+        return GitHubAutomationCompletedTriggerBuilder.builder()
+                .automationIds(List.of("automation_id"))
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationCompletedTriggerPayload automationCompletedTriggerPayload() {
+        return GitHubAutomationCompletedTriggerPayloadBuilder.builder()
+                .automationIds(List.of("automation_id"))
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationDiscussionCommentTrigger automationDiscussionCommentTrigger() {
+        return GitHubAutomationDiscussionCommentTriggerBuilder.builder()
+                .commentTypes(List.of(GitHubAutomationDiscussionCommentCommentType.COMMENT))
+                .categories(List.of("category"))
+                .bodySubstring("body_substring")
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationDiscussionCommentTriggerPayload automationDiscussionCommentTriggerPayload() {
+        return GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder()
+                .commentTypes(List.of(GitHubAutomationDiscussionCommentCommentTypeInput.COMMENT))
+                .categories(List.of("category"))
+                .bodySubstring("body_substring")
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationDiscussionTrigger automationDiscussionTrigger() {
+        return GitHubAutomationDiscussionTriggerBuilder.builder()
+                .categories(List.of("category"))
+                .bodySubstring("body_substring")
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationDiscussionTriggerPayload automationDiscussionTriggerPayload() {
+        return GitHubAutomationDiscussionTriggerPayloadBuilder.builder()
+                .categories(List.of("category"))
+                .bodySubstring("body_substring")
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationFailedTrigger automationFailedTrigger() {
+        return GitHubAutomationFailedTriggerBuilder.builder()
+                .automationIds(List.of("automation_id"))
+                .reasons(List.of(GitHubAutomationFailedReason.REPORTED))
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationFailedTriggerPayload automationFailedTriggerPayload() {
+        return GitHubAutomationFailedTriggerPayloadBuilder.builder()
+                .automationIds(List.of("automation_id"))
+                .reasons(List.of(GitHubAutomationFailedReasonInput.REPORTED))
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationIntervalTrigger automationIntervalTrigger() {
+        return GitHubAutomationIntervalTriggerBuilder.builder()
+                .cadence(List.of(GitHubAutomationIntervalCadence.HOURLY))
+                .hourUtc(1)
+                .dayOfWeek(1)
+                .minuteUtc(GitHubAutomationMinuteUtc.ZERO)
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationIntervalTriggerPayload automationIntervalTriggerPayload() {
         return GitHubAutomationIntervalTriggerPayloadBuilder.builder()
                 .cadence(List.of(GitHubAutomationIntervalCadenceInput.HOURLY))
                 .hourUtc(1)
@@ -230,26 +115,34 @@ final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
-    static GitHubAutomationIssueLabeledTriggerPayload automationIssueLabeledTriggerPayload() {
-        return GitHubAutomationIssueLabeledTriggerPayloadBuilder.builder()
+    public static GitHubAutomationIssueAssignedTrigger automationIssueAssignedTrigger() {
+        return GitHubAutomationIssueAssignedTriggerBuilder.builder()
                 .query("query")
-                .labels(List.of("labels"))
+                .assignees(List.of("assignee"))
                 .writeScope(GitHubAutomationWriteScope.TRIGGER)
                 .allowCopilotTriggers(true)
                 .build();
     }
 
-    static GitHubAutomationWorkflowRunTriggerPayload automationWorkflowRunTriggerPayload() {
-        return GitHubAutomationWorkflowRunTriggerPayloadBuilder.builder()
-                .workflows(List.of("workflows"))
-                .conclusions(List.of(GitHubAutomationWorkflowRunConclusionInput.FAILURE))
+    public static GitHubAutomationIssueAssignedTriggerPayload automationIssueAssignedTriggerPayload() {
+        return GitHubAutomationIssueAssignedTriggerPayloadBuilder.builder()
                 .query("query")
+                .assignees(List.of("assignee"))
                 .writeScope(GitHubAutomationWriteScope.TRIGGER)
                 .allowCopilotTriggers(true)
                 .build();
     }
 
-    static GitHubAutomationIssueCommentTriggerPayload automationIssueCommentTriggerPayload() {
+    public static GitHubAutomationIssueCommentTrigger automationIssueCommentTrigger() {
+        return GitHubAutomationIssueCommentTriggerBuilder.builder()
+                .query("query")
+                .bodySubstring("body_substring")
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationIssueCommentTriggerPayload automationIssueCommentTriggerPayload() {
         return GitHubAutomationIssueCommentTriggerPayloadBuilder.builder()
                 .query("query")
                 .bodySubstring("body_substring")
@@ -258,77 +151,33 @@ final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
-    static GitHubAutomationPullRequestCommentTriggerPayload automationPullRequestCommentTriggerPayload() {
-        return GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder()
-                .commentTypes(List.of(GitHubAutomationPullRequestCommentCommentTypeInput.TIMELINE_COMMENT))
+    public static GitHubAutomationIssueLabeledTrigger automationIssueLabeledTrigger() {
+        return GitHubAutomationIssueLabeledTriggerBuilder.builder()
                 .query("query")
-                .paths(List.of("paths"))
-                .bodySubstring("body_substring")
+                .labels(List.of("label"))
                 .writeScope(GitHubAutomationWriteScope.TRIGGER)
                 .allowCopilotTriggers(true)
                 .build();
     }
 
-    static GitHubAutomationDiscussionTriggerPayload automationDiscussionTriggerPayload() {
-        return GitHubAutomationDiscussionTriggerPayloadBuilder.builder()
-                .categories(List.of("categories"))
-                .bodySubstring("body_substring")
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationDiscussionCommentTriggerPayload automationDiscussionCommentTriggerPayload() {
-        return GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder()
-                .commentTypes(List.of(GitHubAutomationDiscussionCommentCommentTypeInput.COMMENT))
-                .categories(List.of("categories"))
-                .bodySubstring("body_substring")
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationIssueAssignedTriggerPayload automationIssueAssignedTriggerPayload() {
-        return GitHubAutomationIssueAssignedTriggerPayloadBuilder.builder()
+    public static GitHubAutomationIssueLabeledTriggerPayload automationIssueLabeledTriggerPayload() {
+        return GitHubAutomationIssueLabeledTriggerPayloadBuilder.builder()
                 .query("query")
-                .assignees(List.of("assignees"))
+                .labels(List.of("label"))
                 .writeScope(GitHubAutomationWriteScope.TRIGGER)
                 .allowCopilotTriggers(true)
                 .build();
     }
 
-    static GitHubAutomationPullRequestAssignedTriggerPayload automationPullRequestAssignedTriggerPayload() {
-        return GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder()
+    public static GitHubAutomationIssueTrigger automationIssueTrigger() {
+        return GitHubAutomationIssueTriggerBuilder.builder()
                 .query("query")
-                .paths(List.of("paths"))
-                .assignees(List.of("assignees"))
                 .writeScope(GitHubAutomationWriteScope.TRIGGER)
                 .allowCopilotTriggers(true)
                 .build();
     }
 
-    static GitHubAutomationPullRequestLabeledTriggerPayload automationPullRequestLabeledTriggerPayload() {
-        return GitHubAutomationPullRequestLabeledTriggerPayloadBuilder.builder()
-                .query("query")
-                .paths(List.of("paths"))
-                .labels(List.of("labels"))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationPullRequestReviewSubmittedTriggerPayload
-            automationPullRequestReviewSubmittedTriggerPayload() {
-        return GitHubAutomationPullRequestReviewSubmittedTriggerPayloadBuilder.builder()
-                .query("query")
-                .paths(List.of("paths"))
-                .states(List.of(GitHubAutomationPullRequestReviewSubmittedStateInput.APPROVED))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationIssueTriggerPayload automationIssueTriggerPayload() {
+    public static GitHubAutomationIssueTriggerPayload automationIssueTriggerPayload() {
         return GitHubAutomationIssueTriggerPayloadBuilder.builder()
                 .query("query")
                 .writeScope(GitHubAutomationWriteScope.TRIGGER)
@@ -336,40 +185,108 @@ final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
-    static GitHubAutomationPullRequestTriggerPayload automationPullRequestTriggerPayload() {
+    public static GitHubAutomationPullRequestAssignedTrigger automationPullRequestAssignedTrigger() {
+        return GitHubAutomationPullRequestAssignedTriggerBuilder.builder()
+                .query("query")
+                .paths(List.of("path"))
+                .assignees(List.of("assignee"))
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationPullRequestAssignedTriggerPayload automationPullRequestAssignedTriggerPayload() {
+        return GitHubAutomationPullRequestAssignedTriggerPayloadBuilder.builder()
+                .query("query")
+                .paths(List.of("path"))
+                .assignees(List.of("assignee"))
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationPullRequestCommentTrigger automationPullRequestCommentTrigger() {
+        return GitHubAutomationPullRequestCommentTriggerBuilder.builder()
+                .commentTypes(List.of(GitHubAutomationPullRequestCommentCommentType.TIMELINE_COMMENT))
+                .query("query")
+                .paths(List.of("path"))
+                .bodySubstring("body_substring")
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationPullRequestCommentTriggerPayload automationPullRequestCommentTriggerPayload() {
+        return GitHubAutomationPullRequestCommentTriggerPayloadBuilder.builder()
+                .commentTypes(List.of(GitHubAutomationPullRequestCommentCommentTypeInput.TIMELINE_COMMENT))
+                .query("query")
+                .paths(List.of("path"))
+                .bodySubstring("body_substring")
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationPullRequestLabeledTrigger automationPullRequestLabeledTrigger() {
+        return GitHubAutomationPullRequestLabeledTriggerBuilder.builder()
+                .query("query")
+                .paths(List.of("path"))
+                .labels(List.of("label"))
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationPullRequestLabeledTriggerPayload automationPullRequestLabeledTriggerPayload() {
+        return GitHubAutomationPullRequestLabeledTriggerPayloadBuilder.builder()
+                .query("query")
+                .paths(List.of("path"))
+                .labels(List.of("label"))
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationPullRequestReviewSubmittedTrigger automationPullRequestReviewSubmittedTrigger() {
+        return GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder()
+                .query("query")
+                .paths(List.of("path"))
+                .states(List.of(GitHubAutomationPullRequestReviewSubmittedState.APPROVED))
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationPullRequestReviewSubmittedTriggerPayload
+            automationPullRequestReviewSubmittedTriggerPayload() {
+        return GitHubAutomationPullRequestReviewSubmittedTriggerPayloadBuilder.builder()
+                .query("query")
+                .paths(List.of("path"))
+                .states(List.of(GitHubAutomationPullRequestReviewSubmittedStateInput.APPROVED))
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationPullRequestTrigger automationPullRequestTrigger() {
+        return GitHubAutomationPullRequestTriggerBuilder.builder()
+                .query("query")
+                .paths(List.of("path"))
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubAutomationPullRequestTriggerPayload automationPullRequestTriggerPayload() {
         return GitHubAutomationPullRequestTriggerPayloadBuilder.builder()
                 .query("query")
-                .paths(List.of("paths"))
+                .paths(List.of("path"))
                 .writeScope(GitHubAutomationWriteScope.TRIGGER)
                 .allowCopilotTriggers(true)
                 .build();
     }
 
-    static GitHubAutomationCompletedTriggerPayload automationCompletedTriggerPayload() {
-        return GitHubAutomationCompletedTriggerPayloadBuilder.builder()
-                .automationIds(List.of("automation_ids"))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationFailedTriggerPayload automationFailedTriggerPayload() {
-        return GitHubAutomationFailedTriggerPayloadBuilder.builder()
-                .automationIds(List.of("automation_ids"))
-                .reasons(List.of(GitHubAutomationFailedReasonInput.REPORTED))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationAlertTriggerPayload automationAlertTriggerPayload() {
-        return GitHubAutomationAlertTriggerPayloadBuilder.builder()
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationTriggerPayload automationTriggerPayload() {
+    public static GitHubAutomationTriggerPayload automationTriggerPayload() {
         return GitHubAutomationTriggerPayloadBuilder.builder()
                 .interval(automationIntervalTriggerPayload())
                 .issueOpened(automationIssueTriggerPayload())
@@ -407,171 +324,7 @@ final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
-    static GitHubCreateRepoAutomationPayload createRepoAutomationPayload() {
-        return GitHubCreateRepoAutomationPayloadBuilder.builder()
-                .name("name")
-                .triggers(automationTriggerPayload())
-                .prompt("prompt")
-                .model("model")
-                .reasoningEffort(GitHubAutomationReasoningEffort.NONE)
-                .tools(List.of("tools"))
-                .enabled(true)
-                .type(GitHubCreateRepoAutomationType.PERSONAL)
-                .requireActorWritePermission(true)
-                .continuousHistory(true)
-                .build();
-    }
-
-    static GitHubAutomationIntervalTrigger automationIntervalTrigger() {
-        return GitHubAutomationIntervalTriggerBuilder.builder()
-                .cadence(List.of(GitHubAutomationIntervalCadence.HOURLY))
-                .hourUtc(1)
-                .dayOfWeek(1)
-                .minuteUtc(GitHubAutomationMinuteUtc.ZERO)
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationIssueLabeledTrigger automationIssueLabeledTrigger() {
-        return GitHubAutomationIssueLabeledTriggerBuilder.builder()
-                .query("query")
-                .labels(List.of("labels"))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationWorkflowRunTrigger automationWorkflowRunTrigger() {
-        return GitHubAutomationWorkflowRunTriggerBuilder.builder()
-                .workflows(List.of("workflows"))
-                .conclusions(List.of(GitHubAutomationWorkflowRunConclusion.FAILURE))
-                .query("query")
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationIssueCommentTrigger automationIssueCommentTrigger() {
-        return GitHubAutomationIssueCommentTriggerBuilder.builder()
-                .query("query")
-                .bodySubstring("body_substring")
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationPullRequestCommentTrigger automationPullRequestCommentTrigger() {
-        return GitHubAutomationPullRequestCommentTriggerBuilder.builder()
-                .commentTypes(List.of(GitHubAutomationPullRequestCommentCommentType.TIMELINE_COMMENT))
-                .query("query")
-                .paths(List.of("paths"))
-                .bodySubstring("body_substring")
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationDiscussionTrigger automationDiscussionTrigger() {
-        return GitHubAutomationDiscussionTriggerBuilder.builder()
-                .categories(List.of("categories"))
-                .bodySubstring("body_substring")
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationDiscussionCommentTrigger automationDiscussionCommentTrigger() {
-        return GitHubAutomationDiscussionCommentTriggerBuilder.builder()
-                .commentTypes(List.of(GitHubAutomationDiscussionCommentCommentType.COMMENT))
-                .categories(List.of("categories"))
-                .bodySubstring("body_substring")
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationIssueAssignedTrigger automationIssueAssignedTrigger() {
-        return GitHubAutomationIssueAssignedTriggerBuilder.builder()
-                .query("query")
-                .assignees(List.of("assignees"))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationPullRequestAssignedTrigger automationPullRequestAssignedTrigger() {
-        return GitHubAutomationPullRequestAssignedTriggerBuilder.builder()
-                .query("query")
-                .paths(List.of("paths"))
-                .assignees(List.of("assignees"))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationPullRequestLabeledTrigger automationPullRequestLabeledTrigger() {
-        return GitHubAutomationPullRequestLabeledTriggerBuilder.builder()
-                .query("query")
-                .paths(List.of("paths"))
-                .labels(List.of("labels"))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationPullRequestReviewSubmittedTrigger automationPullRequestReviewSubmittedTrigger() {
-        return GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder()
-                .query("query")
-                .paths(List.of("paths"))
-                .states(List.of(GitHubAutomationPullRequestReviewSubmittedState.APPROVED))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationIssueTrigger automationIssueTrigger() {
-        return GitHubAutomationIssueTriggerBuilder.builder()
-                .query("query")
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationPullRequestTrigger automationPullRequestTrigger() {
-        return GitHubAutomationPullRequestTriggerBuilder.builder()
-                .query("query")
-                .paths(List.of("paths"))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationCompletedTrigger automationCompletedTrigger() {
-        return GitHubAutomationCompletedTriggerBuilder.builder()
-                .automationIds(List.of("automation_ids"))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationFailedTrigger automationFailedTrigger() {
-        return GitHubAutomationFailedTriggerBuilder.builder()
-                .automationIds(List.of("automation_ids"))
-                .reasons(List.of(GitHubAutomationFailedReason.REPORTED))
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationAlertTrigger automationAlertTrigger() {
-        return GitHubAutomationAlertTriggerBuilder.builder()
-                .writeScope(GitHubAutomationWriteScope.TRIGGER)
-                .allowCopilotTriggers(true)
-                .build();
-    }
-
-    static GitHubAutomationTriggers automationTriggers() {
+    public static GitHubAutomationTriggers automationTriggers() {
         return GitHubAutomationTriggersBuilder.builder()
                 .interval(automationIntervalTrigger())
                 .issueOpened(automationIssueTrigger())
@@ -609,13 +362,42 @@ final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
-    static GitHubCreateRepoAutomationResponseCreatedBy createRepoAutomationResponseCreatedBy() {
-        return GitHubCreateRepoAutomationResponseCreatedByBuilder.builder()
-                .id(1L)
+    public static GitHubAutomationWorkflowRunTrigger automationWorkflowRunTrigger() {
+        return GitHubAutomationWorkflowRunTriggerBuilder.builder()
+                .workflows(List.of("workflow"))
+                .conclusions(List.of(GitHubAutomationWorkflowRunConclusion.FAILURE))
+                .query("query")
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
                 .build();
     }
 
-    static GitHubCreateRepoAutomationResponse createRepoAutomationResponse() {
+    public static GitHubAutomationWorkflowRunTriggerPayload automationWorkflowRunTriggerPayload() {
+        return GitHubAutomationWorkflowRunTriggerPayloadBuilder.builder()
+                .workflows(List.of("workflow"))
+                .conclusions(List.of(GitHubAutomationWorkflowRunConclusionInput.FAILURE))
+                .query("query")
+                .writeScope(GitHubAutomationWriteScope.TRIGGER)
+                .allowCopilotTriggers(true)
+                .build();
+    }
+
+    public static GitHubCreateRepoAutomationPayload createRepoAutomationPayload() {
+        return GitHubCreateRepoAutomationPayloadBuilder.builder()
+                .name("name")
+                .triggers(automationTriggerPayload())
+                .prompt("prompt")
+                .model("model")
+                .reasoningEffort(GitHubAutomationReasoningEffort.NONE)
+                .tools(List.of("tool"))
+                .enabled(true)
+                .type(GitHubCreateRepoAutomationType.PERSONAL)
+                .requireActorWritePermission(true)
+                .continuousHistory(true)
+                .build();
+    }
+
+    public static GitHubCreateRepoAutomationResponse createRepoAutomationResponse() {
         return GitHubCreateRepoAutomationResponseBuilder.builder()
                 .id("id")
                 .name("name")
@@ -625,7 +407,7 @@ final class AgentAutomationsCatalogFixtures {
                 .continuousHistory(true)
                 .triggers(automationTriggers())
                 .prompt("prompt")
-                .tools(List.of("tools"))
+                .tools(List.of("tool"))
                 .model("model")
                 .reasoningEffort("reasoning_effort")
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
@@ -634,7 +416,28 @@ final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
-    static GitHubEditRepoAutomationPayload editRepoAutomationPayload() {
+    public static GitHubCreateRepoAutomationResponseCreatedBy createRepoAutomationResponseCreatedBy() {
+        return GitHubCreateRepoAutomationResponseCreatedByBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubCreateRepoAutomationTaskPayload createRepoAutomationTaskPayload() {
+        return GitHubCreateRepoAutomationTaskPayloadBuilder.builder()
+                .event(GitHubCreateRepoAutomationTaskEvent.MANUAL)
+                .context("context")
+                .build();
+    }
+
+    public static GitHubCreateRepoAutomationTaskResponse createRepoAutomationTaskResponse() {
+        return GitHubCreateRepoAutomationTaskResponseBuilder.builder()
+                .taskId("task_id")
+                .automationId("automation_id")
+                .event(GitHubCreateRepoAutomationTaskResponseEvent.MANUAL)
+                .build();
+    }
+
+    public static GitHubEditRepoAutomationPayload editRepoAutomationPayload() {
         return GitHubEditRepoAutomationPayloadBuilder.builder()
                 .name("name")
                 .enabled(true)
@@ -644,15 +447,11 @@ final class AgentAutomationsCatalogFixtures {
                 .reasoningEffort(GitHubAutomationReasoningEffort.NONE)
                 .triggers(automationTriggerPayload())
                 .prompt("prompt")
-                .tools(List.of("tools"))
+                .tools(List.of("tool"))
                 .build();
     }
 
-    static GitHubEditRepoAutomationResponseCreatedBy editRepoAutomationResponseCreatedBy() {
-        return GitHubEditRepoAutomationResponseCreatedByBuilder.builder().id(1L).build();
-    }
-
-    static GitHubEditRepoAutomationResponse editRepoAutomationResponse() {
+    public static GitHubEditRepoAutomationResponse editRepoAutomationResponse() {
         return GitHubEditRepoAutomationResponseBuilder.builder()
                 .id("id")
                 .name("name")
@@ -662,7 +461,7 @@ final class AgentAutomationsCatalogFixtures {
                 .continuousHistory(true)
                 .triggers(automationTriggers())
                 .prompt("prompt")
-                .tools(List.of("tools"))
+                .tools(List.of("tool"))
                 .model("model")
                 .reasoningEffort("reasoning_effort")
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
@@ -671,11 +470,65 @@ final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
-    static GitHubGetRepoAutomationResponseCreatedBy getRepoAutomationResponseCreatedBy() {
-        return GitHubGetRepoAutomationResponseCreatedByBuilder.builder().id(1L).build();
+    public static GitHubEditRepoAutomationResponseCreatedBy editRepoAutomationResponseCreatedBy() {
+        return GitHubEditRepoAutomationResponseCreatedByBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
     }
 
-    static GitHubGetRepoAutomationResponse getRepoAutomationResponse() {
+    public static GitHubGetAutomationRevisionResponse getAutomationRevisionResponse() {
+        return GitHubGetAutomationRevisionResponseBuilder.builder()
+                .id("id")
+                .automationId("automation_id")
+                .revisionNumber(3_000_000_000L)
+                .changeType(GitHubAutomationRevisionChangeType.CREATED)
+                .creator(getAutomationRevisionResponseCreator())
+                .editor(getAutomationRevisionResponseEditor())
+                .editorType(GitHubAutomationRevisionEditorType.USER)
+                .changedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .restoredFromRevisionId("restored_from_revision_id")
+                .snapshot(getAutomationRevisionResponseSnapshot())
+                .build();
+    }
+
+    public static GitHubGetAutomationRevisionResponseCreator getAutomationRevisionResponseCreator() {
+        return GitHubGetAutomationRevisionResponseCreatorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetAutomationRevisionResponseEditor getAutomationRevisionResponseEditor() {
+        return GitHubGetAutomationRevisionResponseEditorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetAutomationRevisionResponseSnapshot getAutomationRevisionResponseSnapshot() {
+        return GitHubGetAutomationRevisionResponseSnapshotBuilder.builder()
+                .id("id")
+                .name("name")
+                .enabled(true)
+                .type(GitHubAutomationType.PERSONAL)
+                .requireActorWritePermission(true)
+                .triggers(automationTriggers())
+                .prompt("prompt")
+                .tools(List.of("tool"))
+                .model("model")
+                .reasoningEffort("reasoning_effort")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .createdBy(getAutomationRevisionResponseSnapshotCreatedBy())
+                .build();
+    }
+
+    public static GitHubGetAutomationRevisionResponseSnapshotCreatedBy
+            getAutomationRevisionResponseSnapshotCreatedBy() {
+        return GitHubGetAutomationRevisionResponseSnapshotCreatedByBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetRepoAutomationResponse getRepoAutomationResponse() {
         return GitHubGetRepoAutomationResponseBuilder.builder()
                 .id("id")
                 .name("name")
@@ -685,7 +538,7 @@ final class AgentAutomationsCatalogFixtures {
                 .continuousHistory(true)
                 .triggers(automationTriggers())
                 .prompt("prompt")
-                .tools(List.of("tools"))
+                .tools(List.of("tool"))
                 .model("model")
                 .reasoningEffort("reasoning_effort")
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
@@ -694,21 +547,79 @@ final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
-    static GitHubListAutomationsItemRepository listAutomationsItemRepository() {
-        return GitHubListAutomationsItemRepositoryBuilder.builder()
-                .id(1L)
-                .owner("owner")
-                .name("name")
+    public static GitHubGetRepoAutomationResponseCreatedBy getRepoAutomationResponseCreatedBy() {
+        return GitHubGetRepoAutomationResponseCreatedByBuilder.builder()
+                .id(3_000_000_000L)
                 .build();
     }
 
-    static GitHubListAutomationsItemCreatedBy listAutomationsItemCreatedBy() {
-        return GitHubListAutomationsItemCreatedByBuilder.builder().id(1L).build();
+    public static GitHubListAutomationRevisionsResponse listAutomationRevisionsResponse() {
+        return GitHubListAutomationRevisionsResponseBuilder.builder()
+                .revisions(List.of(listAutomationRevisionsRevision()))
+                .build();
     }
 
-    static GitHubListAutomationsItem listAutomationsItem() {
+    public static GitHubListAutomationRevisionsRevision listAutomationRevisionsRevision() {
+        return GitHubListAutomationRevisionsRevisionBuilder.builder()
+                .id("id")
+                .automationId("automation_id")
+                .revisionNumber(3_000_000_000L)
+                .changeType(GitHubAutomationRevisionChangeType.CREATED)
+                .creator(listAutomationRevisionsRevisionCreator())
+                .editor(listAutomationRevisionsRevisionEditor())
+                .editorType(GitHubAutomationRevisionEditorType.USER)
+                .changedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .restoredFromRevisionId("restored_from_revision_id")
+                .snapshot(listAutomationRevisionsRevisionSnapshot())
+                .build();
+    }
+
+    public static GitHubListAutomationRevisionsRevisionCreator listAutomationRevisionsRevisionCreator() {
+        return GitHubListAutomationRevisionsRevisionCreatorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubListAutomationRevisionsRevisionEditor listAutomationRevisionsRevisionEditor() {
+        return GitHubListAutomationRevisionsRevisionEditorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubListAutomationRevisionsRevisionSnapshot listAutomationRevisionsRevisionSnapshot() {
+        return GitHubListAutomationRevisionsRevisionSnapshotBuilder.builder()
+                .id("id")
+                .name("name")
+                .enabled(true)
+                .type(GitHubAutomationType.PERSONAL)
+                .requireActorWritePermission(true)
+                .triggers(automationTriggers())
+                .prompt("prompt")
+                .tools(List.of("tool"))
+                .model("model")
+                .reasoningEffort("reasoning_effort")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .createdBy(listAutomationRevisionsRevisionSnapshotCreatedBy())
+                .build();
+    }
+
+    public static GitHubListAutomationRevisionsRevisionSnapshotCreatedBy
+            listAutomationRevisionsRevisionSnapshotCreatedBy() {
+        return GitHubListAutomationRevisionsRevisionSnapshotCreatedByBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubListAutomationsFilter listAutomationsFilter() {
+        return GitHubListAutomationsFilterBuilder.builder()
+                .type(GitHubAutomationListType.PERSONAL)
+                .build();
+    }
+
+    public static GitHubListAutomationsItem listAutomationsItem() {
         return GitHubListAutomationsItemBuilder.builder()
-                .tools(List.of("tools"))
+                .tools(List.of("tool"))
                 .id("id")
                 .repository(listAutomationsItemRepository())
                 .name("name")
@@ -724,15 +635,220 @@ final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
-    static GitHubListRepoAutomationsAutomationCreatedBy listRepoAutomationsAutomationCreatedBy() {
-        return GitHubListRepoAutomationsAutomationCreatedByBuilder.builder()
-                .id(1L)
+    public static GitHubListAutomationsItemCreatedBy listAutomationsItemCreatedBy() {
+        return GitHubListAutomationsItemCreatedByBuilder.builder()
+                .id(3_000_000_000L)
                 .build();
     }
 
-    static GitHubListRepoAutomationsAutomation listRepoAutomationsAutomation() {
+    public static GitHubListAutomationsItemRepository listAutomationsItemRepository() {
+        return GitHubListAutomationsItemRepositoryBuilder.builder()
+                .id(3_000_000_000L)
+                .owner("owner")
+                .name("name")
+                .build();
+    }
+
+    public static GitHubListAvailableRepoAutomationToolsResponse listAvailableRepoAutomationToolsResponse() {
+        return GitHubListAvailableRepoAutomationToolsResponseBuilder.builder()
+                .toolGroups(List.of(listAvailableRepoAutomationToolsResponseToolGroup()))
+                .mcpServers(List.of(listAvailableRepoAutomationToolsResponseMcpServer()))
+                .build();
+    }
+
+    public static GitHubListAvailableRepoAutomationToolsResponseMcpServer
+            listAvailableRepoAutomationToolsResponseMcpServer() {
+        return GitHubListAvailableRepoAutomationToolsResponseMcpServerBuilder.builder()
+                .name("name")
+                .tools(List.of(listAvailableRepoAutomationToolsResponseMcpServerTool()))
+                .supportsWildcard(true)
+                .build();
+    }
+
+    public static GitHubListAvailableRepoAutomationToolsResponseMcpServerTool
+            listAvailableRepoAutomationToolsResponseMcpServerTool() {
+        return GitHubListAvailableRepoAutomationToolsResponseMcpServerToolBuilder.builder()
+                .id("id")
+                .build();
+    }
+
+    public static GitHubListAvailableRepoAutomationToolsResponseToolGroup
+            listAvailableRepoAutomationToolsResponseToolGroup() {
+        return GitHubListAvailableRepoAutomationToolsResponseToolGroupBuilder.builder()
+                .id("id")
+                .title("title")
+                .tools(List.of(listAvailableRepoAutomationToolsResponseToolGroupTool()))
+                .build();
+    }
+
+    public static GitHubListAvailableRepoAutomationToolsResponseToolGroupTool
+            listAvailableRepoAutomationToolsResponseToolGroupTool() {
+        return GitHubListAvailableRepoAutomationToolsResponseToolGroupToolBuilder.builder()
+                .id("id")
+                .title("title")
+                .description("description")
+                .scope(GitHubListAvailableRepoAutomationToolsResponseToolGroupToolScope.READ)
+                .build();
+    }
+
+    public static GitHubListAvailableRepoAutomationTriggersItem listAvailableRepoAutomationTriggersItem() {
+        return GitHubListAvailableRepoAutomationTriggersItemBuilder.builder()
+                .id("id")
+                .title("title")
+                .description("description")
+                .fields(List.of(listAvailableRepoAutomationTriggersItemField()))
+                .build();
+    }
+
+    public static GitHubListAvailableRepoAutomationTriggersItemField listAvailableRepoAutomationTriggersItemField() {
+        return GitHubListAvailableRepoAutomationTriggersItemFieldBuilder.builder()
+                .id("id")
+                .label("label")
+                .required(true)
+                .description("description")
+                .schema(listAvailableRepoAutomationTriggersItemFieldSchemaString())
+                .build();
+    }
+
+    public static GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArray
+            listAvailableRepoAutomationTriggersItemFieldSchemaArray() {
+        return GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayBuilder.builder()
+                .type(GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayType.ARRAY)
+                .items(listAvailableRepoAutomationTriggersItemFieldSchemaArrayItems())
+                .minItems(1)
+                .maxItems(1)
+                .uniqueItems(true)
+                .build();
+    }
+
+    public static GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItems
+            listAvailableRepoAutomationTriggersItemFieldSchemaArrayItems() {
+        return GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsBuilder.builder()
+                .type(GitHubAutomationTriggerFieldSchemaArrayItemsType.STRING)
+                .enumValues(List.of("enum"))
+                .minLength(1)
+                .build();
+    }
+
+    public static GitHubListAvailableRepoAutomationTriggersItemFieldSchemaInteger
+            listAvailableRepoAutomationTriggersItemFieldSchemaInteger() {
+        return GitHubListAvailableRepoAutomationTriggersItemFieldSchemaIntegerBuilder.builder()
+                .type(GitHubListAvailableRepoAutomationTriggersItemFieldSchemaIntegerType.INTEGER)
+                .enumValues(List.of(1))
+                .minimum(1)
+                .maximum(1)
+                .build();
+    }
+
+    public static GitHubListAvailableRepoAutomationTriggersItemFieldSchemaString
+            listAvailableRepoAutomationTriggersItemFieldSchemaString() {
+        return GitHubListAvailableRepoAutomationTriggersItemFieldSchemaStringBuilder.builder()
+                .type(GitHubAutomationTriggerFieldSchemaArrayItemsType.STRING)
+                .enumValues(List.of("enum"))
+                .minLength(1)
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksFilter listRepoAutomationTasksFilter() {
+        return GitHubListRepoAutomationTasksFilterBuilder.builder()
+                .sort(GitHubListRepoAutomationTasksSort.UPDATED_AT)
+                .direction(GitHubListRepoAutomationTasksDirection.ASC)
+                .state("state")
+                .isArchived(true)
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksResponse listRepoAutomationTasksResponse() {
+        return GitHubListRepoAutomationTasksResponseBuilder.builder()
+                .tasks(List.of(listRepoAutomationTasksTask()))
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksTask listRepoAutomationTasksTask() {
+        return GitHubListRepoAutomationTasksTaskBuilder.builder()
+                .id("id")
+                .url("url")
+                .htmlUrl("html_url")
+                .name("name")
+                .clients(List.of(listRepoAutomationTasksTaskClient()))
+                .creator(listRepoAutomationTasksTaskCreator())
+                .creatorType(GitHubListRepoAutomationTasksTaskCreatorType.USER)
+                .userCollaborators(List.of(listRepoAutomationTasksTaskUserCollaborator()))
+                .owner(listRepoAutomationTasksTaskOwner())
+                .repository(listRepoAutomationTasksTaskRepository())
+                .state(GitHubListRepoAutomationTasksTaskState.QUEUED)
+                .sessionCount(1)
+                .artifacts(List.of(listRepoAutomationTasksTaskArtifact()))
+                .archivedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .customAgent(listRepoAutomationTasksTaskCustomAgent())
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksTaskArtifact listRepoAutomationTasksTaskArtifact() {
+        return GitHubListRepoAutomationTasksTaskArtifactBuilder.builder()
+                .provider(GitHubListRepoAutomationTasksTaskArtifactProvider.GITHUB)
+                .type(GitHubListRepoAutomationTasksTaskArtifactType.PULL)
+                .data(listRepoAutomationTasksTaskArtifactDataById())
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksTaskArtifactDataById listRepoAutomationTasksTaskArtifactDataById() {
+        return GitHubListRepoAutomationTasksTaskArtifactDataByIdBuilder.builder()
+                .id(3_000_000_000L)
+                .globalId("global_id")
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksTaskArtifactDataByRef listRepoAutomationTasksTaskArtifactDataByRef() {
+        return GitHubListRepoAutomationTasksTaskArtifactDataByRefBuilder.builder()
+                .headRef("head_ref")
+                .baseRef("base_ref")
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksTaskClient listRepoAutomationTasksTaskClient() {
+        return GitHubListRepoAutomationTasksTaskClientBuilder.builder()
+                .integrationId("github-mobile-ios")
+                .slug("copilot-mobile-ios")
+                .creator(true)
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksTaskCreator listRepoAutomationTasksTaskCreator() {
+        return GitHubListRepoAutomationTasksTaskCreatorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksTaskCustomAgent listRepoAutomationTasksTaskCustomAgent() {
+        return GitHubListRepoAutomationTasksTaskCustomAgentBuilder.builder()
+                .id("id")
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksTaskOwner listRepoAutomationTasksTaskOwner() {
+        return GitHubListRepoAutomationTasksTaskOwnerBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksTaskRepository listRepoAutomationTasksTaskRepository() {
+        return GitHubListRepoAutomationTasksTaskRepositoryBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubListRepoAutomationTasksTaskUserCollaborator listRepoAutomationTasksTaskUserCollaborator() {
+        return GitHubListRepoAutomationTasksTaskUserCollaboratorBuilder.builder()
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubListRepoAutomationsAutomation listRepoAutomationsAutomation() {
         return GitHubListRepoAutomationsAutomationBuilder.builder()
-                .tools(List.of("tools"))
+                .tools(List.of("tool"))
                 .id("id")
                 .name("name")
                 .enabled(true)
@@ -747,162 +863,22 @@ final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
-    static GitHubListAvailableRepoAutomationToolsResponseToolGroupTool
-            listAvailableRepoAutomationToolsResponseToolGroupTool() {
-        return GitHubListAvailableRepoAutomationToolsResponseToolGroupToolBuilder.builder()
-                .id("id")
-                .title("title")
-                .description("description")
-                .scope(GitHubListAvailableRepoAutomationToolsResponseToolGroupToolScope.READ)
+    public static GitHubListRepoAutomationsAutomationCreatedBy listRepoAutomationsAutomationCreatedBy() {
+        return GitHubListRepoAutomationsAutomationCreatedByBuilder.builder()
+                .id(3_000_000_000L)
                 .build();
     }
 
-    static GitHubListAvailableRepoAutomationToolsResponseToolGroup listAvailableRepoAutomationToolsResponseToolGroup() {
-        return GitHubListAvailableRepoAutomationToolsResponseToolGroupBuilder.builder()
-                .id("id")
-                .title("title")
-                .tools(List.of(listAvailableRepoAutomationToolsResponseToolGroupTool()))
+    public static GitHubListRepoAutomationsFilter listRepoAutomationsFilter() {
+        return GitHubListRepoAutomationsFilterBuilder.builder()
+                .type(GitHubAutomationListType.PERSONAL)
                 .build();
     }
 
-    static GitHubListAvailableRepoAutomationToolsResponseMcpServerTool
-            listAvailableRepoAutomationToolsResponseMcpServerTool() {
-        return GitHubListAvailableRepoAutomationToolsResponseMcpServerToolBuilder.builder()
-                .id("id")
+    public static GitHubListRepoAutomationsResponse listRepoAutomationsResponse() {
+        return GitHubListRepoAutomationsResponseBuilder.builder()
+                .automations(List.of(listRepoAutomationsAutomation()))
+                .totalCount(1)
                 .build();
-    }
-
-    static GitHubListAvailableRepoAutomationToolsResponseMcpServer listAvailableRepoAutomationToolsResponseMcpServer() {
-        return GitHubListAvailableRepoAutomationToolsResponseMcpServerBuilder.builder()
-                .name("name")
-                .tools(List.of(listAvailableRepoAutomationToolsResponseMcpServerTool()))
-                .supportsWildcard(true)
-                .build();
-    }
-
-    static GitHubListAvailableRepoAutomationToolsResponse listAvailableRepoAutomationToolsResponse() {
-        return GitHubListAvailableRepoAutomationToolsResponseBuilder.builder()
-                .toolGroups(List.of(listAvailableRepoAutomationToolsResponseToolGroup()))
-                .mcpServers(List.of(listAvailableRepoAutomationToolsResponseMcpServer()))
-                .build();
-    }
-
-    static GitHubCreateRepoAutomationTaskPayload createRepoAutomationTaskPayload() {
-        return GitHubCreateRepoAutomationTaskPayloadBuilder.builder()
-                .event(GitHubCreateRepoAutomationTaskEvent.MANUAL)
-                .context("context")
-                .build();
-    }
-
-    static GitHubCreateRepoAutomationTaskResponse createRepoAutomationTaskResponse() {
-        return GitHubCreateRepoAutomationTaskResponseBuilder.builder()
-                .taskId("task_id")
-                .automationId("automation_id")
-                .event(GitHubCreateRepoAutomationTaskResponseEvent.MANUAL)
-                .build();
-    }
-
-    static GitHubGetAutomationRevisionResponseCreator getAutomationRevisionResponseCreator() {
-        return GitHubGetAutomationRevisionResponseCreatorBuilder.builder()
-                .id(1L)
-                .build();
-    }
-
-    static GitHubGetAutomationRevisionResponseEditor getAutomationRevisionResponseEditor() {
-        return GitHubGetAutomationRevisionResponseEditorBuilder.builder().id(1L).build();
-    }
-
-    static GitHubListAutomationRevisionsRevisionCreator listAutomationRevisionsRevisionCreator() {
-        return GitHubListAutomationRevisionsRevisionCreatorBuilder.builder()
-                .id(1L)
-                .build();
-    }
-
-    static GitHubListAutomationRevisionsRevisionEditor listAutomationRevisionsRevisionEditor() {
-        return GitHubListAutomationRevisionsRevisionEditorBuilder.builder()
-                .id(1L)
-                .build();
-    }
-
-    static GitHubGetAutomationRevisionResponseSnapshotCreatedBy getAutomationRevisionResponseSnapshotCreatedBy() {
-        return GitHubGetAutomationRevisionResponseSnapshotCreatedByBuilder.builder()
-                .id(1L)
-                .build();
-    }
-
-    static GitHubGetAutomationRevisionResponseSnapshot getAutomationRevisionResponseSnapshot() {
-        return GitHubGetAutomationRevisionResponseSnapshotBuilder.builder()
-                .id("id")
-                .name("name")
-                .enabled(true)
-                .type(GitHubAutomationType.PERSONAL)
-                .requireActorWritePermission(true)
-                .triggers(automationTriggers())
-                .prompt("prompt")
-                .tools(List.of("tools"))
-                .model("model")
-                .reasoningEffort("reasoning_effort")
-                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
-                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
-                .createdBy(getAutomationRevisionResponseSnapshotCreatedBy())
-                .build();
-    }
-
-    static GitHubGetAutomationRevisionResponse getAutomationRevisionResponse() {
-        return GitHubGetAutomationRevisionResponseBuilder.builder()
-                .id("id")
-                .automationId("automation_id")
-                .revisionNumber(1L)
-                .changeType(GitHubAutomationRevisionChangeType.CREATED)
-                .creator(getAutomationRevisionResponseCreator())
-                .editor(getAutomationRevisionResponseEditor())
-                .editorType(GitHubAutomationRevisionEditorType.USER)
-                .changedAt(Instant.parse("2026-01-01T00:00:00Z"))
-                .restoredFromRevisionId("restored_from_revision_id")
-                .snapshot(getAutomationRevisionResponseSnapshot())
-                .build();
-    }
-
-    static GitHubListAutomationRevisionsRevisionSnapshotCreatedBy listAutomationRevisionsRevisionSnapshotCreatedBy() {
-        return GitHubListAutomationRevisionsRevisionSnapshotCreatedByBuilder.builder()
-                .id(1L)
-                .build();
-    }
-
-    static GitHubListAutomationRevisionsRevisionSnapshot listAutomationRevisionsRevisionSnapshot() {
-        return GitHubListAutomationRevisionsRevisionSnapshotBuilder.builder()
-                .id("id")
-                .name("name")
-                .enabled(true)
-                .type(GitHubAutomationType.PERSONAL)
-                .requireActorWritePermission(true)
-                .triggers(automationTriggers())
-                .prompt("prompt")
-                .tools(List.of("tools"))
-                .model("model")
-                .reasoningEffort("reasoning_effort")
-                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
-                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
-                .createdBy(listAutomationRevisionsRevisionSnapshotCreatedBy())
-                .build();
-    }
-
-    static GitHubListAutomationRevisionsRevision listAutomationRevisionsRevision() {
-        return GitHubListAutomationRevisionsRevisionBuilder.builder()
-                .id("id")
-                .automationId("automation_id")
-                .revisionNumber(1L)
-                .changeType(GitHubAutomationRevisionChangeType.CREATED)
-                .creator(listAutomationRevisionsRevisionCreator())
-                .editor(listAutomationRevisionsRevisionEditor())
-                .editorType(GitHubAutomationRevisionEditorType.USER)
-                .changedAt(Instant.parse("2026-01-01T00:00:00Z"))
-                .restoredFromRevisionId("restored_from_revision_id")
-                .snapshot(listAutomationRevisionsRevisionSnapshot())
-                .build();
-    }
-
-    static GitHubListAutomationRevisionsResponse listAutomationRevisionsResponse() {
-        return new GitHubListAutomationRevisionsResponse(List.of(listAutomationRevisionsRevision()));
     }
 }

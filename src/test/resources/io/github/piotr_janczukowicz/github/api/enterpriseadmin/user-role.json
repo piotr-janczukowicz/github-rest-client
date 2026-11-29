@@ -1,6 +1,6 @@
 {
-  "display": "User",
-  "type": "user",
+  "display": "display",
+  "type": "type",
   "value": "user",
   "primary": true
 }

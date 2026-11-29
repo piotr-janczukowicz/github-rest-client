@@ -1,52 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Sets the state of the code scanning alert. */
-@CatalogSchema("components/schemas/code-scanning-alert-set-state")
 public enum GitHubCodeScanningAlertSetState {
     OPEN("open"),
     DISMISSED("dismissed");
 
-    private static final EnumUtils.WireIndex<GitHubCodeScanningAlertSetState> WIRE_INDEX =
-            EnumUtils.index(GitHubCodeScanningAlertSetState.class, GitHubCodeScanningAlertSetState::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCodeScanningAlertSetState> VALUE_INDEX =
+            EnumUtils.index(GitHubCodeScanningAlertSetState.class, GitHubCodeScanningAlertSetState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeScanningAlertSetState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeScanningAlertSetState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves code scanning alert set state from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodeScanningAlertSetState
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known code scanning alert set state
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCodeScanningAlertSetState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub code scanning alert set state: " + value));
+    public static GitHubCodeScanningAlertSetState of(final String value) {
+        return VALUE_INDEX.require(value, "code scanning alert set state");
     }
 }

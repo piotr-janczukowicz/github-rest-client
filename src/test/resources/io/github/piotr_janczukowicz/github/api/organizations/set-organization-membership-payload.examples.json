@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1memberships~1{username}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "role": "member"
+      }
+    }
+  ]
+}

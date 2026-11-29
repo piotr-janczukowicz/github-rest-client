@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1actions~1runners~1{runner_id}~1labels/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "labels": [
+          "gpu",
+          "accelerated"
+        ]
+      }
+    }
+  ]
+}

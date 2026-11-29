@@ -1,227 +1,211 @@
 package io.github.piotr_janczukowicz.github.api.collaborators;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LINK;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.collaboratorsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.linkNext;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubCollaboratorsInvitationsApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final long INVITATION_ID = 42L;
-
-    private static final String REPO_COLLECTION_PATH = "/repos/octocat/Hello-World/invitations";
-    private static final String REPO_ITEM_PATH = "/repos/octocat/Hello-World/invitations/42";
-    private static final String USER_COLLECTION_PATH = "/user/repository_invitations";
-    private static final String USER_ITEM_PATH = "/user/repository_invitations/42";
-
-    private static final JsonType<List<GitHubRepositoryInvitation>> INVITATIONS_TYPE =
-            JsonTypes.listOf(GitHubRepositoryInvitation.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubCollaboratorsInvitationsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubCollaboratorsInvitationsApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubCollaboratorsInvitationsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubCollaboratorsInvitationsApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listInvitations_shouldReturnInvitations_whenResponseIsOk() throws Exception {
+    void listInvitations_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                REPO_COLLECTION_PATH,
-                okJson(listJsonBytes(
-                        GitHubCollaboratorsInvitationsApiIntegrationTest.class, "repository-invitation.json")));
+                "/repos/owner/repo/invitations",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubRepositoryInvitation.class, "repository-invitation.json")
+                                + "]")
+                        .header("Link", "<" + base + "/repos/owner/repo/invitations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubRepositoryInvitation.class, "repository-invitation.json") + "]"));
 
-        final GitHubPage<GitHubRepositoryInvitation> page;
-        try (final GitHubApiWireMockSupport.CollaboratorsApiClient api = collaboratorsApi(HTTP)) {
-            page = api.api().invitations().listInvitations(OWNER, REPO);
-        }
+        final List<GitHubRepositoryInvitation> items =
+                call(api -> api.listInvitations("owner", "repo").all());
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedInvitations());
-        HTTP.verifyRequested(GET, REPO_COLLECTION_PATH);
-        HTTP.verifyQueryParam(GET, REPO_COLLECTION_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, REPO_COLLECTION_PATH, "per_page", "100");
+        assertThat(items)
+                .containsExactly(
+                        CollaboratorsCatalogFixtures.repositoryInvitation(),
+                        CollaboratorsCatalogFixtures.repositoryInvitation());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/invitations", 2);
     }
 
     @Test
-    void listInvitations_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
-        assertFollowsLinkNext(REPO_COLLECTION_PATH, api -> api.invitations().listInvitations(OWNER, REPO));
-    }
-
-    @Test
-    void listInvitations_shouldSendPageAndPerPage_whenCustomGitHubPageNumberRequest() throws Exception {
-        HTTP.stub(
-                GET,
-                REPO_COLLECTION_PATH,
-                okJson(listJsonBytes(
-                        GitHubCollaboratorsInvitationsApiIntegrationTest.class, "repository-invitation.json")));
-
-        try (final GitHubApiWireMockSupport.CollaboratorsApiClient api = collaboratorsApi(HTTP)) {
-            api.api().invitations().listInvitations(OWNER, REPO, GitHubPageNumberRequest.of(2, 10));
-        }
-
-        HTTP.verifyQueryParam(GET, REPO_COLLECTION_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, REPO_COLLECTION_PATH, "per_page", "10");
-    }
-
-    @Test
-    void updateInvitation_shouldReturnInvitation_whenResponseIsOk() throws Exception {
+    void updateInvitation_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                REPO_ITEM_PATH,
-                okJson(jsonBytes(
-                        GitHubCollaboratorsInvitationsApiIntegrationTest.class, "repository-invitation.json")));
-        final GitHubUpdateRepositoryInvitationPayload payload =
-                CollaboratorsCatalogFixtures.updateRepositoryInvitationPayload();
+                "/repos/owner/repo/invitations/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubRepositoryInvitation.class, "repository-invitation.json")));
 
-        final GitHubRepositoryInvitation invitation;
-        try (final GitHubApiWireMockSupport.CollaboratorsApiClient api = collaboratorsApi(HTTP)) {
-            invitation = api.api().invitations().updateInvitation(OWNER, REPO, INVITATION_ID, payload);
-        }
+        final GitHubRepositoryInvitation result = call(api -> api.updateInvitation(
+                "owner", "repo", 3_000_000_000L, CollaboratorsCatalogFixtures.updateRepositoryInvitationPayload()));
 
-        final GitHubRepositoryInvitation expected = CODEC.decode(
-                jsonBytes(GitHubCollaboratorsInvitationsApiIntegrationTest.class, "repository-invitation.json"),
-                GitHubRepositoryInvitation.class);
-
-        assertThat(invitation).isEqualTo(expected);
-        HTTP.verifyRequested(PATCH, REPO_ITEM_PATH);
-        HTTP.verifyHeader(PATCH, REPO_ITEM_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, REPO_ITEM_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CollaboratorsCatalogFixtures.repositoryInvitation());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/invitations/3000000000");
+        HTTP.verifyBody(
+                PATCH,
+                "/repos/owner/repo/invitations/3000000000",
+                GitHubApiStubSupport.json(CollaboratorsCatalogFixtures.updateRepositoryInvitationPayload()));
+        HTTP.verifyHeader(PATCH, "/repos/owner/repo/invitations/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteInvitation_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, REPO_ITEM_PATH, noContent());
+    void updateInvitation_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/repos/owner/repo/invitations/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCollaboratorsInvitationsApi, Object> request = api -> api.updateInvitation(
+                "owner", "repo", 3_000_000_000L, CollaboratorsCatalogFixtures.updateRepositoryInvitationPayload());
 
-        try (final GitHubApiWireMockSupport.CollaboratorsApiClient api = collaboratorsApi(HTTP)) {
-            api.api().invitations().deleteInvitation(OWNER, REPO, INVITATION_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, REPO_ITEM_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/invitations/3000000000");
     }
 
     @Test
-    void listInvitationsForAuthenticatedUser_shouldReturnInvitations_whenResponseIsOk() throws Exception {
+    void updateInvitationWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/repos/owner/repo/invitations/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubRepositoryInvitation.class, "repository-invitation.json")));
+
+        final GitHubRepositoryInvitation result = call(api -> api.updateInvitation("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).isEqualTo(CollaboratorsCatalogFixtures.repositoryInvitation());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/invitations/3000000000");
+        HTTP.verifyAbsentBody(PATCH, "/repos/owner/repo/invitations/3000000000");
+    }
+
+    @Test
+    void updateInvitationWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/repos/owner/repo/invitations/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCollaboratorsInvitationsApi, Object> request =
+                api -> api.updateInvitation("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/invitations/3000000000");
+    }
+
+    @Test
+    void deleteInvitation_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/invitations/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteInvitation("owner", "repo", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/invitations/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/invitations/3000000000");
+    }
+
+    @Test
+    void deleteInvitation_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/invitations/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCollaboratorsInvitationsApi> request =
+                api -> api.deleteInvitation("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/invitations/3000000000");
+    }
+
+    @Test
+    void listInvitationsForAuthenticatedUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                USER_COLLECTION_PATH,
-                okJson(listJsonBytes(
-                        GitHubCollaboratorsInvitationsApiIntegrationTest.class, "repository-invitation.json")));
+                "/user/repository_invitations",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubRepositoryInvitation.class, "repository-invitation.json")
+                                + "]")
+                        .header("Link", "<" + base + "/user/repository_invitations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubRepositoryInvitation.class, "repository-invitation.json") + "]"));
 
-        final GitHubPage<GitHubRepositoryInvitation> page;
-        try (final GitHubApiWireMockSupport.CollaboratorsApiClient api = collaboratorsApi(HTTP)) {
-            page = api.api().invitations().listInvitationsForAuthenticatedUser();
-        }
+        final List<GitHubRepositoryInvitation> items =
+                call(api -> api.listInvitationsForAuthenticatedUser().all());
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedInvitations());
-        HTTP.verifyRequested(GET, USER_COLLECTION_PATH);
-        HTTP.verifyQueryParam(GET, USER_COLLECTION_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, USER_COLLECTION_PATH, "per_page", "100");
+        assertThat(items)
+                .containsExactly(
+                        CollaboratorsCatalogFixtures.repositoryInvitation(),
+                        CollaboratorsCatalogFixtures.repositoryInvitation());
+        HTTP.verifyRequested(GET, "/user/repository_invitations", 2);
     }
 
     @Test
-    void listInvitationsForAuthenticatedUser_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
-        assertFollowsLinkNext(USER_COLLECTION_PATH, api -> api.invitations().listInvitationsForAuthenticatedUser());
+    void acceptInvitationForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PATCH, "/user/repository_invitations/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.acceptInvitationForAuthenticatedUser(3_000_000_000L));
+
+        HTTP.verifyRequested(PATCH, "/user/repository_invitations/3000000000");
+        HTTP.verifyAbsentBody(PATCH, "/user/repository_invitations/3000000000");
     }
 
     @Test
-    void listInvitationsForAuthenticatedUser_shouldSendPageAndPerPage_whenCustomGitHubPageNumberRequest()
-            throws Exception {
-        HTTP.stub(
-                GET,
-                USER_COLLECTION_PATH,
-                okJson(listJsonBytes(
-                        GitHubCollaboratorsInvitationsApiIntegrationTest.class, "repository-invitation.json")));
+    void acceptInvitationForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/user/repository_invitations/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCollaboratorsInvitationsApi> request =
+                api -> api.acceptInvitationForAuthenticatedUser(3_000_000_000L);
 
-        try (final GitHubApiWireMockSupport.CollaboratorsApiClient api = collaboratorsApi(HTTP)) {
-            api.api().invitations().listInvitationsForAuthenticatedUser(GitHubPageNumberRequest.of(2, 10));
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyQueryParam(GET, USER_COLLECTION_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, USER_COLLECTION_PATH, "per_page", "10");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/user/repository_invitations/3000000000");
     }
 
     @Test
-    void acceptInvitationForAuthenticatedUser_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PATCH, USER_ITEM_PATH, noContent());
+    void declineInvitationForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/user/repository_invitations/3000000000", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.CollaboratorsApiClient api = collaboratorsApi(HTTP)) {
-            api.api().invitations().acceptInvitationForAuthenticatedUser(INVITATION_ID);
-        }
+        run(api -> api.declineInvitationForAuthenticatedUser(3_000_000_000L));
 
-        HTTP.verifyRequested(PATCH, USER_ITEM_PATH);
+        HTTP.verifyRequested(DELETE, "/user/repository_invitations/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/user/repository_invitations/3000000000");
     }
 
     @Test
-    void declineInvitationForAuthenticatedUser_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, USER_ITEM_PATH, noContent());
+    void declineInvitationForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/user/repository_invitations/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCollaboratorsInvitationsApi> request =
+                api -> api.declineInvitationForAuthenticatedUser(3_000_000_000L);
 
-        try (final GitHubApiWireMockSupport.CollaboratorsApiClient api = collaboratorsApi(HTTP)) {
-            api.api().invitations().declineInvitationForAuthenticatedUser(INVITATION_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(DELETE, USER_ITEM_PATH);
-    }
-
-    private static List<GitHubRepositoryInvitation> expectedInvitations() {
-        return CODEC.decode(
-                listJsonBytes(GitHubCollaboratorsInvitationsApiIntegrationTest.class, "repository-invitation.json"),
-                INVITATIONS_TYPE);
-    }
-
-    private static void assertFollowsLinkNext(final String path, final InvitationsPageLoader loader) throws Exception {
-        HTTP.stub(
-                GET,
-                path,
-                okJson(listJsonBytes(
-                                GitHubCollaboratorsInvitationsApiIntegrationTest.class, "repository-invitation.json"))
-                        .header(LINK, linkNext(HTTP.uri(path + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(listJsonBytes(
-                        GitHubCollaboratorsInvitationsApiIntegrationTest.class, "repository-invitation.json")));
-
-        final GitHubPage<GitHubRepositoryInvitation> first;
-        final Optional<GitHubPage<GitHubRepositoryInvitation>> second;
-        final Optional<GitHubPage<GitHubRepositoryInvitation>> third;
-        try (final GitHubApiWireMockSupport.CollaboratorsApiClient api = collaboratorsApi(HTTP)) {
-            first = loader.load(api.api());
-            second = first.next();
-            third = second.isPresent() ? second.get().next() : Optional.empty();
-        }
-
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactlyElementsOf(expectedInvitations());
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactlyElementsOf(expectedInvitations());
-            softly.assertThat(third).isEmpty();
-        });
-        HTTP.verifyRequested(GET, path, 2);
-    }
-
-    @FunctionalInterface
-    private interface InvitationsPageLoader {
-        GitHubPage<GitHubRepositoryInvitation> load(GitHubCollaboratorsApi api) throws Exception;
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/user/repository_invitations/3000000000");
     }
 }

@@ -1,37 +1,25 @@
 package io.github.piotr_janczukowicz.github.api.pages;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LINK;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.accepted;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.forbidden;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.linkNext;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.pagesApi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
-import io.github.piotr_janczukowicz.github.client.exception.GitHubForbiddenException;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
+import io.github.piotr_janczukowicz.http.client.HttpAcceptedPolling;
+import io.github.piotr_janczukowicz.http.client.HttpComputed;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -40,331 +28,354 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubPagesApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final long BUILD_ID = 1L;
-    private static final String DEPLOYMENT_ID = "4fd754f7e594640989b406850d0bc8f06a121251";
-
-    private static final String PAGES_PATH = "/repos/octocat/Hello-World/pages";
-    private static final String BUILDS_PATH = "/repos/octocat/Hello-World/pages/builds";
-    private static final String BUILD_ITEM_PATH = "/repos/octocat/Hello-World/pages/builds/1";
-    private static final String BUILD_LATEST_PATH = "/repos/octocat/Hello-World/pages/builds/latest";
-    private static final String HEALTH_PATH = "/repos/octocat/Hello-World/pages/health";
-    private static final String DEPLOYMENTS_PATH = "/repos/octocat/Hello-World/pages/deployments";
-    private static final String DEPLOYMENT_ITEM_PATH =
-            "/repos/octocat/Hello-World/pages/deployments/4fd754f7e594640989b406850d0bc8f06a121251";
-    private static final String DEPLOYMENT_CANCEL_PATH =
-            "/repos/octocat/Hello-World/pages/deployments/4fd754f7e594640989b406850d0bc8f06a121251/cancel";
-
-    private static final JsonType<List<GitHubPageBuild>> PAGE_BUILDS_TYPE = JsonTypes.listOf(GitHubPageBuild.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void getPages_shouldReturnSite_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, PAGES_PATH, okJson(jsonBytes(GitHubPagesApiIntegrationTest.class, "pages-site.json")));
-
-        final Optional<GitHubPagesSite> site;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            site = api.api().getPages(OWNER, REPO);
+    private static <R> R call(final IoFunction<GitHubPagesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubPagesApi(GitHubCaller.of(client)));
         }
+    }
 
-        final GitHubPagesSite expected =
-                CODEC.decode(jsonBytes(GitHubPagesApiIntegrationTest.class, "pages-site.json"), GitHubPagesSite.class);
-
-        assertThat(site).contains(expected);
-        HTTP.verifyRequested(GET, PAGES_PATH);
+    private static void run(final IoConsumer<GitHubPagesApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubPagesApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void getPages_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, PAGES_PATH, notFound());
-
-        final Optional<GitHubPagesSite> site;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            site = api.api().getPages(OWNER, REPO);
-        }
-
-        assertThat(site).isEmpty();
-        HTTP.verifyRequested(GET, PAGES_PATH);
-    }
-
-    @Test
-    void createPagesSite_shouldReturnSite_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, PAGES_PATH, createdJson(jsonBytes(GitHubPagesApiIntegrationTest.class, "pages-site.json")));
-        final GitHubCreatePagesSitePayload payload = PagesCatalogFixtures.createPagesSitePayload();
-
-        final GitHubPagesSite site;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            site = api.api().createPagesSite(OWNER, REPO, payload);
-        }
-
-        final GitHubPagesSite expected =
-                CODEC.decode(jsonBytes(GitHubPagesApiIntegrationTest.class, "pages-site.json"), GitHubPagesSite.class);
-
-        assertThat(site).isEqualTo(expected);
-        HTTP.verifyRequested(POST, PAGES_PATH);
-        HTTP.verifyHeader(POST, PAGES_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, PAGES_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void updateInformationAboutPagesSite_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, PAGES_PATH, noContent());
-        final GitHubUpdatePagesSitePayload payload = PagesCatalogFixtures.updatePagesSitePayload();
-
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            api.api().updateInformationAboutPagesSite(OWNER, REPO, payload);
-        }
-
-        HTTP.verifyRequested(PUT, PAGES_PATH);
-        HTTP.verifyHeader(PUT, PAGES_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, PAGES_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void deletePagesSite_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, PAGES_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            api.api().deletePagesSite(OWNER, REPO);
-        }
-
-        HTTP.verifyRequested(DELETE, PAGES_PATH);
-    }
-
-    @Test
-    void listPagesBuilds_shouldReturnBuilds_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, BUILDS_PATH, okJson(listJsonBytes(GitHubPagesApiIntegrationTest.class, "page-build.json")));
-
-        final GitHubPage<GitHubPageBuild> page;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            page = api.api().listPagesBuilds(OWNER, REPO);
-        }
-
-        assertThat(page.items()).containsExactlyElementsOf(expectedBuilds());
-        HTTP.verifyRequested(GET, BUILDS_PATH);
-        HTTP.verifyQueryParam(GET, BUILDS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, BUILDS_PATH, "per_page", "100");
-    }
-
-    @Test
-    void listPagesBuilds_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
+    void getPages_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                BUILDS_PATH,
-                okJson(listJsonBytes(GitHubPagesApiIntegrationTest.class, "page-build.json"))
-                        .header(LINK, linkNext(HTTP.uri(BUILDS_PATH + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(listJsonBytes(GitHubPagesApiIntegrationTest.class, "page-build.json")));
+                "/repos/owner/repo/pages",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubPagesSite.class, "pages-site.json")));
 
-        final GitHubPage<GitHubPageBuild> first;
-        final Optional<GitHubPage<GitHubPageBuild>> second;
-        final Optional<GitHubPage<GitHubPageBuild>> third;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            first = api.api().listPagesBuilds(OWNER, REPO);
-            second = first.next();
-            third = second.isPresent() ? second.get().next() : Optional.empty();
-        }
+        final Optional<GitHubPagesSite> result = call(api -> api.getPages("owner", "repo"));
 
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactlyElementsOf(expectedBuilds());
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactlyElementsOf(expectedBuilds());
-            softly.assertThat(third).isEmpty();
-        });
-        HTTP.verifyRequested(GET, BUILDS_PATH, 2);
+        assertThat(result).contains(PagesCatalogFixtures.pagesSite());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pages");
     }
 
     @Test
-    void listPagesBuilds_shouldSendPageAndPerPage_whenCustomGitHubPageNumberRequest() throws Exception {
-        HTTP.stub(GET, BUILDS_PATH, okJson(listJsonBytes(GitHubPagesApiIntegrationTest.class, "page-build.json")));
+    void getPages_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/pages", GitHubApiStubSupport.notFound());
 
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            api.api().listPagesBuilds(OWNER, REPO, GitHubPageNumberRequest.of(2, 10));
-        }
+        final Optional<GitHubPagesSite> result = call(api -> api.getPages("owner", "repo"));
 
-        HTTP.verifyQueryParam(GET, BUILDS_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, BUILDS_PATH, "per_page", "10");
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages");
     }
 
     @Test
-    void getPagesBuild_shouldReturnBuild_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, BUILD_ITEM_PATH, okJson(jsonBytes(GitHubPagesApiIntegrationTest.class, "page-build.json")));
-
-        final GitHubPageBuild build;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            build = api.api().getPagesBuild(OWNER, REPO, BUILD_ID).orElseThrow();
-        }
-
-        final GitHubPageBuild expected =
-                CODEC.decode(jsonBytes(GitHubPagesApiIntegrationTest.class, "page-build.json"), GitHubPageBuild.class);
-
-        assertThat(build).isEqualTo(expected);
-        HTTP.verifyRequested(GET, BUILD_ITEM_PATH);
-    }
-
-    @Test
-    void getLatestPagesBuild_shouldReturnBuild_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, BUILD_LATEST_PATH, okJson(jsonBytes(GitHubPagesApiIntegrationTest.class, "page-build.json")));
-
-        final GitHubPageBuild build;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            build = api.api().getLatestPagesBuild(OWNER, REPO);
-        }
-
-        final GitHubPageBuild expected =
-                CODEC.decode(jsonBytes(GitHubPagesApiIntegrationTest.class, "page-build.json"), GitHubPageBuild.class);
-
-        assertThat(build).isEqualTo(expected);
-        HTTP.verifyRequested(GET, BUILD_LATEST_PATH);
-    }
-
-    @Test
-    void requestPagesBuild_shouldReturnStatus_whenResponseIsCreated() throws Exception {
+    void createPagesSite_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                BUILDS_PATH,
-                createdJson(jsonBytes(GitHubPagesApiIntegrationTest.class, "page-build-status.json")));
+                "/repos/owner/repo/pages",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubPagesSite.class, "pages-site.json")));
 
-        final GitHubPageBuildStatus status;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            status = api.api().requestPagesBuild(OWNER, REPO);
-        }
+        final GitHubPagesSite result =
+                call(api -> api.createPagesSite("owner", "repo", PagesCatalogFixtures.createPagesSitePayload()));
 
-        final GitHubPageBuildStatus expected = CODEC.decode(
-                jsonBytes(GitHubPagesApiIntegrationTest.class, "page-build-status.json"), GitHubPageBuildStatus.class);
-
-        assertThat(status).isEqualTo(expected);
-        HTTP.verifyRequested(POST, BUILDS_PATH);
+        assertThat(result).isEqualTo(PagesCatalogFixtures.pagesSite());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pages");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/pages",
+                GitHubApiStubSupport.json(PagesCatalogFixtures.createPagesSitePayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/pages", "Content-Type", "application/json");
     }
 
     @Test
-    void getPagesHealthCheck_shouldReturnHealth_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, HEALTH_PATH, okJson(jsonBytes(GitHubPagesApiIntegrationTest.class, "pages-health-check.json")));
+    void createPagesSite_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/pages", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPagesApi, Object> request =
+                api -> api.createPagesSite("owner", "repo", PagesCatalogFixtures.createPagesSitePayload());
 
-        final Optional<GitHubPagesHealthCheck> health;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            health = api.api().getPagesHealthCheck(OWNER, REPO);
-        }
-
-        final GitHubPagesHealthCheck expected = CODEC.decode(
-                jsonBytes(GitHubPagesApiIntegrationTest.class, "pages-health-check.json"),
-                GitHubPagesHealthCheck.class);
-
-        assertThat(health).contains(expected);
-        HTTP.verifyRequested(GET, HEALTH_PATH);
-    }
-
-    @Test
-    void getPagesHealthCheck_shouldReturnEmpty_whenResponseIsAccepted() throws Exception {
-        HTTP.stub(GET, HEALTH_PATH, accepted());
-
-        final Optional<GitHubPagesHealthCheck> health;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            health = api.api().getPagesHealthCheck(OWNER, REPO);
-        }
-
-        assertThat(health).isEmpty();
-        HTTP.verifyRequested(GET, HEALTH_PATH);
-    }
-
-    @Test
-    void getPagesHealthCheck_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, HEALTH_PATH, notFound());
-
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            final GitHubPagesApi facade = api.api();
-
-            thrown = catchThrowable(() -> facade.getPagesHealthCheck(OWNER, REPO));
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, HEALTH_PATH);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pages");
     }
 
     @Test
-    void getPagesHealthCheck_shouldThrow_whenResponseIsForbidden() throws Exception {
-        HTTP.stub(GET, HEALTH_PATH, forbidden());
+    void updateInformationAboutPagesSite_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/repos/owner/repo/pages", GitHubApiStubSupport.noContent());
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            final GitHubPagesApi facade = api.api();
+        run(api -> api.updateInformationAboutPagesSite("owner", "repo", PagesCatalogFixtures.updatePagesSitePayload()));
 
-            thrown = catchThrowable(() -> facade.getPagesHealthCheck(OWNER, REPO));
-        }
-
-        assertThat(thrown).isInstanceOf(GitHubForbiddenException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/pages");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/pages",
+                GitHubApiStubSupport.json(PagesCatalogFixtures.updatePagesSitePayload()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/pages", "Content-Type", "application/json");
     }
 
     @Test
-    void createPagesDeployment_shouldReturnDeployment_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                POST,
-                DEPLOYMENTS_PATH,
-                okJson(jsonBytes(GitHubPagesApiIntegrationTest.class, "pages-deployment.json")));
-        final GitHubCreatePagesDeploymentPayload payload = PagesCatalogFixtures.createPagesDeploymentPayload();
+    void updateInformationAboutPagesSite_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/repos/owner/repo/pages", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubPagesApi> request = api ->
+                api.updateInformationAboutPagesSite("owner", "repo", PagesCatalogFixtures.updatePagesSitePayload());
 
-        final GitHubPagesDeployment deployment;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            deployment = api.api().createPagesDeployment(OWNER, REPO, payload);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        final GitHubPagesDeployment expected = CODEC.decode(
-                jsonBytes(GitHubPagesApiIntegrationTest.class, "pages-deployment.json"), GitHubPagesDeployment.class);
-
-        assertThat(deployment).isEqualTo(expected);
-        HTTP.verifyRequested(POST, DEPLOYMENTS_PATH);
-        HTTP.verifyHeader(POST, DEPLOYMENTS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, DEPLOYMENTS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/pages");
     }
 
     @Test
-    void getPagesDeployment_shouldReturnStatus_whenResponseIsOk() throws Exception {
+    void deletePagesSite_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/pages", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deletePagesSite("owner", "repo"));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/pages");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/pages");
+    }
+
+    @Test
+    void deletePagesSite_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/pages", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubPagesApi> request = api -> api.deletePagesSite("owner", "repo");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/pages");
+    }
+
+    @Test
+    void listPagesBuilds_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                DEPLOYMENT_ITEM_PATH,
-                okJson(jsonBytes(GitHubPagesApiIntegrationTest.class, "pages-deployment-status.json")));
+                "/repos/owner/repo/pages/builds",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubPageBuild.class, "page-build.json") + "]")
+                        .header("Link", "<" + base + "/repos/owner/repo/pages/builds?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubPageBuild.class, "page-build.json") + "]"));
 
-        final Optional<GitHubPagesDeploymentStatusResponse> status;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            status = api.api().getPagesDeployment(OWNER, REPO, DEPLOYMENT_ID);
-        }
+        final List<GitHubPageBuild> items =
+                call(api -> api.listPagesBuilds("owner", "repo").all());
 
-        final GitHubPagesDeploymentStatusResponse expected = CODEC.decode(
-                jsonBytes(GitHubPagesApiIntegrationTest.class, "pages-deployment-status.json"),
-                GitHubPagesDeploymentStatusResponse.class);
-
-        assertThat(status).contains(expected);
-        HTTP.verifyRequested(GET, DEPLOYMENT_ITEM_PATH);
+        assertThat(items).containsExactly(PagesCatalogFixtures.pageBuild(), PagesCatalogFixtures.pageBuild());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages/builds", 2);
     }
 
     @Test
-    void getPagesDeployment_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, DEPLOYMENT_ITEM_PATH, notFound());
+    void requestPagesBuild_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/pages/builds",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPageBuildStatus.class, "page-build-status.json")));
 
-        final Optional<GitHubPagesDeploymentStatusResponse> status;
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            status = api.api().getPagesDeployment(OWNER, REPO, DEPLOYMENT_ID);
-        }
+        final GitHubPageBuildStatus result = call(api -> api.requestPagesBuild("owner", "repo"));
 
-        assertThat(status).isEmpty();
-        HTTP.verifyRequested(GET, DEPLOYMENT_ITEM_PATH);
+        assertThat(result).isEqualTo(PagesCatalogFixtures.pageBuildStatus());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pages/builds");
+        HTTP.verifyAbsentBody(POST, "/repos/owner/repo/pages/builds");
     }
 
     @Test
-    void cancelPagesDeployment_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(POST, DEPLOYMENT_CANCEL_PATH, noContent());
+    void requestPagesBuild_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/pages/builds", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPagesApi, Object> request = api -> api.requestPagesBuild("owner", "repo");
 
-        try (final GitHubApiWireMockSupport.PagesApiClient api = pagesApi(HTTP)) {
-            api.api().cancelPagesDeployment(OWNER, REPO, DEPLOYMENT_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(POST, DEPLOYMENT_CANCEL_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pages/builds");
     }
 
-    private static List<GitHubPageBuild> expectedBuilds() {
-        return CODEC.decode(listJsonBytes(GitHubPagesApiIntegrationTest.class, "page-build.json"), PAGE_BUILDS_TYPE);
+    @Test
+    void getLatestPagesBuild_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/pages/builds/latest",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubPageBuild.class, "page-build.json")));
+
+        final GitHubPageBuild result = call(api -> api.getLatestPagesBuild("owner", "repo"));
+
+        assertThat(result).isEqualTo(PagesCatalogFixtures.pageBuild());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages/builds/latest");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pages/builds/latest");
+    }
+
+    @Test
+    void getLatestPagesBuild_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/pages/builds/latest", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPagesApi, Object> request = api -> api.getLatestPagesBuild("owner", "repo");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages/builds/latest");
+    }
+
+    @Test
+    void getPagesBuild_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/pages/builds/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubPageBuild.class, "page-build.json")));
+
+        final Optional<GitHubPageBuild> result = call(api -> api.getPagesBuild("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).contains(PagesCatalogFixtures.pageBuild());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages/builds/3000000000");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pages/builds/3000000000");
+    }
+
+    @Test
+    void getPagesBuild_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/pages/builds/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubPageBuild> result = call(api -> api.getPagesBuild("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages/builds/3000000000");
+    }
+
+    @Test
+    void createPagesDeployment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/pages/deployments",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPagesDeployment.class, "pages-deployment.json")));
+
+        final GitHubPagesDeployment result = call(
+                api -> api.createPagesDeployment("owner", "repo", PagesCatalogFixtures.createPagesDeploymentPayload()));
+
+        assertThat(result).isEqualTo(PagesCatalogFixtures.pagesDeployment());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pages/deployments");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/pages/deployments",
+                GitHubApiStubSupport.json(PagesCatalogFixtures.createPagesDeploymentPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/pages/deployments", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createPagesDeployment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/pages/deployments", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPagesApi, Object> request =
+                api -> api.createPagesDeployment("owner", "repo", PagesCatalogFixtures.createPagesDeploymentPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pages/deployments");
+    }
+
+    @Test
+    void getPagesDeployment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/pages/deployments/pages_deployment_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubPagesDeploymentStatusResponse.class, "pages-deployment-status-response.json")));
+
+        final Optional<GitHubPagesDeploymentStatusResponse> result =
+                call(api -> api.getPagesDeployment("owner", "repo", "pages_deployment_id"));
+
+        assertThat(result).contains(PagesCatalogFixtures.pagesDeploymentStatusResponse());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages/deployments/pages_deployment_id");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pages/deployments/pages_deployment_id");
+    }
+
+    @Test
+    void getPagesDeployment_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/pages/deployments/pages_deployment_id", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubPagesDeploymentStatusResponse> result =
+                call(api -> api.getPagesDeployment("owner", "repo", "pages_deployment_id"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages/deployments/pages_deployment_id");
+    }
+
+    @Test
+    void cancelPagesDeployment_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/pages/deployments/pages_deployment_id/cancel",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.cancelPagesDeployment("owner", "repo", "pages_deployment_id"));
+
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pages/deployments/pages_deployment_id/cancel");
+        HTTP.verifyAbsentBody(POST, "/repos/owner/repo/pages/deployments/pages_deployment_id/cancel");
+    }
+
+    @Test
+    void cancelPagesDeployment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/pages/deployments/pages_deployment_id/cancel",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubPagesApi> request =
+                api -> api.cancelPagesDeployment("owner", "repo", "pages_deployment_id");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pages/deployments/pages_deployment_id/cancel");
+    }
+
+    @Test
+    void getPagesHealthCheck_shouldReturnTheResult_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/pages/health",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPagesHealthCheck.class, "pages-health-check.json")));
+
+        final Optional<GitHubPagesHealthCheck> result = call(api -> api.getPagesHealthCheck("owner", "repo"));
+
+        assertThat(result).contains(PagesCatalogFixtures.pagesHealthCheck());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages/health");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pages/health");
+    }
+
+    @Test
+    void getPagesHealthCheck_shouldReturnNothing_whenResponseIsAccepted() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/pages/health", StubHttpServer.status(202));
+
+        final Optional<GitHubPagesHealthCheck> result = call(api -> api.getPagesHealthCheck("owner", "repo"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages/health");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pages/health");
+    }
+
+    @Test
+    void getPagesHealthCheck_shouldReturnReady_whenResponseIsOkAndPollingIsGiven() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/pages/health",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubPagesHealthCheck.class, "pages-health-check.json")));
+
+        final HttpComputed<GitHubPagesHealthCheck> result =
+                call(api -> api.getPagesHealthCheck("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO)));
+
+        assertThat(result).isEqualTo(new HttpComputed.Ready<>(PagesCatalogFixtures.pagesHealthCheck()));
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages/health");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pages/health");
+    }
+
+    @Test
+    void getPagesHealthCheck_shouldReturnNotReady_whenResponseStaysAccepted() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/pages/health", StubHttpServer.status(202));
+
+        final HttpComputed<GitHubPagesHealthCheck> result =
+                call(api -> api.getPagesHealthCheck("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO)));
+
+        assertThat(result).isInstanceOf(HttpComputed.NotReady.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pages/health");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pages/health");
     }
 }

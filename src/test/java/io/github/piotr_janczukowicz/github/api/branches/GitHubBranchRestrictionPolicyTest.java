@@ -4,30 +4,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubBranchRestrictionPolicyTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final String uri = "https://example.com";
-
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubBranchRestrictionPolicy(null, uri, uri, uri, List.of(), List.of(), List.of()));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static GitHubBranchRestrictionPolicyBuilder valid() {
+        return GitHubBranchRestrictionPolicyBuilder.builder(BranchesCatalogFixtures.branchRestrictionPolicy());
     }
 
-    @Test
-    void constructor_shouldCopyUsers_whenUsersProvided() {
-        final String uri = "https://example.com";
-        final GitHubBranchRestrictionPolicyUser user = BranchesCatalogFixtures.branchRestrictionPolicyUser();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("usersUrl", valid().usersUrl(null)),
+                Arguments.of("teamsUrl", valid().teamsUrl(null)),
+                Arguments.of("appsUrl", valid().appsUrl(null)),
+                Arguments.of("users", valid().users(null)),
+                Arguments.of("teams", valid().teams(null)),
+                Arguments.of("apps", valid().apps(null)));
+    }
 
-        final GitHubBranchRestrictionPolicy policy =
-                new GitHubBranchRestrictionPolicy(uri, uri, uri, uri, List.of(user), List.of(), List.of());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubBranchRestrictionPolicyBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(policy.users()).containsExactly(user);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

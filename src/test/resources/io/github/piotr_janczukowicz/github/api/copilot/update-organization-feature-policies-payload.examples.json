@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1orgs~1{org}~1copilot~1feature-policies/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "default_availability": {
+          "policy_state": "enabled"
+        }
+      }
+    }
+  ]
+}

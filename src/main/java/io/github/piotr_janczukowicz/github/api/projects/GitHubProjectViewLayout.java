@@ -1,56 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.projects;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Layout of a project view. */
-@CatalogSchema({
-    "components/schemas/projects-v2-view/properties/layout",
-    "operations/projects/create-view-for-org/requestBody/properties/layout",
-    "operations/projects/create-view-for-user/requestBody/properties/layout"
-})
 public enum GitHubProjectViewLayout {
     TABLE("table"),
     BOARD("board"),
-    ROADMAP("roadmap");
+    ROADMAP("roadmap"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubProjectViewLayout> WIRE_INDEX =
-            EnumUtils.index(GitHubProjectViewLayout.class, GitHubProjectViewLayout::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubProjectViewLayout> VALUE_INDEX =
+            EnumUtils.index(GitHubProjectViewLayout.class, GitHubProjectViewLayout::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubProjectViewLayout(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubProjectViewLayout(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * View layout from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching layout
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known layout
      */
     @JsonCreator
-    public static GitHubProjectViewLayout fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub project view layout: " + value));
+    public static GitHubProjectViewLayout of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

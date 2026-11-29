@@ -4,20 +4,22 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewComment;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -25,145 +27,230 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubPullsCommentsApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int PULL_NUMBER = 1347;
-    private static final long COMMENT_ID = 1L;
-
-    private static final String REPO_COMMENTS_PATH = "/repos/octocat/Hello-World/pulls/comments";
-    private static final String COMMENT_PATH = "/repos/octocat/Hello-World/pulls/comments/1";
-    private static final String PULL_COMMENTS_PATH = "/repos/octocat/Hello-World/pulls/1347/comments";
-    private static final String REPLY_PATH = "/repos/octocat/Hello-World/pulls/1347/comments/1/replies";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubPullsCommentsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubPullsCommentsApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubPullsCommentsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubPullsCommentsApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listForRepo_shouldReturnComments_whenResponseIsOk() throws Exception {
+    void listReviewCommentsForRepo_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                REPO_COMMENTS_PATH,
-                okJson(listJsonBytes(GitHubPullsCommentsApiIntegrationTest.class, "pull-request-review-comment.json")));
+                "/repos/owner/repo/pulls/comments",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubPullRequestReviewComment.class, "pull-request-review-comment.json")
+                                + "]")
+                        .header("Link", "<" + base + "/repos/owner/repo/pulls/comments?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubPullRequestReviewComment.class, "pull-request-review-comment.json")
+                        + "]"));
 
-        final GitHubPage<GitHubPullRequestReviewComment> page;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsCommentsApi api = new GitHubPullsCommentsApi(client.caller());
-            page = api.listForRepo(OWNER, REPO);
-        }
+        final List<GitHubPullRequestReviewComment> items =
+                call(api -> api.listReviewCommentsForRepo("owner", "repo").all());
 
-        final GitHubPullRequestReviewComment expected = CODEC.decode(
-                jsonBytes(GitHubPullsCommentsApiIntegrationTest.class, "pull-request-review-comment.json"),
-                GitHubPullRequestReviewComment.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(expected);
-            HTTP.verifyRequested(GET, REPO_COMMENTS_PATH);
-        });
+        assertThat(items)
+                .containsExactly(
+                        CommonCatalogFixtures.pullRequestReviewComment(),
+                        CommonCatalogFixtures.pullRequestReviewComment());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pulls/comments", 2);
     }
 
     @Test
-    void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, COMMENT_PATH, notFound());
+    void getReviewComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/pulls/comments/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubPullRequestReviewComment.class, "pull-request-review-comment.json")));
 
-        final Optional<GitHubPullRequestReviewComment> comment;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsCommentsApi api = new GitHubPullsCommentsApi(client.caller());
-            comment = api.get(OWNER, REPO, COMMENT_ID);
-        }
+        final Optional<GitHubPullRequestReviewComment> result =
+                call(api -> api.getReviewComment("owner", "repo", 3_000_000_000L));
 
-        assertSoftly(softly -> {
-            softly.assertThat(comment).isEmpty();
-            HTTP.verifyRequested(GET, COMMENT_PATH);
-        });
+        assertThat(result).contains(CommonCatalogFixtures.pullRequestReviewComment());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pulls/comments/3000000000");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pulls/comments/3000000000");
     }
 
     @Test
-    void update_shouldReturnComment_whenResponseIsOk() throws Exception {
+    void getReviewComment_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/pulls/comments/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubPullRequestReviewComment> result =
+                call(api -> api.getReviewComment("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pulls/comments/3000000000");
+    }
+
+    @Test
+    void updateReviewComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                COMMENT_PATH,
-                okJson(jsonBytes(GitHubPullsCommentsApiIntegrationTest.class, "pull-request-review-comment.json")));
-        final GitHubUpdateReviewCommentPayload payload = PullrequestsCatalogFixtures.updateReviewCommentPayload();
+                "/repos/owner/repo/pulls/comments/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubPullRequestReviewComment.class, "pull-request-review-comment.json")));
 
-        final GitHubPullRequestReviewComment comment;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsCommentsApi api = new GitHubPullsCommentsApi(client.caller());
-            comment = api.update(OWNER, REPO, COMMENT_ID, payload);
-        }
+        final GitHubPullRequestReviewComment result = call(api -> api.updateReviewComment(
+                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.updateReviewCommentPayload()));
 
-        final GitHubPullRequestReviewComment expected = CODEC.decode(
-                jsonBytes(GitHubPullsCommentsApiIntegrationTest.class, "pull-request-review-comment.json"),
-                GitHubPullRequestReviewComment.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(comment).isEqualTo(expected);
-            HTTP.verifyRequested(PATCH, COMMENT_PATH);
-            HTTP.verifyBody(PATCH, COMMENT_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-        });
+        assertThat(result).isEqualTo(CommonCatalogFixtures.pullRequestReviewComment());
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/pulls/comments/3000000000");
+        HTTP.verifyBody(
+                PATCH,
+                "/repos/owner/repo/pulls/comments/3000000000",
+                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.updateReviewCommentPayload()));
+        HTTP.verifyHeader(PATCH, "/repos/owner/repo/pulls/comments/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void delete_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, COMMENT_PATH, noContent());
+    void updateReviewComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/repos/owner/repo/pulls/comments/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsCommentsApi, Object> request = api -> api.updateReviewComment(
+                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.updateReviewCommentPayload());
 
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsCommentsApi api = new GitHubPullsCommentsApi(client.caller());
-            api.delete(OWNER, REPO, COMMENT_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, COMMENT_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/repos/owner/repo/pulls/comments/3000000000");
     }
 
     @Test
-    void create_shouldReturnComment_whenResponseIsCreated() throws Exception {
+    void deleteReviewComment_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/pulls/comments/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteReviewComment("owner", "repo", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/pulls/comments/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/pulls/comments/3000000000");
+    }
+
+    @Test
+    void deleteReviewComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/pulls/comments/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubPullsCommentsApi> request =
+                api -> api.deleteReviewComment("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/pulls/comments/3000000000");
+    }
+
+    @Test
+    void listReviewComments_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/pulls/3000000000/comments",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubPullRequestReviewComment.class, "pull-request-review-comment.json")
+                                + "]")
+                        .header(
+                                "Link",
+                                "<" + base + "/repos/owner/repo/pulls/3000000000/comments?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubPullRequestReviewComment.class, "pull-request-review-comment.json")
+                        + "]"));
+
+        final List<GitHubPullRequestReviewComment> items = call(
+                api -> api.listReviewComments("owner", "repo", 3_000_000_000L).all());
+
+        assertThat(items)
+                .containsExactly(
+                        CommonCatalogFixtures.pullRequestReviewComment(),
+                        CommonCatalogFixtures.pullRequestReviewComment());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/pulls/3000000000/comments", 2);
+    }
+
+    @Test
+    void createReviewComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                PULL_COMMENTS_PATH,
-                createdJson(jsonBytes(
-                        GitHubPullsCommentsApiIntegrationTest.class, "pull-request-review-comment-multi-line.json")));
-        final GitHubCreateReviewCommentPayload payload = PullrequestsCatalogFixtures.createReviewCommentPayload();
+                "/repos/owner/repo/pulls/3000000000/comments",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubPullRequestReviewComment.class, "pull-request-review-comment.json")));
 
-        final GitHubPullRequestReviewComment comment;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsCommentsApi api = new GitHubPullsCommentsApi(client.caller());
-            comment = api.create(OWNER, REPO, PULL_NUMBER, payload);
-        }
+        final GitHubPullRequestReviewComment result = call(api -> api.createReviewComment(
+                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.createReviewCommentPayload()));
 
-        final GitHubPullRequestReviewComment expected = CODEC.decode(
-                jsonBytes(GitHubPullsCommentsApiIntegrationTest.class, "pull-request-review-comment-multi-line.json"),
-                GitHubPullRequestReviewComment.class);
-
-        assertSoftly(softly -> {
-            softly.assertThat(comment).isEqualTo(expected);
-            HTTP.verifyRequested(POST, PULL_COMMENTS_PATH);
-            HTTP.verifyBody(POST, PULL_COMMENTS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-        });
+        assertThat(result).isEqualTo(CommonCatalogFixtures.pullRequestReviewComment());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/3000000000/comments");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/pulls/3000000000/comments",
+                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.createReviewCommentPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/pulls/3000000000/comments", "Content-Type", "application/json");
     }
 
     @Test
-    void createReply_shouldReturnComment_whenResponseIsCreated() throws Exception {
+    void createReviewComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/pulls/3000000000/comments", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsCommentsApi, Object> request = api -> api.createReviewComment(
+                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.createReviewCommentPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/3000000000/comments");
+    }
+
+    @Test
+    void createReplyForReviewComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                REPLY_PATH,
-                createdJson(
-                        jsonBytes(GitHubPullsCommentsApiIntegrationTest.class, "pull-request-review-comment.json")));
-        final GitHubCreateReviewCommentReplyPayload payload =
-                PullrequestsCatalogFixtures.createReviewCommentReplyPayload();
+                "/repos/owner/repo/pulls/3000000000/comments/3000000000/replies",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubPullRequestReviewComment.class, "pull-request-review-comment.json")));
 
-        final GitHubPullRequestReviewComment comment;
-        try (final GitHubApiWireMockSupport.WireMockClient client = GitHubApiWireMockSupport.client(HTTP)) {
-            final GitHubPullsCommentsApi api = new GitHubPullsCommentsApi(client.caller());
-            comment = api.createReply(OWNER, REPO, PULL_NUMBER, COMMENT_ID, payload);
-        }
+        final GitHubPullRequestReviewComment result = call(api -> api.createReplyForReviewComment(
+                "owner",
+                "repo",
+                3_000_000_000L,
+                3_000_000_000L,
+                PullrequestsCatalogFixtures.createReviewCommentReplyPayload()));
 
-        final GitHubPullRequestReviewComment expected = CODEC.decode(
-                jsonBytes(GitHubPullsCommentsApiIntegrationTest.class, "pull-request-review-comment.json"),
-                GitHubPullRequestReviewComment.class);
+        assertThat(result).isEqualTo(CommonCatalogFixtures.pullRequestReviewComment());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/3000000000/comments/3000000000/replies");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/pulls/3000000000/comments/3000000000/replies",
+                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.createReviewCommentReplyPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/repos/owner/repo/pulls/3000000000/comments/3000000000/replies",
+                "Content-Type",
+                "application/json");
+    }
 
-        assertSoftly(softly -> {
-            softly.assertThat(comment).isEqualTo(expected);
-            HTTP.verifyRequested(POST, REPLY_PATH);
-            HTTP.verifyBody(POST, REPLY_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
-        });
+    @Test
+    void createReplyForReviewComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/pulls/3000000000/comments/3000000000/replies",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPullsCommentsApi, Object> request = api -> api.createReplyForReviewComment(
+                "owner",
+                "repo",
+                3_000_000_000L,
+                3_000_000_000L,
+                PullrequestsCatalogFixtures.createReviewCommentReplyPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/3000000000/comments/3000000000/replies");
     }
 }

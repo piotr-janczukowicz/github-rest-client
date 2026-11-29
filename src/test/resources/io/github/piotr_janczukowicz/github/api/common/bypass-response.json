@@ -1,0 +1,9 @@
+{
+  "id": 3000000000,
+  "reviewer": {
+    "actor_id": 3000000000,
+    "actor_name": "actor_name"
+  },
+  "status": "approved",
+  "created_at": "2026-01-01T00:00:00Z"
+}

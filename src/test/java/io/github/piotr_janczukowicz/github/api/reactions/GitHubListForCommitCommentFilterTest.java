@@ -10,28 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubListForCommitCommentFilterTest {
 
     @Test
-    void empty_shouldReturnNullContent_whenCalled() {
-        final GitHubListForCommitCommentFilter filter = GitHubListForCommitCommentFilter.empty();
-
-        assertThat(filter.content()).isNull();
-    }
-
-    @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenAllNull() {
-        final Map<String, String> query =
-                GitHubListForCommitCommentFilter.empty().toQueryParameters();
-
-        assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldPutContent_whenSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListForCommitCommentFilter filter = GitHubListForCommitCommentFilterBuilder.builder()
-                .content(GitHubReactionContent.HEART)
+                .content(GitHubReactionContent.PLUS_ONE)
                 .build();
 
         final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsEntry("content", "heart");
+        assertThat(query).containsExactly(Map.entry("content", "+1"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListForCommitCommentFilter filter = GitHubListForCommitCommentFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

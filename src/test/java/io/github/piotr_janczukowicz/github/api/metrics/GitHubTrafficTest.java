@@ -10,8 +10,11 @@ import org.junit.jupiter.api.Test;
 class GitHubTrafficTest {
 
     @Test
-    void constructor_shouldThrow_whenTimestampNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubTraffic(null, 18L, 23L));
+    void constructor_shouldRefuseNull_whenTimestampIsNull() {
+        final GitHubTrafficBuilder builder =
+                GitHubTrafficBuilder.builder(MetricsCatalogFixtures.traffic()).timestamp(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("timestamp");
     }

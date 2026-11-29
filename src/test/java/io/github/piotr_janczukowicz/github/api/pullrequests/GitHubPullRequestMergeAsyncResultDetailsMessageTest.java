@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,10 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubPullRequestMergeAsyncResultDetailsMessageTest {
 
     @Test
-    void constructor_shouldRetainMessage_whenCreated() {
-        final GitHubPullRequestMergeAsyncResultDetailsMessage details =
-                new GitHubPullRequestMergeAsyncResultDetailsMessage("Merge failed.");
+    void constructor_shouldRefuseNull_whenMessageIsNull() {
+        final GitHubPullRequestMergeAsyncResultDetailsMessageBuilder builder =
+                GitHubPullRequestMergeAsyncResultDetailsMessageBuilder.builder(
+                                PullrequestsCatalogFixtures.pullRequestMergeAsyncResultDetailsMessage())
+                        .message(null);
 
-        assertThat(details.message()).isEqualTo("Merge failed.");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("message");
     }
 }

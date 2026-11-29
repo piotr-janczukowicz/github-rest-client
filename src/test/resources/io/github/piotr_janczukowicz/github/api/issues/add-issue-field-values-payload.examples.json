@@ -1,0 +1,34 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1issues~1{issue_number}~1issue-field-values/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "issue_field_values": [
+          {
+            "field_id": 123,
+            "value": "Critical"
+          },
+          {
+            "field_id": 456,
+            "value": 5
+          },
+          {
+            "field_id": 789,
+            "value": "2024-12-31"
+          }
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1issues~1{issue_number}~1issue-field-values/post/requestBody/content/application~1json/examples/single-field/value",
+      "json": {
+        "issue_field_values": [
+          {
+            "field_id": 123,
+            "value": "High Priority"
+          }
+        ]
+      }
+    }
+  ]
+}

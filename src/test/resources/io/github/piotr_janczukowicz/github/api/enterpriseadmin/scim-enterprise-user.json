@@ -2,11 +2,11 @@
   "schemas": [
     "urn:ietf:params:scim:schemas:core:2.0:User"
   ],
-  "externalId": "a7d0f98c-e026-40e8-9a1e-4cb1a3dd8e4d",
+  "externalId": "E012345",
   "active": true,
-  "userName": "monalisa@github.example",
+  "userName": "E012345",
   "name": {
-    "formatted": "Mona Lisa Octocat",
+    "formatted": "Ms. Mona Lisa Octocat",
     "familyName": "Octocat",
     "givenName": "Mona",
     "middleName": "Lisa"
@@ -14,15 +14,15 @@
   "displayName": "Mona Lisa",
   "emails": [
     {
-      "value": "monalisa@github.example",
+      "value": "mlisa@example.com",
       "type": "work",
       "primary": true
     }
   ],
   "roles": [
     {
-      "display": "User",
-      "type": "user",
+      "display": "display",
+      "type": "type",
       "value": "user",
       "primary": true
     }

@@ -1,0 +1,31 @@
+{
+  "vcs": "vcs",
+  "use_lfs": true,
+  "vcs_url": "vcs_url",
+  "svc_root": "svc_root",
+  "tfvc_project": "tfvc_project",
+  "status": "auth",
+  "status_text": "status_text",
+  "failed_step": "failed_step",
+  "error_message": "error_message",
+  "import_percent": 1,
+  "commit_count": 1,
+  "push_percent": 1,
+  "has_large_files": true,
+  "large_files_size": 3000000000,
+  "large_files_count": 1,
+  "project_choices": [
+    {
+      "vcs": "vcs",
+      "tfvc_project": "tfvc_project",
+      "human_name": "human_name"
+    }
+  ],
+  "message": "message",
+  "authors_count": 1,
+  "url": "url",
+  "html_url": "html_url",
+  "authors_url": "authors_url",
+  "repository_url": "repository_url",
+  "svn_root": "svn_root"
+}

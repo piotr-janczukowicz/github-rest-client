@@ -4,56 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubListAvailableRepoAutomationTriggersItemTest {
 
-    @Test
-    void constructor_shouldThrow_whenIdNull() {
-        final GitHubListAvailableRepoAutomationTriggersItemBuilder builder =
-                GitHubListAvailableRepoAutomationTriggersItemBuilder.builder(
-                                AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItem())
-                        .id(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("id");
+    private static GitHubListAvailableRepoAutomationTriggersItemBuilder valid() {
+        return GitHubListAvailableRepoAutomationTriggersItemBuilder.builder(
+                AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItem());
     }
 
-    @Test
-    void constructor_shouldThrow_whenTitleNull() {
-        final GitHubListAvailableRepoAutomationTriggersItemBuilder builder =
-                GitHubListAvailableRepoAutomationTriggersItemBuilder.builder(
-                                AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItem())
-                        .title(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("title");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("title", valid().title(null)),
+                Arguments.of("description", valid().description(null)),
+                Arguments.of("fields", valid().fields(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenDescriptionNull() {
-        final GitHubListAvailableRepoAutomationTriggersItemBuilder builder =
-                GitHubListAvailableRepoAutomationTriggersItemBuilder.builder(
-                                AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItem())
-                        .description(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubListAvailableRepoAutomationTriggersItemBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("description");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenFieldsNull() {
-        final GitHubListAvailableRepoAutomationTriggersItemBuilder builder =
-                GitHubListAvailableRepoAutomationTriggersItemBuilder.builder(
-                                AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItem())
-                        .fields(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("fields");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

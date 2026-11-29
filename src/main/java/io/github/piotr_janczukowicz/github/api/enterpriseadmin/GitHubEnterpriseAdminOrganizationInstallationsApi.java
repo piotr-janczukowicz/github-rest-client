@@ -1,13 +1,15 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubInstallation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubInstallation;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -17,72 +19,68 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-/** GitHub Enterprise Cloud organization installations REST resource for API version {@code 2026-03-10}. */
 public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends GitHubResourceApi {
-
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REQUEST = "request";
     private static final PathTemplate INSTALLABLE_ORGANIZATIONS =
             PathTemplate.of("/enterprises/{enterprise}/apps/installable_organizations");
-    private static final PathTemplate INSTALLABLE_ORGANIZATION_REPOSITORIES =
+    private static final PathTemplate INSTALLABLE_ORGANIZATION_ACCESSIBLE_REPO =
             PathTemplate.of("/enterprises/{enterprise}/apps/installable_organizations/{org}/accessible_repositories");
     private static final PathTemplate ORGANIZATION_INSTALLATIONS =
             PathTemplate.of("/enterprises/{enterprise}/apps/organizations/{org}/installations");
-    private static final PathTemplate ORGANIZATION_INSTALLATION =
+    private static final PathTemplate DELETE_INSTALLATION =
             PathTemplate.of("/enterprises/{enterprise}/apps/organizations/{org}/installations/{installation_id}");
-    private static final PathTemplate INSTALLATION_REPOSITORIES = PathTemplate.of(
+    private static final PathTemplate ORGANIZATION_INSTALLATION_REPOSITORIES = PathTemplate.of(
             "/enterprises/{enterprise}/apps/organizations/{org}/installations/{installation_id}/repositories");
-    private static final PathTemplate INSTALLATION_REPOSITORIES_ADD = PathTemplate.of(
+    private static final PathTemplate GRANT_REPOSITORY_ACCESS_TO_INSTALLATION = PathTemplate.of(
             "/enterprises/{enterprise}/apps/organizations/{org}/installations/{installation_id}/repositories/add");
-    private static final PathTemplate INSTALLATION_REPOSITORIES_REMOVE = PathTemplate.of(
+    private static final PathTemplate REMOVE_REPOSITORY_ACCESS_TO_INSTALLATION = PathTemplate.of(
             "/enterprises/{enterprise}/apps/organizations/{org}/installations/{installation_id}/repositories/remove");
-
-    private static final JsonType<List<GitHubInstallableOrganization>> INSTALLABLE_ORGANIZATIONS_TYPE =
+    private static final JsonType<List<GitHubInstallableOrganization>> INSTALLABLE_ORGANIZATION_LIST_TYPE =
             JsonTypes.listOf(GitHubInstallableOrganization.class);
-    private static final JsonType<List<GitHubAccessibleRepository>> ACCESSIBLE_REPOSITORIES_TYPE =
+    private static final JsonType<List<GitHubAccessibleRepository>> ACCESSIBLE_REPOSITORY_LIST_TYPE =
             JsonTypes.listOf(GitHubAccessibleRepository.class);
-    private static final JsonType<List<GitHubEnterpriseOrganizationInstallation>> ORGANIZATION_INSTALLATIONS_TYPE =
-            JsonTypes.listOf(GitHubEnterpriseOrganizationInstallation.class);
+    private static final JsonType<List<GitHubEnterpriseOrganizationInstallation>>
+            ENTERPRISE_ORGANIZATION_INSTALLATION_LIST_TYPE =
+                    JsonTypes.listOf(GitHubEnterpriseOrganizationInstallation.class);
+    private static final GitHubListSpec<GitHubInstallableOrganization> INSTALLABLE_ORGANIZATION_SPEC =
+            GitHubListSpec.pages(INSTALLABLE_ORGANIZATION_LIST_TYPE);
+    private static final GitHubListSpec<GitHubAccessibleRepository> ACCESSIBLE_REPOSITORY_SPEC =
+            GitHubListSpec.pages(ACCESSIBLE_REPOSITORY_LIST_TYPE);
+    private static final GitHubListSpec<GitHubEnterpriseOrganizationInstallation>
+            ENTERPRISE_ORGANIZATION_INSTALLATION_SPEC =
+                    GitHubListSpec.pages(ENTERPRISE_ORGANIZATION_INSTALLATION_LIST_TYPE);
 
-    /**
-     * Organization installations resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubEnterpriseAdminOrganizationInstallationsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List the enterprise-owned organizations on which a GitHub App can be installed ({@code GET
-     * /enterprises/{enterprise}/apps/installable_organizations}).
+     * Installable organizations ({@code GET /enterprises/{enterprise}/apps/installable_organizations}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listInstallableOrganizations(String, GitHubPageRequest)}.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @return first HTTP page of organizations
-     * @throws IllegalArgumentException if {@code enterprise} is empty
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubInstallableOrganization> listInstallableOrganizations(final String enterprise)
+    public GitHubPage<GitHubInstallableOrganization> installableOrganizations(final String enterprise)
             throws IOException {
-        return listInstallableOrganizations(enterprise, GitHubPageRequest.byPage());
+        return installableOrganizations(enterprise, GitHubPageRequest.byPage());
     }
 
     /**
-     * List the enterprise-owned organizations on which a GitHub App can be installed ({@code GET
-     * /enterprises/{enterprise}/apps/installable_organizations}).
+     * Installable organizations ({@code GET /enterprises/{enterprise}/apps/installable_organizations}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param request pagination token
-     * @return HTTP page of organizations
-     * @throws IllegalArgumentException if {@code enterprise} is empty, or {@code request} is a since or cursor variant
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -90,49 +88,42 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubInstallableOrganization> listInstallableOrganizations(
+    public GitHubPage<GitHubInstallableOrganization> installableOrganizations(
             final String enterprise, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(INSTALLABLE_ORGANIZATIONS, Map.of(), request, INSTALLABLE_ORGANIZATIONS_TYPE, enterprise);
+        return pageList(INSTALLABLE_ORGANIZATIONS, Map.of(), request, INSTALLABLE_ORGANIZATION_SPEC, enterprise);
     }
 
     /**
-     * List the repositories of an enterprise-owned organization that a GitHub App can access ({@code GET
+     * Installable organization accessible repositories ({@code GET
      * /enterprises/{enterprise}/apps/installable_organizations/{org}/accessible_repositories}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listInstallableOrganizationAccessibleRepositories(String,
-     * String, GitHubPageRequest)}.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param org the organization name
-     * @return first HTTP page of repositories
-     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is empty
+     * @param enterprise the enterprise
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubAccessibleRepository> listInstallableOrganizationAccessibleRepositories(
+    public GitHubPage<GitHubAccessibleRepository> installableOrganizationAccessibleRepositories(
             final String enterprise, final String org) throws IOException {
-        return listInstallableOrganizationAccessibleRepositories(enterprise, org, GitHubPageRequest.byPage());
+        return installableOrganizationAccessibleRepositories(enterprise, org, GitHubPageRequest.byPage());
     }
 
     /**
-     * List the repositories of an enterprise-owned organization that a GitHub App can access ({@code GET
+     * Installable organization accessible repositories ({@code GET
      * /enterprises/{enterprise}/apps/installable_organizations/{org}/accessible_repositories}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param org the organization name
-     * @param request pagination token
-     * @return HTTP page of repositories
-     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is empty, or {@code request} is a since or
-     *     cursor variant
+     * @param enterprise the enterprise
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -140,55 +131,47 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubAccessibleRepository> listInstallableOrganizationAccessibleRepositories(
+    public GitHubPage<GitHubAccessibleRepository> installableOrganizationAccessibleRepositories(
             final String enterprise, final String org, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-
         return pageList(
-                INSTALLABLE_ORGANIZATION_REPOSITORIES,
+                INSTALLABLE_ORGANIZATION_ACCESSIBLE_REPO,
                 Map.of(),
                 request,
-                ACCESSIBLE_REPOSITORIES_TYPE,
+                ACCESSIBLE_REPOSITORY_SPEC,
                 enterprise,
                 org);
     }
 
     /**
-     * List the installations of a GitHub App on an enterprise-owned organization ({@code GET
-     * /enterprises/{enterprise}/apps/organizations/{org}/installations}).
+     * Organization installations ({@code GET /enterprises/{enterprise}/apps/organizations/{org}/installations}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listOrganizationInstallations(String, String,
-     * GitHubPageRequest)}.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param org the organization name
-     * @return first HTTP page of installations
-     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is empty
+     * @param enterprise the enterprise
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubEnterpriseOrganizationInstallation> listOrganizationInstallations(
+    public GitHubPage<GitHubEnterpriseOrganizationInstallation> organizationInstallations(
             final String enterprise, final String org) throws IOException {
-        return listOrganizationInstallations(enterprise, org, GitHubPageRequest.byPage());
+        return organizationInstallations(enterprise, org, GitHubPageRequest.byPage());
     }
 
     /**
-     * List the installations of a GitHub App on an enterprise-owned organization ({@code GET
-     * /enterprises/{enterprise}/apps/organizations/{org}/installations}).
+     * Organization installations ({@code GET /enterprises/{enterprise}/apps/organizations/{org}/installations}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param org the organization name
-     * @param request pagination token
-     * @return HTTP page of installations
-     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is empty, or {@code request} is a since or
-     *     cursor variant
+     * @param enterprise the enterprise
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -196,25 +179,30 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubEnterpriseOrganizationInstallation> listOrganizationInstallations(
+    public GitHubPage<GitHubEnterpriseOrganizationInstallation> organizationInstallations(
             final String enterprise, final String org, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-
         return pageList(
-                ORGANIZATION_INSTALLATIONS, Map.of(), request, ORGANIZATION_INSTALLATIONS_TYPE, enterprise, org);
+                ORGANIZATION_INSTALLATIONS,
+                Map.of(),
+                request,
+                ENTERPRISE_ORGANIZATION_INSTALLATION_SPEC,
+                enterprise,
+                org);
     }
 
     /**
-     * Install a GitHub App on an enterprise-owned organization ({@code POST
-     * /enterprises/{enterprise}/apps/organizations/{org}/installations}).
+     * Create installation ({@code POST /enterprises/{enterprise}/apps/organizations/{org}/installations}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param org the organization name
-     * @param payload the client identifier and repository selection of the installation
-     * @return the created installation
+     * @param enterprise the enterprise
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
@@ -225,20 +213,21 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
             final String enterprise, final String org, final GitHubCreateInstallationPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
                 caller.json(post(ORGANIZATION_INSTALLATIONS, enterprise, org), payload), GitHubInstallation.class);
     }
 
     /**
-     * Delete an installation of a GitHub App on an enterprise-owned organization ({@code DELETE
+     * Delete installation ({@code DELETE
      * /enterprises/{enterprise}/apps/organizations/{org}/installations/{installation_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param org the organization name
-     * @param installationId the unique identifier of the installation
-     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is empty
+     * @param enterprise the enterprise
+     * @param org the org
+     * @param installationId the installation_id
+     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
@@ -248,46 +237,41 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
     public void deleteInstallation(final String enterprise, final String org, final long installationId)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(delete(ORGANIZATION_INSTALLATION, enterprise, org, installationId));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(DELETE_INSTALLATION, enterprise, org, installationId));
     }
 
     /**
-     * List the repositories accessible to an installation ({@code GET
+     * Organization installation repositories ({@code GET
      * /enterprises/{enterprise}/apps/organizations/{org}/installations/{installation_id}/repositories}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listInstallationRepositories(String, String, long,
-     * GitHubPageRequest)}.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param org the organization name
-     * @param installationId the unique identifier of the installation
-     * @return first HTTP page of repositories
-     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is empty
+     * @param enterprise the enterprise
+     * @param org the org
+     * @param installationId the installation_id
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubAccessibleRepository> listInstallationRepositories(
+    public GitHubPage<GitHubAccessibleRepository> organizationInstallationRepositories(
             final String enterprise, final String org, final long installationId) throws IOException {
-        return listInstallationRepositories(enterprise, org, installationId, GitHubPageRequest.byPage());
+        return organizationInstallationRepositories(enterprise, org, installationId, GitHubPageRequest.byPage());
     }
 
     /**
-     * List the repositories accessible to an installation ({@code GET
+     * Organization installation repositories ({@code GET
      * /enterprises/{enterprise}/apps/organizations/{org}/installations/{installation_id}/repositories}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param org the organization name
-     * @param installationId the unique identifier of the installation
-     * @param request pagination token
-     * @return HTTP page of repositories
-     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is empty, or {@code request} is a since or
-     *     cursor variant
+     * @param enterprise the enterprise
+     * @param org the org
+     * @param installationId the installation_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -295,33 +279,34 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubAccessibleRepository> listInstallationRepositories(
+    public GitHubPage<GitHubAccessibleRepository> organizationInstallationRepositories(
             final String enterprise, final String org, final long installationId, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-
         return pageList(
-                INSTALLATION_REPOSITORIES,
+                ORGANIZATION_INSTALLATION_REPOSITORIES,
                 Map.of(),
                 request,
-                ACCESSIBLE_REPOSITORIES_TYPE,
+                ACCESSIBLE_REPOSITORY_SPEC,
                 enterprise,
                 org,
                 installationId);
     }
 
     /**
-     * Change the repository access selection of an installation ({@code PATCH
+     * Change installation repository access selection ({@code PATCH
      * /enterprises/{enterprise}/apps/organizations/{org}/installations/{installation_id}/repositories}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param org the organization name
-     * @param installationId the unique identifier of the installation
-     * @param payload whether all or only selected repositories are accessible
-     * @return the updated installation
+     * @param enterprise the enterprise
+     * @param org the org
+     * @param installationId the installation_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
@@ -335,24 +320,25 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
             final GitHubChangeRepositoryAccessSelectionPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(INSTALLATION_REPOSITORIES, enterprise, org, installationId), payload),
+                caller.json(patch(ORGANIZATION_INSTALLATION_REPOSITORIES, enterprise, org, installationId), payload),
                 GitHubInstallation.class);
     }
 
     /**
-     * Grant repository access to an installation ({@code PATCH
+     * Grant repository access to installation ({@code PATCH
      * /enterprises/{enterprise}/apps/organizations/{org}/installations/{installation_id}/repositories/add}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param org the organization name
-     * @param installationId the unique identifier of the installation
-     * @param payload the names of the repositories to grant access to
-     * @return the repositories the installation can now access
+     * @param enterprise the enterprise
+     * @param org the org
+     * @param installationId the installation_id
+     * @param payload the request body
+     * @return the items
+     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
@@ -366,41 +352,43 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
             final GitHubGrantRepositoryAccessPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(INSTALLATION_REPOSITORIES_ADD, enterprise, org, installationId), payload),
-                ACCESSIBLE_REPOSITORIES_TYPE);
+                caller.json(patch(GRANT_REPOSITORY_ACCESS_TO_INSTALLATION, enterprise, org, installationId), payload),
+                ACCESSIBLE_REPOSITORY_LIST_TYPE);
     }
 
     /**
-     * Remove repository access from an installation ({@code PATCH
+     * Remove repository access to installation ({@code PATCH
      * /enterprises/{enterprise}/apps/organizations/{org}/installations/{installation_id}/repositories/remove}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param org the organization name
-     * @param installationId the unique identifier of the installation
-     * @param payload the names of the repositories to remove access from
-     * @return the repositories the installation can still access
+     * @param enterprise the enterprise
+     * @param org the org
+     * @param installationId the installation_id
+     * @param payload the request body
+     * @return the items
+     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code enterprise} or {@code org} is empty
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public List<GitHubAccessibleRepository> removeRepositoryAccessFromInstallation(
+    public List<GitHubAccessibleRepository> removeRepositoryAccessToInstallation(
             final String enterprise,
             final String org,
             final long installationId,
             final GitHubRemoveRepositoryAccessPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(INSTALLATION_REPOSITORIES_REMOVE, enterprise, org, installationId), payload),
-                ACCESSIBLE_REPOSITORIES_TYPE);
+                caller.json(patch(REMOVE_REPOSITORY_ACCESS_TO_INSTALLATION, enterprise, org, installationId), payload),
+                ACCESSIBLE_REPOSITORY_LIST_TYPE);
     }
 }

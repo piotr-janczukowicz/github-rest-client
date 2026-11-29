@@ -1,251 +1,206 @@
 package io.github.piotr_janczukowicz.github.api.privateregistries;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LINK;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.linkNext;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.privateRegistriesApi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubPrivateRegistriesApiIntegrationTest {
 
-    private static final String ORG = "github";
-    private static final String SECRET_NAME = "MAVEN_REPOSITORY_SECRET";
-
-    private static final String LIST_PATH = "/orgs/github/private-registries";
-    private static final String PUBLIC_KEY_PATH = "/orgs/github/private-registries/public-key";
-    private static final String ITEM_PATH = "/orgs/github/private-registries/MAVEN_REPOSITORY_SECRET";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubPrivateRegistriesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubPrivateRegistriesApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubPrivateRegistriesApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubPrivateRegistriesApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listOrgPrivateRegistries_shouldReturnConfigurations_whenResponseIsOk() throws Exception {
+    void listOrgPrivateRegistries_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                LIST_PATH,
-                okJson(jsonBytes(
-                        GitHubPrivateRegistriesApiIntegrationTest.class,
+                "/orgs/org/private-registries",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubOrgPrivateRegistryConfigurationsPage.class,
+                                "org-private-registry-configurations-page.json"))
+                        .header("Link", "<" + base + "/orgs/org/private-registries?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrgPrivateRegistryConfigurationsPage.class,
                         "org-private-registry-configurations-page.json")));
 
-        final GitHubPage<GitHubOrgPrivateRegistryConfiguration> page;
-        try (final GitHubApiWireMockSupport.PrivateRegistriesApiClient api = privateRegistriesApi(HTTP)) {
-            page = api.api().listOrgPrivateRegistries(ORG);
-        }
+        final List<GitHubOrgPrivateRegistryConfiguration> items =
+                call(api -> api.listOrgPrivateRegistries("org").all());
 
-        final GitHubOrgPrivateRegistryConfigurationsPage expected = expectedConfigurationsPage();
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactlyElementsOf(expected.configurations());
-            softly.assertThat(page.totalCount()).isEqualTo(expected.totalCount());
-        });
-        HTTP.verifyRequested(GET, LIST_PATH);
-        HTTP.verifyQueryParam(GET, LIST_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, LIST_PATH, "per_page", "100");
+        final List<GitHubOrgPrivateRegistryConfiguration> once =
+                PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfigurationsPage()
+                        .configurations();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/private-registries", 2);
     }
 
     @Test
-    void listOrgPrivateRegistries_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
-        final byte[] body = jsonBytes(
-                GitHubPrivateRegistriesApiIntegrationTest.class, "org-private-registry-configurations-page.json");
-        HTTP.stub(
-                GET,
-                LIST_PATH,
-                okJson(body).header(LINK, linkNext(HTTP.uri(LIST_PATH + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(body));
-
-        final GitHubPage<GitHubOrgPrivateRegistryConfiguration> first;
-        final Optional<GitHubPage<GitHubOrgPrivateRegistryConfiguration>> second;
-        final Optional<GitHubPage<GitHubOrgPrivateRegistryConfiguration>> third;
-        try (final GitHubApiWireMockSupport.PrivateRegistriesApiClient api = privateRegistriesApi(HTTP)) {
-            first = api.api().listOrgPrivateRegistries(ORG);
-            second = first.next();
-            third = second.isPresent() ? second.get().next() : Optional.empty();
-        }
-
-        final GitHubOrgPrivateRegistryConfigurationsPage expected = expectedConfigurationsPage();
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactlyElementsOf(expected.configurations());
-            softly.assertThat(first.totalCount()).isEqualTo(expected.totalCount());
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactlyElementsOf(expected.configurations());
-            softly.assertThat(third).isEmpty();
-        });
-        HTTP.verifyRequested(GET, LIST_PATH, 2);
-        HTTP.verifyQueryParam(GET, LIST_PATH, "page", "2");
-    }
-
-    @Test
-    void listOrgPrivateRegistries_shouldSendPageAndPerPage_whenCustomGitHubPageNumberRequest() throws Exception {
-        HTTP.stub(
-                GET,
-                LIST_PATH,
-                okJson(jsonBytes(
-                        GitHubPrivateRegistriesApiIntegrationTest.class,
-                        "org-private-registry-configurations-page.json")));
-
-        try (final GitHubApiWireMockSupport.PrivateRegistriesApiClient api = privateRegistriesApi(HTTP)) {
-            api.api().listOrgPrivateRegistries(ORG, GitHubPageNumberRequest.of(2, 10));
-        }
-
-        HTTP.verifyQueryParam(GET, LIST_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, LIST_PATH, "per_page", "10");
-    }
-
-    @Test
-    void createOrgPrivateRegistry_shouldReturnConfiguration_whenResponseIsCreated() throws Exception {
+    void createOrgPrivateRegistry_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                LIST_PATH,
-                createdJson(jsonBytes(
-                        GitHubPrivateRegistriesApiIntegrationTest.class,
+                "/orgs/org/private-registries",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrgPrivateRegistryConfigurationWithSelectedRepositories.class,
                         "org-private-registry-configuration-with-selected-repositories.json")));
-        final GitHubCreateOrgPrivateRegistryPayload payload =
-                PrivateRegistriesCatalogFixtures.createOrgPrivateRegistryPayload();
 
-        final GitHubOrgPrivateRegistryConfigurationWithSelectedRepositories configuration;
-        try (final GitHubApiWireMockSupport.PrivateRegistriesApiClient api = privateRegistriesApi(HTTP)) {
-            configuration = api.api().createOrgPrivateRegistry(ORG, payload);
-        }
+        final GitHubOrgPrivateRegistryConfigurationWithSelectedRepositories result =
+                call(api -> api.createOrgPrivateRegistry(
+                        "org", PrivateRegistriesCatalogFixtures.createOrgPrivateRegistryPayload()));
 
-        final GitHubOrgPrivateRegistryConfigurationWithSelectedRepositories expected = CODEC.decode(
-                jsonBytes(
-                        GitHubPrivateRegistriesApiIntegrationTest.class,
-                        "org-private-registry-configuration-with-selected-repositories.json"),
-                GitHubOrgPrivateRegistryConfigurationWithSelectedRepositories.class);
-
-        assertThat(configuration).isEqualTo(expected);
-        HTTP.verifyRequested(POST, LIST_PATH);
-        HTTP.verifyHeader(POST, LIST_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, LIST_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result)
+                .isEqualTo(PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfigurationWithSelectedRepositories());
+        HTTP.verifyRequested(POST, "/orgs/org/private-registries");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/private-registries",
+                GitHubApiStubSupport.json(PrivateRegistriesCatalogFixtures.createOrgPrivateRegistryPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/private-registries", "Content-Type", "application/json");
     }
 
     @Test
-    void getOrgPublicKey_shouldReturnPublicKey_whenResponseIsOk() throws Exception {
+    void createOrgPrivateRegistry_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/private-registries", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPrivateRegistriesApi, Object> request = api ->
+                api.createOrgPrivateRegistry("org", PrivateRegistriesCatalogFixtures.createOrgPrivateRegistryPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/private-registries");
+    }
+
+    @Test
+    void getOrgPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                PUBLIC_KEY_PATH,
-                okJson(jsonBytes(
-                        GitHubPrivateRegistriesApiIntegrationTest.class, "private-registries-public-key.json")));
+                "/orgs/org/private-registries/public-key",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubPrivateRegistriesPublicKey.class, "private-registries-public-key.json")));
 
-        final GitHubPrivateRegistriesPublicKey publicKey;
-        try (final GitHubApiWireMockSupport.PrivateRegistriesApiClient api = privateRegistriesApi(HTTP)) {
-            publicKey = api.api().getOrgPublicKey(ORG);
-        }
+        final GitHubPrivateRegistriesPublicKey result = call(api -> api.getOrgPublicKey("org"));
 
-        final GitHubPrivateRegistriesPublicKey expected = CODEC.decode(
-                jsonBytes(GitHubPrivateRegistriesApiIntegrationTest.class, "private-registries-public-key.json"),
-                GitHubPrivateRegistriesPublicKey.class);
-
-        assertThat(publicKey).isEqualTo(expected);
-        HTTP.verifyRequested(GET, PUBLIC_KEY_PATH);
+        assertThat(result).isEqualTo(PrivateRegistriesCatalogFixtures.privateRegistriesPublicKey());
+        HTTP.verifyRequested(GET, "/orgs/org/private-registries/public-key");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/private-registries/public-key");
     }
 
     @Test
-    void getOrgPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, PUBLIC_KEY_PATH, notFound());
+    void getOrgPublicKey_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/private-registries/public-key", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubPrivateRegistriesApi, Object> request = api -> api.getOrgPublicKey("org");
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.PrivateRegistriesApiClient api = privateRegistriesApi(HTTP)) {
-            final GitHubPrivateRegistriesApi facade = api.api();
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-            thrown = catchThrowable(() -> facade.getOrgPublicKey(ORG));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, PUBLIC_KEY_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/private-registries/public-key");
     }
 
     @Test
-    void getOrgPrivateRegistry_shouldReturnConfiguration_whenResponseIsOk() throws Exception {
+    void getOrgPrivateRegistry_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ITEM_PATH,
-                okJson(jsonBytes(
-                        GitHubPrivateRegistriesApiIntegrationTest.class, "org-private-registry-configuration.json")));
+                "/orgs/org/private-registries/secret_name",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubOrgPrivateRegistryConfiguration.class, "org-private-registry-configuration.json")));
 
-        final Optional<GitHubOrgPrivateRegistryConfiguration> configuration;
-        try (final GitHubApiWireMockSupport.PrivateRegistriesApiClient api = privateRegistriesApi(HTTP)) {
-            configuration = api.api().getOrgPrivateRegistry(ORG, SECRET_NAME);
-        }
+        final Optional<GitHubOrgPrivateRegistryConfiguration> result =
+                call(api -> api.getOrgPrivateRegistry("org", "secret_name"));
 
-        assertThat(configuration).contains(expectedConfiguration());
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(result).contains(PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfiguration());
+        HTTP.verifyRequested(GET, "/orgs/org/private-registries/secret_name");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/private-registries/secret_name");
     }
 
     @Test
-    void getOrgPrivateRegistry_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, notFound());
+    void getOrgPrivateRegistry_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/private-registries/secret_name", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubOrgPrivateRegistryConfiguration> configuration;
-        try (final GitHubApiWireMockSupport.PrivateRegistriesApiClient api = privateRegistriesApi(HTTP)) {
-            configuration = api.api().getOrgPrivateRegistry(ORG, SECRET_NAME);
-        }
+        final Optional<GitHubOrgPrivateRegistryConfiguration> result =
+                call(api -> api.getOrgPrivateRegistry("org", "secret_name"));
 
-        assertThat(configuration).isEmpty();
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/private-registries/secret_name");
     }
 
     @Test
-    void updateOrgPrivateRegistry_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PATCH, ITEM_PATH, noContent());
-        final GitHubUpdateOrgPrivateRegistryPayload payload =
-                PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload();
+    void updateOrgPrivateRegistry_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PATCH, "/orgs/org/private-registries/secret_name", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.PrivateRegistriesApiClient api = privateRegistriesApi(HTTP)) {
-            api.api().updateOrgPrivateRegistry(ORG, SECRET_NAME, payload);
-        }
+        run(api -> api.updateOrgPrivateRegistry(
+                "org", "secret_name", PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload()));
 
-        HTTP.verifyRequested(PATCH, ITEM_PATH);
-        HTTP.verifyHeader(PATCH, ITEM_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, ITEM_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        HTTP.verifyRequested(PATCH, "/orgs/org/private-registries/secret_name");
+        HTTP.verifyBody(
+                PATCH,
+                "/orgs/org/private-registries/secret_name",
+                GitHubApiStubSupport.json(PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload()));
+        HTTP.verifyHeader(PATCH, "/orgs/org/private-registries/secret_name", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteOrgPrivateRegistry_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ITEM_PATH, noContent());
+    void updateOrgPrivateRegistry_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org/private-registries/secret_name", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubPrivateRegistriesApi> request = api -> api.updateOrgPrivateRegistry(
+                "org", "secret_name", PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload());
 
-        try (final GitHubApiWireMockSupport.PrivateRegistriesApiClient api = privateRegistriesApi(HTTP)) {
-            api.api().deleteOrgPrivateRegistry(ORG, SECRET_NAME);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(DELETE, ITEM_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org/private-registries/secret_name");
     }
 
-    private static GitHubOrgPrivateRegistryConfigurationsPage expectedConfigurationsPage() {
-        return CODEC.decode(
-                jsonBytes(
-                        GitHubPrivateRegistriesApiIntegrationTest.class,
-                        "org-private-registry-configurations-page.json"),
-                GitHubOrgPrivateRegistryConfigurationsPage.class);
+    @Test
+    void deleteOrgPrivateRegistry_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/private-registries/secret_name", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteOrgPrivateRegistry("org", "secret_name"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/private-registries/secret_name");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/private-registries/secret_name");
     }
 
-    private static GitHubOrgPrivateRegistryConfiguration expectedConfiguration() {
-        return CODEC.decode(
-                jsonBytes(GitHubPrivateRegistriesApiIntegrationTest.class, "org-private-registry-configuration.json"),
-                GitHubOrgPrivateRegistryConfiguration.class);
+    @Test
+    void deleteOrgPrivateRegistry_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/private-registries/secret_name", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubPrivateRegistriesApi> request =
+                api -> api.deleteOrgPrivateRegistry("org", "secret_name");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/private-registries/secret_name");
     }
 }

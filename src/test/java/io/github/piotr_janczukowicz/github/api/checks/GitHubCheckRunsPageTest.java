@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCheckRunsPageTest {
 
     @Test
-    void constructor_shouldThrow_whenCheckRunsNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubCheckRunsPageBuilder.builder(ChecksCatalogFixtures.checkRunsPage())
-                        .checkRuns(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenCheckRunsIsNull() {
+        final GitHubCheckRunsPageBuilder builder = GitHubCheckRunsPageBuilder.builder(
+                        ChecksCatalogFixtures.checkRunsPage())
+                .checkRuns(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("checkRuns");
     }

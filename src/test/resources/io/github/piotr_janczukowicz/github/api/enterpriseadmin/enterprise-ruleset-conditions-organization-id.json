@@ -1,0 +1,24 @@
+{
+  "repository_name": {
+    "include": [
+      "include"
+    ],
+    "exclude": [
+      "exclude"
+    ],
+    "protected": true
+  },
+  "ref_name": {
+    "include": [
+      "include"
+    ],
+    "exclude": [
+      "exclude"
+    ]
+  },
+  "organization_id": {
+    "organization_ids": [
+      3000000000
+    ]
+  }
+}

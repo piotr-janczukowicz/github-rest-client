@@ -1,0 +1,7 @@
+{
+  "name": "name",
+  "base_role": "read",
+  "permissions": [
+    "permission"
+  ]
+}

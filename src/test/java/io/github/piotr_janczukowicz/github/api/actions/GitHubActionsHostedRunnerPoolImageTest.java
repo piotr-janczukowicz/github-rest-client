@@ -4,47 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubActionsHostedRunnerPoolImageTest {
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenIdNull() {
-        final int sizeGb = 1;
-        final String displayName = "displayName-sample";
-        final GitHubHostedRunnerImageSource source = GitHubHostedRunnerImageSource.GITHUB;
-        final String version = "version-sample";
-
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubActionsHostedRunnerPoolImage(null, sizeGb, displayName, source, version));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("id");
+    private static GitHubActionsHostedRunnerPoolImageBuilder valid() {
+        return GitHubActionsHostedRunnerPoolImageBuilder.builder(ActionsCatalogFixtures.actionsHostedRunnerPoolImage());
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenDisplayNameNull() {
-        final String id = "id-sample";
-        final int sizeGb = 1;
-        final GitHubHostedRunnerImageSource source = GitHubHostedRunnerImageSource.GITHUB;
-        final String version = "version-sample";
-
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubActionsHostedRunnerPoolImage(id, sizeGb, null, source, version));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("displayName");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("displayName", valid().displayName(null)),
+                Arguments.of("source", valid().source(null)));
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenSourceNull() {
-        final String id = "id-sample";
-        final int sizeGb = 1;
-        final String displayName = "displayName-sample";
-        final String version = "version-sample";
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubActionsHostedRunnerPoolImageBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubActionsHostedRunnerPoolImage(id, sizeGb, displayName, null, version));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("source");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

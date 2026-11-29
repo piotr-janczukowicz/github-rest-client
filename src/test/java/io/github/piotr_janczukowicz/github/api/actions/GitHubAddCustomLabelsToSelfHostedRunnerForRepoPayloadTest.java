@@ -4,20 +4,63 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubAddCustomLabelsToSelfHostedRunnerForRepoPayloadTest {
 
     @Test
-    void constructor_shouldThrowIllegalArgumentException_whenLabelsTooLarge() {
-        final List<String> labelsOversized = Collections.nCopies(101, "x-sample");
+    void constructor_shouldRefuseNull_whenLabelsIsNull() {
+        final GitHubAddCustomLabelsToSelfHostedRunnerForRepoPayloadBuilder builder =
+                GitHubAddCustomLabelsToSelfHostedRunnerForRepoPayloadBuilder.builder(
+                                ActionsCatalogFixtures.addCustomLabelsToSelfHostedRunnerForRepoPayload())
+                        .labels(null);
 
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubAddCustomLabelsToSelfHostedRunnerForRepoPayload(labelsOversized));
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("labels");
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenLabelsHasTooFewItems() {
+        final GitHubAddCustomLabelsToSelfHostedRunnerForRepoPayloadBuilder builder =
+                GitHubAddCustomLabelsToSelfHostedRunnerForRepoPayloadBuilder.builder(
+                                ActionsCatalogFixtures.addCustomLabelsToSelfHostedRunnerForRepoPayload())
+                        .labels(List.of());
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenLabelsHasTooManyItems() {
+        final GitHubAddCustomLabelsToSelfHostedRunnerForRepoPayloadBuilder builder =
+                GitHubAddCustomLabelsToSelfHostedRunnerForRepoPayloadBuilder.builder(
+                                ActionsCatalogFixtures.addCustomLabelsToSelfHostedRunnerForRepoPayload())
+                        .labels(IntStream.rangeClosed(0, 100)
+                                .mapToObj(i -> "item-" + i)
+                                .toList());
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldCopyLabels_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubAddCustomLabelsToSelfHostedRunnerForRepoPayload value =
+                GitHubAddCustomLabelsToSelfHostedRunnerForRepoPayloadBuilder.builder(
+                                ActionsCatalogFixtures.addCustomLabelsToSelfHostedRunnerForRepoPayload())
+                        .labels(source)
+                        .build();
+
+        source.clear();
+
+        assertThat(value.labels()).isEqualTo(List.of("item-0"));
     }
 }

@@ -1,0 +1,9 @@
+{
+  "description": "Example Ruby script",
+  "files": {
+    "key": {
+      "content": "content"
+    }
+  },
+  "public": true
+}

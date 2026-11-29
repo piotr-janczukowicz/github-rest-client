@@ -1,32 +1,26 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.accepted;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.organizationsApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubHookDelivery;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubHookDeliveryItem;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubUpdateWebhookConfigForRepoPayload;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubWebhookConfig;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubHookDelivery;
+import io.github.piotr_janczukowicz.github.api.common.GitHubHookDeliveryItem;
+import io.github.piotr_janczukowicz.github.api.common.GitHubWebhookConfig;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -35,220 +29,338 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubOrganizationsWebhooksApiIntegrationTest {
 
-    private static final String ORG = "octocat";
-    private static final long HOOK_ID = 1L;
-    private static final long DELIVERY_ID = 42L;
-
-    private static final String HOOKS_PATH = "/orgs/octocat/hooks";
-    private static final String HOOK_ITEM_PATH = "/orgs/octocat/hooks/1";
-    private static final String CONFIG_PATH = "/orgs/octocat/hooks/1/config";
-    private static final String DELIVERIES_PATH = "/orgs/octocat/hooks/1/deliveries";
-    private static final String DELIVERY_ITEM_PATH = "/orgs/octocat/hooks/1/deliveries/42";
-    private static final String PINGS_PATH = "/orgs/octocat/hooks/1/pings";
-    private static final String ATTEMPTS_PATH = "/orgs/octocat/hooks/1/deliveries/42/attempts";
-
-    private static final JsonType<List<GitHubOrgHook>> HOOKS_TYPE = JsonTypes.listOf(GitHubOrgHook.class);
-    private static final JsonType<List<GitHubHookDeliveryItem>> DELIVERIES_TYPE =
-            JsonTypes.listOf(GitHubHookDeliveryItem.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listWebhooks_shouldReturnHooks_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                HOOKS_PATH,
-                okJson(listJsonBytes(GitHubOrganizationsWebhooksApiIntegrationTest.class, "org-hook.json")));
-
-        final GitHubPage<GitHubOrgHook> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().webhooks().listWebhooks(ORG);
+    private static <R> R call(final IoFunction<GitHubOrganizationsWebhooksApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubOrganizationsWebhooksApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedHooks());
-        HTTP.verifyRequested(GET, HOOKS_PATH);
-        HTTP.verifyQueryParam(GET, HOOKS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, HOOKS_PATH, "per_page", "100");
+    private static void run(final IoConsumer<GitHubOrganizationsWebhooksApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubOrganizationsWebhooksApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void createWebhook_shouldReturnHook_whenResponseIsCreated() throws Exception {
+    void listWebhooks_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/hooks",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubOrgHook.class, "org-hook.json") + "]")
+                        .header("Link", "<" + base + "/orgs/org/hooks?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubOrgHook.class, "org-hook.json") + "]"));
+
+        final List<GitHubOrgHook> items = call(api -> api.listWebhooks("org").all());
+
+        assertThat(items)
+                .containsExactly(OrganizationsCatalogFixtures.orgHook(), OrganizationsCatalogFixtures.orgHook());
+        HTTP.verifyRequested(GET, "/orgs/org/hooks", 2);
+    }
+
+    @Test
+    void createWebhook_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                HOOKS_PATH,
-                createdJson(jsonBytes(GitHubOrganizationsWebhooksApiIntegrationTest.class, "org-hook.json")));
-        final GitHubCreateOrgWebhookPayload payload = OrganizationsCatalogFixtures.createOrgWebhookPayload();
+                "/orgs/org/hooks",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubOrgHook.class, "org-hook.json")));
 
-        final GitHubOrgHook hook;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            hook = organizations.api().webhooks().createWebhook(ORG, payload);
-        }
+        final GitHubOrgHook result =
+                call(api -> api.createWebhook("org", OrganizationsCatalogFixtures.createOrgWebhookPayload()));
 
-        final GitHubOrgHook expected = CODEC.decode(
-                jsonBytes(GitHubOrganizationsWebhooksApiIntegrationTest.class, "org-hook.json"), GitHubOrgHook.class);
-
-        assertThat(hook).isEqualTo(expected);
-        HTTP.verifyRequested(POST, HOOKS_PATH);
-        HTTP.verifyHeader(POST, HOOKS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, HOOKS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgHook());
+        HTTP.verifyRequested(POST, "/orgs/org/hooks");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/hooks",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.createOrgWebhookPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/hooks", "Content-Type", "application/json");
     }
 
     @Test
-    void getWebhook_shouldReturnHook_whenResponseIsOk() throws Exception {
+    void createWebhook_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/hooks", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsWebhooksApi, Object> request =
+                api -> api.createWebhook("org", OrganizationsCatalogFixtures.createOrgWebhookPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/hooks");
+    }
+
+    @Test
+    void getWebhook_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                HOOK_ITEM_PATH,
-                okJson(jsonBytes(GitHubOrganizationsWebhooksApiIntegrationTest.class, "org-hook.json")));
+                "/orgs/org/hooks/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubOrgHook.class, "org-hook.json")));
 
-        final Optional<GitHubOrgHook> hook;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            hook = organizations.api().webhooks().getWebhook(ORG, HOOK_ID);
-        }
+        final Optional<GitHubOrgHook> result = call(api -> api.getWebhook("org", 3_000_000_000L));
 
-        final GitHubOrgHook expected = CODEC.decode(
-                jsonBytes(GitHubOrganizationsWebhooksApiIntegrationTest.class, "org-hook.json"), GitHubOrgHook.class);
-
-        assertThat(hook).contains(expected);
-        HTTP.verifyRequested(GET, HOOK_ITEM_PATH);
+        assertThat(result).contains(OrganizationsCatalogFixtures.orgHook());
+        HTTP.verifyRequested(GET, "/orgs/org/hooks/3000000000");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/hooks/3000000000");
     }
 
     @Test
-    void updateWebhook_shouldReturnHook_whenResponseIsOk() throws Exception {
+    void getWebhook_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/hooks/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubOrgHook> result = call(api -> api.getWebhook("org", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/hooks/3000000000");
+    }
+
+    @Test
+    void updateWebhook_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                HOOK_ITEM_PATH,
-                okJson(jsonBytes(GitHubOrganizationsWebhooksApiIntegrationTest.class, "org-hook.json")));
-        final GitHubUpdateOrgWebhookPayload payload = OrganizationsCatalogFixtures.updateOrgWebhookPayload();
+                "/orgs/org/hooks/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubOrgHook.class, "org-hook.json")));
 
-        final GitHubOrgHook hook;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            hook = organizations.api().webhooks().updateWebhook(ORG, HOOK_ID, payload);
-        }
+        final GitHubOrgHook result = call(api ->
+                api.updateWebhook("org", 3_000_000_000L, OrganizationsCatalogFixtures.updateOrgWebhookPayload()));
 
-        final GitHubOrgHook expected = CODEC.decode(
-                jsonBytes(GitHubOrganizationsWebhooksApiIntegrationTest.class, "org-hook.json"), GitHubOrgHook.class);
-
-        assertThat(hook).isEqualTo(expected);
-        HTTP.verifyRequested(PATCH, HOOK_ITEM_PATH);
-        HTTP.verifyHeader(PATCH, HOOK_ITEM_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, HOOK_ITEM_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgHook());
+        HTTP.verifyRequested(PATCH, "/orgs/org/hooks/3000000000");
+        HTTP.verifyBody(
+                PATCH,
+                "/orgs/org/hooks/3000000000",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.updateOrgWebhookPayload()));
+        HTTP.verifyHeader(PATCH, "/orgs/org/hooks/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteWebhook_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, HOOK_ITEM_PATH, noContent());
+    void updateWebhook_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org/hooks/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsWebhooksApi, Object> request =
+                api -> api.updateWebhook("org", 3_000_000_000L, OrganizationsCatalogFixtures.updateOrgWebhookPayload());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().webhooks().deleteWebhook(ORG, HOOK_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, HOOK_ITEM_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org/hooks/3000000000");
     }
 
     @Test
-    void getWebhookConfigForOrg_shouldReturnConfig_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, CONFIG_PATH, okJson(jsonBytes(GitHubWebhookConfig.class, "webhook-config.json")));
+    void updateWebhookWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/orgs/org/hooks/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubOrgHook.class, "org-hook.json")));
 
-        final GitHubWebhookConfig config;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            config = organizations
-                    .api()
-                    .webhooks()
-                    .getWebhookConfigForOrg(ORG, HOOK_ID)
-                    .orElseThrow();
-        }
+        final GitHubOrgHook result = call(api -> api.updateWebhook("org", 3_000_000_000L));
 
-        final GitHubWebhookConfig expected =
-                CODEC.decode(jsonBytes(GitHubWebhookConfig.class, "webhook-config.json"), GitHubWebhookConfig.class);
-
-        assertThat(config).isEqualTo(expected);
-        HTTP.verifyRequested(GET, CONFIG_PATH);
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.orgHook());
+        HTTP.verifyRequested(PATCH, "/orgs/org/hooks/3000000000");
+        HTTP.verifyAbsentBody(PATCH, "/orgs/org/hooks/3000000000");
     }
 
     @Test
-    void updateWebhookConfigForOrg_shouldReturnConfig_whenResponseIsOk() throws Exception {
-        HTTP.stub(PATCH, CONFIG_PATH, okJson(jsonBytes(GitHubWebhookConfig.class, "webhook-config.json")));
-        final GitHubUpdateWebhookConfigForRepoPayload payload =
-                RepositoriesCatalogFixtures.updateWebhookConfigForRepoPayload();
+    void updateWebhookWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org/hooks/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsWebhooksApi, Object> request =
+                api -> api.updateWebhook("org", 3_000_000_000L);
 
-        final GitHubWebhookConfig config;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            config = organizations.api().webhooks().updateWebhookConfigForOrg(ORG, HOOK_ID, payload);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        final GitHubWebhookConfig expected =
-                CODEC.decode(jsonBytes(GitHubWebhookConfig.class, "webhook-config.json"), GitHubWebhookConfig.class);
-
-        assertThat(config).isEqualTo(expected);
-        HTTP.verifyRequested(PATCH, CONFIG_PATH);
-        HTTP.verifyHeader(PATCH, CONFIG_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, CONFIG_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org/hooks/3000000000");
     }
 
     @Test
-    void listWebhookDeliveries_shouldReturnDeliveries_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, DELIVERIES_PATH, okJson(listJsonBytes(GitHubHookDeliveryItem.class, "hook-delivery-item.json")));
+    void deleteWebhook_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/hooks/3000000000", GitHubApiStubSupport.noContent());
 
-        final GitHubPage<GitHubHookDeliveryItem> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().webhooks().listWebhookDeliveries(ORG, HOOK_ID);
-        }
+        run(api -> api.deleteWebhook("org", 3_000_000_000L));
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedDeliveries());
-        HTTP.verifyRequested(GET, DELIVERIES_PATH);
-        HTTP.verifyQueryParam(GET, DELIVERIES_PATH, "per_page", "100");
-        HTTP.verifyNoQueryParam(GET, DELIVERIES_PATH, "page");
+        HTTP.verifyRequested(DELETE, "/orgs/org/hooks/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/hooks/3000000000");
     }
 
     @Test
-    void getWebhookDelivery_shouldReturnDelivery_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, DELIVERY_ITEM_PATH, okJson(jsonBytes(GitHubHookDelivery.class, "hook-delivery.json")));
+    void deleteWebhook_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/hooks/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsWebhooksApi> request = api -> api.deleteWebhook("org", 3_000_000_000L);
 
-        final GitHubHookDelivery delivery;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            delivery = organizations
-                    .api()
-                    .webhooks()
-                    .getWebhookDelivery(ORG, HOOK_ID, DELIVERY_ID)
-                    .orElseThrow();
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        final GitHubHookDelivery expected =
-                CODEC.decode(jsonBytes(GitHubHookDelivery.class, "hook-delivery.json"), GitHubHookDelivery.class);
-
-        assertThat(delivery).isEqualTo(expected);
-        HTTP.verifyRequested(GET, DELIVERY_ITEM_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/hooks/3000000000");
     }
 
     @Test
-    void redeliverWebhookDelivery_shouldComplete_whenResponseIsAccepted() throws Exception {
-        HTTP.stub(POST, ATTEMPTS_PATH, accepted());
+    void getWebhookConfigForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/hooks/3000000000/config",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubWebhookConfig.class, "webhook-config.json")));
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().webhooks().redeliverWebhookDelivery(ORG, HOOK_ID, DELIVERY_ID);
-        }
+        final Optional<GitHubWebhookConfig> result = call(api -> api.getWebhookConfigForOrg("org", 3_000_000_000L));
 
-        HTTP.verifyRequested(POST, ATTEMPTS_PATH);
+        assertThat(result).contains(CommonCatalogFixtures.webhookConfig());
+        HTTP.verifyRequested(GET, "/orgs/org/hooks/3000000000/config");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/hooks/3000000000/config");
     }
 
     @Test
-    void pingWebhook_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(POST, PINGS_PATH, noContent());
+    void getWebhookConfigForOrg_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/hooks/3000000000/config", GitHubApiStubSupport.notFound());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().webhooks().pingWebhook(ORG, HOOK_ID);
-        }
+        final Optional<GitHubWebhookConfig> result = call(api -> api.getWebhookConfigForOrg("org", 3_000_000_000L));
 
-        HTTP.verifyRequested(POST, PINGS_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/hooks/3000000000/config");
     }
 
-    private static List<GitHubOrgHook> expectedHooks() {
-        return CODEC.decode(
-                listJsonBytes(GitHubOrganizationsWebhooksApiIntegrationTest.class, "org-hook.json"), HOOKS_TYPE);
+    @Test
+    void updateWebhookConfigForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/orgs/org/hooks/3000000000/config",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubWebhookConfig.class, "webhook-config.json")));
+
+        final GitHubWebhookConfig result = call(api -> api.updateWebhookConfigForOrg(
+                "org", 3_000_000_000L, CommonCatalogFixtures.updateWebhookConfigForRepoPayload()));
+
+        assertThat(result).isEqualTo(CommonCatalogFixtures.webhookConfig());
+        HTTP.verifyRequested(PATCH, "/orgs/org/hooks/3000000000/config");
+        HTTP.verifyBody(
+                PATCH,
+                "/orgs/org/hooks/3000000000/config",
+                GitHubApiStubSupport.json(CommonCatalogFixtures.updateWebhookConfigForRepoPayload()));
+        HTTP.verifyHeader(PATCH, "/orgs/org/hooks/3000000000/config", "Content-Type", "application/json");
     }
 
-    private static List<GitHubHookDeliveryItem> expectedDeliveries() {
-        return CODEC.decode(listJsonBytes(GitHubHookDeliveryItem.class, "hook-delivery-item.json"), DELIVERIES_TYPE);
+    @Test
+    void updateWebhookConfigForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org/hooks/3000000000/config", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsWebhooksApi, Object> request = api -> api.updateWebhookConfigForOrg(
+                "org", 3_000_000_000L, CommonCatalogFixtures.updateWebhookConfigForRepoPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org/hooks/3000000000/config");
+    }
+
+    @Test
+    void updateWebhookConfigForOrgWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/orgs/org/hooks/3000000000/config",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubWebhookConfig.class, "webhook-config.json")));
+
+        final GitHubWebhookConfig result = call(api -> api.updateWebhookConfigForOrg("org", 3_000_000_000L));
+
+        assertThat(result).isEqualTo(CommonCatalogFixtures.webhookConfig());
+        HTTP.verifyRequested(PATCH, "/orgs/org/hooks/3000000000/config");
+        HTTP.verifyAbsentBody(PATCH, "/orgs/org/hooks/3000000000/config");
+    }
+
+    @Test
+    void updateWebhookConfigForOrgWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org/hooks/3000000000/config", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsWebhooksApi, Object> request =
+                api -> api.updateWebhookConfigForOrg("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org/hooks/3000000000/config");
+    }
+
+    @Test
+    void listWebhookDeliveries_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/orgs/org/hooks/3000000000/deliveries",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubHookDeliveryItem.class, "hook-delivery-item.json") + "]")
+                        .header("Link", "<" + base + "/orgs/org/hooks/3000000000/deliveries?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubHookDeliveryItem.class, "hook-delivery-item.json") + "]"));
+
+        final List<GitHubHookDeliveryItem> items =
+                call(api -> api.listWebhookDeliveries("org", 3_000_000_000L).all());
+
+        assertThat(items)
+                .containsExactly(CommonCatalogFixtures.hookDeliveryItem(), CommonCatalogFixtures.hookDeliveryItem());
+        HTTP.verifyRequested(GET, "/orgs/org/hooks/3000000000/deliveries", 2);
+    }
+
+    @Test
+    void getWebhookDelivery_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/hooks/3000000000/deliveries/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubHookDelivery.class, "hook-delivery.json")));
+
+        final Optional<GitHubHookDelivery> result =
+                call(api -> api.getWebhookDelivery("org", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(result).contains(CommonCatalogFixtures.hookDelivery());
+        HTTP.verifyRequested(GET, "/orgs/org/hooks/3000000000/deliveries/3000000000");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/hooks/3000000000/deliveries/3000000000");
+    }
+
+    @Test
+    void getWebhookDelivery_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/hooks/3000000000/deliveries/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubHookDelivery> result =
+                call(api -> api.getWebhookDelivery("org", 3_000_000_000L, 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/hooks/3000000000/deliveries/3000000000");
+    }
+
+    @Test
+    void redeliverWebhookDelivery_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/orgs/org/hooks/3000000000/deliveries/3000000000/attempts", GitHubApiStubSupport.noContent());
+
+        run(api -> api.redeliverWebhookDelivery("org", 3_000_000_000L, 3_000_000_000L));
+
+        HTTP.verifyRequested(POST, "/orgs/org/hooks/3000000000/deliveries/3000000000/attempts");
+        HTTP.verifyAbsentBody(POST, "/orgs/org/hooks/3000000000/deliveries/3000000000/attempts");
+    }
+
+    @Test
+    void redeliverWebhookDelivery_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/hooks/3000000000/deliveries/3000000000/attempts", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsWebhooksApi> request =
+                api -> api.redeliverWebhookDelivery("org", 3_000_000_000L, 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/hooks/3000000000/deliveries/3000000000/attempts");
+    }
+
+    @Test
+    void pingWebhook_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/orgs/org/hooks/3000000000/pings", GitHubApiStubSupport.noContent());
+
+        run(api -> api.pingWebhook("org", 3_000_000_000L));
+
+        HTTP.verifyRequested(POST, "/orgs/org/hooks/3000000000/pings");
+        HTTP.verifyAbsentBody(POST, "/orgs/org/hooks/3000000000/pings");
+    }
+
+    @Test
+    void pingWebhook_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/hooks/3000000000/pings", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsWebhooksApi> request = api -> api.pingWebhook("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/hooks/3000000000/pings");
     }
 }

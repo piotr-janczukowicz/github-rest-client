@@ -2,52 +2,31 @@ package io.github.piotr_janczukowicz.github.api.deployments;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
-/**
- * Result of {@code POST /repos/{owner}/{repo}/deployments}: HTTP 201 created deployment or HTTP 202 merged-branch
- * acceptance.
- */
+import io.github.piotr_janczukowicz.github.api.common.GitHubDeployment;
+
+/** The answers of {@code POST /repos/{owner}/{repo}/deployments}: one record per success status. */
 public sealed interface GitHubCreateDeploymentResult
-        permits GitHubCreateDeploymentResult.Created, GitHubCreateDeploymentResult.MergedBranch {
+        permits GitHubCreateDeploymentResult.Created, GitHubCreateDeploymentResult.Accepted {
 
     /**
-     * Created deployment (HTTP 201).
+     * The HTTP 201 answer.
      *
-     * @param deployment created deployment
-     * @return result
+     * @param body the body of the answer
      */
-    static GitHubCreateDeploymentResult ofCreated(final GitHubDeployment deployment) {
-        return new Created(deployment);
-    }
-
-    /**
-     * Auto-merged branch acceptance (HTTP 202).
-     *
-     * @param mergedBranch merged-branch response
-     * @return result
-     */
-    static GitHubCreateDeploymentResult ofMergedBranch(final GitHubDeploymentMergedBranch mergedBranch) {
-        return new MergedBranch(mergedBranch);
-    }
-
-    /**
-     * Created deployment.
-     *
-     * @param deployment deployment
-     */
-    record Created(GitHubDeployment deployment) implements GitHubCreateDeploymentResult {
+    record Created(GitHubDeployment body) implements GitHubCreateDeploymentResult {
         public Created {
-            requireNonNull(deployment, "deployment");
+            requireNonNull(body, "body");
         }
     }
 
     /**
-     * Merged-branch acceptance.
+     * The HTTP 202 answer.
      *
-     * @param mergedBranch merged-branch body
+     * @param body the body of the answer
      */
-    record MergedBranch(GitHubDeploymentMergedBranch mergedBranch) implements GitHubCreateDeploymentResult {
-        public MergedBranch {
-            requireNonNull(mergedBranch, "mergedBranch");
+    record Accepted(GitHubDeploymentMergedBranch body) implements GitHubCreateDeploymentResult {
+        public Accepted {
+            requireNonNull(body, "body");
         }
     }
 }

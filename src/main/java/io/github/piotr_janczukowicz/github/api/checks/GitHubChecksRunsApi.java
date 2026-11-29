@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.checks;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -17,102 +18,100 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub check runs REST resource for API version {@code 2026-03-10}. */
 public final class GitHubChecksRunsApi extends GitHubResourceApi {
-
-    private static final PathTemplate CHECK_RUNS = PathTemplate.of("/repos/{owner}/{repo}/check-runs");
-    private static final PathTemplate CHECK_RUN = PathTemplate.of("/repos/{owner}/{repo}/check-runs/{check_run_id}");
-    private static final PathTemplate CHECK_RUN_ANNOTATIONS =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate CREATE = PathTemplate.of("/repos/{owner}/{repo}/check-runs");
+    private static final PathTemplate GET = PathTemplate.of("/repos/{owner}/{repo}/check-runs/{check_run_id}");
+    private static final PathTemplate LIST_ANNOTATIONS =
             PathTemplate.of("/repos/{owner}/{repo}/check-runs/{check_run_id}/annotations");
-    private static final PathTemplate CHECK_RUN_REREQUEST =
+    private static final PathTemplate REREQUEST_RUN =
             PathTemplate.of("/repos/{owner}/{repo}/check-runs/{check_run_id}/rerequest");
-    private static final PathTemplate SUITE_CHECK_RUNS =
+    private static final PathTemplate LIST_FOR_SUITE =
             PathTemplate.of("/repos/{owner}/{repo}/check-suites/{check_suite_id}/check-runs");
-    private static final PathTemplate REF_CHECK_RUNS =
-            PathTemplate.of("/repos/{owner}/{repo}/commits/{+ref}/check-runs");
-
-    private static final JsonType<List<GitHubCheckAnnotation>> ANNOTATIONS_TYPE =
+    private static final PathTemplate LIST_FOR_REF = PathTemplate.of("/repos/{owner}/{repo}/commits/{+ref}/check-runs");
+    private static final JsonType<List<GitHubCheckAnnotation>> CHECK_ANNOTATION_LIST_TYPE =
             JsonTypes.listOf(GitHubCheckAnnotation.class);
-
-    private static final GitHubListSpec<GitHubCheckRun> CHECK_RUNS_SPEC = GitHubListSpec.wrapper(
+    private static final GitHubListSpec<GitHubCheckAnnotation> CHECK_ANNOTATION_SPEC =
+            GitHubListSpec.pages(CHECK_ANNOTATION_LIST_TYPE);
+    private static final GitHubListSpec<GitHubCheckRun> CHECK_RUNS_PAGE_SPEC = GitHubListSpec.wrapped(
             GitHubPageRequestKindValidators.PAGE,
             GitHubCheckRunsPage.class,
             GitHubCheckRunsPage::checkRuns,
             GitHubCheckRunsPage::totalCount);
 
-    /**
-     * Check runs resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubChecksRunsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Create a check run ({@code POST /repos/{owner}/{repo}/check-runs}).
+     * Create ({@code POST /repos/{owner}/{repo}/check-runs}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload check run to create
-     * @return created check run
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubCheckRun createCheckRun(
-            final String owner, final String repo, final GitHubCreateCheckRunPayload payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(CHECK_RUNS, owner, repo), payload), GitHubCheckRun.class);
-    }
-
-    /**
-     * Get a check run ({@code GET /repos/{owner}/{repo}/check-runs/{check_run_id}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param checkRunId check run id
-     * @return check run, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public Optional<GitHubCheckRun> getCheckRun(final String owner, final String repo, final long checkRunId)
+    public GitHubCheckRun create(final String owner, final String repo, final GitHubCreateCheckRunPayload payload)
             throws IOException {
-        return caller.fetchOrEmpty(get(CHECK_RUN, owner, repo, checkRunId), GitHubCheckRun.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(post(CREATE, owner, repo), payload), GitHubCheckRun.class);
     }
 
     /**
-     * Update a check run ({@code PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}}).
+     * Get ({@code GET /repos/{owner}/{repo}/check-runs/{check_run_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param checkRunId check run id
-     * @param payload fields to update
-     * @return updated check run
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param checkRunId the check_run_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubCheckRun updateCheckRun(
+    public Optional<GitHubCheckRun> get(final String owner, final String repo, final long checkRunId)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET, owner, repo, checkRunId), GitHubCheckRun.class);
+    }
+
+    /**
+     * Update ({@code PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param checkRunId the check_run_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubCheckRun update(
             final String owner, final String repo, final long checkRunId, final GitHubUpdateCheckRunPayload payload)
             throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(patch(CHECK_RUN, owner, repo, checkRunId), payload), GitHubCheckRun.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(patch(GET, owner, repo, checkRunId), payload), GitHubCheckRun.class);
     }
 
     /**
-     * List check run annotations ({@code GET /repos/{owner}/{repo}/check-runs/{check_run_id}/annotations}).
+     * List annotations ({@code GET /repos/{owner}/{repo}/check-runs/{check_run_id}/annotations}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param checkRunId check run id
-     * @return first HTTP page of annotations
+     * @param owner the owner
+     * @param repo the repo
+     * @param checkRunId the check_run_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -123,14 +122,14 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
     }
 
     /**
-     * List check run annotations ({@code GET /repos/{owner}/{repo}/check-runs/{check_run_id}/annotations}).
+     * List annotations ({@code GET /repos/{owner}/{repo}/check-runs/{check_run_id}/annotations}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param checkRunId check run id
-     * @param request pagination token
-     * @return HTTP page of annotations
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param checkRunId the check_run_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -138,33 +137,35 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
     public GitHubPage<GitHubCheckAnnotation> listAnnotations(
             final String owner, final String repo, final long checkRunId, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(CHECK_RUN_ANNOTATIONS, Map.of(), request, ANNOTATIONS_TYPE, owner, repo, checkRunId);
+        return pageList(LIST_ANNOTATIONS, Map.of(), request, CHECK_ANNOTATION_SPEC, owner, repo, checkRunId);
     }
 
     /**
-     * Rerequest a check run ({@code POST /repos/{owner}/{repo}/check-runs/{check_run_id}/rerequest}). The response body
-     * is empty.
+     * Rerequest run ({@code POST /repos/{owner}/{repo}/check-runs/{check_run_id}/rerequest}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param checkRunId check run id
+     * @param owner the owner
+     * @param repo the repo
+     * @param checkRunId the check_run_id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void rerequestRun(final String owner, final String repo, final long checkRunId) throws IOException {
-        caller.send(post(CHECK_RUN_REREQUEST, owner, repo, checkRunId));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(post(REREQUEST_RUN, owner, repo, checkRunId));
     }
 
     /**
-     * List check runs in a check suite ({@code GET /repos/{owner}/{repo}/check-suites/{check_suite_id}/check-runs}).
+     * List for suite ({@code GET /repos/{owner}/{repo}/check-suites/{check_suite_id}/check-runs}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param checkSuiteId check suite id
-     * @return first HTTP page of check runs
+     * @param owner the owner
+     * @param repo the repo
+     * @param checkSuiteId the check_suite_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -175,15 +176,53 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
     }
 
     /**
-     * List check runs in a check suite ({@code GET /repos/{owner}/{repo}/check-suites/{check_suite_id}/check-runs}).
+     * List for suite ({@code GET /repos/{owner}/{repo}/check-suites/{check_suite_id}/check-runs}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param checkSuiteId check suite id
-     * @param filter query filters
-     * @param request pagination token
-     * @return HTTP page of check runs
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param checkSuiteId the check_suite_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCheckRun> listForSuite(
+            final String owner, final String repo, final long checkSuiteId, final GitHubPageRequest request)
+            throws IOException {
+        return listForSuite(owner, repo, checkSuiteId, GitHubListForSuiteFilter.empty(), request);
+    }
+
+    /**
+     * List for suite ({@code GET /repos/{owner}/{repo}/check-suites/{check_suite_id}/check-runs}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param checkSuiteId the check_suite_id
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCheckRun> listForSuite(
+            final String owner, final String repo, final long checkSuiteId, final GitHubListForSuiteFilter filter)
+            throws IOException {
+        return listForSuite(owner, repo, checkSuiteId, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List for suite ({@code GET /repos/{owner}/{repo}/check-suites/{check_suite_id}/check-runs}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param checkSuiteId the check_suite_id
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -195,19 +234,21 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
             final GitHubListForSuiteFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(SUITE_CHECK_RUNS, filter.toQueryParameters(), request, CHECK_RUNS_SPEC, owner, repo, checkSuiteId);
+        return pageList(
+                LIST_FOR_SUITE, filter.toQueryParameters(), request, CHECK_RUNS_PAGE_SPEC, owner, repo, checkSuiteId);
     }
 
     /**
-     * List check runs for a Git reference ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-runs}).
+     * List for ref ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-runs}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param ref commit SHA, branch or tag name
-     * @return first HTTP page of check runs
+     * @param owner the owner
+     * @param repo the repo
+     * @param ref the ref
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -218,16 +259,53 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
     }
 
     /**
-     * List check runs for a Git reference ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-runs}).
+     * List for ref ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-runs}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param ref commit SHA, branch or tag name
-     * @param filter query filters
-     * @param request pagination token
-     * @return HTTP page of check runs
-     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank, or {@code request} is
-     *     invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param ref the ref
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCheckRun> listForRef(
+            final String owner, final String repo, final String ref, final GitHubPageRequest request)
+            throws IOException {
+        return listForRef(owner, repo, ref, GitHubListForRefFilter.empty(), request);
+    }
+
+    /**
+     * List for ref ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-runs}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param ref the ref
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubCheckRun> listForRef(
+            final String owner, final String repo, final String ref, final GitHubListForRefFilter filter)
+            throws IOException {
+        return listForRef(owner, repo, ref, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List for ref ({@code GET /repos/{owner}/{repo}/commits/{ref}/check-runs}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param ref the ref
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -239,9 +317,11 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
             final GitHubListForRefFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(ref, "ref");
+        requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(REF_CHECK_RUNS, filter.toQueryParameters(), request, CHECK_RUNS_SPEC, owner, repo, ref);
+        return pageList(LIST_FOR_REF, filter.toQueryParameters(), request, CHECK_RUNS_PAGE_SPEC, owner, repo, ref);
     }
 }

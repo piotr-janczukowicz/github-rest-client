@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot-spaces~1{space_number}~1resources~1{space_resource_id}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "metadata": {
+          "name": "updated-notes.txt",
+          "text": "Updated content"
+        }
+      }
+    }
+  ]
+}

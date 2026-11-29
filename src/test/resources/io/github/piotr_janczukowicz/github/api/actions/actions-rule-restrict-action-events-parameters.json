@@ -1,6 +1,5 @@
 {
   "allowed_events": [
-    "push",
-    "pull_request"
+    "branch_protection_rule"
   ]
 }

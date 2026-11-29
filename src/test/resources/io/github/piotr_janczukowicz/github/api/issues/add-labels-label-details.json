@@ -1,6 +1,6 @@
 {
-  "name": "bug",
-  "rationale": "because",
+  "name": "name",
+  "rationale": "rationale",
   "suggest": true,
-  "confidence": "high"
+  "confidence": "low"
 }

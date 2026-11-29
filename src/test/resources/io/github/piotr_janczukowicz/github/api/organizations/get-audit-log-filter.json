@@ -1,5 +1,5 @@
 {
-  "phrase": "action:team.add",
-  "include": "all",
+  "phrase": "phrase",
+  "include": "web",
   "order": "desc"
 }

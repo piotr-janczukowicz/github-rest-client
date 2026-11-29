@@ -10,19 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubAccessibleRepositoryTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubAccessibleRepository value = EnterpriseAdminCatalogFixtures.accessibleRepository();
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubAccessibleRepositoryBuilder builder = GitHubAccessibleRepositoryBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.accessibleRepository())
+                .name(null);
 
-        assertThat(GitHubAccessibleRepositoryBuilder.builder(value).build()).isEqualTo(value);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenNameNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubAccessibleRepositoryBuilder.builder(EnterpriseAdminCatalogFixtures.accessibleRepository())
-                        .name(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenFullNameIsNull() {
+        final GitHubAccessibleRepositoryBuilder builder = GitHubAccessibleRepositoryBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.accessibleRepository())
+                .fullName(null);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("fullName");
     }
 }

@@ -1,0 +1,31 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/porter-large-file-items/value[0]",
+      "json": {
+        "ref_name": "refs/heads/master",
+        "path": "foo/bar/1",
+        "oid": "d3d9446802a44259755d38e6d163e820",
+        "size": 10485760
+      }
+    },
+    {
+      "from": "cloud#/components/examples/porter-large-file-items/value[1]",
+      "json": {
+        "ref_name": "refs/heads/master",
+        "path": "foo/bar/2",
+        "oid": "6512bd43d9caa6e02c990b0a82652dca",
+        "size": 11534336
+      }
+    },
+    {
+      "from": "cloud#/components/examples/porter-large-file-items/value[2]",
+      "json": {
+        "ref_name": "refs/heads/master",
+        "path": "foo/bar/3",
+        "oid": "c20ad4d76fe97759aa27a0c99bff6710",
+        "size": 12582912
+      }
+    }
+  ]
+}

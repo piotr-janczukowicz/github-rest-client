@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/code-scanning-default-setup-update/value",
+      "json": {
+        "state": "configured",
+        "threat_model": "remote_and_local"
+      }
+    }
+  ]
+}

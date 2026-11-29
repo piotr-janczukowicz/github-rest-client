@@ -4,28 +4,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.stream.Stream;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubSnapshotJobTest {
 
-    @ParameterizedTest
-    @MethodSource("nullRequiredFields")
-    void constructor_shouldThrow_whenRequiredFieldNull(final GitHubSnapshotJobBuilder builder, final String field) {
+    @Test
+    void constructor_shouldRefuseNull_whenIdIsNull() {
+        final GitHubSnapshotJobBuilder builder = GitHubSnapshotJobBuilder.builder(
+                        DependencyGraphCatalogFixtures.snapshotJob())
+                .id(null);
+
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(field);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("id");
     }
 
-    private static Stream<Arguments> nullRequiredFields() {
-        return Stream.of(
-                Arguments.of(builder().id(null), "id"), Arguments.of(builder().correlator(null), "correlator"));
-    }
+    @Test
+    void constructor_shouldRefuseNull_whenCorrelatorIsNull() {
+        final GitHubSnapshotJobBuilder builder = GitHubSnapshotJobBuilder.builder(
+                        DependencyGraphCatalogFixtures.snapshotJob())
+                .correlator(null);
 
-    private static GitHubSnapshotJobBuilder builder() {
-        return GitHubSnapshotJobBuilder.builder(DependencyGraphCatalogFixtures.snapshotJob());
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("correlator");
     }
 }

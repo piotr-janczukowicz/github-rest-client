@@ -1,0 +1,98 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1scim~1v2~1enterprises~1{enterprise}~1Groups~1{scim_group_id}/patch/requestBody/content/application~1json/examples/updateGroup/value",
+      "json": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "replace",
+            "path": "displayName",
+            "value": "Employees"
+          }
+        ]
+      }
+    },
+    {
+      "from": "ghec#/paths/~1scim~1v2~1enterprises~1{enterprise}~1Groups~1{scim_group_id}/patch/requestBody/content/application~1json/examples/addMembers/value",
+      "json": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "add",
+            "path": "members",
+            "value": [
+              {
+                "value": "879db59-3bdf-4490-ad68-ab880a2694745"
+              },
+              {
+                "value": "0db508eb-91e2-46e4-809c-30dcbda0c685"
+              }
+            ]
+          }
+        ]
+      },
+      "refused": "array into a scalar at /Operations/0/value"
+    },
+    {
+      "from": "ghec#/paths/~1scim~1v2~1enterprises~1{enterprise}~1Users~1{scim_user_id}/patch/requestBody/content/application~1json/examples/userMultiValuedProperties/value",
+      "json": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "replace",
+            "path": "emails[type eq 'work'].value",
+            "value": "updatedEmail@microsoft.com"
+          },
+          {
+            "op": "replace",
+            "path": "name.familyName",
+            "value": "updatedFamilyName"
+          }
+        ]
+      }
+    },
+    {
+      "from": "ghec#/paths/~1scim~1v2~1enterprises~1{enterprise}~1Users~1{scim_user_id}/patch/requestBody/content/application~1json/examples/userSingleValuedProperties/value",
+      "json": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "replace",
+            "path": "userName",
+            "value": "5b50642d-79fc-4410-9e90-4c077cdd1a59@testuser.com"
+          },
+          {
+            "op": "replace",
+            "path": "displayName",
+            "value": "Monalisa Octocat"
+          }
+        ]
+      }
+    },
+    {
+      "from": "ghec#/paths/~1scim~1v2~1enterprises~1{enterprise}~1Users~1{scim_user_id}/patch/requestBody/content/application~1json/examples/disableUser/value",
+      "json": {
+        "schemas": [
+          "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+        ],
+        "Operations": [
+          {
+            "op": "replace",
+            "path": "active",
+            "value": false
+          }
+        ]
+      },
+      "mismatch": "the example writes a boolean where the schema says string"
+    }
+  ]
+}

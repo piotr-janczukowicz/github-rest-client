@@ -1,0 +1,49 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/email-items-3/value[0]",
+      "json": {
+        "email": "octocat@github.com",
+        "primary": true,
+        "verified": true,
+        "visibility": "private"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/email-items-2/value[0]",
+      "json": {
+        "email": "octocat@github.com",
+        "verified": true,
+        "primary": true,
+        "visibility": "public"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/email-items/value[0]",
+      "json": {
+        "email": "octocat@octocat.org",
+        "primary": false,
+        "verified": false,
+        "visibility": "public"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/email-items/value[1]",
+      "json": {
+        "email": "octocat@github.com",
+        "primary": false,
+        "verified": false,
+        "visibility": null
+      }
+    },
+    {
+      "from": "cloud#/components/examples/email-items/value[2]",
+      "json": {
+        "email": "mona@github.com",
+        "primary": false,
+        "verified": false,
+        "visibility": null
+      }
+    }
+  ]
+}

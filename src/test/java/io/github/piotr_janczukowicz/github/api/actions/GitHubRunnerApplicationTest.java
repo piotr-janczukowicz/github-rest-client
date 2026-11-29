@@ -5,76 +5,49 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubRunnerApplicationTest {
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenOsNull() {
-        final String architecture = "architecture-sample";
-        final String downloadUrl = "https://api.github.com/example";
-        final String filename = "filename-sample";
-        final String tempDownloadToken = "tempDownloadToken-sample";
-        final String sha256Checksum = "sha256Checksum-sample";
+    private static GitHubRunnerApplicationBuilder valid() {
+        return GitHubRunnerApplicationBuilder.builder(ActionsCatalogFixtures.runnerApplication());
+    }
 
-        final Throwable thrown = catchThrowable(() -> new GitHubRunnerApplication(
-                null, architecture, downloadUrl, filename, tempDownloadToken, sha256Checksum));
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("os", valid().os(null)),
+                Arguments.of("architecture", valid().architecture(null)),
+                Arguments.of("downloadUrl", valid().downloadUrl(null)),
+                Arguments.of("filename", valid().filename(null)));
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("os");
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubRunnerApplicationBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenArchitectureNull() {
-        final String os = "os-sample";
-        final String downloadUrl = "https://api.github.com/example";
-        final String filename = "filename-sample";
-        final String tempDownloadToken = "tempDownloadToken-sample";
-        final String sha256Checksum = "sha256Checksum-sample";
-
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubRunnerApplication(os, null, downloadUrl, filename, tempDownloadToken, sha256Checksum));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("architecture");
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenDownloadUrlNull() {
-        final String os = "os-sample";
-        final String architecture = "architecture-sample";
-        final String filename = "filename-sample";
-        final String tempDownloadToken = "tempDownloadToken-sample";
-        final String sha256Checksum = "sha256Checksum-sample";
-
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubRunnerApplication(os, architecture, null, filename, tempDownloadToken, sha256Checksum));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("downloadUrl");
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenFilenameNull() {
-        final String os = "os-sample";
-        final String architecture = "architecture-sample";
-        final String downloadUrl = "https://api.github.com/example";
-        final String tempDownloadToken = "tempDownloadToken-sample";
-        final String sha256Checksum = "sha256Checksum-sample";
-
-        final Throwable thrown = catchThrowable(() ->
-                new GitHubRunnerApplication(os, architecture, downloadUrl, null, tempDownloadToken, sha256Checksum));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filename");
-    }
-
-    @Test
-    void toString_shouldHideSecrets() {
-        final GitHubRunnerApplication value = ActionsCatalogFixtures.runnerApplication();
+    void toString_shouldMaskTheValue_whenTempDownloadTokenIsACredential() {
+        final GitHubRunnerApplication value = GitHubRunnerApplicationBuilder.builder(
+                        ActionsCatalogFixtures.runnerApplication())
+                .tempDownloadToken("s3cr3t-pr0be")
+                .build();
 
         final String text = value.toString();
 
         assertSoftly(softly -> {
             softly.assertThat(text).contains("tempDownloadToken=<redacted>");
-            softly.assertThat(text).doesNotContain(value.tempDownloadToken());
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.tempDownloadToken()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

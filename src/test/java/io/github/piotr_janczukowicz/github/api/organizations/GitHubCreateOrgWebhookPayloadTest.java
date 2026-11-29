@@ -12,39 +12,37 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateOrgWebhookPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final GitHubCreateOrgWebhookConfig config = OrganizationsCatalogFixtures.createOrgWebhookConfig();
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateOrgWebhookPayloadBuilder builder = GitHubCreateOrgWebhookPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.createOrgWebhookPayload())
+                .name(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateOrgWebhookPayload(null, config, null, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrow_whenConfigNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateOrgWebhookPayload("web", null, null, null));
+    void constructor_shouldRefuseNull_whenConfigIsNull() {
+        final GitHubCreateOrgWebhookPayloadBuilder builder = GitHubCreateOrgWebhookPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.createOrgWebhookPayload())
+                .config(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("config");
     }
 
     @Test
-    void constructor_shouldCopyEvents_whenPresent() {
-        final List<String> events = new ArrayList<>(List.of("push"));
-        final GitHubCreateOrgWebhookConfig config = OrganizationsCatalogFixtures.createOrgWebhookConfig();
-
-        final GitHubCreateOrgWebhookPayload payload = new GitHubCreateOrgWebhookPayload("web", config, events, true);
-        events.clear();
-
-        assertThat(payload.events()).containsExactly("push");
-    }
-
-    @Test
-    void constructor_shouldLeaveEventsNull_whenNull() {
-        final GitHubCreateOrgWebhookPayload payload = GitHubCreateOrgWebhookPayloadBuilder.builder(
+    void constructor_shouldCopyEvents_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubCreateOrgWebhookPayload value = GitHubCreateOrgWebhookPayloadBuilder.builder(
                         OrganizationsCatalogFixtures.createOrgWebhookPayload())
-                .events(null)
+                .events(source)
                 .build();
 
-        assertThat(payload.events()).isNull();
+        source.clear();
+
+        assertThat(value.events()).isEqualTo(List.of("item-0"));
     }
 }

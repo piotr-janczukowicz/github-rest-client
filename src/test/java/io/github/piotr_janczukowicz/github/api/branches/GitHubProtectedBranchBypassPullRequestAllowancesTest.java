@@ -1,19 +1,35 @@
 package io.github.piotr_janczukowicz.github.api.branches;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubProtectedBranchBypassPullRequestAllowancesTest {
 
     @Test
-    void constructor_shouldLeaveAppsNull_whenAppsNull() {
-        final GitHubProtectedBranchBypassPullRequestAllowances allowances =
-                new GitHubProtectedBranchBypassPullRequestAllowances(List.of(), List.of(), null);
+    void constructor_shouldRefuseNull_whenUsersIsNull() {
+        final GitHubProtectedBranchBypassPullRequestAllowancesBuilder builder =
+                GitHubProtectedBranchBypassPullRequestAllowancesBuilder.builder(
+                                BranchesCatalogFixtures.protectedBranchBypassPullRequestAllowances())
+                        .users(null);
 
-        assertThat(allowances.apps()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("users");
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenTeamsIsNull() {
+        final GitHubProtectedBranchBypassPullRequestAllowancesBuilder builder =
+                GitHubProtectedBranchBypassPullRequestAllowancesBuilder.builder(
+                                BranchesCatalogFixtures.protectedBranchBypassPullRequestAllowances())
+                        .teams(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("teams");
     }
 }

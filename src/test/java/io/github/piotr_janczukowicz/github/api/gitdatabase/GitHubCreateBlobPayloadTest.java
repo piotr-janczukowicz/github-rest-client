@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateBlobPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenContentNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateBlobPayloadBuilder.builder(GitDatabaseCatalogFixtures.createBlobPayload())
-                        .content(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenContentIsNull() {
+        final GitHubCreateBlobPayloadBuilder builder = GitHubCreateBlobPayloadBuilder.builder(
+                        GitDatabaseCatalogFixtures.createBlobPayload())
+                .content(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("content");
     }

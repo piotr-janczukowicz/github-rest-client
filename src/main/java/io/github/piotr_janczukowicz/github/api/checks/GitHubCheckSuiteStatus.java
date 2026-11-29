@@ -1,14 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.checks;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The phase of the lifecycle that the check suite is currently in. */
-@CatalogSchema("components/schemas/check-suite/properties/status")
 public enum GitHubCheckSuiteStatus {
     QUEUED("queued"),
     IN_PROGRESS("in_progress"),
@@ -16,39 +11,31 @@ public enum GitHubCheckSuiteStatus {
     WAITING("waiting"),
     REQUESTED("requested"),
     PENDING("pending"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubCheckSuiteStatus> WIRE_INDEX =
-            EnumUtils.index(GitHubCheckSuiteStatus.class, GitHubCheckSuiteStatus::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCheckSuiteStatus> VALUE_INDEX =
+            EnumUtils.index(GitHubCheckSuiteStatus.class, GitHubCheckSuiteStatus::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCheckSuiteStatus(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCheckSuiteStatus(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves check suite status from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCheckSuiteStatus
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubCheckSuiteStatus fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubCheckSuiteStatus of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

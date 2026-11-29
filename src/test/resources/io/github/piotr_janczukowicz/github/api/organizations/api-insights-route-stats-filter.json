@@ -1,7 +1,9 @@
 {
-  "min_timestamp": "2024-09-11T15:00:00Z",
-  "max_timestamp": "2024-09-18T15:43:03Z",
-  "direction": "desc",
-  "sort": ["total_request_count"],
-  "api_route_substring": "/repos"
+  "min_timestamp": "2026-01-01T00:00:00Z",
+  "max_timestamp": "2026-01-01T00:00:00Z",
+  "direction": "asc",
+  "sort": [
+    "last_rate_limited_timestamp"
+  ],
+  "api_route_substring": "api_route_substring"
 }

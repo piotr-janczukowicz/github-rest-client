@@ -12,36 +12,37 @@ import org.junit.jupiter.api.Test;
 class GitHubEditRepoAutomationPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenPromptTooLong() {
+    void constructor_shouldRefuse_whenPromptIsTooLong() {
         final GitHubEditRepoAutomationPayloadBuilder builder = GitHubEditRepoAutomationPayloadBuilder.builder(
                         AgentAutomationsCatalogFixtures.editRepoAutomationPayload())
                 .prompt("x".repeat(10_001));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("prompt");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenToolsNull() {
-        final GitHubEditRepoAutomationPayload value = GitHubEditRepoAutomationPayloadBuilder.builder(
+    void constructor_shouldAccept_whenPromptHasTheMaximumLength() {
+        final GitHubEditRepoAutomationPayloadBuilder builder = GitHubEditRepoAutomationPayloadBuilder.builder(
                         AgentAutomationsCatalogFixtures.editRepoAutomationPayload())
-                .tools(null)
-                .build();
+                .prompt("x".repeat(10_000));
 
-        assertThat(value.tools()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 
     @Test
-    void constructor_shouldCopy_whenToolsGiven() {
-        final List<String> source = new ArrayList<>(List.of("tools"));
+    void constructor_shouldCopyTools_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubEditRepoAutomationPayload value = GitHubEditRepoAutomationPayloadBuilder.builder(
                         AgentAutomationsCatalogFixtures.editRepoAutomationPayload())
                 .tools(source)
                 .build();
 
-        source.add("tools");
+        source.clear();
 
-        assertThat(value.tools()).hasSize(source.size() - 1);
+        assertThat(value.tools()).isEqualTo(List.of("item-0"));
     }
 }

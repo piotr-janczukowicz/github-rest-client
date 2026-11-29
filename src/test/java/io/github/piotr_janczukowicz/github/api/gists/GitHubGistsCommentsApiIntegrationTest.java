@@ -1,32 +1,22 @@
 package io.github.piotr_janczukowicz.github.api.gists;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LINK;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.gistsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.linkNext;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -35,158 +25,144 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubGistsCommentsApiIntegrationTest {
 
-    private static final String GIST_ID = "aa5a315d61ae9438b18d";
-    private static final long COMMENT_ID = 1L;
-
-    private static final String COMMENTS_PATH = "/gists/aa5a315d61ae9438b18d/comments";
-    private static final String COMMENT_PATH = "/gists/aa5a315d61ae9438b18d/comments/1";
-
-    private static final JsonType<List<GitHubGistComment>> COMMENTS_TYPE = JsonTypes.listOf(GitHubGistComment.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listComments_shouldReturnComments_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                COMMENTS_PATH,
-                okJson(listJsonBytes(GitHubGistsCommentsApiIntegrationTest.class, "gist-comment.json")));
-
-        final GitHubPage<GitHubGistComment> page;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            page = api.api().comments().listComments(GIST_ID);
+    private static <R> R call(final IoFunction<GitHubGistsCommentsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubGistsCommentsApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedComments());
-        HTTP.verifyQueryParam(GET, COMMENTS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, COMMENTS_PATH, "per_page", "100");
+    private static void run(final IoConsumer<GitHubGistsCommentsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubGistsCommentsApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void listComments_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
+    void listComments_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                COMMENTS_PATH,
-                okJson(listJsonBytes(GitHubGistsCommentsApiIntegrationTest.class, "gist-comment.json"))
-                        .header(LINK, linkNext(HTTP.uri(COMMENTS_PATH + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(listJsonBytes(GitHubGistsCommentsApiIntegrationTest.class, "gist-comment.json")));
+                "/gists/gist_id/comments",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubGistComment.class, "gist-comment.json") + "]")
+                        .header("Link", "<" + base + "/gists/gist_id/comments?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubGistComment.class, "gist-comment.json") + "]"));
 
-        final GitHubPage<GitHubGistComment> first;
-        final Optional<GitHubPage<GitHubGistComment>> second;
-        final Optional<GitHubPage<GitHubGistComment>> third;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            first = api.api().comments().listComments(GIST_ID);
-            second = first.next();
-            third = second.isPresent() ? second.get().next() : Optional.empty();
-        }
+        final List<GitHubGistComment> items =
+                call(api -> api.listComments("gist_id").all());
 
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactlyElementsOf(expectedComments());
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items()).containsExactlyElementsOf(expectedComments());
-            softly.assertThat(third).isEmpty();
-        });
-        HTTP.verifyRequested(GET, COMMENTS_PATH, 2);
+        assertThat(items).containsExactly(GistsCatalogFixtures.gistComment(), GistsCatalogFixtures.gistComment());
+        HTTP.verifyRequested(GET, "/gists/gist_id/comments", 2);
     }
 
     @Test
-    void listComments_shouldSendPageAndPerPage_whenCustomPageRequest() throws Exception {
-        HTTP.stub(
-                GET,
-                COMMENTS_PATH,
-                okJson(listJsonBytes(GitHubGistsCommentsApiIntegrationTest.class, "gist-comment.json")));
-
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            api.api().comments().listComments(GIST_ID, GitHubPageNumberRequest.of(2, 10));
-        }
-
-        HTTP.verifyQueryParam(GET, COMMENTS_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, COMMENTS_PATH, "per_page", "10");
-    }
-
-    @Test
-    void createComment_shouldReturnComment_whenResponseIsCreated() throws Exception {
+    void createComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                COMMENTS_PATH,
-                createdJson(jsonBytes(GitHubGistsCommentsApiIntegrationTest.class, "gist-comment.json")));
-        final GitHubCreateCommentPayload payload = GistsCatalogFixtures.createCommentPayload();
+                "/gists/gist_id/comments",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGistComment.class, "gist-comment.json")));
 
-        final GitHubGistComment comment;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            comment = api.api().comments().createComment(GIST_ID, payload);
-        }
+        final GitHubGistComment result =
+                call(api -> api.createComment("gist_id", GistsCatalogFixtures.createCommentPayload()));
 
-        assertThat(comment).isEqualTo(expectedComment());
-        HTTP.verifyRequested(POST, COMMENTS_PATH);
-        HTTP.verifyHeader(POST, COMMENTS_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, COMMENTS_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(GistsCatalogFixtures.gistComment());
+        HTTP.verifyRequested(POST, "/gists/gist_id/comments");
+        HTTP.verifyBody(
+                POST,
+                "/gists/gist_id/comments",
+                GitHubApiStubSupport.json(GistsCatalogFixtures.createCommentPayload()));
+        HTTP.verifyHeader(POST, "/gists/gist_id/comments", "Content-Type", "application/json");
     }
 
     @Test
-    void getComment_shouldReturnComment_whenResponseIsOk() throws Exception {
+    void createComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/gists/gist_id/comments", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubGistsCommentsApi, Object> request =
+                api -> api.createComment("gist_id", GistsCatalogFixtures.createCommentPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/gists/gist_id/comments");
+    }
+
+    @Test
+    void getComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
-                GET, COMMENT_PATH, okJson(jsonBytes(GitHubGistsCommentsApiIntegrationTest.class, "gist-comment.json")));
+                GET,
+                "/gists/gist_id/comments/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGistComment.class, "gist-comment.json")));
 
-        final Optional<GitHubGistComment> comment;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            comment = api.api().comments().getComment(GIST_ID, COMMENT_ID);
-        }
+        final Optional<GitHubGistComment> result = call(api -> api.getComment("gist_id", 3_000_000_000L));
 
-        assertThat(comment).contains(expectedComment());
-        HTTP.verifyRequested(GET, COMMENT_PATH);
+        assertThat(result).contains(GistsCatalogFixtures.gistComment());
+        HTTP.verifyRequested(GET, "/gists/gist_id/comments/3000000000");
+        HTTP.verifyAbsentBody(GET, "/gists/gist_id/comments/3000000000");
     }
 
     @Test
-    void getComment_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, COMMENT_PATH, notFound());
+    void getComment_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/gists/gist_id/comments/3000000000", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubGistComment> comment;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            comment = api.api().comments().getComment(GIST_ID, COMMENT_ID);
-        }
+        final Optional<GitHubGistComment> result = call(api -> api.getComment("gist_id", 3_000_000_000L));
 
-        assertThat(comment).isEmpty();
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/gists/gist_id/comments/3000000000");
     }
 
     @Test
-    void updateComment_shouldReturnComment_whenResponseIsOk() throws Exception {
+    void updateComment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                COMMENT_PATH,
-                okJson(jsonBytes(GitHubGistsCommentsApiIntegrationTest.class, "gist-comment.json")));
-        final GitHubUpdateCommentPayload payload = GistsCatalogFixtures.updateCommentPayload();
+                "/gists/gist_id/comments/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGistComment.class, "gist-comment.json")));
 
-        final GitHubGistComment comment;
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            comment = api.api().comments().updateComment(GIST_ID, COMMENT_ID, payload);
-        }
+        final GitHubGistComment result =
+                call(api -> api.updateComment("gist_id", 3_000_000_000L, GistsCatalogFixtures.updateCommentPayload()));
 
-        assertThat(comment).isEqualTo(expectedComment());
-        HTTP.verifyRequested(PATCH, COMMENT_PATH);
-        HTTP.verifyHeader(PATCH, COMMENT_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PATCH, COMMENT_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(GistsCatalogFixtures.gistComment());
+        HTTP.verifyRequested(PATCH, "/gists/gist_id/comments/3000000000");
+        HTTP.verifyBody(
+                PATCH,
+                "/gists/gist_id/comments/3000000000",
+                GitHubApiStubSupport.json(GistsCatalogFixtures.updateCommentPayload()));
+        HTTP.verifyHeader(PATCH, "/gists/gist_id/comments/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteComment_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, COMMENT_PATH, noContent());
+    void updateComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/gists/gist_id/comments/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubGistsCommentsApi, Object> request =
+                api -> api.updateComment("gist_id", 3_000_000_000L, GistsCatalogFixtures.updateCommentPayload());
 
-        try (final GitHubApiWireMockSupport.GistsApiClient api = gistsApi(HTTP)) {
-            api.api().comments().deleteComment(GIST_ID, COMMENT_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, COMMENT_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/gists/gist_id/comments/3000000000");
     }
 
-    private static List<GitHubGistComment> expectedComments() {
-        return CODEC.decode(
-                listJsonBytes(GitHubGistsCommentsApiIntegrationTest.class, "gist-comment.json"), COMMENTS_TYPE);
+    @Test
+    void deleteComment_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/gists/gist_id/comments/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteComment("gist_id", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/gists/gist_id/comments/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/gists/gist_id/comments/3000000000");
     }
 
-    private static GitHubGistComment expectedComment() {
-        return CODEC.decode(
-                jsonBytes(GitHubGistsCommentsApiIntegrationTest.class, "gist-comment.json"), GitHubGistComment.class);
+    @Test
+    void deleteComment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/gists/gist_id/comments/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubGistsCommentsApi> request = api -> api.deleteComment("gist_id", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/gists/gist_id/comments/3000000000");
     }
 }

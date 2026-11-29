@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1user~1codespaces~1{codespace_name}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "machine": "standardLinux"
+      }
+    }
+  ]
+}

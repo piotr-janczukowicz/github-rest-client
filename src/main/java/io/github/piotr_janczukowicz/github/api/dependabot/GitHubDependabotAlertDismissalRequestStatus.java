@@ -1,54 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The current status of the dismissal request. */
-@CatalogSchema("components/schemas/dependabot-alert-dismissal-request-simple/properties/status")
 public enum GitHubDependabotAlertDismissalRequestStatus {
     PENDING("pending"),
     APPROVED("approved"),
     REJECTED("rejected"),
-    CANCELLED("cancelled");
+    CANCELLED("cancelled"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubDependabotAlertDismissalRequestStatus> WIRE_INDEX = EnumUtils.index(
-            GitHubDependabotAlertDismissalRequestStatus.class, GitHubDependabotAlertDismissalRequestStatus::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDependabotAlertDismissalRequestStatus> VALUE_INDEX =
+            EnumUtils.index(
+                    GitHubDependabotAlertDismissalRequestStatus.class,
+                    GitHubDependabotAlertDismissalRequestStatus::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDependabotAlertDismissalRequestStatus(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDependabotAlertDismissalRequestStatus(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves Dependabot alert dismissal request status from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubDependabotAlertDismissalRequestStatus
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known Dependabot alert dismissal request status
      */
     @JsonCreator
-    public static GitHubDependabotAlertDismissalRequestStatus fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub Dependabot alert dismissal request status: " + value));
+    public static GitHubDependabotAlertDismissalRequestStatus of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

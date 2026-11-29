@@ -1,45 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.billing;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
-
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import io.github.piotr_janczukowicz.testsupport.enums.AbstractOpenStringEnumTest;
 
 @UnitTest
-class GitHubGetAllCostCentersCostCenterStateTest {
+class GitHubGetAllCostCentersCostCenterStateTest
+        extends AbstractOpenStringEnumTest<GitHubGetAllCostCentersCostCenterState> {
 
-    @ParameterizedTest
-    @CsvSource({"active,ACTIVE", "deleted,DELETED"})
-    void fromWire_shouldReturnValue_whenKnownValue(
-            final String wire, final GitHubGetAllCostCentersCostCenterState value) {
-        final GitHubGetAllCostCentersCostCenterState decoded = GitHubGetAllCostCentersCostCenterState.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(value);
-            softly.assertThat(decoded.wireValue()).isEqualTo(wire);
-        });
-    }
-
-    @Test
-    void fromWire_shouldThrow_whenNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubGetAllCostCentersCostCenterState.fromWire(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
-    }
-
-    @Test
-    void fromWire_shouldReturnUnrecognized_whenValueNotKnown() {
-        final String wire = "brand_new_value";
-
-        final GitHubGetAllCostCentersCostCenterState decoded = GitHubGetAllCostCentersCostCenterState.fromWire(wire);
-
-        assertSoftly(softly -> {
-            softly.assertThat(decoded).isEqualTo(GitHubGetAllCostCentersCostCenterState.UNRECOGNIZED);
-            softly.assertThat(decoded.wireValue()).isEqualTo("unrecognized");
-        });
+    GitHubGetAllCostCentersCostCenterStateTest() {
+        super(
+                GitHubGetAllCostCentersCostCenterState.class,
+                GitHubGetAllCostCentersCostCenterState::of,
+                GitHubGetAllCostCentersCostCenterState::value,
+                "unknown-value",
+                GitHubGetAllCostCentersCostCenterState.UNRECOGNIZED);
     }
 }

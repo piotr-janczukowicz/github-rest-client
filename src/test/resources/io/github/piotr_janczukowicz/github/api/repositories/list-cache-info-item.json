@@ -1,8 +1,8 @@
 {
-  "host": "cache-replica-1.example.com",
-  "location": "us-east",
+  "host": "host",
+  "location": "location",
   "git": {
-    "sync_status": "in_sync",
+    "sync_status": "offline",
     "last_sync": "2026-01-01T00:00:00Z"
   }
 }

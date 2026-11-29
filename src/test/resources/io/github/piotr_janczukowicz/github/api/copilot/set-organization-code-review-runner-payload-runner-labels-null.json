@@ -1,0 +1,6 @@
+{
+  "runner_type": "standard",
+  "runner_labels": null,
+  "runner_group_name": "runner_group_name",
+  "allow_repository_customization": true
+}

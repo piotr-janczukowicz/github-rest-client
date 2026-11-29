@@ -2,6 +2,7 @@ package io.github.piotr_janczukowicz.github.api.dependabot;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -10,11 +11,11 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateOrUpdateRepoSecretPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenEncryptedValueNotBase64() {
+    void constructor_shouldRefuse_whenEncryptedValueDoesNotMatchThePattern() {
         final GitHubCreateOrUpdateRepoSecretPayloadBuilder builder =
                 GitHubCreateOrUpdateRepoSecretPayloadBuilder.builder(
                                 DependabotCatalogFixtures.createOrUpdateRepoSecretPayload())
-                        .encryptedValue("not-valid-base64!");
+                        .encryptedValue("x");
 
         final Throwable thrown = catchThrowable(builder::build);
 
@@ -22,24 +23,18 @@ class GitHubCreateOrUpdateRepoSecretPayloadTest {
     }
 
     @Test
-    void toString_shouldRedactEncryptedValue_whenCalled() {
-        final GitHubCreateOrUpdateRepoSecretPayload payload =
-                DependabotCatalogFixtures.createOrUpdateRepoSecretPayload();
+    void toString_shouldMaskTheValue_whenEncryptedValueIsACredential() {
+        final GitHubCreateOrUpdateRepoSecretPayload value = GitHubCreateOrUpdateRepoSecretPayloadBuilder.builder(
+                        DependabotCatalogFixtures.createOrUpdateRepoSecretPayload())
+                .encryptedValue("s3cr3tPr0be=")
+                .build();
 
-        final String text = payload.toString();
+        final String text = value.toString();
 
-        assertThat(text).contains("<redacted>").doesNotContain(payload.encryptedValue());
-    }
-
-    @Test
-    void constructor_shouldLeaveEncryptedValueNull_whenNull() {
-        final GitHubCreateOrUpdateRepoSecretPayloadBuilder builder =
-                GitHubCreateOrUpdateRepoSecretPayloadBuilder.builder(
-                                DependabotCatalogFixtures.createOrUpdateRepoSecretPayload())
-                        .encryptedValue(null);
-
-        final GitHubCreateOrUpdateRepoSecretPayload sut = builder.build();
-
-        assertThat(sut.encryptedValue()).isNull();
+        assertSoftly(softly -> {
+            softly.assertThat(text).contains("encryptedValue=<redacted>");
+            softly.assertThat(text).doesNotContain("s3cr3tPr0be=");
+            softly.assertThat(value.encryptedValue()).isEqualTo("s3cr3tPr0be=");
+        });
     }
 }

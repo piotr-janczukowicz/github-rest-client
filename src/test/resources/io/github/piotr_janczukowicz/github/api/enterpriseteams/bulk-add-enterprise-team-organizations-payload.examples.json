@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1teams~1{enterprise-team}~1organizations~1add/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "organization_slugs": [
+          "github"
+        ]
+      }
+    }
+  ]
+}

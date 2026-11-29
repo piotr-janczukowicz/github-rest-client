@@ -4,24 +4,13 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubAppPermissions;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAppPermissions;
+import io.github.piotr_janczukowicz.util.ListUtils;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Request body for scoping an authorization token.
- *
- * @param accessToken The OAuth access token used to authenticate to the GitHub API
- * @param target The name of the user or organization to scope the user access token to
- * @param targetId The ID of the user or organization to scope the user access token to
- * @param repositories The list of repository names to scope the user access token to
- * @param repositoryIds The list of repository IDs to scope the user access token to
- * @param permissions The permissions granted to the user access token
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @RecordBuilder
-@CatalogSchema("operations/apps/scope-token/requestBody")
 public record GitHubScopeTokenPayload(
         String accessToken,
         @Nullable String target,
@@ -29,19 +18,17 @@ public record GitHubScopeTokenPayload(
         @Nullable List<String> repositories,
         @Nullable List<Long> repositoryIds,
         @Nullable GitHubAppPermissions permissions) {
-
     public GitHubScopeTokenPayload {
         requireNonNull(accessToken, "accessToken");
-        if (repositories != null) {
-            repositories = List.copyOf(repositories);
-        }
-        if (repositoryIds != null) {
-            repositoryIds = List.copyOf(repositoryIds);
+        repositories = ListUtils.copy(repositories);
+        repositoryIds = ListUtils.copy(repositoryIds);
+        if (target == null && targetId == null) {
+            throw new IllegalArgumentException("at least one of target or targetId is required");
         }
     }
 
     /**
-     * Describes this record without its secrets.
+     * Describes this record without its secret.
      *
      * @return text with {@code accessToken} redacted
      */

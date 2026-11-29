@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1teams/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Justice League",
+        "description": "A great team",
+        "permission": "push",
+        "notification_setting": "notifications_enabled",
+        "privacy": "closed"
+      },
+      "mismatch": "the example has a property no schema of the type declares"
+    }
+  ]
+}

@@ -5,168 +5,325 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubProjectApiTest {
 
-    private static final String ORG = "octocat";
-    private static final String USERNAME = "monalisa";
-    private static final long PROJECT_NUMBER = 1L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubProjectApi api() {
+        return new GitHubProjectApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void listForOrg_shouldReturnProjects_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("project.json") + "]"));
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubProjectApi(null));
 
-        final GitHubPage<GitHubProject> page = api().listForOrg(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
+    }
+
+    @Test
+    void listForOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubProject.class, "project.json") + "]"));
+
+        final GitHubPage<GitHubProject> page = api().listForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.project());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octocat/projectsV2?" + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/projectsV2");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listForUser_shouldUseUsersPath_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("project.json") + "]"));
+    void listForOrg_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubProject.class, "project.json") + "]"));
 
-        api().listForUser(USERNAME);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubProject> page = api().listForOrg("org", ProjectsCatalogFixtures.listProjectsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri)
-                .hasToString("https://api.github.com/users/monalisa/projectsV2?" + TestClients.perPageQuery());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.project());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/projectsV2");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("q", "q");
+        });
     }
 
     @Test
-    void getForOrg_shouldReturnProject_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("project.json")));
+    void listForOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubProject.class, "project.json") + "]"));
 
-        final Optional<GitHubProject> project = api().getForOrg(ORG, PROJECT_NUMBER);
+        final GitHubPage<GitHubProject> page = api().listForOrg("org", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(project).contains(ProjectsCatalogFixtures.project());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.project());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/projectsV2");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listForOrg_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubProject.class, "project.json") + "]"));
+
+        final GitHubPage<GitHubProject> page =
+                api().listForOrg("org", ProjectsCatalogFixtures.listProjectsFilter(), GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.project());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/projectsV2");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("q", "q");
+        });
+    }
+
+    @Test
+    void listForOrg_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubProjectApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", (GitHubListProjectsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubProjectApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubProjectApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubProjectApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubProject.class, "project.json")));
+
+        final Optional<GitHubProject> result = api().getForOrg("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(ProjectsCatalogFixtures.project());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/projectsV2/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getForOrg_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubProject> project = api().getForOrg(ORG, PROJECT_NUMBER);
+        final Optional<GitHubProject> result = api().getForOrg("org", 3_000_000_000L);
 
-        assertThat(project).isEmpty();
+        assertThat(result).isEmpty();
     }
 
-    @Test
-    void listForOrg_shouldThrow_whenOrgBlank() {
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubProjectApi api = api();
 
-        final Throwable thrown = catchThrowable(
-                () -> api.listForOrg(" ", GitHubListProjectsFilter.empty(), GitHubPageRequest.byCursor()));
+        final Throwable thrown = catchThrowable(() -> api.getForOrg(value, 3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listForOrg_shouldThrow_whenPageRequestInvalid() {
+    void listForUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubProject.class, "project.json") + "]"));
+
+        final GitHubPage<GitHubProject> page = api().listForUser("username");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.project());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/projectsV2");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listForUser_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubProject.class, "project.json") + "]"));
+
+        final GitHubPage<GitHubProject> page =
+                api().listForUser("username", ProjectsCatalogFixtures.listProjectsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.project());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/projectsV2");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("q", "q");
+        });
+    }
+
+    @Test
+    void listForUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubProject.class, "project.json") + "]"));
+
+        final GitHubPage<GitHubProject> page = api().listForUser("username", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.project());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/projectsV2");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listForUser_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubProject.class, "project.json") + "]"));
+
+        final GitHubPage<GitHubProject> page = api().listForUser(
+                        "username", ProjectsCatalogFixtures.listProjectsFilter(), GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ProjectsCatalogFixtures.project());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/projectsV2");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("q", "q");
+        });
+    }
+
+    @Test
+    void listForUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubProjectApi api = api();
-        final GitHubPageRequest page = GitHubPageRequest.byPage();
 
-        final Throwable thrown = catchThrowable(() -> api.listForOrg(ORG, page));
+        final Throwable thrown = catchThrowable(() -> api.listForUser("username", (GitHubListProjectsFilter) null));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listForOrg_shouldSendQuery_whenRequestPresent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("project.json") + "]"));
+    void listForUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubProjectApi api = api();
 
-        api().listForOrg(ORG, GitHubPageRequest.byCursor());
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.listForUser("username", (GitHubPageRequest) null));
 
-        assertThat(requestUri)
-                .hasToString("https://api.github.com/orgs/octocat/projectsV2?" + TestClients.perPageQuery());
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listForOrg_shouldSendQuery_whenFilterAndRequestPresent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("project.json") + "]"));
-        final GitHubListProjectsFilter filter =
-                GitHubListProjectsFilterBuilder.builder().q("open").build();
+    void listForUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubProjectApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
 
-        api().listForOrg(ORG, filter, GitHubPageRequest.byCursor());
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.listForUser("username", request));
 
-        assertThat(requestUri.getQuery()).contains("q=open");
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubProjectApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForUser(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listForUser_shouldSendQuery_whenRequestPresent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("project.json") + "]"));
+    void getForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubProject.class, "project.json")));
 
-        api().listForUser(USERNAME, GitHubPageRequest.byCursor());
-        final URI requestUri = captureSingleRequest().uri();
+        final Optional<GitHubProject> result = api().getForUser("username", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri)
-                .hasToString("https://api.github.com/users/monalisa/projectsV2?" + TestClients.perPageQuery());
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(ProjectsCatalogFixtures.project());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /users/username/projectsV2/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
-    void listForUser_shouldSendQuery_whenFilterAndRequestPresent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("project.json") + "]"));
-        final GitHubListProjectsFilter filter =
-                GitHubListProjectsFilterBuilder.builder().q("open").build();
+    void getForUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().listForUser(USERNAME, filter, GitHubPageRequest.byCursor());
-        final URI requestUri = captureSingleRequest().uri();
+        final Optional<GitHubProject> result = api().getForUser("username", 3_000_000_000L);
 
-        assertThat(requestUri.getQuery()).contains("q=open");
+        assertThat(result).isEmpty();
     }
 
-    @Test
-    void getForUser_shouldReturnProject_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("project.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubProjectApi api = api();
 
-        final Optional<GitHubProject> project = api().getForUser(USERNAME, PROJECT_NUMBER);
+        final Throwable thrown = catchThrowable(() -> api.getForUser(value, 3_000_000_000L));
 
-        assertThat(project).contains(ProjectsCatalogFixtures.project());
-    }
-
-    private GitHubProjectApi api() {
-        return new GitHubProjectApi(TestClients.caller(transport));
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubProjectApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

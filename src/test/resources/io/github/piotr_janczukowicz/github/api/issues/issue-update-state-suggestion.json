@@ -1,10 +1,10 @@
 {
-  "value": "closed",
-  "state_reason": "completed",
-  "duplicate_issue_id": 99,
-  "rationale": "done",
+  "value": "value",
+  "state_reason": "state_reason",
+  "duplicate_issue_id": 3000000000,
+  "rationale": "rationale",
   "suggest": true,
-  "confidence": "high",
-  "ignored": false,
+  "confidence": "low",
+  "ignored": true,
   "ignored_reason": "already_applied"
 }

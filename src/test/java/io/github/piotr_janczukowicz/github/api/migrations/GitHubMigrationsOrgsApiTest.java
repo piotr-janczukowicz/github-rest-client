@@ -1,266 +1,445 @@
 package io.github.piotr_janczukowicz.github.api.migrations;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LOCATION;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubSimpleRepository;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleRepository;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpBody;
-import io.github.piotr_janczukowicz.http.HttpHeaders;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpResponse;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.http.HttpStreamResponse;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Map;
+import java.nio.file.Path;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubMigrationsOrgsApiTest {
 
-    private static final URI ARCHIVE_LOCATION =
-            URI.create("https://codeload.github.com/github/Hello-World/legacy.tar.gz/main");
-    private static final String ORG = "github";
-    private static final long MIGRATION_ID = 79L;
-    private static final String REPO_NAME = "Hello-World";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubMigrationsOrgsApi api() {
+        return new GitHubMigrationsOrgsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubMigrationsOrgsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listOrgMigrations_shouldReturnMigrations_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), migrationsJson()));
+    void listForOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubMigration.class, "migration.json") + "]"));
 
-        final GitHubPage<GitHubMigration> page = callApi(api -> api.listOrgMigrations(ORG));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubMigration> page = api().listForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(MigrationsCatalogFixtures.migration());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/migrations?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/migrations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listOrgMigrations_shouldSendExcludeQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), migrationsJson()));
+    void listForOrg_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubMigration.class, "migration.json") + "]"));
 
-        callApi(api -> api.listOrgMigrations(ORG, repositoriesExcludeFilter()));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubMigration> page = api().listForOrg("org", MigrationsCatalogFixtures.listForOrgFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/orgs/github/migrations");
+            softly.assertThat(page.items()).containsExactly(MigrationsCatalogFixtures.migration());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/migrations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("exclude", "repositories");
         });
     }
 
     @Test
-    void listOrgMigrations_shouldOmitPageQuery_whenNoneRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), migrationsJson()));
+    void listForOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubMigration.class, "migration.json") + "]"));
 
-        callApi(api -> api.listOrgMigrations(ORG, GitHubPageRequest.none()));
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubMigration> page = api().listForOrg("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/migrations");
+            softly.assertThat(page.items()).containsExactly(MigrationsCatalogFixtures.migration());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/migrations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void startOrgMigration_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), migrationJson()));
+    void listForOrg_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubMigration.class, "migration.json") + "]"));
+
+        final GitHubPage<GitHubMigration> page =
+                api().listForOrg("org", MigrationsCatalogFixtures.listForOrgFilter(), GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(MigrationsCatalogFixtures.migration());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/migrations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("exclude", "repositories");
+        });
+    }
+
+    @Test
+    void listForOrg_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", (GitHubListForOrgFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void startForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubMigration.class, "migration.json")));
+
+        final GitHubMigration result = api().startForOrg("org", MigrationsCatalogFixtures.startForOrgPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(MigrationsCatalogFixtures.migration());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /orgs/org/migrations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"repositories\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void startForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().startForOrg("org", MigrationsCatalogFixtures.startForOrgPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void startForOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.startForOrg("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void startForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
         final GitHubStartForOrgPayload payload = MigrationsCatalogFixtures.startForOrgPayload();
 
-        callApi(api -> api.startOrgMigration(ORG, payload));
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.startForOrg(value, payload));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/migrations");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("\"repositories\":[\"Hello-World\"]");
-        });
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getOrgMigrationStatus_shouldReturnMigration_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), migrationJson()));
-
-        final Optional<GitHubMigration> migration = callApi(api -> api.getOrgMigrationStatus(ORG, MIGRATION_ID));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(migration).contains(MigrationsCatalogFixtures.migration());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/migrations/79");
-        });
-    }
-
-    @Test
-    void getOrgMigrationStatus_shouldSendExcludeQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), migrationJson()));
-
-        callApi(api -> api.getOrgMigrationStatus(ORG, MIGRATION_ID, repositoriesExcludeFilter()));
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/orgs/github/migrations/79");
-            softly.assertThat(request.uri()).hasParameter("exclude", "repositories");
-        });
-    }
-
-    @Test
-    void getOrgMigrationStatus_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
-
-        final Optional<GitHubMigration> migration = callApi(api -> api.getOrgMigrationStatus(ORG, MIGRATION_ID));
-
-        assertThat(migration).isEmpty();
-    }
-
-    @Test
-    void downloadOrgMigrationArchive_shouldReturnLocation_whenResponseIsFound() throws Exception {
+    void getStatusForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(redirectResponse(HttpStatus.FOUND.code(), ARCHIVE_LOCATION.toString()));
+                .thenReturn(response(200, FileUtils.readString(GitHubMigration.class, "migration.json")));
 
-        final URI location = callApi(api -> api.downloadOrgMigrationArchive(ORG, MIGRATION_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Optional<GitHubMigration> result = api().getStatusForOrg("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(location).isEqualTo(ARCHIVE_LOCATION);
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/migrations/79/archive");
+            softly.assertThat(result).contains(MigrationsCatalogFixtures.migration());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/migrations/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void deleteOrgMigrationArchive_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getStatusForOrg_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        runApi(api -> api.deleteOrgMigrationArchive(ORG, MIGRATION_ID));
-        final HttpRequest request = captureSingleRequest();
+        final Optional<GitHubMigration> result = api().getStatusForOrg("org", 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void getStatusForOrg_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubMigration.class, "migration.json")));
+
+        api().getStatusForOrg("org", 3_000_000_000L, MigrationsCatalogFixtures.listForOrgFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("exclude", "repositories");
+    }
+
+    @Test
+    void getStatusForOrg_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getStatusForOrg("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getStatusForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getStatusForOrg(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void downloadArchiveForOrg_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(302, null, "Location", "https://github.example.test/files/1"));
+
+        final URI location = api().downloadArchiveForOrg("org", 3_000_000_000L);
+
+        assertThat(location).hasToString("https://github.example.test/files/1");
+    }
+
+    @Test
+    void downloadArchiveForOrg_shouldWriteTheBytes_whenResponseIsOk() throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        final long written = api().downloadArchiveForOrg("org", 3_000_000_000L, out);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/orgs/github/migrations/79/archive");
+            softly.assertThat(written).isEqualTo(3L);
+            softly.assertThat(out).hasToString("abc");
         });
     }
 
     @Test
-    void unlockOrgRepo_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void downloadArchiveForOrg_shouldWriteTheFile_whenTheTargetIsAPath(@TempDir final Path directory) throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final Path target = directory.resolve("download.bin");
 
-        runApi(api -> api.unlockOrgRepo(ORG, MIGRATION_ID, REPO_NAME));
-        final HttpRequest request = captureSingleRequest();
+        final Path written = api().downloadArchiveForOrg("org", 3_000_000_000L, target);
 
+        assertThat(written).hasContent("abc");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void downloadArchiveForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.downloadArchiveForOrg(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteArchiveForOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteArchiveForOrg("org", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/migrations/79/repos/Hello-World/lock");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/migrations/3000000000/archive");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void listOrgMigrationRepositories_shouldReturnRepositories_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), repositoriesJson()));
+    void deleteArchiveForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteArchiveForOrg("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteArchiveForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteArchiveForOrg(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void unlockRepoForOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().unlockRepoForOrg("org", 3_000_000_000L, "repo_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/migrations/3000000000/repos/repo_name/lock");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void unlockRepoForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().unlockRepoForOrg("org", 3_000_000_000L, "repo_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void unlockRepoForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.unlockRepoForOrg(value, 3_000_000_000L, "repo_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listReposForOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubSimpleRepository.class, "simple-repository.json") + "]"));
+
+        final GitHubPage<GitHubSimpleRepository> page = api().listReposForOrg("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleRepository());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/migrations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listReposForOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, "[" + FileUtils.readString(GitHubSimpleRepository.class, "simple-repository.json") + "]"));
 
         final GitHubPage<GitHubSimpleRepository> page =
-                callApi(api -> api.listOrgMigrationRepositories(ORG, MIGRATION_ID));
-        final HttpRequest request = captureSingleRequest();
+                api().listReposForOrg("org", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(RepositoriesCatalogFixtures.helloWorldSimpleRepository());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/github/migrations/79/repositories?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.simpleRepository());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/migrations/3000000000/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
-    @FunctionalInterface
-    private interface OrgsApiAction<T> {
-        T apply(GitHubMigrationsOrgsApi api) throws Exception;
+    @Test
+    void listReposForOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposForOrg("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @FunctionalInterface
-    private interface OrgsApiVoid {
-        void accept(GitHubMigrationsOrgsApi api) throws Exception;
+    @Test
+    void listReposForOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listReposForOrg("org", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private <T> T callApi(final OrgsApiAction<T> action) throws Exception {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            return action.apply(new GitHubMigrationsOrgsApi(TestClients.caller(client)));
-        }
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listReposForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubMigrationsOrgsApi api = api();
 
-    private void runApi(final OrgsApiVoid action) throws Exception {
-        try (final GitHubClient client = TestClients.client(transport)) {
-            action.accept(new GitHubMigrationsOrgsApi(TestClients.caller(client)));
-        }
-    }
+        final Throwable thrown = catchThrowable(() -> api.listReposForOrg(value, 3_000_000_000L));
 
-    private static GitHubListForOrgFilter repositoriesExcludeFilter() {
-        return GitHubListForOrgFilterBuilder.builder()
-                .exclude(List.of(GitHubMigrationExclude.REPOSITORIES))
-                .build();
-    }
-
-    private static HttpResponse redirectResponse(final int statusCode, final String location) {
-        return new HttpResponse(statusCode, HttpHeaders.of(Map.of(LOCATION, location)), HttpBody.absent());
-    }
-
-    private static String migrationJson() {
-        return FileUtils.readString(GitHubMigration.class, "migration.json");
-    }
-
-    private static String migrationsJson() {
-        return "[" + migrationJson() + "]";
-    }
-
-    private static String repositoriesJson() {
-        return "[" + FileUtils.readString(GitHubSimpleRepository.class, "simple-repository.json") + "]";
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

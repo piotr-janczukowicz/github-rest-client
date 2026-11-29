@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1secret-scanning~1public-monitoring-alerts~1{alert_number}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "state": "resolved",
+        "resolution": "fixed",
+        "resolution_comment": "Rotated the credential."
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1secret-scanning~1public-monitoring-alerts~1{alert_number}/patch/requestBody/content/application~1json/examples/reopen/value",
+      "json": {
+        "state": "open"
+      }
+    }
+  ]
+}

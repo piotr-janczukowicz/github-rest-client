@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1user~1keys/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "title": "ssh-rsa AAAAB3NzaC1yc2EAAA",
+        "key": "2Sg8iYjAxxmI2LvUXpJjkYrMxURPc8r+dB7TJyvv1234"
+      },
+      "refused": "pattern at /key"
+    }
+  ]
+}

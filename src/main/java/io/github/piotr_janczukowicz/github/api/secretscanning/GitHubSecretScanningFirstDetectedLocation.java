@@ -1,18 +1,8 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.json.PresenceUnion;
 
-/**
- * Details on the location where the token was initially detected. This can be a commit, wiki commit, issue, discussion,
- * pull request, or Actions job log. {@code GitHubSecretScanningFirstDetectedLocationDeserializer} picks the record by
- * its discriminating properties, because the {@code actions_log} shape is a subset of the commit shapes and Jackson
- * deduction cannot tell it apart. A shape that matches none of them is kept raw as
- * {@link GitHubSecretScanningUnknownLocationDetails}, so that one new location shape does not fail the whole alert or
- * list it is in.
- */
-@JsonTypeInfo(use = JsonTypeInfo.Id.DEDUCTION, defaultImpl = GitHubSecretScanningUnknownLocationDetails.class)
 @JsonSubTypes({
     @JsonSubTypes.Type(GitHubSecretScanningLocationCommit.class),
     @JsonSubTypes.Type(GitHubSecretScanningLocationWikiCommit.class),
@@ -29,7 +19,37 @@ import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
     @JsonSubTypes.Type(GitHubSecretScanningLocationPullRequestReviewComment.class),
     @JsonSubTypes.Type(GitHubSecretScanningLocationActionsLog.class)
 })
-@CatalogSchema("components/schemas/secret-scanning-first-detected-location")
+@PresenceUnion(
+        keys = {
+            @PresenceUnion.Key(name = "blob_url", type = GitHubSecretScanningLocationCommit.class),
+            @PresenceUnion.Key(name = "page_url", type = GitHubSecretScanningLocationWikiCommit.class),
+            @PresenceUnion.Key(name = "issue_title_url", type = GitHubSecretScanningLocationIssueTitle.class),
+            @PresenceUnion.Key(name = "issue_body_url", type = GitHubSecretScanningLocationIssueBody.class),
+            @PresenceUnion.Key(name = "issue_comment_url", type = GitHubSecretScanningLocationIssueComment.class),
+            @PresenceUnion.Key(name = "discussion_title_url", type = GitHubSecretScanningLocationDiscussionTitle.class),
+            @PresenceUnion.Key(name = "discussion_body_url", type = GitHubSecretScanningLocationDiscussionBody.class),
+            @PresenceUnion.Key(
+                    name = "discussion_comment_url",
+                    type = GitHubSecretScanningLocationDiscussionComment.class),
+            @PresenceUnion.Key(
+                    name = "pull_request_title_url",
+                    type = GitHubSecretScanningLocationPullRequestTitle.class),
+            @PresenceUnion.Key(
+                    name = "pull_request_body_url",
+                    type = GitHubSecretScanningLocationPullRequestBody.class),
+            @PresenceUnion.Key(
+                    name = "pull_request_comment_url",
+                    type = GitHubSecretScanningLocationPullRequestComment.class),
+            @PresenceUnion.Key(
+                    name = "pull_request_review_url",
+                    type = GitHubSecretScanningLocationPullRequestReview.class),
+            @PresenceUnion.Key(
+                    name = "pull_request_review_comment_url",
+                    type = GitHubSecretScanningLocationPullRequestReviewComment.class)
+        },
+        fallback = GitHubSecretScanningLocationActionsLog.class,
+        fallbackRequires = {"end_column", "end_line", "path", "start_column", "start_line"},
+        unknown = GitHubSecretScanningFirstDetectedLocationUnknown.class)
 public sealed interface GitHubSecretScanningFirstDetectedLocation
         permits GitHubSecretScanningLocationCommit,
                 GitHubSecretScanningLocationWikiCommit,
@@ -45,4 +65,4 @@ public sealed interface GitHubSecretScanningFirstDetectedLocation
                 GitHubSecretScanningLocationPullRequestReview,
                 GitHubSecretScanningLocationPullRequestReviewComment,
                 GitHubSecretScanningLocationActionsLog,
-                GitHubSecretScanningUnknownLocationDetails {}
+                GitHubSecretScanningFirstDetectedLocationUnknown {}

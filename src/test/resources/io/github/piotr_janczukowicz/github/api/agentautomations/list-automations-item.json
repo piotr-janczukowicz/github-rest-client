@@ -1,10 +1,10 @@
 {
   "tools": [
-    "tools"
+    "tool"
   ],
   "id": "id",
   "repository": {
-    "id": 1,
+    "id": 3000000000,
     "owner": "owner",
     "name": "name"
   },
@@ -33,14 +33,14 @@
     "issue_labeled": {
       "query": "query",
       "labels": [
-        "labels"
+        "label"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
     },
     "workflow_run": {
       "workflows": [
-        "workflows"
+        "workflow"
       ],
       "conclusions": [
         "failure"
@@ -52,7 +52,7 @@
     "pull_request_opened": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -60,7 +60,7 @@
     "pull_request_synchronize": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -68,7 +68,7 @@
     "pull_request_merged": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -85,7 +85,7 @@
       ],
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "body_substring": "body_substring",
       "write_scope": "trigger",
@@ -93,7 +93,7 @@
     },
     "discussion_opened": {
       "categories": [
-        "categories"
+        "category"
       ],
       "body_substring": "body_substring",
       "write_scope": "trigger",
@@ -101,7 +101,7 @@
     },
     "discussion_updated": {
       "categories": [
-        "categories"
+        "category"
       ],
       "body_substring": "body_substring",
       "write_scope": "trigger",
@@ -112,7 +112,7 @@
         "comment"
       ],
       "categories": [
-        "categories"
+        "category"
       ],
       "body_substring": "body_substring",
       "write_scope": "trigger",
@@ -121,7 +121,7 @@
     "issue_assigned": {
       "query": "query",
       "assignees": [
-        "assignees"
+        "assignee"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -129,10 +129,10 @@
     "pull_request_assigned": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "assignees": [
-        "assignees"
+        "assignee"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -145,7 +145,7 @@
     "pull_request_ready_for_review": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -153,10 +153,10 @@
     "pull_request_labeled": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "labels": [
-        "labels"
+        "label"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -164,7 +164,7 @@
     "pull_request_merge_conflict": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -172,7 +172,7 @@
     "pull_request_review_submitted": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "states": [
         "approved"
@@ -183,7 +183,7 @@
     "pull_request_review_requested": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -201,7 +201,7 @@
     "pull_request_closed": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -209,7 +209,7 @@
     "pull_request_reopened": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -217,7 +217,7 @@
     "pull_request_converted_to_draft": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -225,7 +225,7 @@
     "pull_request_review_dismissed": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -233,7 +233,7 @@
     "pull_request_review_thread_resolved": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
@@ -241,21 +241,21 @@
     "pull_request_review_thread_unresolved": {
       "query": "query",
       "paths": [
-        "paths"
+        "path"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
     },
     "automation_completed": {
       "automation_ids": [
-        "automation_ids"
+        "automation_id"
       ],
       "write_scope": "trigger",
       "allow_copilot_triggers": true
     },
     "automation_failed": {
       "automation_ids": [
-        "automation_ids"
+        "automation_id"
       ],
       "reasons": [
         "reported"
@@ -279,6 +279,6 @@
   "created_at": "2026-01-01T00:00:00Z",
   "updated_at": "2026-01-01T00:00:00Z",
   "created_by": {
-    "id": 1
+    "id": 3000000000
   }
 }

@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1notifications~1threads~1{thread_id}~1subscription/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "ignored": false
+      }
+    }
+  ]
+}

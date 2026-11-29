@@ -1,65 +1,60 @@
 package io.github.piotr_janczukowicz.github.api.dependencygraph;
 
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
+
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Optional;
 
-/** GitHub software bill of materials (SBOM) REST resource for API version {@code 2026-03-10}. */
 public final class GitHubDependencyGraphSbomsApi extends GitHubResourceApi {
-
-    private static final PathTemplate SBOM = PathTemplate.of("/repos/{owner}/{repo}/dependency-graph/sbom");
-    private static final PathTemplate SBOM_REPORT =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate EXPORT_SBOM = PathTemplate.of("/repos/{owner}/{repo}/dependency-graph/sbom");
+    private static final PathTemplate FETCH_SBOM_REPORT =
             PathTemplate.of("/repos/{owner}/{repo}/dependency-graph/sbom/fetch-report/{sbom_uuid}");
-    private static final PathTemplate SBOM_GENERATE_REPORT =
+    private static final PathTemplate GENERATE_SBOM_REPORT =
             PathTemplate.of("/repos/{owner}/{repo}/dependency-graph/sbom/generate-report");
 
-    /**
-     * SBOM resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubDependencyGraphSbomsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Export a software bill of materials (SBOM) for a repository ({@code GET
-     * /repos/{owner}/{repo}/dependency-graph/sbom}).
+     * Export sbom ({@code GET /repos/{owner}/{repo}/dependency-graph/sbom}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return SBOM in SPDX JSON format
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Closing down notice: this operation will not be accessible after {@code 2026-11-13}; migrate to the
-     *     asynchronous flow ({@link #generateSbomReport(String, String)}, then {@link #fetchSbomReport(String, String,
-     *     String)}). Deprecation date {@code 2026-05-12}; removal date {@code 2026-11-13}.
+     * @deprecated Deprecated in the API description.
      */
     @Deprecated(since = "2026-05-12")
     public GitHubDependencyGraphSpdxSbom exportSbom(final String owner, final String repo) throws IOException {
-        return caller.fetch(get(SBOM, owner, repo), GitHubDependencyGraphSpdxSbom.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(get(EXPORT_SBOM, owner, repo), GitHubDependencyGraphSpdxSbom.class);
     }
 
     /**
-     * Fetch a software bill of materials (SBOM) for a repository ({@code GET
-     * /repos/{owner}/{repo}/dependency-graph/sbom/fetch-report/{sbom_uuid}}). When the SBOM is ready GitHub answers
-     * with a redirect to a temporary download URL.
+     * Fetch sbom report ({@code GET /repos/{owner}/{repo}/dependency-graph/sbom/fetch-report/{sbom_uuid}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param sbomUuid SBOM report UUID
-     * @return redirect location of the completed SBOM, or empty while it is still being processed (HTTP 202)
-     * @throws IllegalArgumentException if {@code owner}, {@code repo}, or {@code sbomUuid} is blank
+     * @param owner the owner
+     * @param repo the repo
+     * @param sbomUuid the sbom_uuid
+     * @return the location of the result, or empty while GitHub is still computing it (HTTP 202)
+     * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code sbomUuid} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful, or is a redirect without a usable {@code Location}
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws GitHubNotFoundException if GitHub answers 404
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
@@ -67,16 +62,18 @@ public final class GitHubDependencyGraphSbomsApi extends GitHubResourceApi {
     public Optional<URI> fetchSbomReport(final String owner, final String repo, final String sbomUuid)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.redirectLocationIfAny(get(SBOM_REPORT, owner, repo, sbomUuid));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNotBlank(sbomUuid, "sbomUuid");
+        return caller.findLocation(get(FETCH_SBOM_REPORT, owner, repo, sbomUuid));
     }
 
     /**
-     * Request generation of a software bill of materials (SBOM) for a repository ({@code GET
-     * /repos/{owner}/{repo}/dependency-graph/sbom/generate-report}).
+     * Generate sbom report ({@code GET /repos/{owner}/{repo}/dependency-graph/sbom/generate-report}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return response holding the URL to poll for the SBOM
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -87,6 +84,8 @@ public final class GitHubDependencyGraphSbomsApi extends GitHubResourceApi {
     public GitHubGenerateSbomReportResponse generateSbomReport(final String owner, final String repo)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(SBOM_GENERATE_REPORT, owner, repo), GitHubGenerateSbomReportResponse.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(get(GENERATE_SBOM_REPORT, owner, repo), GitHubGenerateSbomReportResponse.class);
     }
 }

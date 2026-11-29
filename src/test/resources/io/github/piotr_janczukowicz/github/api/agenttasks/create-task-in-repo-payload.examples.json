@@ -1,0 +1,19 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1tasks/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "prompt": "Fix the login button on the homepage",
+        "base_ref": "main"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1tasks/post/requestBody/content/application~1json/examples/with-custom-agent/value",
+      "json": {
+        "prompt": "Fix the login button on the homepage",
+        "base_ref": "main",
+        "custom_agent": "my-custom-agent"
+      }
+    }
+  ]
+}

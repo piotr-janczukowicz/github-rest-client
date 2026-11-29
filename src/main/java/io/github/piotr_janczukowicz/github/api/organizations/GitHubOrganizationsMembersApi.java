@@ -1,15 +1,17 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubOrganizationInvitation;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubTeam;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationInvitation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.GitHubTeam;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -20,46 +22,51 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub organization members REST resource for API version {@code 2026-03-10}. */
 public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
-
-    private static final PathTemplate FAILED_INVITATIONS = PathTemplate.of("/orgs/{org}/failed_invitations");
-    private static final PathTemplate INVITATIONS = PathTemplate.of("/orgs/{org}/invitations");
-    private static final PathTemplate INVITATION = PathTemplate.of("/orgs/{org}/invitations/{invitation_id}");
-    private static final PathTemplate INVITATION_TEAMS =
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REQUEST = "request";
+    private static final String PARAM_USERNAME = "username";
+    private static final PathTemplate LIST_FAILED_INVITATIONS = PathTemplate.of("/orgs/{org}/failed_invitations");
+    private static final PathTemplate LIST_PENDING_INVITATIONS = PathTemplate.of("/orgs/{org}/invitations");
+    private static final PathTemplate CANCEL_INVITATION = PathTemplate.of("/orgs/{org}/invitations/{invitation_id}");
+    private static final PathTemplate LIST_INVITATION_TEAMS =
             PathTemplate.of("/orgs/{org}/invitations/{invitation_id}/teams");
-    private static final PathTemplate MEMBERS = PathTemplate.of("/orgs/{org}/members");
-    private static final PathTemplate MEMBER = PathTemplate.of("/orgs/{org}/members/{username}");
-    private static final PathTemplate MEMBERSHIP = PathTemplate.of("/orgs/{org}/memberships/{username}");
-    private static final PathTemplate PUBLIC_MEMBERS = PathTemplate.of("/orgs/{org}/public_members");
-    private static final PathTemplate PUBLIC_MEMBER = PathTemplate.of("/orgs/{org}/public_members/{username}");
-    private static final PathTemplate USER_ORG_MEMBERSHIPS = PathTemplate.of("/user/memberships/orgs");
-    private static final PathTemplate USER_ORG_MEMBERSHIP = PathTemplate.of("/user/memberships/orgs/{org}");
-
-    private static final JsonType<List<GitHubOrganizationInvitation>> INVITATIONS_TYPE =
+    private static final PathTemplate LIST_MEMBERS = PathTemplate.of("/orgs/{org}/members");
+    private static final PathTemplate CHECK_MEMBERSHIP_FOR_USER = PathTemplate.of("/orgs/{org}/members/{username}");
+    private static final PathTemplate GET_MEMBERSHIP_FOR_USER = PathTemplate.of("/orgs/{org}/memberships/{username}");
+    private static final PathTemplate LIST_PUBLIC_MEMBERS = PathTemplate.of("/orgs/{org}/public_members");
+    private static final PathTemplate CHECK_PUBLIC_MEMBERSHIP_FOR_USER =
+            PathTemplate.of("/orgs/{org}/public_members/{username}");
+    private static final PathTemplate LIST_MEMBERSHIPS_FOR_AUTHENTICATED_USER =
+            PathTemplate.of("/user/memberships/orgs");
+    private static final PathTemplate GET_MEMBERSHIP_FOR_AUTHENTICATED_USER =
+            PathTemplate.of("/user/memberships/orgs/{org}");
+    private static final JsonType<List<GitHubOrganizationInvitation>> ORGANIZATION_INVITATION_LIST_TYPE =
             JsonTypes.listOf(GitHubOrganizationInvitation.class);
-    private static final JsonType<List<GitHubTeam>> TEAMS_TYPE = JsonTypes.listOf(GitHubTeam.class);
-    private static final JsonType<List<GitHubSimpleUser>> USERS_TYPE = JsonTypes.listOf(GitHubSimpleUser.class);
-    private static final JsonType<List<GitHubOrgMembership>> MEMBERSHIPS_TYPE =
+    private static final JsonType<List<GitHubTeam>> TEAM_LIST_TYPE = JsonTypes.listOf(GitHubTeam.class);
+    private static final JsonType<List<GitHubSimpleUser>> SIMPLE_USER_LIST_TYPE =
+            JsonTypes.listOf(GitHubSimpleUser.class);
+    private static final JsonType<List<GitHubOrgMembership>> ORG_MEMBERSHIP_LIST_TYPE =
             JsonTypes.listOf(GitHubOrgMembership.class);
+    private static final GitHubListSpec<GitHubOrganizationInvitation> ORGANIZATION_INVITATION_SPEC =
+            GitHubListSpec.pages(ORGANIZATION_INVITATION_LIST_TYPE);
+    private static final GitHubListSpec<GitHubTeam> TEAM_SPEC = GitHubListSpec.pages(TEAM_LIST_TYPE);
+    private static final GitHubListSpec<GitHubSimpleUser> SIMPLE_USER_SPEC =
+            GitHubListSpec.pages(SIMPLE_USER_LIST_TYPE);
+    private static final GitHubListSpec<GitHubOrgMembership> ORG_MEMBERSHIP_SPEC =
+            GitHubListSpec.pages(ORG_MEMBERSHIP_LIST_TYPE);
 
-    /**
-     * Organization members resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubOrganizationsMembersApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List failed organization invitations ({@code GET /orgs/{org}/failed_invitations}).
+     * List failed invitations ({@code GET /orgs/{org}/failed_invitations}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listFailedInvitations(String, GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @return first HTTP page of failed invitations
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -72,16 +79,13 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     }
 
     /**
-     * List failed organization invitations ({@code GET /orgs/{org}/failed_invitations}).
+     * List failed invitations ({@code GET /orgs/{org}/failed_invitations}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of failed invitations
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -91,18 +95,16 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     public GitHubPage<GitHubOrganizationInvitation> listFailedInvitations(
             final String org, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
-        return pageList(FAILED_INVITATIONS, Map.of(), request, INVITATIONS_TYPE, org);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_FAILED_INVITATIONS, Map.of(), request, ORGANIZATION_INVITATION_SPEC, org);
     }
 
     /**
-     * List pending organization invitations ({@code GET /orgs/{org}/invitations}).
+     * List pending invitations ({@code GET /orgs/{org}/invitations}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listPendingInvitations(String,
-     * GitHubOrganizationsPendingInvitationsFilter, GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @return first HTTP page of pending invitations
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -116,38 +118,13 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     }
 
     /**
-     * List pending organization invitations ({@code GET /orgs/{org}/invitations}).
+     * List pending invitations ({@code GET /orgs/{org}/invitations}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listPendingInvitations(String,
-     * GitHubOrganizationsPendingInvitationsFilter, GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @param filter optional query filters
-     * @return first HTTP page of pending invitations
-     * @throws NullPointerException if {@code filter} is {@code null}
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubOrganizationInvitation> listPendingInvitations(
-            final String org, final GitHubOrganizationsPendingInvitationsFilter filter) throws IOException {
-        return listPendingInvitations(org, filter, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List pending organization invitations ({@code GET /orgs/{org}/invitations}).
-     *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of pending invitations
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -160,17 +137,33 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     }
 
     /**
-     * List pending organization invitations ({@code GET /orgs/{org}/invitations}).
+     * List pending invitations ({@code GET /orgs/{org}/invitations}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubPage<GitHubOrganizationInvitation> listPendingInvitations(
+            final String org, final GitHubOrganizationsPendingInvitationsFilter filter) throws IOException {
+        return listPendingInvitations(org, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List pending invitations ({@code GET /orgs/{org}/invitations}).
      *
-     * @param org organization name
-     * @param filter optional query filters
-     * @param request pagination token
-     * @return first HTTP page of pending invitations
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -181,19 +174,21 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
             final String org, final GitHubOrganizationsPendingInvitationsFilter filter, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
-
-        return pageList(INVITATIONS, filter.toQueryParameters(), request, INVITATIONS_TYPE, org);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_PENDING_INVITATIONS, filter.toQueryParameters(), request, ORGANIZATION_INVITATION_SPEC, org);
     }
 
     /**
-     * Create an organization invitation ({@code POST /orgs/{org}/invitations}).
+     * Create invitation ({@code POST /orgs/{org}/invitations}).
      *
-     * @param org organization name
-     * @param payload invitation fields
-     * @return created invitation
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -203,16 +198,35 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     public GitHubOrganizationInvitation createInvitation(
             final String org, final GitHubCreateOrganizationInvitationPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(INVITATIONS, org), payload), GitHubOrganizationInvitation.class);
+        return caller.fetch(
+                caller.json(post(LIST_PENDING_INVITATIONS, org), payload), GitHubOrganizationInvitation.class);
     }
 
     /**
-     * Cancel an organization invitation ({@code DELETE /orgs/{org}/invitations/{invitation_id}}).
+     * Create invitation ({@code POST /orgs/{org}/invitations}).
      *
-     * @param org organization name
-     * @param invitationId invitation id
+     * @param org the org
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubOrganizationInvitation createInvitation(final String org) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(post(LIST_PENDING_INVITATIONS, org), GitHubOrganizationInvitation.class);
+    }
+
+    /**
+     * Cancel invitation ({@code DELETE /orgs/{org}/invitations/{invitation_id}}).
+     *
+     * @param org the org
+     * @param invitationId the invitation_id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -222,17 +236,16 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void cancelInvitation(final String org, final long invitationId) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        caller.send(delete(INVITATION, org, invitationId));
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(CANCEL_INVITATION, org, invitationId));
     }
 
     /**
-     * List organization invitation teams ({@code GET /orgs/{org}/invitations/{invitation_id}/teams}).
+     * List invitation teams ({@code GET /orgs/{org}/invitations/{invitation_id}/teams}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listInvitationTeams(String, long, GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @param invitationId invitation id
-     * @return first HTTP page of teams
+     * @param org the org
+     * @param invitationId the invitation_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -245,17 +258,14 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     }
 
     /**
-     * List organization invitation teams ({@code GET /orgs/{org}/invitations/{invitation_id}/teams}).
+     * List invitation teams ({@code GET /orgs/{org}/invitations/{invitation_id}/teams}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization name
-     * @param invitationId invitation id
-     * @param request pagination token
-     * @return first HTTP page of teams
+     * @param org the org
+     * @param invitationId the invitation_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -265,18 +275,16 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     public GitHubPage<GitHubTeam> listInvitationTeams(
             final String org, final long invitationId, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
-        return pageList(INVITATION_TEAMS, Map.of(), request, TEAMS_TYPE, org, invitationId);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_INVITATION_TEAMS, Map.of(), request, TEAM_SPEC, org, invitationId);
     }
 
     /**
-     * List organization members ({@code GET /orgs/{org}/members}).
+     * List members ({@code GET /orgs/{org}/members}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listMembers(String, GitHubOrganizationsMembersFilter,
-     * GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @return first HTTP page of members
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -286,35 +294,13 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     }
 
     /**
-     * List organization members ({@code GET /orgs/{org}/members}).
+     * List members ({@code GET /orgs/{org}/members}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listMembers(String, GitHubOrganizationsMembersFilter,
-     * GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @param filter optional query filters
-     * @return first HTTP page of members
-     * @throws NullPointerException if {@code filter} is {@code null}
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubSimpleUser> listMembers(final String org, final GitHubOrganizationsMembersFilter filter)
-            throws IOException {
-        return listMembers(org, filter, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List organization members ({@code GET /orgs/{org}/members}).
-     *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of members
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -324,131 +310,150 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     }
 
     /**
-     * List organization members ({@code GET /orgs/{org}/members}).
+     * List members ({@code GET /orgs/{org}/members}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubSimpleUser> listMembers(final String org, final GitHubOrganizationsMembersFilter filter)
+            throws IOException {
+        return listMembers(org, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List members ({@code GET /orgs/{org}/members}).
      *
-     * @param org organization name
-     * @param filter optional query filters
-     * @param request pagination token
-     * @return first HTTP page of members
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubSimpleUser> listMembers(
             final String org, final GitHubOrganizationsMembersFilter filter, final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
-
-        return pageList(MEMBERS, filter.toQueryParameters(), request, USERS_TYPE, org);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_MEMBERS, filter.toQueryParameters(), request, SIMPLE_USER_SPEC, org);
     }
 
     /**
-     * Check organization membership for a user ({@code GET /orgs/{org}/members/{username}}).
+     * Check membership for user ({@code GET /orgs/{org}/members/{username}}).
      *
-     * <p>Returns {@code true} on HTTP 2xx and {@code false} on HTTP 404. When the authenticated user is not a member of
-     * the organization, GitHub cannot answer privately and responds with HTTP 302 to the public membership check.
-     * Redirects are not followed and yield a {@link GitHubApiException}, because the answer is unknown, not
-     * {@code false}: {@code username} may still be a public member. Use {@link #isPublicMember(String, String)} in that
-     * case.
-     *
-     * @param org organization name
-     * @param username GitHub username
-     * @return whether the user is an organization member
+     * @param org the org
+     * @param username the username
+     * @return whether the resource exists
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields false)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public boolean isMember(final String org, final String username) throws IOException {
-        return caller.isExisting(get(MEMBER, org, username));
+    public boolean checkMembershipForUser(final String org, final String username) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.exists(get(CHECK_MEMBERSHIP_FOR_USER, org, username));
     }
 
     /**
-     * Remove an organization member ({@code DELETE /orgs/{org}/members/{username}}).
+     * Remove member ({@code DELETE /orgs/{org}/members/{username}}).
      *
-     * @param org organization name
-     * @param username GitHub username
+     * @param org the org
+     * @param username the username
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void removeMember(final String org, final String username) throws IOException {
-        caller.send(delete(MEMBER, org, username));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(delete(CHECK_MEMBERSHIP_FOR_USER, org, username));
     }
 
     /**
-     * Get organization membership for a user ({@code GET /orgs/{org}/memberships/{username}}).
+     * Get membership for user ({@code GET /orgs/{org}/memberships/{username}}).
      *
-     * @param org organization name
-     * @param username GitHub username
-     * @return membership, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code org} or {@code username} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubOrgMembership> getMembership(final String org, final String username) throws IOException {
-        return caller.fetchOrEmpty(get(MEMBERSHIP, org, username), GitHubOrgMembership.class);
-    }
-
-    /**
-     * Set organization membership for a user ({@code PUT /orgs/{org}/memberships/{username}}).
-     *
-     * @param org organization name
-     * @param username GitHub username
-     * @return updated membership
+     * @param org the org
+     * @param username the username
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @SuppressWarnings("PMD.LinguisticNaming")
-    public GitHubOrgMembership setMembership(final String org, final String username) throws IOException {
-        return caller.fetch(put(MEMBERSHIP, org, username), GitHubOrgMembership.class);
+    public Optional<GitHubOrgMembership> getMembershipForUser(final String org, final String username)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.find(get(GET_MEMBERSHIP_FOR_USER, org, username), GitHubOrgMembership.class);
     }
 
     /**
-     * Set organization membership for a user ({@code PUT /orgs/{org}/memberships/{username}}).
+     * Set membership for user ({@code PUT /orgs/{org}/memberships/{username}}).
      *
-     * @param org organization name
-     * @param username GitHub username
-     * @param payload optional membership role
-     * @return updated membership
+     * @param org the org
+     * @param username the username
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     @SuppressWarnings("PMD.LinguisticNaming")
-    public GitHubOrgMembership setMembership(
+    public GitHubOrgMembership setMembershipForUser(
             final String org, final String username, final GitHubSetOrganizationMembershipPayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(put(MEMBERSHIP, org, username), payload), GitHubOrgMembership.class);
+        return caller.fetch(
+                caller.json(put(GET_MEMBERSHIP_FOR_USER, org, username), payload), GitHubOrgMembership.class);
     }
 
     /**
-     * Remove organization membership for a user ({@code DELETE /orgs/{org}/memberships/{username}}).
+     * Set membership for user ({@code PUT /orgs/{org}/memberships/{username}}).
      *
-     * @param org organization name
-     * @param username GitHub username
+     * @param org the org
+     * @param username the username
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public void removeMembership(final String org, final String username) throws IOException {
-        caller.send(delete(MEMBERSHIP, org, username));
+    @SuppressWarnings("PMD.LinguisticNaming")
+    public GitHubOrgMembership setMembershipForUser(final String org, final String username) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.fetch(put(GET_MEMBERSHIP_FOR_USER, org, username), GitHubOrgMembership.class);
     }
 
     /**
-     * List public organization members ({@code GET /orgs/{org}/public_members}).
+     * Remove membership for user ({@code DELETE /orgs/{org}/memberships/{username}}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listPublicMembers(String, GitHubPageRequest)}.
+     * @param org the org
+     * @param username the username
+     * @throws IllegalArgumentException if {@code org} or {@code username} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void removeMembershipForUser(final String org, final String username) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(delete(GET_MEMBERSHIP_FOR_USER, org, username));
+    }
+
+    /**
+     * List public members ({@code GET /orgs/{org}/public_members}).
      *
-     * @param org organization name
-     * @return first HTTP page of public members
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -458,76 +463,73 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     }
 
     /**
-     * List public organization members ({@code GET /orgs/{org}/public_members}).
+     * List public members ({@code GET /orgs/{org}/public_members}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of public members
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubSimpleUser> listPublicMembers(final String org, final GitHubPageRequest request)
             throws IOException {
-
-        return pageList(PUBLIC_MEMBERS, Map.of(), request, USERS_TYPE, org);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_PUBLIC_MEMBERS, Map.of(), request, SIMPLE_USER_SPEC, org);
     }
 
     /**
-     * Check public organization membership for a user ({@code GET /orgs/{org}/public_members/{username}}).
+     * Check public membership for user ({@code GET /orgs/{org}/public_members/{username}}).
      *
-     * <p>Returns {@code true} on HTTP 2xx and {@code false} on HTTP 404.
-     *
-     * @param org organization name
-     * @param username GitHub username
-     * @return whether the user is a public organization member
+     * @param org the org
+     * @param username the username
+     * @return whether the resource exists
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields false)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public boolean isPublicMember(final String org, final String username) throws IOException {
-        return caller.isExisting(get(PUBLIC_MEMBER, org, username));
+    public boolean checkPublicMembershipForUser(final String org, final String username) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.exists(get(CHECK_PUBLIC_MEMBERSHIP_FOR_USER, org, username));
     }
 
     /**
-     * Set public organization membership for the authenticated user ({@code PUT
-     * /orgs/{org}/public_members/{username}}).
+     * Set public membership for authenticated user ({@code PUT /orgs/{org}/public_members/{username}}).
      *
-     * @param org organization name
-     * @param username GitHub username
+     * @param org the org
+     * @param username the username
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void setPublicMembershipForAuthenticatedUser(final String org, final String username) throws IOException {
-        caller.send(put(PUBLIC_MEMBER, org, username));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(put(CHECK_PUBLIC_MEMBERSHIP_FOR_USER, org, username));
     }
 
     /**
-     * Remove public organization membership for the authenticated user ({@code DELETE
-     * /orgs/{org}/public_members/{username}}).
+     * Remove public membership for authenticated user ({@code DELETE /orgs/{org}/public_members/{username}}).
      *
-     * @param org organization name
-     * @param username GitHub username
+     * @param org the org
+     * @param username the username
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void removePublicMembershipForAuthenticatedUser(final String org, final String username) throws IOException {
-        caller.send(delete(PUBLIC_MEMBER, org, username));
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(delete(CHECK_PUBLIC_MEMBERSHIP_FOR_USER, org, username));
     }
 
     /**
-     * List organization memberships for the authenticated user ({@code GET /user/memberships/orgs}).
+     * List memberships for authenticated user ({@code GET /user/memberships/orgs}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listMembershipsForAuthenticatedUser(
-     * GitHubOrganizationsAuthenticatedMembershipsFilter, GitHubPageRequest)}.
-     *
-     * @return first HTTP page of organization memberships
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -537,13 +539,24 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     }
 
     /**
-     * List organization memberships for the authenticated user ({@code GET /user/memberships/orgs}).
+     * List memberships for authenticated user ({@code GET /user/memberships/orgs}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listMembershipsForAuthenticatedUser(
-     * GitHubOrganizationsAuthenticatedMembershipsFilter, GitHubPageRequest)}.
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubOrgMembership> listMembershipsForAuthenticatedUser(final GitHubPageRequest request)
+            throws IOException {
+        return listMembershipsForAuthenticatedUser(GitHubOrganizationsAuthenticatedMembershipsFilter.empty(), request);
+    }
+
+    /**
+     * List memberships for authenticated user ({@code GET /user/memberships/orgs}).
      *
-     * @param filter optional query filters
-     * @return first HTTP page of organization memberships
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -554,34 +567,12 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     }
 
     /**
-     * List organization memberships for the authenticated user ({@code GET /user/memberships/orgs}).
+     * List memberships for authenticated user ({@code GET /user/memberships/orgs}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param request pagination token
-     * @return first HTTP page of organization memberships
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is a since or cursor variant
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubOrgMembership> listMembershipsForAuthenticatedUser(final GitHubPageRequest request)
-            throws IOException {
-        return listMembershipsForAuthenticatedUser(GitHubOrganizationsAuthenticatedMembershipsFilter.empty(), request);
-    }
-
-    /**
-     * List organization memberships for the authenticated user ({@code GET /user/memberships/orgs}).
-     *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param filter optional query filters
-     * @param request pagination token
-     * @return first HTTP page of organization memberships
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is a since or cursor variant
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -589,38 +580,41 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
             final GitHubOrganizationsAuthenticatedMembershipsFilter filter, final GitHubPageRequest request)
             throws IOException {
         requireNonNull(filter, PARAM_FILTER);
-
-        return pageList(USER_ORG_MEMBERSHIPS, filter.toQueryParameters(), request, MEMBERSHIPS_TYPE);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_MEMBERSHIPS_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, ORG_MEMBERSHIP_SPEC);
     }
 
     /**
-     * Get an organization membership for the authenticated user ({@code GET /user/memberships/orgs/{org}}).
+     * Get membership for authenticated user ({@code GET /user/memberships/orgs/{org}}).
      *
-     * @param org organization name
-     * @return membership, or empty on HTTP 404
+     * @param org the org
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubOrgMembership> getMembershipForAuthenticatedUser(final String org) throws IOException {
-        return caller.fetchOrEmpty(get(USER_ORG_MEMBERSHIP, org), GitHubOrgMembership.class);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.find(get(GET_MEMBERSHIP_FOR_AUTHENTICATED_USER, org), GitHubOrgMembership.class);
     }
 
     /**
-     * Update an organization membership for the authenticated user ({@code PATCH /user/memberships/orgs/{org}}).
+     * Update membership for authenticated user ({@code PATCH /user/memberships/orgs/{org}}).
      *
-     * @param org organization name
-     * @param payload membership state update
-     * @return updated membership
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubOrgMembership updateMembershipForAuthenticatedUser(
             final String org, final GitHubUpdateAuthenticatedOrganizationMembershipPayload payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(patch(USER_ORG_MEMBERSHIP, org), payload), GitHubOrgMembership.class);
+        return caller.fetch(
+                caller.json(patch(GET_MEMBERSHIP_FOR_AUTHENTICATED_USER, org), payload), GitHubOrgMembership.class);
     }
 }

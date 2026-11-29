@@ -4,25 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubStatusCheckPolicyTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubStatusCheckPolicy(null, true, List.of(), List.of(), "https://example.com/contexts"));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static GitHubStatusCheckPolicyBuilder valid() {
+        return GitHubStatusCheckPolicyBuilder.builder(BranchesCatalogFixtures.statusCheckPolicy());
     }
 
-    @Test
-    void constructor_shouldThrow_whenContextsNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubStatusCheckPolicy(
-                "https://example.com/url", true, null, List.of(), "https://example.com/contexts"));
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("contexts", valid().contexts(null)),
+                Arguments.of("checks", valid().checks(null)),
+                Arguments.of("contextsUrl", valid().contextsUrl(null)));
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("contexts");
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubStatusCheckPolicyBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

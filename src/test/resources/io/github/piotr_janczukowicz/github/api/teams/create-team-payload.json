@@ -1,3 +1,15 @@
 {
-  "ldap_dn": "cn=justice-league,ou=Teams,dc=example,dc=com"
+  "name": "name",
+  "description": "description",
+  "maintainers": [
+    "maintainer"
+  ],
+  "repo_names": [
+    "repo_name"
+  ],
+  "privacy": "secret",
+  "notification_setting": "notifications_enabled",
+  "parent_team_id": 3000000000,
+  "parent_team_slug": "parent_team_slug",
+  "ldap_dn": "ldap_dn"
 }

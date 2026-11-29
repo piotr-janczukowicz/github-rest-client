@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1actions~1permissions~1self-hosted-runners/get/responses/200/content/application~1json/examples/response/value",
+      "json": {
+        "enabled_repositories": "selected",
+        "selected_repositories_url": "http://api.github.localhost/organizations/1/actions/permissions/self-hosted-runners/repositories"
+      }
+    }
+  ]
+}

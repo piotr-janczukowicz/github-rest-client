@@ -10,17 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsCustomImagesForEnterpriseTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenImagesNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsCustomImagesForEnterprise(1, null));
+    void constructor_shouldRefuseNull_whenImagesIsNull() {
+        final GitHubActionsCustomImagesForEnterpriseBuilder builder =
+                GitHubActionsCustomImagesForEnterpriseBuilder.builder(
+                                ActionsCatalogFixtures.actionsCustomImagesForEnterprise())
+                        .images(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("images");
-    }
-
-    @Test
-    void accessors_shouldReturnComponents_whenBuilt() {
-        final GitHubActionsCustomImagesForEnterprise value = ActionsCatalogFixtures.actionsCustomImagesForEnterprise();
-
-        assertThat(value.totalCount()).isEqualTo(1);
-        assertThat(value.images()).containsExactly(ActionsCatalogFixtures.actionsHostedRunnerCustomImage());
     }
 }

@@ -1,5 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
+
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
@@ -11,32 +13,22 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 
-/** GitHub repository planning statuses REST resource for API version {@code 2026-03-10}. */
 public final class GitHubRepositoriesPlanningStatusesApi extends GitHubResourceApi {
-
-    private static final PathTemplate PLANNING_STATUSES = PathTemplate.of("/repos/{owner}/{repo}/planning-statuses");
-
-    private static final JsonType<List<GitHubPlanningStatus>> PLANNING_STATUSES_TYPE =
+    private static final PathTemplate LIST_PLANNING_STATUSES =
+            PathTemplate.of("/repos/{owner}/{repo}/planning-statuses");
+    private static final JsonType<List<GitHubPlanningStatus>> PLANNING_STATUS_LIST_TYPE =
             JsonTypes.listOf(GitHubPlanningStatus.class);
 
-    /**
-     * Planning statuses resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubRepositoriesPlanningStatusesApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List planning statuses for a repository ({@code GET /repos/{owner}/{repo}/planning-statuses}).
+     * List planning statuses ({@code GET /repos/{owner}/{repo}/planning-statuses}).
      *
-     * <p>GitHub answers HTTP 404 when issue statuses are not available in the repository.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return planning statuses in display order
+     * @param owner the owner
+     * @param repo the repo
+     * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -46,6 +38,8 @@ public final class GitHubRepositoriesPlanningStatusesApi extends GitHubResourceA
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubPlanningStatus> listPlanningStatuses(final String owner, final String repo) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(PLANNING_STATUSES, owner, repo), PLANNING_STATUSES_TYPE);
+        requireNotBlank(owner, "owner");
+        requireNotBlank(repo, "repo");
+        return caller.fetch(get(LIST_PLANNING_STATUSES, owner, repo), PLANNING_STATUS_LIST_TYPE);
     }
 }

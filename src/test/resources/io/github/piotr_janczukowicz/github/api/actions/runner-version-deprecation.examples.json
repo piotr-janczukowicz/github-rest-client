@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1actions~1runners~1deprecations~1{version}/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "runner_version": "2.328.0",
+        "registration_deprecates_at": "2026-09-29T00:00:00Z",
+        "runtime_deprecates_at": "2025-12-16T17:40:26Z"
+      }
+    }
+  ]
+}

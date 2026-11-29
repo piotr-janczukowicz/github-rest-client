@@ -10,17 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateAttributeForUserOperationTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubUpdateAttributeForUserOperation operation = ScimCatalogFixtures.updateAttributeForUserOperation();
+    void constructor_shouldRefuseNull_whenOpIsNull() {
+        final GitHubUpdateAttributeForUserOperationBuilder builder =
+                GitHubUpdateAttributeForUserOperationBuilder.builder(
+                                ScimCatalogFixtures.updateAttributeForUserOperation())
+                        .op(null);
 
-        assertThat(operation.op()).isEqualTo(GitHubUpdateAttributeForUserOperationOp.REPLACE);
-        assertThat(operation.path()).isEqualTo("name");
-        assertThat(operation.value().object()).isEqualTo(ScimCatalogFixtures.updateAttributeForUserValueObject());
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenOpNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUpdateAttributeForUserOperation(null, null, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("op");
     }

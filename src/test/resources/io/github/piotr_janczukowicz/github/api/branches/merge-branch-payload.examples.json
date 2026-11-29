@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1merges/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "base": "master",
+        "head": "cool_feature",
+        "commit_message": "Shipped cool_feature!"
+      }
+    }
+  ]
+}

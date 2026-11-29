@@ -1,5 +1,5 @@
 {
-  "name": "docker buildtools",
+  "name": "docker buildtime detector",
   "version": "1.0.0",
-  "url": "http://example.com/docker-buildtools"
+  "url": "http://example.com/docker-buildtimer-detector"
 }

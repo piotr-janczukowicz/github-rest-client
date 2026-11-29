@@ -1,0 +1,10 @@
+{
+  "file_patterns": [
+    "file_pattern"
+  ],
+  "minimum_approvals": 1,
+  "reviewer": {
+    "id": 3000000000,
+    "type": "Team"
+  }
+}

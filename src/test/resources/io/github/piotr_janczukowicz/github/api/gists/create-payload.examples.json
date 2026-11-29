@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1gists/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "description": "Example of a gist",
+        "public": false,
+        "files": {
+          "README.md": {
+            "content": "Hello World"
+          }
+        }
+      }
+    }
+  ]
+}

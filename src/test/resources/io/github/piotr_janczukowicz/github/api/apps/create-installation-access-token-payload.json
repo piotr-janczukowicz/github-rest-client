@@ -1,10 +1,9 @@
 {
   "repositories": [
-    "Hello-World"
+    "rails"
   ],
   "repository_ids": [
-    1296269,
-    1296270
+    3000000000
   ],
   "permissions": {
     "actions": "read",
@@ -62,11 +61,11 @@
     "gpg_keys": "read",
     "interaction_limits": "read",
     "profile": "write",
-    "enterprise_custom_properties": "read",
     "starring": "read",
     "enterprise_custom_properties_for_organizations": "read",
     "enterprise_administration": "read",
+    "enterprise_organization_installations": "read",
     "enterprise_organization_installation_repositories": "read",
-    "enterprise_organization_installations": "read"
+    "enterprise_custom_properties": "read"
   }
 }

@@ -1,13 +1,14 @@
 package io.github.piotr_janczukowicz.github.api.activity;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRepositorySubscription;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -17,37 +18,34 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
-/** GitHub activity watching REST resource for API version {@code 2026-03-10}. */
-@SuppressWarnings("PMD.LinguisticNaming")
 public final class GitHubActivityWatchingApi extends GitHubResourceApi {
-
-    private static final PathTemplate REPO_SUBSCRIBERS = PathTemplate.of("/repos/{owner}/{repo}/subscribers");
-    private static final PathTemplate REPO_SUBSCRIPTION = PathTemplate.of("/repos/{owner}/{repo}/subscription");
-    private static final PathTemplate USER_SUBSCRIPTIONS = PathTemplate.of("/user/subscriptions");
-    private static final PathTemplate USERS_SUBSCRIPTIONS = PathTemplate.of("/users/{username}/subscriptions");
-
-    private static final JsonType<List<GitHubSimpleUser>> SIMPLE_USERS_TYPE = JsonTypes.listOf(GitHubSimpleUser.class);
-    private static final JsonType<List<GitHubMinimalRepository>> MINIMAL_REPOSITORIES_TYPE =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST_WATCHERS_FOR_REPO = PathTemplate.of("/repos/{owner}/{repo}/subscribers");
+    private static final PathTemplate GET_REPO_SUBSCRIPTION = PathTemplate.of("/repos/{owner}/{repo}/subscription");
+    private static final PathTemplate LIST_WATCHED_REPOS_FOR_AUTHENTICATED_USE = PathTemplate.of("/user/subscriptions");
+    private static final PathTemplate LIST_REPOS_WATCHED_BY_USER = PathTemplate.of("/users/{username}/subscriptions");
+    private static final JsonType<List<GitHubSimpleUser>> SIMPLE_USER_LIST_TYPE =
+            JsonTypes.listOf(GitHubSimpleUser.class);
+    private static final JsonType<List<GitHubMinimalRepository>> MINIMAL_REPOSITORY_LIST_TYPE =
             JsonTypes.listOf(GitHubMinimalRepository.class);
+    private static final GitHubListSpec<GitHubSimpleUser> SIMPLE_USER_SPEC =
+            GitHubListSpec.pages(SIMPLE_USER_LIST_TYPE);
+    private static final GitHubListSpec<GitHubMinimalRepository> MINIMAL_REPOSITORY_SPEC =
+            GitHubListSpec.pages(MINIMAL_REPOSITORY_LIST_TYPE);
 
-    /**
-     * Watching resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubActivityWatchingApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List watchers of a repository ({@code GET /repos/{owner}/{repo}/subscribers}).
+     * List watchers for repo ({@code GET /repos/{owner}/{repo}/subscribers}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of users
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -57,88 +55,100 @@ public final class GitHubActivityWatchingApi extends GitHubResourceApi {
     }
 
     /**
-     * List watchers of a repository ({@code GET /repos/{owner}/{repo}/subscribers}).
+     * List watchers for repo ({@code GET /repos/{owner}/{repo}/subscribers}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return HTTP page of users
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubSimpleUser> listWatchersForRepo(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(REPO_SUBSCRIBERS, Map.of(), request, SIMPLE_USERS_TYPE, owner, repo);
+        return pageList(LIST_WATCHERS_FOR_REPO, Map.of(), request, SIMPLE_USER_SPEC, owner, repo);
     }
 
     /**
-     * Get a repository subscription ({@code GET /repos/{owner}/{repo}/subscription}).
+     * Get repo subscription ({@code GET /repos/{owner}/{repo}/subscription}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return subscription, or empty on HTTP 404 (not watching)
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubRepositorySubscription> getRepoSubscription(final String owner, final String repo)
             throws IOException {
-        return caller.fetchOrEmpty(get(REPO_SUBSCRIPTION, owner, repo), GitHubRepositorySubscription.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_REPO_SUBSCRIPTION, owner, repo), GitHubRepositorySubscription.class);
     }
 
     /**
-     * Set a repository subscription ({@code PUT /repos/{owner}/{repo}/subscription}).
+     * Set repo subscription ({@code PUT /repos/{owner}/{repo}/subscription}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload optional subscription settings; {@code null} sends no body
-     * @return repository subscription
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
+    @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubRepositorySubscription setRepoSubscription(
-            final String owner, final String repo, final @Nullable GitHubSetRepoSubscriptionPayload payload)
-            throws IOException {
+            final String owner, final String repo, final GitHubSetRepoSubscriptionPayload payload) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.jsonIfPresent(put(REPO_SUBSCRIPTION, owner, repo), payload), GitHubRepositorySubscription.class);
+                caller.json(put(GET_REPO_SUBSCRIPTION, owner, repo), payload), GitHubRepositorySubscription.class);
     }
 
     /**
-     * Set a repository subscription without a request body ({@code PUT /repos/{owner}/{repo}/subscription}).
+     * Set repo subscription ({@code PUT /repos/{owner}/{repo}/subscription}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return repository subscription
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
+    @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubRepositorySubscription setRepoSubscription(final String owner, final String repo) throws IOException {
-        return setRepoSubscription(owner, repo, null);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(put(GET_REPO_SUBSCRIPTION, owner, repo), GitHubRepositorySubscription.class);
     }
 
     /**
-     * Delete a repository subscription ({@code DELETE /repos/{owner}/{repo}/subscription}).
+     * Delete repo subscription ({@code DELETE /repos/{owner}/{repo}/subscription}).
      *
-     * @param owner repository owner
-     * @param repo repository name
+     * @param owner the owner
+     * @param repo the repo
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteRepoSubscription(final String owner, final String repo) throws IOException {
-        caller.send(delete(REPO_SUBSCRIPTION, owner, repo));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(delete(GET_REPO_SUBSCRIPTION, owner, repo));
     }
 
     /**
-     * List repositories watched by the authenticated user ({@code GET /user/subscriptions}).
+     * List watched repos for authenticated user ({@code GET /user/subscriptions}).
      *
-     * @return first HTTP page of repositories
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -147,27 +157,25 @@ public final class GitHubActivityWatchingApi extends GitHubResourceApi {
     }
 
     /**
-     * List repositories watched by the authenticated user ({@code GET /user/subscriptions}).
+     * List watched repos for authenticated user ({@code GET /user/subscriptions}).
      *
-     * @param request pagination token
-     * @return HTTP page of repositories
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is invalid
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMinimalRepository> listWatchedReposForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USER_SUBSCRIPTIONS, Map.of(), request, MINIMAL_REPOSITORIES_TYPE);
+        return pageList(LIST_WATCHED_REPOS_FOR_AUTHENTICATED_USE, Map.of(), request, MINIMAL_REPOSITORY_SPEC);
     }
 
     /**
-     * List repositories watched by a user ({@code GET /users/{username}/subscriptions}).
+     * List repos watched by user ({@code GET /users/{username}/subscriptions}).
      *
-     * @param username user login
-     * @return first HTTP page of repositories
+     * @param username the username
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -177,20 +185,20 @@ public final class GitHubActivityWatchingApi extends GitHubResourceApi {
     }
 
     /**
-     * List repositories watched by a user ({@code GET /users/{username}/subscriptions}).
+     * List repos watched by user ({@code GET /users/{username}/subscriptions}).
      *
-     * @param username user login
-     * @param request pagination token
-     * @return HTTP page of repositories
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is invalid
+     * @param username the username
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMinimalRepository> listReposWatchedByUser(
             final String username, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(username, "username");
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USERS_SUBSCRIPTIONS, Map.of(), request, MINIMAL_REPOSITORIES_TYPE, username);
+        return pageList(LIST_REPOS_WATCHED_BY_USER, Map.of(), request, MINIMAL_REPOSITORY_SPEC, username);
     }
 }

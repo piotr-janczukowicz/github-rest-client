@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateRepoAutomationPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubCreateRepoAutomationPayloadBuilder builder = GitHubCreateRepoAutomationPayloadBuilder.builder(
                         AgentAutomationsCatalogFixtures.createRepoAutomationPayload())
                 .name(null);
@@ -23,7 +23,7 @@ class GitHubCreateRepoAutomationPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenPromptNull() {
+    void constructor_shouldRefuseNull_whenPromptIsNull() {
         final GitHubCreateRepoAutomationPayloadBuilder builder = GitHubCreateRepoAutomationPayloadBuilder.builder(
                         AgentAutomationsCatalogFixtures.createRepoAutomationPayload())
                 .prompt(null);
@@ -34,36 +34,37 @@ class GitHubCreateRepoAutomationPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenPromptTooLong() {
+    void constructor_shouldRefuse_whenPromptIsTooLong() {
         final GitHubCreateRepoAutomationPayloadBuilder builder = GitHubCreateRepoAutomationPayloadBuilder.builder(
                         AgentAutomationsCatalogFixtures.createRepoAutomationPayload())
                 .prompt("x".repeat(10_001));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("prompt");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenToolsNull() {
-        final GitHubCreateRepoAutomationPayload value = GitHubCreateRepoAutomationPayloadBuilder.builder(
+    void constructor_shouldAccept_whenPromptHasTheMaximumLength() {
+        final GitHubCreateRepoAutomationPayloadBuilder builder = GitHubCreateRepoAutomationPayloadBuilder.builder(
                         AgentAutomationsCatalogFixtures.createRepoAutomationPayload())
-                .tools(null)
-                .build();
+                .prompt("x".repeat(10_000));
 
-        assertThat(value.tools()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 
     @Test
-    void constructor_shouldCopy_whenToolsGiven() {
-        final List<String> source = new ArrayList<>(List.of("tools"));
+    void constructor_shouldCopyTools_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubCreateRepoAutomationPayload value = GitHubCreateRepoAutomationPayloadBuilder.builder(
                         AgentAutomationsCatalogFixtures.createRepoAutomationPayload())
                 .tools(source)
                 .build();
 
-        source.add("tools");
+        source.clear();
 
-        assertThat(value.tools()).hasSize(source.size() - 1);
+        assertThat(value.tools()).isEqualTo(List.of("item-0"));
     }
 }

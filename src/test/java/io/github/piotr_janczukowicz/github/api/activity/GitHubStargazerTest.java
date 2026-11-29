@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubStargazerTest {
 
     @Test
-    void constructor_shouldThrow_whenStarredAtNull() {
+    void constructor_shouldRefuseNull_whenStarredAtIsNull() {
         final GitHubStargazerBuilder builder = GitHubStargazerBuilder.builder(ActivityCatalogFixtures.stargazer())
                 .starredAt(null);
 

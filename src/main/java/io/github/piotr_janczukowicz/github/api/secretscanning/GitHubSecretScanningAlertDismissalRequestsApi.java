@@ -1,12 +1,14 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -16,44 +18,33 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * GitHub Secret Scanning alert dismissal requests REST resource for API version {@code 2026-03-10}.
- *
- * <p>Read and review requests to dismiss secret scanning alerts for enterprises, organizations and repositories.
- */
 public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ENTERPRISE_DISMISSAL_REQUESTS =
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST_ENTERPRISE_DISMISSAL_REQUESTS =
             PathTemplate.of("/enterprises/{enterprise}/dismissal-requests/secret-scanning");
-    private static final PathTemplate ORG_DISMISSAL_REQUESTS =
+    private static final PathTemplate LIST_ORG_DISMISSAL_REQUESTS =
             PathTemplate.of("/orgs/{org}/dismissal-requests/secret-scanning");
-    private static final PathTemplate REPO_DISMISSAL_REQUESTS =
+    private static final PathTemplate LIST_REPO_DISMISSAL_REQUESTS =
             PathTemplate.of("/repos/{owner}/{repo}/dismissal-requests/secret-scanning");
-    private static final PathTemplate REPO_DISMISSAL_REQUEST =
+    private static final PathTemplate GET_DISMISSAL_REQUEST =
             PathTemplate.of("/repos/{owner}/{repo}/dismissal-requests/secret-scanning/{alert_number}");
+    private static final JsonType<List<GitHubSecretScanningDismissalRequest>>
+            SECRET_SCANNING_DISMISSAL_REQUEST_LIST_TYPE = JsonTypes.listOf(GitHubSecretScanningDismissalRequest.class);
+    private static final GitHubListSpec<GitHubSecretScanningDismissalRequest> SECRET_SCANNING_DISMISSAL_REQUEST_SPEC =
+            GitHubListSpec.pages(SECRET_SCANNING_DISMISSAL_REQUEST_LIST_TYPE);
 
-    private static final JsonType<List<GitHubSecretScanningDismissalRequest>> DISMISSAL_REQUESTS_TYPE =
-            JsonTypes.listOf(GitHubSecretScanningDismissalRequest.class);
-
-    /**
-     * Secret scanning alert dismissal requests resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubSecretScanningAlertDismissalRequestsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List enterprise dismissal requests ({@code GET /enterprises/{enterprise}/dismissal-requests/secret-scanning})
-     * with no filter.
+     * List enterprise dismissal requests ({@code GET /enterprises/{enterprise}/dismissal-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listEnterpriseDismissalRequests(String,
-     * GitHubListEnterpriseDismissalRequestsFilter, GitHubPageRequest)}.
-     *
-     * @param enterprise enterprise slug
-     * @return first HTTP page of dismissal requests
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -70,11 +61,29 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
     /**
      * List enterprise dismissal requests ({@code GET /enterprises/{enterprise}/dismissal-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubSecretScanningDismissalRequest> listEnterpriseDismissalRequests(
+            final String enterprise, final GitHubPageRequest request) throws IOException {
+        return listEnterpriseDismissalRequests(
+                enterprise, GitHubListEnterpriseDismissalRequestsFilter.empty(), request);
+    }
+
+    /**
+     * List enterprise dismissal requests ({@code GET /enterprises/{enterprise}/dismissal-requests/secret-scanning}).
      *
-     * @param enterprise enterprise slug
-     * @param filter query filters
-     * @return first HTTP page of dismissal requests
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -91,14 +100,11 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
     /**
      * List enterprise dismissal requests ({@code GET /enterprises/{enterprise}/dismissal-requests/secret-scanning}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param enterprise enterprise slug
-     * @param filter query filters
-     * @param request page pagination token
-     * @return page of dismissal requests
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is a since or cursor variant
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -112,25 +118,22 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, "enterprise");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
         return pageList(
-                ENTERPRISE_DISMISSAL_REQUESTS,
+                LIST_ENTERPRISE_DISMISSAL_REQUESTS,
                 filter.toQueryParameters(),
                 request,
-                DISMISSAL_REQUESTS_TYPE,
+                SECRET_SCANNING_DISMISSAL_REQUEST_SPEC,
                 enterprise);
     }
 
     /**
-     * List organization dismissal requests ({@code GET /orgs/{org}/dismissal-requests/secret-scanning}) with no filter.
+     * List org dismissal requests ({@code GET /orgs/{org}/dismissal-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listOrgDismissalRequests(String,
-     * GitHubListOrgDismissalRequestsFilter, GitHubPageRequest)}.
-     *
-     * @param org organization login
-     * @return first HTTP page of dismissal requests
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -144,13 +147,30 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
     }
 
     /**
-     * List organization dismissal requests ({@code GET /orgs/{org}/dismissal-requests/secret-scanning}).
+     * List org dismissal requests ({@code GET /orgs/{org}/dismissal-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubSecretScanningDismissalRequest> listOrgDismissalRequests(
+            final String org, final GitHubPageRequest request) throws IOException {
+        return listOrgDismissalRequests(org, GitHubListOrgDismissalRequestsFilter.empty(), request);
+    }
+
+    /**
+     * List org dismissal requests ({@code GET /orgs/{org}/dismissal-requests/secret-scanning}).
      *
-     * @param org organization login
-     * @param filter query filters
-     * @return first HTTP page of dismissal requests
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -165,16 +185,13 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
     }
 
     /**
-     * List organization dismissal requests ({@code GET /orgs/{org}/dismissal-requests/secret-scanning}).
+     * List org dismissal requests ({@code GET /orgs/{org}/dismissal-requests/secret-scanning}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization login
-     * @param filter query filters
-     * @param request page pagination token
-     * @return page of dismissal requests
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -186,22 +203,23 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
             final String org, final GitHubListOrgDismissalRequestsFilter filter, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(org, "org");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(ORG_DISMISSAL_REQUESTS, filter.toQueryParameters(), request, DISMISSAL_REQUESTS_TYPE, org);
+        return pageList(
+                LIST_ORG_DISMISSAL_REQUESTS,
+                filter.toQueryParameters(),
+                request,
+                SECRET_SCANNING_DISMISSAL_REQUEST_SPEC,
+                org);
     }
 
     /**
-     * List repository dismissal requests ({@code GET /repos/{owner}/{repo}/dismissal-requests/secret-scanning}) with no
-     * filter.
+     * List repo dismissal requests ({@code GET /repos/{owner}/{repo}/dismissal-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listRepoDismissalRequests(String, String,
-     * GitHubListRepoDismissalRequestsFilter, GitHubPageRequest)}.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of dismissal requests
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -216,14 +234,32 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
     }
 
     /**
-     * List repository dismissal requests ({@code GET /repos/{owner}/{repo}/dismissal-requests/secret-scanning}).
+     * List repo dismissal requests ({@code GET /repos/{owner}/{repo}/dismissal-requests/secret-scanning}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubSecretScanningDismissalRequest> listRepoDismissalRequests(
+            final String owner, final String repo, final GitHubPageRequest request) throws IOException {
+        return listRepoDismissalRequests(owner, repo, GitHubListRepoDismissalRequestsFilter.empty(), request);
+    }
+
+    /**
+     * List repo dismissal requests ({@code GET /repos/{owner}/{repo}/dismissal-requests/secret-scanning}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @return first HTTP page of dismissal requests
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
@@ -239,18 +275,14 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
     }
 
     /**
-     * List repository dismissal requests ({@code GET /repos/{owner}/{repo}/dismissal-requests/secret-scanning}).
+     * List repo dismissal requests ({@code GET /repos/{owner}/{repo}/dismissal-requests/secret-scanning}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @param request page pagination token
-     * @return page of dismissal requests
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is a since or
-     *     cursor variant
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -265,21 +297,26 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
         return pageList(
-                REPO_DISMISSAL_REQUESTS, filter.toQueryParameters(), request, DISMISSAL_REQUESTS_TYPE, owner, repo);
+                LIST_REPO_DISMISSAL_REQUESTS,
+                filter.toQueryParameters(),
+                request,
+                SECRET_SCANNING_DISMISSAL_REQUEST_SPEC,
+                owner,
+                repo);
     }
 
     /**
-     * Get a repository dismissal request ({@code GET
-     * /repos/{owner}/{repo}/dismissal-requests/secret-scanning/{alert_number}}).
+     * Get dismissal request ({@code GET /repos/{owner}/{repo}/dismissal-requests/secret-scanning/{alert_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param alertNumber alert number of the dismissal request
-     * @return the dismissal request, or empty if not found (HTTP 404)
+     * @param owner the owner
+     * @param repo the repo
+     * @param alertNumber the alert_number
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -288,25 +325,25 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubSecretScanningDismissalRequest> getDismissalRequest(
-            final String owner, final String repo, final int alertNumber) throws IOException {
+            final String owner, final String repo, final long alertNumber) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        return caller.fetchOrEmpty(
-                get(REPO_DISMISSAL_REQUEST, owner, repo, alertNumber), GitHubSecretScanningDismissalRequest.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(
+                get(GET_DISMISSAL_REQUEST, owner, repo, alertNumber), GitHubSecretScanningDismissalRequest.class);
     }
 
     /**
-     * Review a repository dismissal request ({@code PATCH
-     * /repos/{owner}/{repo}/dismissal-requests/secret-scanning/{alert_number}}).
+     * Review dismissal request ({@code PATCH /repos/{owner}/{repo}/dismissal-requests/secret-scanning/{alert_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param alertNumber alert number of the dismissal request
-     * @param payload review action and message
-     * @return the review identifier
+     * @param owner the owner
+     * @param repo the repo
+     * @param alertNumber the alert_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
@@ -315,14 +352,15 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
     public GitHubReviewDismissalRequestResult reviewDismissalRequest(
             final String owner,
             final String repo,
-            final int alertNumber,
+            final long alertNumber,
             final GitHubReviewDismissalRequestPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(patch(REPO_DISMISSAL_REQUEST, owner, repo, alertNumber), payload),
+                caller.json(patch(GET_DISMISSAL_REQUEST, owner, repo, alertNumber), payload),
                 GitHubReviewDismissalRequestResult.class);
     }
 }

@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1actions~1variables~1{name}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "USERNAME",
+        "value": "octocat",
+        "visibility": "selected",
+        "selected_repository_ids": [
+          1296269,
+          1296280
+        ]
+      }
+    }
+  ]
+}

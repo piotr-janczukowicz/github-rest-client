@@ -3,127 +3,153 @@ package io.github.piotr_janczukowicz.github.api.copilot;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.copilotApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubCopilotCustomAgentsApiIntegrationTest {
 
-    private static final String CUSTOM_AGENTS = "/enterprises/octo-enterprise/copilot/custom-agents";
-    private static final String CUSTOM_AGENTS_SOURCE = "/enterprises/octo-enterprise/copilot/custom-agents/source";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listCustomAgentsForEnterprise_shouldReturnAgents_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                CUSTOM_AGENTS,
-                okJson(jsonBytes(
-                        GitHubCopilotCustomAgentsApiIntegrationTest.class,
-                        "get-copilot-custom-agents-for-enterprise-response.json")));
-
-        final GitHubPage<GitHubCopilotCustomAgent> page;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            page = copilot.api().customAgents().listCustomAgentsForEnterprise("octo-enterprise");
+    private static <R> R call(final IoFunction<GitHubCopilotCustomAgentsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubCopilotCustomAgentsApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items())
-                .isEqualTo(CopilotCatalogFixtures.getCopilotCustomAgentsForEnterpriseResponse()
-                        .customAgents());
-        HTTP.verifyRequested(GET, CUSTOM_AGENTS);
+    private static void run(final IoConsumer<GitHubCopilotCustomAgentsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubCopilotCustomAgentsApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void listCustomAgentsForEnterprise_shouldSendPageRequest_whenRequestGiven() throws Exception {
+    void getCopilotCustomAgentsForEnterprise_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                CUSTOM_AGENTS,
-                okJson(jsonBytes(
-                        GitHubCopilotCustomAgentsApiIntegrationTest.class,
+                "/enterprises/enterprise/copilot/custom-agents",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubGetCopilotCustomAgentsForEnterpriseResponse.class,
+                                "get-copilot-custom-agents-for-enterprise-response.json"))
+                        .header(
+                                "Link",
+                                "<" + base + "/enterprises/enterprise/copilot/custom-agents?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubGetCopilotCustomAgentsForEnterpriseResponse.class,
                         "get-copilot-custom-agents-for-enterprise-response.json")));
 
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            copilot.api().customAgents().listCustomAgentsForEnterprise("octo-enterprise", GitHubPageRequest.byPage());
-        }
+        final List<GitHubCopilotCustomAgent> items = call(
+                api -> api.getCopilotCustomAgentsForEnterprise("enterprise").all());
 
-        HTTP.verifyRequested(GET, CUSTOM_AGENTS);
+        final List<GitHubCopilotCustomAgent> once = CopilotCatalogFixtures.getCopilotCustomAgentsForEnterpriseResponse()
+                .customAgents();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/custom-agents", 2);
     }
 
     @Test
-    void getCustomAgentsSourceForEnterprise_shouldReturnSource_whenResponseIsOk() throws Exception {
+    void getCopilotCustomAgentsSourceForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                CUSTOM_AGENTS_SOURCE,
-                okJson(jsonBytes(
-                        GitHubCopilotCustomAgentsApiIntegrationTest.class,
+                "/enterprises/enterprise/copilot/custom-agents/source",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubGetCopilotCustomAgentsSourceForEnterpriseResponse.class,
                         "get-copilot-custom-agents-source-for-enterprise-response.json")));
 
-        final GitHubGetCopilotCustomAgentsSourceForEnterpriseResponse source;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            source = copilot.api().customAgents().getCustomAgentsSourceForEnterprise("octo-enterprise");
-        }
+        final GitHubGetCopilotCustomAgentsSourceForEnterpriseResponse result =
+                call(api -> api.getCopilotCustomAgentsSourceForEnterprise("enterprise"));
 
-        assertThat(source).isEqualTo(CopilotCatalogFixtures.getCopilotCustomAgentsSourceForEnterpriseResponse());
-        HTTP.verifyRequested(GET, CUSTOM_AGENTS_SOURCE);
+        assertThat(result).isEqualTo(CopilotCatalogFixtures.getCopilotCustomAgentsSourceForEnterpriseResponse());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/custom-agents/source");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/copilot/custom-agents/source");
     }
 
     @Test
-    void updateCustomAgentsSourceForEnterprise_shouldPutPayload_whenResponseIsOk() throws Exception {
+    void getCopilotCustomAgentsSourceForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/copilot/custom-agents/source", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotCustomAgentsApi, Object> request =
+                api -> api.getCopilotCustomAgentsSourceForEnterprise("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/custom-agents/source");
+    }
+
+    @Test
+    void setCopilotCustomAgentsSourceForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                CUSTOM_AGENTS_SOURCE,
-                okJson(jsonBytes(
-                        GitHubCopilotCustomAgentsApiIntegrationTest.class,
+                "/enterprises/enterprise/copilot/custom-agents/source",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubSetCopilotCustomAgentsSourceForEnterpriseResponse.class,
                         "set-copilot-custom-agents-source-for-enterprise-response.json")));
-        final GitHubSetCopilotCustomAgentsSourceForEnterprisePayload payload =
-                CopilotCatalogFixtures.setCopilotCustomAgentsSourceForEnterprisePayload();
 
-        final GitHubSetCopilotCustomAgentsSourceForEnterpriseResponse response;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            response = copilot.api().customAgents().updateCustomAgentsSourceForEnterprise("octo-enterprise", payload);
-        }
+        final GitHubSetCopilotCustomAgentsSourceForEnterpriseResponse result =
+                call(api -> api.setCopilotCustomAgentsSourceForEnterprise(
+                        "enterprise", CopilotCatalogFixtures.setCopilotCustomAgentsSourceForEnterprisePayload()));
 
-        assertThat(response).isEqualTo(CopilotCatalogFixtures.setCopilotCustomAgentsSourceForEnterpriseResponse());
-        HTTP.verifyRequested(PUT, CUSTOM_AGENTS_SOURCE);
-        HTTP.verifyBody(PUT, CUSTOM_AGENTS_SOURCE, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CopilotCatalogFixtures.setCopilotCustomAgentsSourceForEnterpriseResponse());
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/copilot/custom-agents/source");
+        HTTP.verifyBody(
+                PUT,
+                "/enterprises/enterprise/copilot/custom-agents/source",
+                GitHubApiStubSupport.json(CopilotCatalogFixtures.setCopilotCustomAgentsSourceForEnterprisePayload()));
+        HTTP.verifyHeader(
+                PUT, "/enterprises/enterprise/copilot/custom-agents/source", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteCustomAgentsSourceForEnterprise_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, CUSTOM_AGENTS_SOURCE, noContent());
+    void setCopilotCustomAgentsSourceForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/enterprises/enterprise/copilot/custom-agents/source", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotCustomAgentsApi, Object> request =
+                api -> api.setCopilotCustomAgentsSourceForEnterprise(
+                        "enterprise", CopilotCatalogFixtures.setCopilotCustomAgentsSourceForEnterprisePayload());
 
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            copilot.api().customAgents().deleteCustomAgentsSourceForEnterprise("octo-enterprise");
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, CUSTOM_AGENTS_SOURCE);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/copilot/custom-agents/source");
     }
 
     @Test
-    void listCustomAgentsForEnterprise_shouldReturnEmpty_whenNoSourceConfigured() throws Exception {
-        HTTP.stub(GET, CUSTOM_AGENTS, okJson("{\"custom_agents\":null}".getBytes(StandardCharsets.UTF_8)));
+    void deleteCopilotCustomAgentsSourceForEnterprise_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/enterprises/enterprise/copilot/custom-agents/source", GitHubApiStubSupport.noContent());
 
-        final GitHubPage<GitHubCopilotCustomAgent> page;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            page = copilot.api().customAgents().listCustomAgentsForEnterprise("octo-enterprise");
-        }
+        run(api -> api.deleteCopilotCustomAgentsSourceForEnterprise("enterprise"));
 
-        assertThat(page.items()).isEqualTo(List.of());
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/copilot/custom-agents/source");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/copilot/custom-agents/source");
+    }
+
+    @Test
+    void deleteCopilotCustomAgentsSourceForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/enterprises/enterprise/copilot/custom-agents/source", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCopilotCustomAgentsApi> request =
+                api -> api.deleteCopilotCustomAgentsSourceForEnterprise("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/copilot/custom-agents/source");
     }
 }

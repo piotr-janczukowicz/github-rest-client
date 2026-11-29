@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.projects;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -8,62 +9,55 @@ import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 
-/** GitHub Projects view REST resource for API version {@code 2026-03-10}. */
 public final class GitHubProjectsViewsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ORG_PROJECT_VIEWS =
+    private static final PathTemplate CREATE_VIEW_FOR_ORG =
             PathTemplate.of("/orgs/{org}/projectsV2/{project_number}/views");
-    private static final PathTemplate USERS_PROJECT_VIEWS =
+    private static final PathTemplate CREATE_VIEW_FOR_USER =
             PathTemplate.of("/users/{user_id}/projectsV2/{project_number}/views");
 
-    /**
-     * Project view resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubProjectsViewsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Create a view in an organization project ({@code POST /orgs/{org}/projectsV2/{project_number}/views}).
+     * Create view for org ({@code POST /orgs/{org}/projectsV2/{project_number}/views}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @param payload view details
-     * @return created project view
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubProjectView createForOrg(
+    public GitHubProjectView createViewForOrg(
             final String org, final long projectNumber, final GitHubCreateProjectViewPayload payload)
             throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(ORG_PROJECT_VIEWS, org, projectNumber), payload), GitHubProjectView.class);
+        requireNotBlank(org, "org");
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(post(CREATE_VIEW_FOR_ORG, org, projectNumber), payload), GitHubProjectView.class);
     }
 
     /**
-     * Create a view in a user-owned project ({@code POST /users/{user_id}/projectsV2/{project_number}/views}).
+     * Create view for user ({@code POST /users/{user_id}/projectsV2/{project_number}/views}).
      *
-     * @param userId user id
-     * @param projectNumber project number
-     * @param payload view details
-     * @return created project view
+     * @param userId the user_id
+     * @param projectNumber the project_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code userId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubProjectView createForUser(
+    public GitHubProjectView createViewForUser(
             final String userId, final long projectNumber, final GitHubCreateProjectViewPayload payload)
             throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(userId, "userId");
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(post(USERS_PROJECT_VIEWS, userId, projectNumber), payload), GitHubProjectView.class);
+                caller.json(post(CREATE_VIEW_FOR_USER, userId, projectNumber), payload), GitHubProjectView.class);
     }
 }

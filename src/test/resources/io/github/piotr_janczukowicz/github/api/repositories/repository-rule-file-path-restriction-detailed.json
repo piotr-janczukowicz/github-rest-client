@@ -1,0 +1,14 @@
+{
+  "type": "file_path_restriction",
+  "parameters": {
+    "ignored_file_paths": [
+      "ignored_file_path"
+    ],
+    "restricted_file_paths": [
+      "restricted_file_path"
+    ]
+  },
+  "ruleset_source_type": "Repository",
+  "ruleset_source": "ruleset_source",
+  "ruleset_id": 3000000000
+}

@@ -1,26 +1,26 @@
 {
   "timePeriod": {
-    "year": 2026,
-    "month": 8,
+    "year": 1,
+    "month": 1,
     "day": 1
   },
-  "organization": "octo-org",
-  "user": "octocat",
-  "product": "actions",
-  "model": "Claude Sonnet",
+  "organization": "organization",
+  "user": "user",
+  "product": "product",
+  "model": "model",
   "usageItems": [
     {
-      "product": "actions",
-      "sku": "actions_linux",
-      "model": "Claude Sonnet",
-      "unitType": "minutes",
-      "pricePerUnit": 0.04,
-      "grossQuantity": 100.0,
-      "grossAmount": 4.0,
-      "discountQuantity": 0.0,
-      "discountAmount": 0.0,
-      "netQuantity": 100.0,
-      "netAmount": 4.0
+      "product": "product",
+      "sku": "sku",
+      "model": "model",
+      "unitType": "unitType",
+      "pricePerUnit": 1.5,
+      "grossQuantity": 1.5,
+      "grossAmount": 1.5,
+      "discountQuantity": 1.5,
+      "discountAmount": 1.5,
+      "netQuantity": 1.5,
+      "netAmount": 1.5
     }
   ]
 }

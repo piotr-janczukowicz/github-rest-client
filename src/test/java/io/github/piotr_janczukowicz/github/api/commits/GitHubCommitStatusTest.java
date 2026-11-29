@@ -4,117 +4,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCommitStatusTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCommitStatus(
-                null,
-                null,
-                1L,
-                "node",
-                "success",
-                null,
-                null,
-                "ci",
-                Instant.parse("2026-01-01T00:00:00Z"),
-                Instant.parse("2026-01-01T00:00:00Z"),
-                null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static GitHubCommitStatusBuilder valid() {
+        return GitHubCommitStatusBuilder.builder(CommitsCatalogFixtures.commitStatus());
     }
 
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCommitStatus(
-                "url",
-                null,
-                1L,
-                null,
-                "success",
-                null,
-                null,
-                "ci",
-                Instant.parse("2026-01-01T00:00:00Z"),
-                Instant.parse("2026-01-01T00:00:00Z"),
-                null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("state", valid().state(null)),
+                Arguments.of("context", valid().context(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCommitStatus(
-                "url",
-                null,
-                1L,
-                "node",
-                null,
-                null,
-                null,
-                "ci",
-                Instant.parse("2026-01-01T00:00:00Z"),
-                Instant.parse("2026-01-01T00:00:00Z"),
-                null));
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCommitStatusBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenContextNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCommitStatus(
-                "url",
-                null,
-                1L,
-                "node",
-                "success",
-                null,
-                null,
-                null,
-                Instant.parse("2026-01-01T00:00:00Z"),
-                Instant.parse("2026-01-01T00:00:00Z"),
-                null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("context");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCommitStatus(
-                "url",
-                null,
-                1L,
-                "node",
-                "success",
-                null,
-                null,
-                "ci",
-                null,
-                Instant.parse("2026-01-01T00:00:00Z"),
-                null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUpdatedAtNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCommitStatus(
-                "url",
-                null,
-                1L,
-                "node",
-                "success",
-                null,
-                null,
-                "ci",
-                Instant.parse("2026-01-01T00:00:00Z"),
-                null,
-                null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("updatedAt");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1enterprises~1{enterprise}~1code-security~1configurations~1{configuration_id}~1attach/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "scope": "all"
+      }
+    }
+  ]
+}

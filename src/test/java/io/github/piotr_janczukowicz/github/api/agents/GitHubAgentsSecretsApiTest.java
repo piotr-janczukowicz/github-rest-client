@@ -1,527 +1,1146 @@
 package io.github.piotr_janczukowicz.github.api.agents;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.GitHubSecretChange;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubOrganizationActionsSecret;
-import io.github.piotr_janczukowicz.github.api.organizations.OrganizationsCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubActionsPublicKey;
+import io.github.piotr_janczukowicz.github.api.common.GitHubActionsSecret;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationActionsSecret;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
+import io.github.piotr_janczukowicz.http.HttpUpsertOutcome;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubAgentsSecretsApiTest {
 
-    private static final String ORG = "octo-org";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final String SECRET = "SECRET_TOKEN";
-    private static final long REPOSITORY_ID = 64_780_797L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubAgentsSecretsApi api() {
+        return new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubAgentsSecretsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listOrgSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-actions-secrets-page.json")));
+    void listOrgSecrets_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubPage<GitHubOrganizationActionsSecret> page = api().listOrgSecrets(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listOrgSecrets("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listOrgSecrets_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listOrgSecrets("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listOrgSecrets_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubOrgActionsSecretsPage.class, "org-actions-secrets-page.json")));
+
+        final GitHubPage<GitHubOrganizationActionsSecret> page = api().listOrgSecrets("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(
                             AgentsCatalogFixtures.orgActionsSecretsPage().secrets());
-            softly.assertThat(page.totalCount())
-                    .isEqualTo(AgentsCatalogFixtures.orgActionsSecretsPage().totalCount());
-            softly.assertThat(requestUri)
-                    .hasToString(
-                            "https://api.github.com/orgs/octo-org/agents/secrets?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/agents/secrets");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listOrgSecrets_shouldSendPage_whenPageRequestProvided() throws Exception {
+    void listOrgSecrets_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-actions-secrets-page.json")));
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubOrgActionsSecretsPage.class, "org-actions-secrets-page.json")));
 
-        api().listOrgSecrets(ORG, GitHubPageNumberRequest.of(2, 30));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubOrganizationActionsSecret> page =
+                api().listOrgSecrets("org", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "30");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            AgentsCatalogFixtures.orgActionsSecretsPage().secrets());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/agents/secrets");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void getOrgPublicKey_shouldReturnKey_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-public-key.json")));
+    void listOrgSecrets_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubAgentsSecretsApi api = api();
 
-        final GitHubActionsPublicKey key = api().getOrgPublicKey(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.listOrgSecrets("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listOrgSecrets_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgSecrets("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listOrgSecrets_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listOrgSecrets(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgPublicKey_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrgPublicKey("org"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getOrgPublicKey_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrgPublicKey("org"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getOrgPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubActionsPublicKey.class, "actions-public-key.json")));
+
+        final GitHubActionsPublicKey result = api().getOrgPublicKey("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(key).isEqualTo(AgentsCatalogFixtures.actionsPublicKey());
-            softly.assertThat(requestUri).hasToString("https://api.github.com/orgs/octo-org/agents/secrets/public-key");
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.actionsPublicKey());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/agents/secrets/public-key");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getOrgPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubAgentsSecretsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getOrgPublicKey(ORG));
+        final Throwable thrown = catchThrowable(() -> api().getOrgPublicKey("org"));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @Test
-    void getOrgSecret_shouldReturnSecret_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("organization-actions-secret.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgPublicKey_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
 
-        final Optional<GitHubOrganizationActionsSecret> secret = api().getOrgSecret(ORG, SECRET);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.getOrgPublicKey(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getOrgSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrgSecret("org", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getOrgSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getOrgSecret("org", "secret_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getOrgSecret_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrganizationActionsSecret.class, "organization-actions-secret.json")));
+
+        final Optional<GitHubOrganizationActionsSecret> result = api().getOrgSecret("org", "secret_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(secret).contains(OrganizationsCatalogFixtures.organizationActionsSecret());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octo-org/agents/secrets/SECRET_TOKEN");
+            softly.assertThat(result).contains(CommonCatalogFixtures.organizationActionsSecret());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/agents/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getOrgSecret_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubOrganizationActionsSecret> result = api().getOrgSecret(ORG, SECRET);
+        final Optional<GitHubOrganizationActionsSecret> result = api().getOrgSecret("org", "secret_name");
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void createOrUpdateOrgSecret_shouldPutPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), "{}"));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
 
-        api().createOrUpdateOrgSecret(ORG, SECRET, AgentsCatalogFixtures.createOrUpdateOrgSecretPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getOrgSecret(value, "secret_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createOrUpdateOrgSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createOrUpdateOrgSecret(
+                "org", "secret_name", AgentsCatalogFixtures.createOrUpdateOrgSecretPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createOrUpdateOrgSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createOrUpdateOrgSecret(
+                "org", "secret_name", AgentsCatalogFixtures.createOrUpdateOrgSecretPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createOrUpdateOrgSecret_shouldReturnCreated_whenResponseIsCreated() throws Exception {
+        when(transport.execute(any())).thenReturn(response(201, null));
+
+        final HttpUpsertOutcome outcome = api().createOrUpdateOrgSecret(
+                        "org", "secret_name", AgentsCatalogFixtures.createOrUpdateOrgSecretPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/agents/secrets/SECRET_TOKEN");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(outcome).isEqualTo(HttpUpsertOutcome.CREATED);
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /orgs/org/agents/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"encrypted_value\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
+    }
+
+    @Test
+    void createOrUpdateOrgSecret_shouldReturnUpdated_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        final HttpUpsertOutcome outcome = api().createOrUpdateOrgSecret(
+                        "org", "secret_name", AgentsCatalogFixtures.createOrUpdateOrgSecretPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(outcome).isEqualTo(HttpUpsertOutcome.UPDATED);
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /orgs/org/agents/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"encrypted_value\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createOrUpdateOrgSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createOrUpdateOrgSecret(
+                        "org", "secret_name", AgentsCatalogFixtures.createOrUpdateOrgSecretPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createOrUpdateOrgSecret_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createOrUpdateOrgSecret("org", "secret_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @CsvSource({"201, CREATED", "204, UPDATED"})
-    void createOrUpdateOrgSecret_shouldReturnTheChangeOfTheStatus_whenResponseIsSuccessful(
-            final int status, final GitHubSecretChange expected) throws Exception {
-        when(transport.execute(any())).thenReturn(response(status, null));
+    @ValueSource(strings = {"", " "})
+    void createOrUpdateOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+        final GitHubCreateOrUpdateOrgSecretPayload payload = AgentsCatalogFixtures.createOrUpdateOrgSecretPayload();
 
-        final GitHubSecretChange change =
-                api().createOrUpdateOrgSecret(ORG, SECRET, AgentsCatalogFixtures.createOrUpdateOrgSecretPayload());
+        final Throwable thrown = catchThrowable(() -> api.createOrUpdateOrgSecret(value, "secret_name", payload));
 
-        assertThat(change).isEqualTo(expected);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void createOrUpdateOrgSecret_shouldPutPayload_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteOrgSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        api().createOrUpdateOrgSecret(ORG, SECRET, AgentsCatalogFixtures.createOrUpdateOrgSecretPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteOrgSecret("org", "secret_name"));
 
-        assertThat(request.method()).isEqualTo(HttpMethod.PUT);
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void deleteOrgSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteOrgSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        api().deleteOrgSecret(ORG, SECRET);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteOrgSecret("org", "secret_name"));
 
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteOrgSecret("org", "secret_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/agents/secrets/SECRET_TOKEN");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/agents/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void listSelectedReposForOrgSecret_shouldReturnRepositories_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-secret-selected-repositories-page.json")));
+    void deleteOrgSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubPage<GitHubMinimalRepository> page = api().listSelectedReposForOrgSecret(ORG, SECRET);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().deleteOrgSecret("org", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteOrgSecret(value, "secret_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSelectedReposForOrgSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listSelectedReposForOrgSecret("org", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listSelectedReposForOrgSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listSelectedReposForOrgSecret("org", "secret_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listSelectedReposForOrgSecret_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrgSecretSelectedRepositoriesPage.class,
+                                "org-secret-selected-repositories-page.json")));
+
+        final GitHubPage<GitHubMinimalRepository> page = api().listSelectedReposForOrgSecret("org", "secret_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(AgentsCatalogFixtures.orgSecretSelectedRepositoriesPage()
                             .repositories());
-            softly.assertThat(page.totalCount())
-                    .isEqualTo(AgentsCatalogFixtures.orgSecretSelectedRepositoriesPage()
-                            .totalCount());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octo-org/agents/secrets/SECRET_TOKEN/repositories?"
-                            + "page=1&" + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/agents/secrets/secret_name/repositories");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listSelectedReposForOrgSecret_shouldSendPage_whenPageRequestProvided() throws Exception {
+    void listSelectedReposForOrgSecret_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("org-secret-selected-repositories-page.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubOrgSecretSelectedRepositoriesPage.class,
+                                "org-secret-selected-repositories-page.json")));
 
-        api().listSelectedReposForOrgSecret(ORG, SECRET, GitHubPageNumberRequest.of(2, 30));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "30");
-    }
-
-    @Test
-    void setSelectedReposForOrgSecret_shouldPutPayload_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().setSelectedReposForOrgSecret(ORG, SECRET, AgentsCatalogFixtures.setSelectedReposForOrgSecretPayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubMinimalRepository> page =
+                api().listSelectedReposForOrgSecret("org", "secret_name", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/agents/secrets/SECRET_TOKEN/repositories");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(AgentsCatalogFixtures.orgSecretSelectedRepositoriesPage()
+                            .repositories());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/agents/secrets/secret_name/repositories");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void addSelectedRepoToOrgSecret_shouldPut_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void listSelectedReposForOrgSecret_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubAgentsSecretsApi api = api();
 
-        api().addSelectedRepoToOrgSecret(ORG, SECRET, REPOSITORY_ID);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.listSelectedReposForOrgSecret("org", "secret_name", null));
 
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listSelectedReposForOrgSecret_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listSelectedReposForOrgSecret("org", "secret_name", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listSelectedReposForOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listSelectedReposForOrgSecret(value, "secret_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setSelectedReposForOrgSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setSelectedReposForOrgSecret(
+                "org", "secret_name", AgentsCatalogFixtures.setSelectedReposForOrgSecretPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setSelectedReposForOrgSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setSelectedReposForOrgSecret(
+                "org", "secret_name", AgentsCatalogFixtures.setSelectedReposForOrgSecretPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setSelectedReposForOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().setSelectedReposForOrgSecret(
+                        "org", "secret_name", AgentsCatalogFixtures.setSelectedReposForOrgSecretPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/orgs/octo-org/agents/secrets/SECRET_TOKEN/repositories/64780797");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/agents/secrets/secret_name/repositories");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"selected_repository_ids\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void removeSelectedRepoFromOrgSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void setSelectedReposForOrgSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().removeSelectedRepoFromOrgSecret(ORG, SECRET, REPOSITORY_ID);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().setSelectedReposForOrgSecret(
+                        "org", "secret_name", AgentsCatalogFixtures.setSelectedReposForOrgSecretPayload()));
 
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setSelectedReposForOrgSecret_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setSelectedReposForOrgSecret("org", "secret_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setSelectedReposForOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+        final GitHubSetSelectedReposForOrgSecretPayload payload =
+                AgentsCatalogFixtures.setSelectedReposForOrgSecretPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.setSelectedReposForOrgSecret(value, "secret_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addSelectedRepoToOrgSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.addSelectedRepoToOrgSecret("org", "secret_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void addSelectedRepoToOrgSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.addSelectedRepoToOrgSecret("org", "secret_name", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void addSelectedRepoToOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().addSelectedRepoToOrgSecret("org", "secret_name", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/orgs/octo-org/agents/secrets/SECRET_TOKEN/repositories/64780797");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/agents/secrets/secret_name/repositories/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void listRepoOrganizationSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
+    void addSelectedRepoToOrgSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().addSelectedRepoToOrgSecret("org", "secret_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addSelectedRepoToOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.addSelectedRepoToOrgSecret(value, "secret_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.removeSelectedRepoFromOrgSecret("org", "secret_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.removeSelectedRepoFromOrgSecret("org", "secret_name", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeSelectedRepoFromOrgSecret("org", "secret_name", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/agents/secrets/secret_name/repositories/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void removeSelectedRepoFromOrgSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().removeSelectedRepoFromOrgSecret("org", "secret_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeSelectedRepoFromOrgSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.removeSelectedRepoFromOrgSecret(value, "secret_name", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoOrganizationSecrets_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listRepoOrganizationSecrets("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listRepoOrganizationSecrets_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listRepoOrganizationSecrets("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listRepoOrganizationSecrets_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("repo-organization-secrets-page.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubRepoOrganizationSecretsPage.class, "repo-organization-secrets-page.json")));
 
-        final GitHubPage<GitHubActionsSecret> page = api().listRepoOrganizationSecrets(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubActionsSecret> page = api().listRepoOrganizationSecrets("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(
                             AgentsCatalogFixtures.repoOrganizationSecretsPage().secrets());
-            softly.assertThat(page.totalCount())
-                    .isEqualTo(
-                            AgentsCatalogFixtures.repoOrganizationSecretsPage().totalCount());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/agents/organization-secrets?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/agents/organization-secrets");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listRepoSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-secrets-page.json")));
+    void listRepoOrganizationSecrets_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubRepoOrganizationSecretsPage.class, "repo-organization-secrets-page.json")));
 
-        final GitHubPage<GitHubActionsSecret> page = api().listRepoSecrets(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubActionsSecret> page =
+                api().listRepoOrganizationSecrets("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            AgentsCatalogFixtures.repoOrganizationSecretsPage().secrets());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/agents/organization-secrets");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listRepoOrganizationSecrets_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoOrganizationSecrets("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoOrganizationSecrets_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoOrganizationSecrets("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listRepoOrganizationSecrets_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoOrganizationSecrets(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoSecrets_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listRepoSecrets("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listRepoSecrets_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listRepoSecrets("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listRepoSecrets_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubActionsSecretsPage.class, "actions-secrets-page.json")));
+
+        final GitHubPage<GitHubActionsSecret> page = api().listRepoSecrets("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(
                             AgentsCatalogFixtures.actionsSecretsPage().secrets());
-            softly.assertThat(page.totalCount())
-                    .isEqualTo(AgentsCatalogFixtures.actionsSecretsPage().totalCount());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/agents/secrets?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/agents/secrets");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listRepoSecrets_shouldSendPage_whenPageRequestProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-secrets-page.json")));
+    void listRepoSecrets_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubActionsSecretsPage.class, "actions-secrets-page.json")));
 
-        api().listRepoSecrets(OWNER, REPO, GitHubPageNumberRequest.of(2, 30));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubActionsSecret> page =
+                api().listRepoSecrets("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri).hasParameter("page", "2").hasParameter("per_page", "30");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            AgentsCatalogFixtures.actionsSecretsPage().secrets());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/agents/secrets");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void getRepoPublicKey_shouldReturnKey_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-public-key.json")));
+    void listRepoSecrets_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubAgentsSecretsApi api = api();
 
-        final GitHubActionsPublicKey key = api().getRepoPublicKey(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.listRepoSecrets("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoSecrets_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoSecrets("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listRepoSecrets_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoSecrets(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepoPublicKey_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoPublicKey("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getRepoPublicKey_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoPublicKey("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getRepoPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubActionsPublicKey.class, "actions-public-key.json")));
+
+        final GitHubActionsPublicKey result = api().getRepoPublicKey("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(key).isEqualTo(AgentsCatalogFixtures.actionsPublicKey());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/agents/secrets/public-key");
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.actionsPublicKey());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/agents/secrets/public-key");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getRepoPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubAgentsSecretsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getRepoPublicKey(OWNER, REPO));
+        final Throwable thrown = catchThrowable(() -> api().getRepoPublicKey("owner", "repo"));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @Test
-    void getRepoSecret_shouldReturnSecret_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("actions-secret.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRepoPublicKey_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
 
-        final Optional<GitHubActionsSecret> secret = api().getRepoSecret(OWNER, REPO, SECRET);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.getRepoPublicKey(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepoSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoSecret("owner", "repo", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getRepoSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoSecret("owner", "repo", "secret_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getRepoSecret_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubActionsSecret.class, "actions-secret.json")));
+
+        final Optional<GitHubActionsSecret> result = api().getRepoSecret("owner", "repo", "secret_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(secret).contains(AgentsCatalogFixtures.actionsSecret());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/agents/secrets/SECRET_TOKEN");
+            softly.assertThat(result).contains(CommonCatalogFixtures.actionsSecret());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/agents/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getRepoSecret_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubActionsSecret> result = api().getRepoSecret(OWNER, REPO, SECRET);
+        final Optional<GitHubActionsSecret> result = api().getRepoSecret("owner", "repo", "secret_name");
 
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void createOrUpdateRepoSecret_shouldPutPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), "{}"));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRepoSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
 
-        api().createOrUpdateRepoSecret(OWNER, REPO, SECRET, AgentsCatalogFixtures.createOrUpdateRepoSecretPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getRepoSecret(value, "repo", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createOrUpdateRepoSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", AgentsCatalogFixtures.createOrUpdateRepoSecretPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createOrUpdateRepoSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", AgentsCatalogFixtures.createOrUpdateRepoSecretPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createOrUpdateRepoSecret_shouldReturnCreated_whenResponseIsCreated() throws Exception {
+        when(transport.execute(any())).thenReturn(response(201, null));
+
+        final HttpUpsertOutcome outcome = api().createOrUpdateRepoSecret(
+                        "owner", "repo", "secret_name", AgentsCatalogFixtures.createOrUpdateRepoSecretPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/agents/secrets/SECRET_TOKEN");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(outcome).isEqualTo(HttpUpsertOutcome.CREATED);
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/agents/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"encrypted_value\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
-    @ParameterizedTest
-    @CsvSource({"201, CREATED", "204, UPDATED"})
-    void createOrUpdateRepoSecret_shouldReturnTheChangeOfTheStatus_whenResponseIsSuccessful(
-            final int status, final GitHubSecretChange expected) throws Exception {
-        when(transport.execute(any())).thenReturn(response(status, null));
-
-        final GitHubSecretChange change = api().createOrUpdateRepoSecret(
-                        OWNER, REPO, SECRET, AgentsCatalogFixtures.createOrUpdateRepoSecretPayload());
-
-        assertThat(change).isEqualTo(expected);
-    }
-
     @Test
-    void deleteRepoSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void createOrUpdateRepoSecret_shouldReturnUpdated_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().deleteRepoSecret(OWNER, REPO, SECRET);
-        final HttpRequest request = captureSingleRequest();
+        final HttpUpsertOutcome outcome = api().createOrUpdateRepoSecret(
+                        "owner", "repo", "secret_name", AgentsCatalogFixtures.createOrUpdateRepoSecretPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/agents/secrets/SECRET_TOKEN");
+            softly.assertThat(outcome).isEqualTo(HttpUpsertOutcome.UPDATED);
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/agents/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"encrypted_value\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
-    @ParameterizedTest
-    @MethodSource("nullRequestCalls")
-    void validation_shouldThrow_whenRequestNull(final SecretsCall call) {
-        final GitHubAgentsSecretsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
-    }
-
-    @ParameterizedTest
-    @MethodSource("nullPayloadCalls")
-    void validation_shouldThrow_whenPayloadNull(final SecretsCall call) {
-        final GitHubAgentsSecretsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @ParameterizedTest
-    @MethodSource("invalidCalls")
-    void call_shouldThrowIllegalArgument_whenInvalid(final SecretsCall call, final String messageFragment) {
-        final GitHubAgentsSecretsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
-    }
-
     @Test
-    void addSelectedRepoToOrgSecret_shouldThrowApiException_whenResponseIsConflict() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CONFLICT.code(), null));
-        final GitHubAgentsSecretsApi api = api();
+    void createOrUpdateRepoSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> api.addSelectedRepoToOrgSecret(ORG, SECRET, REPOSITORY_ID));
-
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
-        assertThat(((GitHubApiException) thrown).statusCode()).isEqualTo(HttpStatus.CONFLICT.code());
-    }
-
-    @Test
-    void removeSelectedRepoFromOrgSecret_shouldThrowApiException_whenResponseIsConflict() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CONFLICT.code(), null));
-        final GitHubAgentsSecretsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.removeSelectedRepoFromOrgSecret(ORG, SECRET, REPOSITORY_ID));
-
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
-        assertThat(((GitHubApiException) thrown).statusCode()).isEqualTo(HttpStatus.CONFLICT.code());
-    }
-
-    @Test
-    void createOrUpdateOrgSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
-        final GitHubAgentsSecretsApi api = api();
-
-        final Throwable thrown = catchThrowable(
-                () -> api.createOrUpdateOrgSecret(ORG, SECRET, AgentsCatalogFixtures.createOrUpdateOrgSecretPayload()));
+        final Throwable thrown = catchThrowable(() -> api().createOrUpdateRepoSecret(
+                        "owner", "repo", "secret_name", AgentsCatalogFixtures.createOrUpdateRepoSecretPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private GitHubAgentsSecretsApi api() {
-        return new GitHubAgentsSecretsApi(TestClients.caller(transport));
+    @Test
+    void createOrUpdateRepoSecret_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createOrUpdateRepoSecret("owner", "repo", "secret_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubAgentsSecretsApiTest.class, fileName);
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createOrUpdateRepoSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+        final GitHubCreateOrUpdateRepoSecretPayload payload = AgentsCatalogFixtures.createOrUpdateRepoSecretPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createOrUpdateRepoSecret(value, "repo", "secret_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void deleteRepoSecret_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteRepoSecret("owner", "repo", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    private static Stream<SecretsCall> nullRequestCalls() {
-        return Stream.of(
-                api -> api.listOrgSecrets(ORG, null),
-                api -> api.listSelectedReposForOrgSecret(ORG, SECRET, null),
-                api -> api.listRepoOrganizationSecrets(OWNER, REPO, null),
-                api -> api.listRepoSecrets(OWNER, REPO, null));
+    @Test
+    void deleteRepoSecret_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentsSecretsApi otherFlavor =
+                new GitHubAgentsSecretsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteRepoSecret("owner", "repo", "secret_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private static Stream<SecretsCall> nullPayloadCalls() {
-        return Stream.of(
-                api -> api.createOrUpdateOrgSecret(ORG, SECRET, null),
-                api -> api.setSelectedReposForOrgSecret(ORG, SECRET, null),
-                api -> api.createOrUpdateRepoSecret(OWNER, REPO, SECRET, null));
+    @Test
+    void deleteRepoSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteRepoSecret("owner", "repo", "secret_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/agents/secrets/secret_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    private static Stream<Arguments> invalidCalls() {
-        return Stream.of(
-                Arguments.of((SecretsCall) api -> api.listOrgSecrets(" "), "org"),
-                Arguments.of((SecretsCall) api -> api.getOrgPublicKey(" "), "org"),
-                Arguments.of((SecretsCall) api -> api.getOrgSecret(" ", SECRET), "org"),
-                Arguments.of((SecretsCall) api -> api.getOrgSecret(ORG, " "), "secret_name"),
-                Arguments.of((SecretsCall) api -> api.deleteOrgSecret(ORG, " "), "secret_name"),
-                Arguments.of((SecretsCall) api -> api.listSelectedReposForOrgSecret(ORG, " "), "secret_name"),
-                Arguments.of((SecretsCall) api -> api.addSelectedRepoToOrgSecret(" ", SECRET, REPOSITORY_ID), "org"),
-                Arguments.of(
-                        (SecretsCall) api -> api.removeSelectedRepoFromOrgSecret(ORG, " ", REPOSITORY_ID),
-                        "secret_name"),
-                Arguments.of((SecretsCall) api -> api.listRepoOrganizationSecrets(" ", REPO), "owner"),
-                Arguments.of((SecretsCall) api -> api.listRepoSecrets(" ", REPO), "owner"),
-                Arguments.of((SecretsCall) api -> api.getRepoPublicKey(OWNER, " "), "repo"),
-                Arguments.of((SecretsCall) api -> api.getRepoSecret(OWNER, REPO, " "), "secret_name"),
-                Arguments.of((SecretsCall) api -> api.deleteRepoSecret(" ", REPO, SECRET), "owner"),
-                Arguments.of(
-                        (SecretsCall) api -> api.listOrgSecrets(ORG, GitHubPageRequest.byCursor()),
-                        "unsupported pagination request: cursor"));
+    @Test
+    void deleteRepoSecret_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteRepoSecret("owner", "repo", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    @FunctionalInterface
-    interface SecretsCall {
-        void execute(GitHubAgentsSecretsApi api) throws Exception;
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteRepoSecret_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentsSecretsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteRepoSecret(value, "repo", "secret_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

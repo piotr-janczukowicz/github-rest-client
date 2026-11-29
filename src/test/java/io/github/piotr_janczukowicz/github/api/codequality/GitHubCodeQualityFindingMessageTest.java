@@ -10,21 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubCodeQualityFindingMessageTest {
 
     @Test
-    void constructor_shouldThrow_whenTextNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeQualityFindingMessageBuilder.builder(
+    void constructor_shouldRefuseNull_whenTextIsNull() {
+        final GitHubCodeQualityFindingMessageBuilder builder = GitHubCodeQualityFindingMessageBuilder.builder(
                         CodeQualityCatalogFixtures.codeQualityFindingMessage())
-                .text(null)
-                .build());
+                .text(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("text");
     }
 
     @Test
-    void constructor_shouldThrow_whenMarkdownNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeQualityFindingMessageBuilder.builder(
+    void constructor_shouldRefuseNull_whenMarkdownIsNull() {
+        final GitHubCodeQualityFindingMessageBuilder builder = GitHubCodeQualityFindingMessageBuilder.builder(
                         CodeQualityCatalogFixtures.codeQualityFindingMessage())
-                .markdown(null)
-                .build());
+                .markdown(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("markdown");
     }

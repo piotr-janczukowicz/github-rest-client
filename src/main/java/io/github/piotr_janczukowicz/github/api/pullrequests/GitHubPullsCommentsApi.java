@@ -1,10 +1,13 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewComment;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -14,251 +17,314 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
-/** GitHub pull request review comments REST resource for API version {@code 2026-03-10}. */
 public final class GitHubPullsCommentsApi extends GitHubResourceApi {
-
-    private static final PathTemplate PULL_COMMENT_REPLIES =
-            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/comments/{comment_id}/replies");
-    private static final PathTemplate PULL_COMMENTS =
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final PathTemplate LIST_REVIEW_COMMENTS_FOR_REPO =
+            PathTemplate.of("/repos/{owner}/{repo}/pulls/comments");
+    private static final PathTemplate GET_REVIEW_COMMENT =
+            PathTemplate.of("/repos/{owner}/{repo}/pulls/comments/{comment_id}");
+    private static final PathTemplate LIST_REVIEW_COMMENTS =
             PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/comments");
-    private static final PathTemplate COMMENT = PathTemplate.of("/repos/{owner}/{repo}/pulls/comments/{comment_id}");
-    private static final PathTemplate COMMENTS = PathTemplate.of("/repos/{owner}/{repo}/pulls/comments");
-
-    private static final JsonType<List<GitHubPullRequestReviewComment>> REVIEW_COMMENTS_TYPE =
+    private static final PathTemplate CREATE_REPLY_FOR_REVIEW_COMMENT =
+            PathTemplate.of("/repos/{owner}/{repo}/pulls/{pull_number}/comments/{comment_id}/replies");
+    private static final JsonType<List<GitHubPullRequestReviewComment>> PULL_REQUEST_REVIEW_COMMENT_LIST_TYPE =
             JsonTypes.listOf(GitHubPullRequestReviewComment.class);
+    private static final GitHubListSpec<GitHubPullRequestReviewComment> PULL_REQUEST_REVIEW_COMMENT_SINCE_SPEC =
+            GitHubListSpec.since(PULL_REQUEST_REVIEW_COMMENT_LIST_TYPE);
 
-    /**
-     * Review comments resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubPullsCommentsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List review comments in a repository ({@code GET /repos/{owner}/{repo}/pulls/comments}).
+     * List review comments for repo ({@code GET /repos/{owner}/{repo}/pulls/comments}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of review comments
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubPullRequestReviewComment> listForRepo(final String owner, final String repo)
+    public GitHubPage<GitHubPullRequestReviewComment> listReviewCommentsForRepo(final String owner, final String repo)
             throws IOException {
-        return listForRepo(owner, repo, GitHubPageRequest.byPage());
+        return listReviewCommentsForRepo(
+                owner, repo, GitHubListRepoReviewCommentsFilter.empty(), GitHubPageRequest.bySince());
     }
 
     /**
-     * List review comments in a repository ({@code GET /repos/{owner}/{repo}/pulls/comments}).
+     * List review comments for repo ({@code GET /repos/{owner}/{repo}/pulls/comments}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of review comments
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubPullRequestReviewComment> listForRepo(
+    public GitHubPage<GitHubPullRequestReviewComment> listReviewCommentsForRepo(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        return listForRepo(owner, repo, GitHubListRepoReviewCommentsFilter.empty(), request);
+        return listReviewCommentsForRepo(owner, repo, GitHubListRepoReviewCommentsFilter.empty(), request);
     }
 
     /**
-     * List review comments in a repository ({@code GET /repos/{owner}/{repo}/pulls/comments}).
+     * List review comments for repo ({@code GET /repos/{owner}/{repo}/pulls/comments}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of review comments
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPullRequestReviewComment> listReviewCommentsForRepo(
+            final String owner, final String repo, final GitHubListRepoReviewCommentsFilter filter) throws IOException {
+        return listReviewCommentsForRepo(owner, repo, filter, GitHubPageRequest.bySince());
+    }
+
+    /**
+     * List review comments for repo ({@code GET /repos/{owner}/{repo}/pulls/comments}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubPullRequestReviewComment> listForRepo(
+    public GitHubPage<GitHubPullRequestReviewComment> listReviewCommentsForRepo(
             final String owner,
             final String repo,
             final GitHubListRepoReviewCommentsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(COMMENTS, filter.toQueryParameters(), request, REVIEW_COMMENTS_TYPE, owner, repo);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(filter, "filter");
+        requireNonNull(request, "request");
+        return pageList(
+                LIST_REVIEW_COMMENTS_FOR_REPO,
+                filter.toQueryParameters(),
+                request,
+                PULL_REQUEST_REVIEW_COMMENT_SINCE_SPEC,
+                owner,
+                repo);
     }
 
     /**
-     * Get a review comment ({@code GET /repos/{owner}/{repo}/pulls/comments/{comment_id}}).
+     * Get review comment ({@code GET /repos/{owner}/{repo}/pulls/comments/{comment_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param commentId review comment id
-     * @return review comment, or empty on HTTP 404
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubPullRequestReviewComment> get(final String owner, final String repo, final long commentId)
-            throws IOException {
-
-        return caller.fetchOrEmpty(get(COMMENT, owner, repo, commentId), GitHubPullRequestReviewComment.class);
-    }
-
-    /**
-     * Update a review comment ({@code PATCH /repos/{owner}/{repo}/pulls/comments/{comment_id}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param commentId review comment id
-     * @param payload updated comment body
-     * @return updated review comment
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param commentId the comment_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPullRequestReviewComment update(
+    public Optional<GitHubPullRequestReviewComment> getReviewComment(
+            final String owner, final String repo, final long commentId) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET_REVIEW_COMMENT, owner, repo, commentId), GitHubPullRequestReviewComment.class);
+    }
+
+    /**
+     * Update review comment ({@code PATCH /repos/{owner}/{repo}/pulls/comments/{comment_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param commentId the comment_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPullRequestReviewComment updateReviewComment(
             final String owner, final String repo, final long commentId, final GitHubUpdateReviewCommentPayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(COMMENT, owner, repo, commentId), payload), GitHubPullRequestReviewComment.class);
-    }
-
-    /**
-     * Delete a review comment ({@code DELETE /repos/{owner}/{repo}/pulls/comments/{comment_id}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param commentId review comment id
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void delete(final String owner, final String repo, final long commentId) throws IOException {
-        caller.send(delete(COMMENT, owner, repo, commentId));
-    }
-
-    /**
-     * List review comments on a pull request ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/comments}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @return first HTTP page of review comments
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPullRequestReviewComment> list(final String owner, final String repo, final int pullNumber)
-            throws IOException {
-        return list(owner, repo, pullNumber, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List review comments on a pull request ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/comments}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param request pagination token
-     * @return first HTTP page of review comments
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPullRequestReviewComment> list(
-            final String owner, final String repo, final int pullNumber, final GitHubPageRequest request)
-            throws IOException {
-        return list(owner, repo, pullNumber, GitHubListPullReviewCommentsFilter.empty(), request);
-    }
-
-    /**
-     * List review comments on a pull request ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/comments}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of review comments
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
-     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubPullRequestReviewComment> list(
-            final String owner,
-            final String repo,
-            final int pullNumber,
-            final GitHubListPullReviewCommentsFilter filter,
-            final GitHubPageRequest request)
-            throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(
-                PULL_COMMENTS, filter.toQueryParameters(), request, REVIEW_COMMENTS_TYPE, owner, repo, pullNumber);
-    }
-
-    /**
-     * Create a review comment ({@code POST /repos/{owner}/{repo}/pulls/{pull_number}/comments}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param payload review comment to create
-     * @return created review comment
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPullRequestReviewComment create(
-            final String owner, final String repo, final int pullNumber, final GitHubCreateReviewCommentPayload payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(
-                caller.json(post(PULL_COMMENTS, owner, repo, pullNumber), payload),
+                caller.json(patch(GET_REVIEW_COMMENT, owner, repo, commentId), payload),
                 GitHubPullRequestReviewComment.class);
     }
 
     /**
-     * Create a reply to a review comment ({@code POST
-     * /repos/{owner}/{repo}/pulls/{pull_number}/comments/{comment_id}/replies}).
+     * Delete review comment ({@code DELETE /repos/{owner}/{repo}/pulls/comments/{comment_id}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param pullNumber pull request number
-     * @param commentId review comment id to reply to
-     * @param payload reply body
-     * @return created reply
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param commentId the comment_id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPullRequestReviewComment createReply(
+    public void deleteReviewComment(final String owner, final String repo, final long commentId) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(delete(GET_REVIEW_COMMENT, owner, repo, commentId));
+    }
+
+    /**
+     * List review comments ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/comments}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPullRequestReviewComment> listReviewComments(
+            final String owner, final String repo, final long pullNumber) throws IOException {
+        return listReviewComments(
+                owner, repo, pullNumber, GitHubListPullReviewCommentsFilter.empty(), GitHubPageRequest.bySince());
+    }
+
+    /**
+     * List review comments ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/comments}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPullRequestReviewComment> listReviewComments(
+            final String owner, final String repo, final long pullNumber, final GitHubPageRequest request)
+            throws IOException {
+        return listReviewComments(owner, repo, pullNumber, GitHubListPullReviewCommentsFilter.empty(), request);
+    }
+
+    /**
+     * List review comments ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/comments}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPullRequestReviewComment> listReviewComments(
             final String owner,
             final String repo,
-            final int pullNumber,
+            final long pullNumber,
+            final GitHubListPullReviewCommentsFilter filter)
+            throws IOException {
+        return listReviewComments(owner, repo, pullNumber, filter, GitHubPageRequest.bySince());
+    }
+
+    /**
+     * List review comments ({@code GET /repos/{owner}/{repo}/pulls/{pull_number}/comments}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubPullRequestReviewComment> listReviewComments(
+            final String owner,
+            final String repo,
+            final long pullNumber,
+            final GitHubListPullReviewCommentsFilter filter,
+            final GitHubPageRequest request)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(filter, "filter");
+        requireNonNull(request, "request");
+        return pageList(
+                LIST_REVIEW_COMMENTS,
+                filter.toQueryParameters(),
+                request,
+                PULL_REQUEST_REVIEW_COMMENT_SINCE_SPEC,
+                owner,
+                repo,
+                pullNumber);
+    }
+
+    /**
+     * Create review comment ({@code POST /repos/{owner}/{repo}/pulls/{pull_number}/comments}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPullRequestReviewComment createReviewComment(
+            final String owner,
+            final String repo,
+            final long pullNumber,
+            final GitHubCreateReviewCommentPayload payload)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(post(LIST_REVIEW_COMMENTS, owner, repo, pullNumber), payload),
+                GitHubPullRequestReviewComment.class);
+    }
+
+    /**
+     * Create reply for review comment ({@code POST
+     * /repos/{owner}/{repo}/pulls/{pull_number}/comments/{comment_id}/replies}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param pullNumber the pull_number
+     * @param commentId the comment_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPullRequestReviewComment createReplyForReviewComment(
+            final String owner,
+            final String repo,
+            final long pullNumber,
             final long commentId,
             final GitHubCreateReviewCommentReplyPayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(PULL_COMMENT_REPLIES, owner, repo, pullNumber, commentId), payload),
+                caller.json(post(CREATE_REPLY_FOR_REVIEW_COMMENT, owner, repo, pullNumber, commentId), payload),
                 GitHubPullRequestReviewComment.class);
     }
 }

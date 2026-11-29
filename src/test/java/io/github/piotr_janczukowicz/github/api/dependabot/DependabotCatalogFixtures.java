@@ -1,378 +1,431 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
-import io.github.piotr_janczukowicz.github.api.codescanning.CodeScanningCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.codescanning.GitHubAlertDismissalRequestStatus;
-import io.github.piotr_janczukowicz.github.api.codescanning.GitHubAlertDismissalTimePeriod;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRuleSuiteTimePeriod;
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
-import io.github.piotr_janczukowicz.github.api.securityadvisories.GitHubCvssScore;
-import io.github.piotr_janczukowicz.github.api.securityadvisories.GitHubCvssSeverities;
-import io.github.piotr_janczukowicz.github.api.securityadvisories.GitHubSecurityAdvisoryEpss;
-import io.github.piotr_janczukowicz.github.api.users.UsersCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAlertDismissalRequestStatus;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAlertDismissalTimePeriod;
+import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
+import io.github.piotr_janczukowicz.json.OptionalNull;
 import java.time.Instant;
 import java.util.List;
 
-final class DependabotCatalogFixtures {
-
-    private static final String ENCRYPTED_VALUE = "c2VjcmV0";
-    private static final String KEY_ID = "012345678912345678";
-    private static final Instant SECRET_CREATED_AT = Instant.parse("2019-08-10T14:59:22Z");
-    private static final Instant SECRET_UPDATED_AT = Instant.parse("2020-01-10T14:59:22Z");
+public final class DependabotCatalogFixtures {
 
     private DependabotCatalogFixtures() {}
 
-    static GitHubDependabotAlertPackage dependabotAlertPackage() {
-        return new GitHubDependabotAlertPackage("pip", "django");
-    }
-
-    static GitHubDependabotAlertFirstPatchedVersion dependabotAlertFirstPatchedVersion() {
-        return new GitHubDependabotAlertFirstPatchedVersion("2.0.2");
-    }
-
-    static GitHubDependabotAlertSecurityVulnerability dependabotAlertSecurityVulnerability() {
-        return GitHubDependabotAlertSecurityVulnerabilityBuilder.builder()
-                .vulnerablePackage(dependabotAlertPackage())
-                .severity(GitHubDependabotAlertSeverity.HIGH)
-                .vulnerableVersionRange(">= 2.0.0, < 2.0.2")
-                .firstPatchedVersion(dependabotAlertFirstPatchedVersion())
+    public static GitHubCreateDismissalRequestPayload createDismissalRequestPayload() {
+        return GitHubCreateDismissalRequestPayloadBuilder.builder()
+                .dismissedReason(GitHubCreateDismissalRequestDismissedReason.FIX_STARTED)
+                .dismissedComment("dismissed_comment")
                 .build();
     }
 
-    static GitHubDependabotAlertSecurityAdvisoryCwe dependabotAlertSecurityAdvisoryCwe() {
-        return new GitHubDependabotAlertSecurityAdvisoryCwe(
-                "CWE-200", "Exposure of Sensitive Information to an Unauthorized Actor");
-    }
-
-    static GitHubDependabotAlertSecurityAdvisoryIdentifier dependabotAlertSecurityAdvisoryIdentifier() {
-        return new GitHubDependabotAlertSecurityAdvisoryIdentifier(
-                GitHubDependabotAlertSecurityAdvisoryIdentifierType.GHSA, "GHSA-rf4j-j272-fj86");
-    }
-
-    static GitHubDependabotAlertSecurityAdvisoryReference dependabotAlertSecurityAdvisoryReference() {
-        return new GitHubDependabotAlertSecurityAdvisoryReference("https://nvd.nist.gov/vuln/detail/CVE-2018-6188");
-    }
-
-    static GitHubDependabotAlertSecurityAdvisory dependabotAlertSecurityAdvisory() {
-        return GitHubDependabotAlertSecurityAdvisoryBuilder.builder()
-                .ghsaId("GHSA-rf4j-j272-fj86")
-                .cveId("CVE-2018-6188")
-                .summary("Django allows remote attackers to obtain potentially sensitive information")
-                .description("django.contrib.auth.forms.AuthenticationForm in Django 2.0 before 2.0.2 allows remote"
-                        + " attackers to obtain potentially sensitive information.")
-                .vulnerabilities(List.of(dependabotAlertSecurityVulnerability()))
-                .severity(GitHubDependabotAlertSeverity.HIGH)
-                .classification(GitHubDependabotAlertClassification.GENERAL)
-                .cvssSeverities(new GitHubCvssSeverities(
-                        new GitHubCvssScore("CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N", 7.5),
-                        new GitHubCvssScore("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N", 8.7)))
-                .epss(new GitHubSecurityAdvisoryEpss(0.000_45, 0.16))
-                .cwes(List.of(dependabotAlertSecurityAdvisoryCwe()))
-                .identifiers(List.of(dependabotAlertSecurityAdvisoryIdentifier()))
-                .references(List.of(dependabotAlertSecurityAdvisoryReference()))
-                .publishedAt(Instant.parse("2018-10-03T21:13:54Z"))
-                .updatedAt(Instant.parse("2022-04-26T18:35:37Z"))
-                .withdrawnAt(Instant.parse("2022-05-01T00:00:00Z"))
+    public static GitHubCreateOrUpdateOrgSecretPayload createOrUpdateOrgSecretPayload() {
+        return GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder()
+                .encryptedValue("AA==")
+                .keyId("key_id")
+                .visibility(GitHubDependabotSecretVisibility.ALL)
+                .selectedRepositoryIds(List.of(3_000_000_000L))
                 .build();
     }
 
-    static GitHubDependabotAlertDependency dependabotAlertDependency() {
-        return GitHubDependabotAlertDependencyBuilder.builder()
-                .dependencyPackage(dependabotAlertPackage())
-                .manifestPath("path/to/requirements.txt")
-                .versionRequirement("2.31.0")
-                .scope(GitHubDependabotAlertDependencyScope.RUNTIME)
-                .relationship(GitHubDependabotAlertDependencyRelationship.DIRECT)
+    public static GitHubCreateOrUpdateRepoSecretPayload createOrUpdateRepoSecretPayload() {
+        return GitHubCreateOrUpdateRepoSecretPayloadBuilder.builder()
+                .encryptedValue("AA==")
+                .keyId("key_id")
                 .build();
     }
 
-    static GitHubDependabotAlertDismissalRequestRequester dependabotAlertDismissalRequestRequester() {
-        return new GitHubDependabotAlertDismissalRequestRequester(1L, "octocat");
-    }
-
-    static GitHubDependabotAlertDismissalRequest dependabotAlertDismissalRequest() {
-        return GitHubDependabotAlertDismissalRequestBuilder.builder()
-                .id(42L)
-                .status(GitHubDependabotAlertDismissalRequestStatus.PENDING)
-                .requester(dependabotAlertDismissalRequestRequester())
-                .createdAt(Instant.parse("2022-08-20T10:00:00Z"))
-                .url("https://api.github.com/repos/octocat/hello-world/dependabot/alerts/2/dismissal-requests/42")
-                .build();
-    }
-
-    static GitHubDependabotAlert dependabotAlert() {
+    public static GitHubDependabotAlert dependabotAlert() {
         return GitHubDependabotAlertBuilder.builder()
-                .number(2)
-                .state(GitHubDependabotAlertState.DISMISSED)
+                .number(1)
+                .state(GitHubDependabotAlertState.AUTO_DISMISSED)
                 .dependency(dependabotAlertDependency())
                 .securityAdvisory(dependabotAlertSecurityAdvisory())
                 .securityVulnerability(dependabotAlertSecurityVulnerability())
-                .url("https://api.github.com/repos/octocat/hello-world/dependabot/alerts/2")
-                .htmlUrl("https://github.com/octocat/hello-world/security/dependabot/2")
-                .createdAt(Instant.parse("2022-06-15T07:43:03Z"))
-                .updatedAt(Instant.parse("2022-08-23T14:29:47Z"))
-                .dismissedAt(Instant.parse("2022-08-23T14:29:47Z"))
-                .dismissedBy(UsersCatalogFixtures.octocat())
-                .dismissedReason(GitHubDependabotAlertDismissedReason.TOLERABLE_RISK)
-                .dismissedComment("This alert is accurate but we use a sanitizer.")
-                .fixedAt(Instant.parse("2022-09-01T00:00:00Z"))
-                .autoDismissedAt(Instant.parse("2022-08-23T14:29:47Z"))
+                .url("url")
+                .htmlUrl("html_url")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .dismissedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .dismissedBy(CommonCatalogFixtures.simpleUser())
+                .dismissedReason(GitHubDependabotAlertDismissedReason.FIX_STARTED)
+                .dismissedComment("dismissed_comment")
+                .fixedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .autoDismissedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .dismissalRequest(dependabotAlertDismissalRequest())
-                .assignees(List.of(UsersCatalogFixtures.octocat()))
+                .assignees(List.of(CommonCatalogFixtures.simpleUser()))
                 .reachability(dependabotAlertReachability())
                 .build();
     }
 
-    static GitHubDependabotAlertWithRepository dependabotAlertWithRepository() {
-        return GitHubDependabotAlertWithRepositoryBuilder.builder()
-                .number(2)
-                .state(GitHubDependabotAlertState.DISMISSED)
-                .dependency(dependabotAlertDependency())
-                .securityAdvisory(dependabotAlertSecurityAdvisory())
-                .securityVulnerability(dependabotAlertSecurityVulnerability())
-                .url("https://api.github.com/repos/octo-org/octo-repo/dependabot/alerts/2")
-                .htmlUrl("https://github.com/octo-org/octo-repo/security/dependabot/2")
-                .createdAt(Instant.parse("2022-06-15T07:43:03Z"))
-                .updatedAt(Instant.parse("2022-08-23T14:29:47Z"))
-                .dismissedAt(Instant.parse("2022-08-23T14:29:47Z"))
-                .dismissedBy(UsersCatalogFixtures.octocat())
-                .dismissedReason(GitHubDependabotAlertDismissedReason.TOLERABLE_RISK)
-                .dismissedComment("This alert is accurate but we use a sanitizer.")
-                .fixedAt(Instant.parse("2022-09-01T00:00:00Z"))
-                .autoDismissedAt(Instant.parse("2022-08-23T14:29:47Z"))
-                .dismissalRequest(dependabotAlertDismissalRequest())
-                .assignees(List.of(UsersCatalogFixtures.octocat()))
-                .repository(RepositoriesCatalogFixtures.helloWorldSimpleRepository())
-                .reachability(dependabotAlertWithRepositoryReachability())
+    public static GitHubDependabotAlertAgentAssignment dependabotAlertAgentAssignment() {
+        return GitHubDependabotAlertAgentAssignmentBuilder.builder()
+                .customInstructions("custom_instructions")
+                .customAgent("custom_agent")
+                .model("model")
                 .build();
     }
 
-    static GitHubDependabotAlertAgentAssignment dependabotAlertAgentAssignment() {
-        return new GitHubDependabotAlertAgentAssignment("Prefer minimal upgrades.", "security-fixer", "claude-sonnet");
-    }
-
-    static GitHubDependabotPublicKey dependabotPublicKey() {
-        return new GitHubDependabotPublicKey(KEY_ID, "2Sg8iYjAxxmI2LvUXpJjkYrMxURPc8r+dB7TJyvv1234");
-    }
-
-    static GitHubDependabotRepositoryAccessDetails dependabotRepositoryAccessDetails() {
-        return new GitHubDependabotRepositoryAccessDetails(
-                GitHubDependabotRepositoryAccessDefaultLevel.PUBLIC,
-                List.of(RepositoriesCatalogFixtures.helloWorldSimpleRepository()));
-    }
-
-    static GitHubDependabotSecret dependabotSecret() {
-        return new GitHubDependabotSecret("MY_ARTIFACTORY_PASSWORD", SECRET_CREATED_AT, SECRET_UPDATED_AT);
-    }
-
-    static GitHubOrgDependabotSecret orgDependabotSecret() {
-        return new GitHubOrgDependabotSecret(
-                "NPM_TOKEN",
-                SECRET_CREATED_AT,
-                SECRET_UPDATED_AT,
-                GitHubDependabotSecretVisibility.SELECTED,
-                "https://api.github.com/orgs/octo-org/dependabot/secrets/NPM_TOKEN/repositories");
-    }
-
-    static GitHubOrgDependabotSecretsPage orgDependabotSecretsPage() {
-        return new GitHubOrgDependabotSecretsPage(1, List.of(orgDependabotSecret()));
-    }
-
-    static GitHubDependabotSecretsPage dependabotSecretsPage() {
-        return new GitHubDependabotSecretsPage(1, List.of(dependabotSecret()));
-    }
-
-    static GitHubDependabotSelectedRepositoriesPage dependabotSelectedRepositoriesPage() {
-        return new GitHubDependabotSelectedRepositoriesPage(
-                1, List.of(RepositoriesCatalogFixtures.helloWorldMinimalRepository()));
-    }
-
-    static GitHubUpdateAlertPayload updateAlertPayload() {
-        return GitHubUpdateAlertPayloadBuilder.builder()
-                .state(GitHubDependabotAlertUpdateState.DISMISSED)
-                .dismissedReason(GitHubDependabotAlertDismissedReason.TOLERABLE_RISK)
-                .dismissedComment("This alert is accurate but we use a sanitizer.")
-                .assignees(List.of("octocat"))
-                .agentAssignment(dependabotAlertAgentAssignment())
+    public static GitHubDependabotAlertDependency dependabotAlertDependency() {
+        return GitHubDependabotAlertDependencyBuilder.builder()
+                .dependencyPackage(dependabotAlertPackage())
+                .manifestPath("manifest_path")
+                .versionRequirement("version_requirement")
+                .scope(GitHubDependabotAlertDependencyScope.DEVELOPMENT)
+                .relationship(GitHubDependabotAlertDependencyRelationship.UNKNOWN)
                 .build();
     }
 
-    static GitHubUpdateRepositoryAccessPayload updateRepositoryAccessPayload() {
-        return new GitHubUpdateRepositoryAccessPayload(List.of(123L, 456L), List.of(789L));
-    }
-
-    static GitHubSetRepositoryAccessDefaultLevelPayload setRepositoryAccessDefaultLevelPayload() {
-        return new GitHubSetRepositoryAccessDefaultLevelPayload(GitHubDependabotRepositoryAccessDefaultLevel.INTERNAL);
-    }
-
-    static GitHubSetSelectedReposForOrgSecretPayload setSelectedReposForOrgSecretPayload() {
-        return new GitHubSetSelectedReposForOrgSecretPayload(List.of(64_780_797L));
-    }
-
-    static GitHubCreateOrUpdateOrgSecretPayload createOrUpdateOrgSecretPayload() {
-        return new GitHubCreateOrUpdateOrgSecretPayload(
-                ENCRYPTED_VALUE, KEY_ID, GitHubDependabotSecretVisibility.SELECTED, List.of(1_296_269L, 1_296_280L));
-    }
-
-    static GitHubCreateOrUpdateRepoSecretPayload createOrUpdateRepoSecretPayload() {
-        return new GitHubCreateOrUpdateRepoSecretPayload(ENCRYPTED_VALUE, KEY_ID);
-    }
-
-    static GitHubListAlertsForEnterpriseFilter listAlertsForEnterpriseFilter() {
-        return GitHubListAlertsForEnterpriseFilterBuilder.builder()
-                .classification("general,malware")
-                .state("open,fixed")
-                .severity("high,critical")
-                .ecosystem("npm,pip")
-                .packages("django,lodash")
-                .epssPercentage(">0.5")
-                .has(List.of("patch"))
-                .assignee("octocat")
-                .scope(GitHubDependabotAlertScope.RUNTIME)
-                .relationship("direct")
-                .sort(GitHubDependabotAlertSort.EPSS_PERCENTAGE)
-                .direction(GitHubDirection.ASC)
+    public static GitHubDependabotAlertDismissalRequest dependabotAlertDismissalRequest() {
+        return GitHubDependabotAlertDismissalRequestBuilder.builder()
+                .id(3_000_000_000L)
+                .status(GitHubDependabotAlertDismissalRequestStatus.PENDING)
+                .requester(dependabotAlertDismissalRequestRequester())
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .url("url")
                 .build();
     }
 
-    static GitHubListAlertsForOrgFilter listAlertsForOrgFilter() {
-        return GitHubListAlertsForOrgFilterBuilder.builder()
-                .classification("general,malware")
-                .state("open,fixed")
-                .severity("high,critical")
-                .ecosystem("npm,pip")
-                .packages("django,lodash")
-                .epssPercentage(">0.5")
-                .artifactRegistryUrl("https://octo.jfrog.io/artifactory")
-                .artifactRegistry("jfrog-artifactory")
-                .has(List.of("patch", "deployment"))
-                .assignee("octocat")
-                .runtimeRisk("internet-exposed,sensitive-data")
-                .scope(GitHubDependabotAlertScope.DEVELOPMENT)
-                .relationship("transitive")
-                .sort(GitHubDependabotAlertSort.UPDATED)
-                .direction(GitHubDirection.DESC)
+    public static GitHubDependabotAlertDismissalRequestRequester dependabotAlertDismissalRequestRequester() {
+        return GitHubDependabotAlertDismissalRequestRequesterBuilder.builder()
+                .id(3_000_000_000L)
+                .login("login")
                 .build();
     }
 
-    static GitHubListAlertsForOrgFilter listAlertsForOrgFilterHasString() {
-        return GitHubListAlertsForOrgFilterBuilder.builder(listAlertsForOrgFilter())
-                .has(List.of("patch"))
+    public static GitHubDependabotAlertFirstPatchedVersion dependabotAlertFirstPatchedVersion() {
+        return GitHubDependabotAlertFirstPatchedVersionBuilder.builder()
+                .identifier("identifier")
                 .build();
     }
 
-    static GitHubListAlertsForRepoFilter listAlertsForRepoFilter() {
-        return GitHubListAlertsForRepoFilterBuilder.builder()
-                .classification("general,malware")
-                .state("open,fixed")
-                .severity("high,critical")
-                .ecosystem("npm,pip")
-                .packages("django,lodash")
-                .manifest("path/to/requirements.txt")
-                .epssPercentage(">0.5")
-                .has(List.of("patch"))
-                .assignee("octocat")
-                .scope(GitHubDependabotAlertScope.RUNTIME)
-                .relationship("direct")
-                .sort(GitHubDependabotAlertSort.CREATED)
-                .direction(GitHubDirection.DESC)
+    public static GitHubDependabotAlertPackage dependabotAlertPackage() {
+        return GitHubDependabotAlertPackageBuilder.builder()
+                .ecosystem("ecosystem")
+                .name("name")
                 .build();
     }
 
-    public static GitHubDependabotDismissalRequestRepository dependabotDismissalRequestRepository() {
-        return new GitHubDependabotDismissalRequestRepository(1L, "octo-repo", "octo-org/octo-repo");
-    }
-
-    public static GitHubDependabotDismissalRequestOrganization dependabotDismissalRequestOrganization() {
-        return new GitHubDependabotDismissalRequestOrganization(1L, "octo-org");
-    }
-
-    public static GitHubDependabotDismissalRequestRequester dependabotDismissalRequestRequester() {
-        return new GitHubDependabotDismissalRequestRequester(583_231L, "octocat");
-    }
-
-    public static GitHubDependabotDismissalRequestData dependabotDismissalRequestData() {
-        return new GitHubDependabotDismissalRequestData("fix_started", "1", "Prototype pollution in lodash");
-    }
-
-    public static GitHubDependabotDismissalRequest dependabotDismissalRequest() {
-        return new GitHubDependabotDismissalRequest(
-                1L,
-                1L,
-                dependabotDismissalRequestRepository(),
-                dependabotDismissalRequestOrganization(),
-                dependabotDismissalRequestRequester(),
-                "dependabot_alert",
-                List.of(dependabotDismissalRequestData()),
-                "1",
-                GitHubDependabotDismissalRequestStatus.PENDING,
-                "Please dismiss this alert.",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                Instant.parse("2026-08-01T10:15:30Z"),
-                List.of(CodeScanningCatalogFixtures.dismissalRequestResponse()),
-                "https://api.github.com/repos/octo-org/octo-repo/dismissal-requests/dependabot/1",
-                "https://github.com/octo-org/octo-repo/security/dismissal-requests/dependabot/1");
-    }
-
-    public static GitHubListDismissalRequestsForOrgFilter listDismissalRequestsForOrgFilter() {
-        return GitHubListDismissalRequestsForOrgFilterBuilder.builder()
-                .repositoryName("octo-repo")
-                .reviewer("octocat")
-                .requester("hubot")
-                .timePeriod(GitHubRuleSuiteTimePeriod.DAY)
-                .requestStatus(GitHubDismissalRequestStatus.APPROVED)
-                .build();
-    }
-
-    public static GitHubListDismissalRequestsForRepoFilter listDismissalRequestsForRepoFilter() {
-        return GitHubListDismissalRequestsForRepoFilterBuilder.builder()
-                .reviewer("octocat")
-                .requester("hubot")
-                .timePeriod(GitHubAlertDismissalTimePeriod.MONTH)
-                .requestStatus(GitHubAlertDismissalRequestStatus.OPEN)
-                .build();
-    }
-
-    public static GitHubCreateDismissalRequestPayload createDismissalRequestPayload() {
-        return new GitHubCreateDismissalRequestPayload(
-                GitHubCreateDismissalRequestDismissedReason.NOT_USED, "Not used in production.");
-    }
-
-    public static GitHubReviewDismissalRequestPayload reviewDismissalRequestPayload() {
-        return new GitHubReviewDismissalRequestPayload(GitHubReviewDismissalRequestStatus.DENY, "Please review again.");
-    }
-
-    public static GitHubReviewDismissalRequestResult reviewDismissalRequestResult() {
-        return new GitHubReviewDismissalRequestResult(1L);
-    }
-
-    static GitHubDependabotAlertReachability dependabotAlertReachability() {
+    public static GitHubDependabotAlertReachability dependabotAlertReachability() {
         return GitHubDependabotAlertReachabilityBuilder.builder()
                 .verdict(GitHubDependabotAlertReachabilityVerdict.REACHABLE)
                 .reason(GitHubDependabotAlertReachabilityReason.UNKNOWN)
                 .build();
     }
 
-    static GitHubDependabotAlertWithRepositoryReachability dependabotAlertWithRepositoryReachability() {
+    public static GitHubDependabotAlertSecurityAdvisory dependabotAlertSecurityAdvisory() {
+        return GitHubDependabotAlertSecurityAdvisoryBuilder.builder()
+                .ghsaId("ghsa_id")
+                .cveId("cve_id")
+                .summary("summary")
+                .description("description")
+                .vulnerabilities(List.of(dependabotAlertSecurityVulnerability()))
+                .severity(GitHubDependabotAlertSeverity.LOW)
+                .classification(GitHubDependabotAlertClassification.GENERAL)
+                .cvssSeverities(CommonCatalogFixtures.cvssSeverities())
+                .epss(CommonCatalogFixtures.securityAdvisoryEpss())
+                .cwes(List.of(dependabotAlertSecurityAdvisoryCwe()))
+                .identifiers(List.of(dependabotAlertSecurityAdvisoryIdentifier()))
+                .references(List.of(dependabotAlertSecurityAdvisoryReference()))
+                .publishedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .withdrawnAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubDependabotAlertSecurityAdvisoryCwe dependabotAlertSecurityAdvisoryCwe() {
+        return GitHubDependabotAlertSecurityAdvisoryCweBuilder.builder()
+                .cweId("cwe_id")
+                .name("name")
+                .build();
+    }
+
+    public static GitHubDependabotAlertSecurityAdvisoryIdentifier dependabotAlertSecurityAdvisoryIdentifier() {
+        return GitHubDependabotAlertSecurityAdvisoryIdentifierBuilder.builder()
+                .type(GitHubDependabotAlertSecurityAdvisoryIdentifierType.CVE)
+                .value("value")
+                .build();
+    }
+
+    public static GitHubDependabotAlertSecurityAdvisoryReference dependabotAlertSecurityAdvisoryReference() {
+        return GitHubDependabotAlertSecurityAdvisoryReferenceBuilder.builder()
+                .url("url")
+                .build();
+    }
+
+    public static GitHubDependabotAlertSecurityVulnerability dependabotAlertSecurityVulnerability() {
+        return GitHubDependabotAlertSecurityVulnerabilityBuilder.builder()
+                .vulnerablePackage(dependabotAlertPackage())
+                .severity(GitHubDependabotAlertSeverity.LOW)
+                .vulnerableVersionRange("vulnerable_version_range")
+                .firstPatchedVersion(dependabotAlertFirstPatchedVersion())
+                .build();
+    }
+
+    public static GitHubDependabotAlertWithRepository dependabotAlertWithRepository() {
+        return GitHubDependabotAlertWithRepositoryBuilder.builder()
+                .number(1)
+                .state(GitHubDependabotAlertState.AUTO_DISMISSED)
+                .dependency(dependabotAlertDependency())
+                .securityAdvisory(dependabotAlertSecurityAdvisory())
+                .securityVulnerability(dependabotAlertSecurityVulnerability())
+                .url("url")
+                .htmlUrl("html_url")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .dismissedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .dismissedBy(CommonCatalogFixtures.simpleUser())
+                .dismissedReason(GitHubDependabotAlertDismissedReason.FIX_STARTED)
+                .dismissedComment("dismissed_comment")
+                .fixedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .autoDismissedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .dismissalRequest(dependabotAlertDismissalRequest())
+                .assignees(List.of(CommonCatalogFixtures.simpleUser()))
+                .reachability(dependabotAlertWithRepositoryReachability())
+                .repository(CommonCatalogFixtures.simpleRepository())
+                .build();
+    }
+
+    public static GitHubDependabotAlertWithRepositoryReachability dependabotAlertWithRepositoryReachability() {
         return GitHubDependabotAlertWithRepositoryReachabilityBuilder.builder()
                 .verdict(GitHubDependabotAlertWithRepositoryReachabilityVerdict.REACHABLE)
                 .reason(GitHubDependabotAlertWithRepositoryReachabilityReason.UNKNOWN)
                 .build();
     }
 
-    static GitHubDependabotRunnerSettings dependabotRunnerSettings() {
+    public static GitHubDependabotDismissalRequest dependabotDismissalRequest() {
+        return GitHubDependabotDismissalRequestBuilder.builder()
+                .id(3_000_000_000L)
+                .number(3_000_000_000L)
+                .repository(dependabotDismissalRequestRepository())
+                .organization(dependabotDismissalRequestOrganization())
+                .requester(dependabotDismissalRequestRequester())
+                .requestType("request_type")
+                .data(List.of(dependabotDismissalRequestData()))
+                .resourceIdentifier("123")
+                .status(GitHubDependabotDismissalRequestStatus.PENDING)
+                .requesterComment("requester_comment")
+                .expiresAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .responses(List.of(CommonCatalogFixtures.dismissalRequestResponse()))
+                .url("https://api.github.com/repos/octo-org/smile/dismissal-requests/dependabot/1")
+                .htmlUrl("https://github.com/octo-org/smile/security/dependabot/1")
+                .build();
+    }
+
+    public static GitHubDependabotDismissalRequestData dependabotDismissalRequestData() {
+        return GitHubDependabotDismissalRequestDataBuilder.builder()
+                .reason("reason")
+                .alertNumber("alert_number")
+                .alertTitle("alert_title")
+                .build();
+    }
+
+    public static GitHubDependabotDismissalRequestOrganization dependabotDismissalRequestOrganization() {
+        return GitHubDependabotDismissalRequestOrganizationBuilder.builder()
+                .id(3_000_000_000L)
+                .name("name")
+                .build();
+    }
+
+    public static GitHubDependabotDismissalRequestRepository dependabotDismissalRequestRepository() {
+        return GitHubDependabotDismissalRequestRepositoryBuilder.builder()
+                .id(3_000_000_000L)
+                .name("name")
+                .fullName("full_name")
+                .build();
+    }
+
+    public static GitHubDependabotDismissalRequestRequester dependabotDismissalRequestRequester() {
+        return GitHubDependabotDismissalRequestRequesterBuilder.builder()
+                .actorId(3_000_000_000L)
+                .actorName("actor_name")
+                .build();
+    }
+
+    public static GitHubDependabotPublicKey dependabotPublicKey() {
+        return GitHubDependabotPublicKeyBuilder.builder()
+                .keyId("1234567")
+                .key("hBT5WZEj8ZoOv6TYJsfWq7MxTEQopZO5/IT3ZCVQPzs=")
+                .build();
+    }
+
+    public static GitHubDependabotRepositoryAccessDetails dependabotRepositoryAccessDetails() {
+        return GitHubDependabotRepositoryAccessDetailsBuilder.builder()
+                .defaultLevel(GitHubDependabotRepositoryAccessDefaultLevel.PUBLIC)
+                .accessibleRepositories(List.of(CommonCatalogFixtures.simpleRepository()))
+                .build();
+    }
+
+    public static GitHubDependabotRunnerSettings dependabotRunnerSettings() {
         return GitHubDependabotRunnerSettingsBuilder.builder()
                 .runnerType(GitHubDependabotRunnerSettingsRunnerType.STANDARD)
-                .runnerLabels(List.of("runner_labels"))
+                .runnerLabels(List.of("runner_label"))
                 .runnerGroup("runner_group")
                 .build();
     }
 
-    static GitHubSetRepositoryRunnerSettingsPayload setRepositoryRunnerSettingsPayload() {
+    public static GitHubDependabotSecret dependabotSecret() {
+        return GitHubDependabotSecretBuilder.builder()
+                .name("MY_ARTIFACTORY_PASSWORD")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubDependabotSecretsPage dependabotSecretsPage() {
+        return GitHubDependabotSecretsPageBuilder.builder()
+                .totalCount(1)
+                .secrets(List.of(dependabotSecret()))
+                .build();
+    }
+
+    public static GitHubDependabotSelectedRepositoriesPage dependabotSelectedRepositoriesPage() {
+        return GitHubDependabotSelectedRepositoriesPageBuilder.builder()
+                .totalCount(1)
+                .repositories(List.of(CommonCatalogFixtures.minimalRepository()))
+                .build();
+    }
+
+    public static GitHubListAlertsForEnterpriseFilter listAlertsForEnterpriseFilter() {
+        return GitHubListAlertsForEnterpriseFilterBuilder.builder()
+                .classification("classification")
+                .state("state")
+                .severity("severity")
+                .ecosystem("ecosystem")
+                .packages("package")
+                .epssPercentage("epss_percentage")
+                .has(List.of("patch"))
+                .assignee("assignee")
+                .scope(GitHubDependabotAlertScope.DEVELOPMENT)
+                .relationship("relationship")
+                .sort(GitHubDependabotAlertSort.CREATED)
+                .direction(GitHubDirection.ASC)
+                .build();
+    }
+
+    public static GitHubListAlertsForOrgFilter listAlertsForOrgFilter() {
+        return GitHubListAlertsForOrgFilterBuilder.builder()
+                .classification("classification")
+                .state("state")
+                .severity("severity")
+                .ecosystem("ecosystem")
+                .packages("package")
+                .epssPercentage("epss_percentage")
+                .artifactRegistryUrl("artifact_registry_url")
+                .artifactRegistry("artifact_registry")
+                .has(List.of("patch"))
+                .assignee("assignee")
+                .runtimeRisk("runtime_risk")
+                .scope(GitHubDependabotAlertScope.DEVELOPMENT)
+                .relationship("relationship")
+                .sort(GitHubDependabotAlertSort.CREATED)
+                .direction(GitHubDirection.ASC)
+                .build();
+    }
+
+    public static GitHubListAlertsForRepoFilter listAlertsForRepoFilter() {
+        return GitHubListAlertsForRepoFilterBuilder.builder()
+                .classification("classification")
+                .state("state")
+                .severity("severity")
+                .ecosystem("ecosystem")
+                .packages("package")
+                .manifest("manifest")
+                .epssPercentage("epss_percentage")
+                .has(List.of("patch"))
+                .assignee("assignee")
+                .scope(GitHubDependabotAlertScope.DEVELOPMENT)
+                .relationship("relationship")
+                .sort(GitHubDependabotAlertSort.CREATED)
+                .direction(GitHubDirection.ASC)
+                .build();
+    }
+
+    public static GitHubListDismissalRequestsForOrgFilter listDismissalRequestsForOrgFilter() {
+        return GitHubListDismissalRequestsForOrgFilterBuilder.builder()
+                .repositoryName("repository_name")
+                .reviewer("reviewer")
+                .requester("requester")
+                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .requestStatus(GitHubDismissalRequestStatus.COMPLETED)
+                .build();
+    }
+
+    public static GitHubListDismissalRequestsForRepoFilter listDismissalRequestsForRepoFilter() {
+        return GitHubListDismissalRequestsForRepoFilterBuilder.builder()
+                .reviewer("reviewer")
+                .requester("requester")
+                .timePeriod(GitHubAlertDismissalTimePeriod.HOUR)
+                .requestStatus(GitHubAlertDismissalRequestStatus.OPEN)
+                .build();
+    }
+
+    public static GitHubOrgDependabotSecret orgDependabotSecret() {
+        return GitHubOrgDependabotSecretBuilder.builder()
+                .name("SECRET_TOKEN")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .visibility(GitHubDependabotSecretVisibility.ALL)
+                .selectedRepositoriesUrl(
+                        "https://api.github.com/organizations/org/dependabot/secrets/my_secret/repositories")
+                .build();
+    }
+
+    public static GitHubOrgDependabotSecretsPage orgDependabotSecretsPage() {
+        return GitHubOrgDependabotSecretsPageBuilder.builder()
+                .totalCount(1)
+                .secrets(List.of(orgDependabotSecret()))
+                .build();
+    }
+
+    public static GitHubReviewDismissalRequestPayload reviewDismissalRequestPayload() {
+        return GitHubReviewDismissalRequestPayloadBuilder.builder()
+                .status(GitHubReviewDismissalRequestStatus.APPROVE)
+                .message("message")
+                .build();
+    }
+
+    public static GitHubReviewDismissalRequestResult reviewDismissalRequestResult() {
+        return GitHubReviewDismissalRequestResultBuilder.builder()
+                .dismissalReviewId(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubSetRepositoryAccessDefaultLevelPayload setRepositoryAccessDefaultLevelPayload() {
+        return GitHubSetRepositoryAccessDefaultLevelPayloadBuilder.builder()
+                .defaultLevel(GitHubDependabotRepositoryAccessDefaultLevel.PUBLIC)
+                .build();
+    }
+
+    public static GitHubSetRepositoryRunnerSettingsPayload setRepositoryRunnerSettingsPayload() {
         return GitHubSetRepositoryRunnerSettingsPayloadBuilder.builder()
                 .runnerType(GitHubSetRepositoryRunnerSettingsRunnerType.STANDARD)
-                .runnerLabels(List.of("runner_labels"))
-                .runnerGroup("runner_group")
+                .runnerLabels(List.of("runner_label"))
+                .runnerGroup(OptionalNull.of("runner_group"))
+                .build();
+    }
+
+    public static GitHubSetSelectedReposForOrgSecretPayload setSelectedReposForOrgSecretPayload() {
+        return GitHubSetSelectedReposForOrgSecretPayloadBuilder.builder()
+                .selectedRepositoryIds(List.of(3_000_000_000L))
+                .build();
+    }
+
+    public static GitHubUpdateAlertPayload updateAlertPayload() {
+        return GitHubUpdateAlertPayloadBuilder.builder()
+                .state(GitHubDependabotAlertUpdateState.DISMISSED)
+                .dismissedReason(GitHubDependabotAlertDismissedReason.FIX_STARTED)
+                .dismissedComment("dismissed_comment")
+                .agentAssignment(dependabotAlertAgentAssignment())
+                .build();
+    }
+
+    public static GitHubUpdateRepositoryAccessPayload updateRepositoryAccessPayload() {
+        return GitHubUpdateRepositoryAccessPayloadBuilder.builder()
+                .repositoryIdsToAdd(List.of(3_000_000_000L))
+                .repositoryIdsToRemove(List.of(3_000_000_000L))
                 .build();
     }
 }

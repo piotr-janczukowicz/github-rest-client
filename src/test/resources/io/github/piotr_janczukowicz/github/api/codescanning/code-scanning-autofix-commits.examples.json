@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/code-scanning-autofix-commits/value",
+      "json": {
+        "target_ref": "refs/heads/fix-bug",
+        "message": "Let's fix this 🪲!"
+      }
+    }
+  ]
+}

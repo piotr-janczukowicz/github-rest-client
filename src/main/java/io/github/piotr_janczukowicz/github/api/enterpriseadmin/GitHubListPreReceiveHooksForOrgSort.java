@@ -1,53 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The property to sort the results by. */
-@CatalogSchema("operations/enterprise-admin/list-pre-receive-hooks-for-org/parameters/4")
 @Flavors(GitHubFlavor.GHES)
 public enum GitHubListPreReceiveHooksForOrgSort {
     CREATED("created"),
     UPDATED("updated"),
     NAME("name");
 
-    private static final EnumUtils.WireIndex<GitHubListPreReceiveHooksForOrgSort> WIRE_INDEX =
-            EnumUtils.index(GitHubListPreReceiveHooksForOrgSort.class, GitHubListPreReceiveHooksForOrgSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubListPreReceiveHooksForOrgSort> VALUE_INDEX =
+            EnumUtils.index(GitHubListPreReceiveHooksForOrgSort.class, GitHubListPreReceiveHooksForOrgSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubListPreReceiveHooksForOrgSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubListPreReceiveHooksForOrgSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * sort from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching constant
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not known
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubListPreReceiveHooksForOrgSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value).orElseThrow(() -> new IllegalArgumentException("Unknown sort: " + value));
+    public static GitHubListPreReceiveHooksForOrgSort of(final String value) {
+        return VALUE_INDEX.require(value, "list pre receive hooks for org sort");
     }
 }

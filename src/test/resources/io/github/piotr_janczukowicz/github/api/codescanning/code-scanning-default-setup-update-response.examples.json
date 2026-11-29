@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/code-scanning-default-setup-update-response/value",
+      "json": {
+        "run_id": 42,
+        "run_url": "https://api.github.com/repos/octoorg/octocat/actions/runs/42"
+      }
+    }
+  ]
+}

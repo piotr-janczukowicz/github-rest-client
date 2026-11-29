@@ -11,25 +11,15 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateGlobalWebhookPayloadTest {
 
     @Test
-    void constructor_shouldAcceptNull_whenEventsNull() {
-        final GitHubUpdateGlobalWebhookPayload value = GitHubUpdateGlobalWebhookPayloadBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.updateGlobalWebhookPayload())
-                .events(null)
-                .build();
-
-        assertThat(value.events()).isNull();
-    }
-
-    @Test
-    void constructor_shouldCopy_whenEventsGiven() {
-        final List<String> source = new ArrayList<>(List.of("first"));
+    void constructor_shouldCopyEvents_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubUpdateGlobalWebhookPayload value = GitHubUpdateGlobalWebhookPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.updateGlobalWebhookPayload())
                 .events(source)
                 .build();
 
-        source.add("second");
+        source.clear();
 
-        assertThat(value.events()).containsExactly("first");
+        assertThat(value.events()).isEqualTo(List.of("item-0"));
     }
 }

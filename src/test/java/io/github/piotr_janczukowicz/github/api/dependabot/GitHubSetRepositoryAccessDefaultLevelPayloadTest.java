@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubSetRepositoryAccessDefaultLevelPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenDefaultLevelNull() {
+    void constructor_shouldRefuseNull_whenDefaultLevelIsNull() {
         final GitHubSetRepositoryAccessDefaultLevelPayloadBuilder builder =
                 GitHubSetRepositoryAccessDefaultLevelPayloadBuilder.builder(
                                 DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload())

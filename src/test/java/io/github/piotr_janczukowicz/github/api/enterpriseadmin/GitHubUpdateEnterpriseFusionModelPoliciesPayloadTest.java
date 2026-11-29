@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -11,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateEnterpriseFusionModelPoliciesPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenModelsNull() {
+    void constructor_shouldRefuseNull_whenModelsIsNull() {
         final GitHubUpdateEnterpriseFusionModelPoliciesPayloadBuilder builder =
                 GitHubUpdateEnterpriseFusionModelPoliciesPayloadBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesPayload())
@@ -23,7 +24,7 @@ class GitHubUpdateEnterpriseFusionModelPoliciesPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenModelsTooSmall() {
+    void constructor_shouldRefuse_whenModelsHasTooFewItems() {
         final GitHubUpdateEnterpriseFusionModelPoliciesPayloadBuilder builder =
                 GitHubUpdateEnterpriseFusionModelPoliciesPayloadBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesPayload())
@@ -31,6 +32,22 @@ class GitHubUpdateEnterpriseFusionModelPoliciesPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("models");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldCopyModels_whenSourceChanges() {
+        final List<GitHubUpdateEnterpriseFusionModelPoliciesModel> source =
+                new ArrayList<>(List.of(EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesModel()));
+        final GitHubUpdateEnterpriseFusionModelPoliciesPayload value =
+                GitHubUpdateEnterpriseFusionModelPoliciesPayloadBuilder.builder(
+                                EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesPayload())
+                        .models(source)
+                        .build();
+
+        source.clear();
+
+        assertThat(value.models())
+                .isEqualTo(List.of(EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesModel()));
     }
 }

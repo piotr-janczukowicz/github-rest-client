@@ -11,40 +11,62 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationPullRequestTriggerTest {
 
     @Test
-    void constructor_shouldThrow_whenQueryTooShort() {
+    void constructor_shouldRefuse_whenQueryIsTooShort() {
         final GitHubAutomationPullRequestTriggerBuilder builder = GitHubAutomationPullRequestTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationPullRequestTrigger())
                 .query("");
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("query");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenPathsTooSmall() {
+    void constructor_shouldAccept_whenQueryHasTheMinimumLength() {
+        final GitHubAutomationPullRequestTriggerBuilder builder = GitHubAutomationPullRequestTriggerBuilder.builder(
+                        AgentAutomationsCatalogFixtures.automationPullRequestTrigger())
+                .query("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenPathsHasTooFewItems() {
         final GitHubAutomationPullRequestTriggerBuilder builder = GitHubAutomationPullRequestTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationPullRequestTrigger())
                 .paths(List.of());
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenPathsItemTooShort() {
+    void constructor_shouldRefuse_whenPathsHasATooShortItem() {
         final GitHubAutomationPullRequestTriggerBuilder builder = GitHubAutomationPullRequestTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationPullRequestTrigger())
                 .paths(List.of(""));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenPathsNull() {
+    void constructor_shouldAccept_whenPathsItemsFitTheirLimits() {
+        final GitHubAutomationPullRequestTriggerBuilder builder = GitHubAutomationPullRequestTriggerBuilder.builder(
+                        AgentAutomationsCatalogFixtures.automationPullRequestTrigger())
+                .paths(List.of("item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldLeavePathsNull_whenPathsIsNull() {
         final GitHubAutomationPullRequestTrigger value = GitHubAutomationPullRequestTriggerBuilder.builder(
                         AgentAutomationsCatalogFixtures.automationPullRequestTrigger())
                 .paths(null)

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateCollaboratorPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenRoleNull() {
+    void constructor_shouldRefuseNull_whenRoleIsNull() {
         final GitHubUpdateCollaboratorPayloadBuilder builder = GitHubUpdateCollaboratorPayloadBuilder.builder(
                         CopilotSpacesCatalogFixtures.updateCollaboratorPayload())
                 .role(null);

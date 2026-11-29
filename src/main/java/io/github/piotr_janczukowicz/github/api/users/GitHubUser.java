@@ -3,65 +3,23 @@ package io.github.piotr_janczukowicz.github.api.users;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.github.api.common.GitHubUserType;
+import io.github.piotr_janczukowicz.github.api.common.GitHubUserViewType;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Public User.
- *
- * @param login Login
- * @param id Id
- * @param nodeId Node id
- * @param userViewType User view type
- * @param avatarUrl Avatar url
- * @param gravatarId Gravatar id
- * @param url Url
- * @param htmlUrl Html url
- * @param followersUrl Followers url
- * @param followingUrl Following url
- * @param gistsUrl Gists url
- * @param starredUrl Starred url
- * @param subscriptionsUrl Subscriptions url
- * @param organizationsUrl Organizations url
- * @param reposUrl Repos url
- * @param eventsUrl Events url
- * @param receivedEventsUrl Received events url
- * @param type Type
- * @param siteAdmin Site admin
- * @param name Name
- * @param company Company
- * @param blog Blog
- * @param location Location
- * @param email Email
- * @param notificationEmail Notification email
- * @param hireable Hireable
- * @param bio Bio
- * @param twitterUsername Twitter username
- * @param publicRepos Public repos
- * @param publicGists Public gists
- * @param followers Followers
- * @param following Following
- * @param createdAt Created at
- * @param updatedAt Updated at
- * @param plan Plan
- * @param privateGists Private gists
- * @param totalPrivateRepos Total private repos
- * @param ownedPrivateRepos Owned private repos
- * @param diskUsage Disk usage
- * @param collaborators Collaborators
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@CatalogSchema("components/schemas/public-user")
+@JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
 @RecordBuilder
 public record GitHubUser(
         String login,
         long id,
-        String nodeId,
         @Nullable GitHubUserViewType userViewType,
+        String nodeId,
         String avatarUrl,
-        @Nullable String gravatarId,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String gravatarId,
         String url,
         String htmlUrl,
         String followersUrl,
@@ -73,16 +31,16 @@ public record GitHubUser(
         String reposUrl,
         String eventsUrl,
         String receivedEventsUrl,
-        String type,
+        GitHubUserType type,
         boolean siteAdmin,
-        @Nullable String name,
-        @Nullable String company,
-        @Nullable String blog,
-        @Nullable String location,
-        @Nullable String email,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String name,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String company,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String blog,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String location,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String email,
         @Nullable String notificationEmail,
-        @Nullable Boolean hireable,
-        @Nullable String bio,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Boolean hireable,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String bio,
         @Nullable String twitterUsername,
         int publicRepos,
         int publicGists,
@@ -97,7 +55,6 @@ public record GitHubUser(
         @Nullable Integer diskUsage,
         @Nullable Integer collaborators)
         implements GitHubUserView {
-
     public GitHubUser {
         requireNonNull(login, "login");
         requireNonNull(nodeId, "nodeId");

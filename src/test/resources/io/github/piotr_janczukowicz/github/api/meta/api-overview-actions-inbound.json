@@ -1,8 +1,8 @@
 {
   "full_domains": [
-    "actions.example.com"
+    "example.com"
   ],
   "wildcard_domains": [
-    "*.actions.example.com"
+    "example.com"
   ]
 }

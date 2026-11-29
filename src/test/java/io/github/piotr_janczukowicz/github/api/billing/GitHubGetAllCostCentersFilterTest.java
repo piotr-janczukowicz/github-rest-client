@@ -10,14 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubGetAllCostCentersFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters() {
-        assertThat(GitHubGetAllCostCentersFilter.empty().toQueryParameters()).isEmpty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetAllCostCentersFilter filter = GitHubGetAllCostCentersFilterBuilder.builder()
+                .state(GitHubGetAllCostCentersState.ACTIVE)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("state", "active"));
     }
 
     @Test
-    void toQueryParameters_shouldEncodeEveryField() {
-        final GitHubGetAllCostCentersFilter filter = BillingCatalogFixtures.getAllCostCentersFilter();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetAllCostCentersFilter filter = GitHubGetAllCostCentersFilter.empty();
 
-        assertThat(filter.toQueryParameters()).isEqualTo(Map.of("state", "active"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

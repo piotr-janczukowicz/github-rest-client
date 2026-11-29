@@ -2,7 +2,7 @@
   "total_count": 1,
   "machine_specs": [
     {
-      "id": "id-sample",
+      "id": "8-core",
       "cpu_cores": 1,
       "memory_gb": 1,
       "storage_gb": 1

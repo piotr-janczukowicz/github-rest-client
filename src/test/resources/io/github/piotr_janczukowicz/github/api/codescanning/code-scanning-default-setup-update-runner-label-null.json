@@ -1,0 +1,10 @@
+{
+  "state": "configured",
+  "runner_type": "standard",
+  "runner_label": null,
+  "query_suite": "default",
+  "threat_model": "remote",
+  "languages": [
+    "actions"
+  ]
+}

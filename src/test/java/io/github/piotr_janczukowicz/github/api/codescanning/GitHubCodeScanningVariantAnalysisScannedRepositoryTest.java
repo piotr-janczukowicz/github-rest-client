@@ -10,21 +10,25 @@ import org.junit.jupiter.api.Test;
 class GitHubCodeScanningVariantAnalysisScannedRepositoryTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoryNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningVariantAnalysisScannedRepositoryBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningVariantAnalysisScannedRepository())
-                .repository(null)
-                .build());
+    void constructor_shouldRefuseNull_whenRepositoryIsNull() {
+        final GitHubCodeScanningVariantAnalysisScannedRepositoryBuilder builder =
+                GitHubCodeScanningVariantAnalysisScannedRepositoryBuilder.builder(
+                                CodeScanningCatalogFixtures.codeScanningVariantAnalysisScannedRepository())
+                        .repository(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repository");
     }
 
     @Test
-    void constructor_shouldThrow_whenAnalysisStatusNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningVariantAnalysisScannedRepositoryBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningVariantAnalysisScannedRepository())
-                .analysisStatus(null)
-                .build());
+    void constructor_shouldRefuseNull_whenAnalysisStatusIsNull() {
+        final GitHubCodeScanningVariantAnalysisScannedRepositoryBuilder builder =
+                GitHubCodeScanningVariantAnalysisScannedRepositoryBuilder.builder(
+                                CodeScanningCatalogFixtures.codeScanningVariantAnalysisScannedRepository())
+                        .analysisStatus(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("analysisStatus");
     }

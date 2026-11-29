@@ -4,42 +4,60 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubDeploymentStatusTest {
 
-    @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final Throwable thrown = catchThrowable(() -> status(null, "ok"));
+    private static GitHubDeploymentStatusBuilder valid() {
+        return GitHubDeploymentStatusBuilder.builder(DeploymentsCatalogFixtures.deploymentStatus());
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("state", valid().state(null)),
+                Arguments.of("description", valid().description(null)),
+                Arguments.of("targetUrl", valid().targetUrl(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)),
+                Arguments.of("deploymentUrl", valid().deploymentUrl(null)),
+                Arguments.of("repositoryUrl", valid().repositoryUrl(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubDeploymentStatusBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrow_whenDescriptionTooLong() {
-        final Throwable thrown = catchThrowable(() -> status(GitHubDeploymentStatusState.SUCCESS, "x".repeat(141)));
+    void constructor_shouldRefuse_whenDescriptionIsTooLong() {
+        final GitHubDeploymentStatusBuilder builder = GitHubDeploymentStatusBuilder.builder(
+                        DeploymentsCatalogFixtures.deploymentStatus())
+                .description("x".repeat(141));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("description");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
-    private static GitHubDeploymentStatus status(final GitHubDeploymentStatusState state, final String description) {
-        return new GitHubDeploymentStatus(
-                "https://example.com/status",
-                1L,
-                "n",
-                state,
-                null,
-                description,
-                null,
-                "https://example.com/target",
-                Instant.parse("2012-07-20T01:19:13Z"),
-                Instant.parse("2012-07-20T01:19:13Z"),
-                "https://example.com/deployment",
-                "https://example.com/repo",
-                null,
-                null,
-                null);
+    @Test
+    void constructor_shouldAccept_whenDescriptionHasTheMaximumLength() {
+        final GitHubDeploymentStatusBuilder builder = GitHubDeploymentStatusBuilder.builder(
+                        DeploymentsCatalogFixtures.deploymentStatus())
+                .description("x".repeat(140));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

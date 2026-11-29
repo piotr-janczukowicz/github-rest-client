@@ -10,15 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubPageBuildStatusTest {
 
     @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubPageBuildStatus(null, "queued"));
+    void constructor_shouldRefuseNull_whenUrlIsNull() {
+        final GitHubPageBuildStatusBuilder builder = GitHubPageBuildStatusBuilder.builder(
+                        PagesCatalogFixtures.pageBuildStatus())
+                .url(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
     }
 
     @Test
-    void constructor_shouldThrow_whenStatusNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubPageBuildStatus("https://example.com", null));
+    void constructor_shouldRefuseNull_whenStatusIsNull() {
+        final GitHubPageBuildStatusBuilder builder = GitHubPageBuildStatusBuilder.builder(
+                        PagesCatalogFixtures.pageBuildStatus())
+                .status(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("status");
     }

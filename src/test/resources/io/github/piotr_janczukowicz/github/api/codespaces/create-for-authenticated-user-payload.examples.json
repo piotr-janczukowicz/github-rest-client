@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1user~1codespaces/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "repository_id": 1,
+        "ref": "main",
+        "geo": "UsWest"
+      }
+    }
+  ]
+}

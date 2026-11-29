@@ -1,21 +1,21 @@
 {
   "name": "package-lock.json",
   "file": {
-    "source_location": "src/build.package-lock.json"
+    "source_location": "/src/build/package-lock.json"
   },
   "metadata": {
-    "example": "value"
+    "key": "text"
   },
   "resolved": {
-    "@actions/core": {
-      "package_url": "pkg:/maven/org.apache.commons/commons-lang3@3.12.0",
+    "key": {
+      "package_url": "pkg:/npm/%40actions/http-client@1.0.11",
       "metadata": {
-        "example": "value"
+        "key": "text"
       },
       "relationship": "direct",
       "scope": "runtime",
       "dependencies": [
-        "pkg:/maven/commons-io/commons-io@2.11.0"
+        "dependency"
       ]
     }
   }

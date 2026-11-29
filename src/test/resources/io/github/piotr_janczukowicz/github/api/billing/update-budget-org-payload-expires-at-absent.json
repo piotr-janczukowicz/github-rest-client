@@ -1,0 +1,10 @@
+{
+  "budget_amount": 1,
+  "prevent_further_usage": true,
+  "budget_alerting": {
+    "will_alert": true,
+    "alert_recipients": [
+      "alert_recipient"
+    ]
+  }
+}

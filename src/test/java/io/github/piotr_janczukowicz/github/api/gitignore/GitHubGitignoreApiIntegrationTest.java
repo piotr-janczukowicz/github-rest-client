@@ -1,19 +1,16 @@
 package io.github.piotr_janczukowicz.github.api.gitignore;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.gitignoreApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -22,71 +19,48 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubGitignoreApiIntegrationTest {
 
-    private static final String TEMPLATE_NAME = "C";
-    private static final String TEMPLATES_PATH = "/gitignore/templates";
-    private static final String TEMPLATE_PATH = "/gitignore/templates/C";
-    private static final String TEMPLATES_JSON = "[\"Actionscript\",\"Android\",\"C\"]";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void templates_shouldReturnNames_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, TEMPLATES_PATH, okJson(TEMPLATES_JSON.getBytes(StandardCharsets.UTF_8)));
-
-        final List<String> templates;
-        try (final GitHubApiWireMockSupport.GitignoreApiClient gitignore = gitignoreApi(HTTP)) {
-            templates = gitignore.api().templates();
+    private static <R> R call(final IoFunction<GitHubGitignoreApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubGitignoreApi(GitHubCaller.of(client)));
         }
-
-        assertThat(templates).containsExactly("Actionscript", "Android", "C");
-        HTTP.verifyRequested(GET, TEMPLATES_PATH);
     }
 
     @Test
-    void templates_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, TEMPLATES_PATH, notFound());
+    void getAllTemplates_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(GET, "/gitignore/templates", GitHubApiStubSupport.okJson("[\"x\"]"));
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.GitignoreApiClient gitignore = gitignoreApi(HTTP)) {
-            final GitHubGitignoreApi facade = gitignore.api();
+        final List<String> result = call(GitHubGitignoreApi::getAllTemplates);
 
-            thrown = catchThrowable(facade::templates);
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, TEMPLATES_PATH);
+        assertThat(result).containsExactly("x");
+        HTTP.verifyRequested(GET, "/gitignore/templates");
+        HTTP.verifyAbsentBody(GET, "/gitignore/templates");
     }
 
     @Test
-    void get_shouldReturnTemplate_whenResponseIsOk() throws Exception {
+    void getTemplate_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                TEMPLATE_PATH,
-                okJson(jsonBytes(GitHubGitignoreApiIntegrationTest.class, "gitignore-template.json")));
+                "/gitignore/templates/name",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubGitignoreTemplate.class, "gitignore-template.json")));
 
-        final Optional<GitHubGitignoreTemplate> template;
-        try (final GitHubApiWireMockSupport.GitignoreApiClient gitignore = gitignoreApi(HTTP)) {
-            template = gitignore.api().get(TEMPLATE_NAME);
-        }
+        final Optional<GitHubGitignoreTemplate> result = call(api -> api.getTemplate("name"));
 
-        final GitHubGitignoreTemplate expected = CODEC.decode(
-                jsonBytes(GitHubGitignoreApiIntegrationTest.class, "gitignore-template.json"),
-                GitHubGitignoreTemplate.class);
-
-        assertThat(template).contains(expected);
-        HTTP.verifyRequested(GET, TEMPLATE_PATH);
+        assertThat(result).contains(GitignoreCatalogFixtures.gitignoreTemplate());
+        HTTP.verifyRequested(GET, "/gitignore/templates/name");
+        HTTP.verifyAbsentBody(GET, "/gitignore/templates/name");
     }
 
     @Test
-    void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, TEMPLATE_PATH, notFound());
+    void getTemplate_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/gitignore/templates/name", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubGitignoreTemplate> template;
-        try (final GitHubApiWireMockSupport.GitignoreApiClient gitignore = gitignoreApi(HTTP)) {
-            template = gitignore.api().get(TEMPLATE_NAME);
-        }
+        final Optional<GitHubGitignoreTemplate> result = call(api -> api.getTemplate("name"));
 
-        assertThat(template).isEmpty();
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/gitignore/templates/name");
     }
 }

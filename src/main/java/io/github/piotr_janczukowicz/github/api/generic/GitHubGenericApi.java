@@ -89,7 +89,7 @@ public final class GitHubGenericApi extends GitHubResourceApi {
      */
     public Optional<String> fetchText(final GitHubGenericRequest request, final String mediaType) throws IOException {
         requireNonNull(mediaType, PARAM_MEDIA_TYPE);
-        return fetchTextOrEmpty(toCall(request), mediaType);
+        return findText(toCall(request), mediaType);
     }
 
     /**

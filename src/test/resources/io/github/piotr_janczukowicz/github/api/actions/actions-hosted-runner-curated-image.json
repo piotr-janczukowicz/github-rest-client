@@ -1,7 +1,7 @@
 {
-  "id": "id-sample",
-  "platform": "platform-sample",
+  "id": "ubuntu-20.04",
+  "platform": "linux-x64",
   "size_gb": 1,
-  "display_name": "displayName-sample",
+  "display_name": "display_name",
   "source": "github"
 }

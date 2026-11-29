@@ -4,103 +4,134 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubSetClusterDeploymentRecordsPayloadTest {
 
     @Test
-    void constructor_shouldAcceptPayload_whenRequiredFieldsPresent() {
-        final GitHubSetClusterDeploymentRecordsPayload payload =
-                validPayloadBuilder().build();
-
-        assertThat(payload.deployments()).hasSize(1);
-    }
-
-    @Test
-    void constructor_shouldAcceptEmptyDeployments_whenPresent() {
-        final GitHubSetClusterDeploymentRecordsPayload payload =
-                GitHubSetClusterDeploymentRecordsPayloadBuilder.builder()
-                        .logicalEnvironment("prod")
-                        .deployments(List.of())
-                        .build();
-
-        assertThat(payload.deployments()).isEmpty();
-    }
-
-    @ParameterizedTest
-    @MethodSource("invalidConstructors")
-    void constructor_shouldThrow_whenInvalid(
-            final ConstructorCall call, final Class<? extends Throwable> type, final String message) {
-        final Throwable thrown = catchThrowable(call::run);
-
-        assertThat(thrown).isInstanceOf(type).hasMessageContaining(message);
-    }
-
-    private static Stream<Arguments> invalidConstructors() {
-        return Stream.of(
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubSetClusterDeploymentRecordsPayloadBuilder.builder()
-                                .deployments(List.of(OrganizationsCatalogFixtures.clusterDeploymentRecordItem()))
-                                .build(),
-                        NullPointerException.class,
-                        "logicalEnvironment"),
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubSetClusterDeploymentRecordsPayloadBuilder.builder()
-                                .logicalEnvironment("prod")
-                                .build(),
-                        NullPointerException.class,
-                        "deployments"),
-                Arguments.of(
-                        (ConstructorCall) () -> GitHubSetClusterDeploymentRecordsPayloadBuilder.builder()
-                                .logicalEnvironment("prod")
-                                .deployments(tooManyDeployments(1001))
-                                .build(),
-                        IllegalArgumentException.class,
-                        "deployments"));
-    }
-
-    @Test
-    void constructor_shouldAcceptWhitespace_whenLogicalEnvironmentHasMinLengthOne() {
-        final GitHubSetClusterDeploymentRecordsPayload payload =
+    void constructor_shouldRefuseNull_whenLogicalEnvironmentIsNull() {
+        final GitHubSetClusterDeploymentRecordsPayloadBuilder builder =
                 GitHubSetClusterDeploymentRecordsPayloadBuilder.builder(
                                 OrganizationsCatalogFixtures.setClusterDeploymentRecordsPayload())
-                        .logicalEnvironment(" ")
-                        .build();
+                        .logicalEnvironment(null);
 
-        assertThat(payload.logicalEnvironment()).isEqualTo(" ");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("logicalEnvironment");
     }
 
     @Test
-    void constructor_shouldThrow_whenLogicalEnvironmentEmpty() {
-        final Throwable thrown = catchThrowable(() -> GitHubSetClusterDeploymentRecordsPayloadBuilder.builder(
+    void constructor_shouldRefuse_whenLogicalEnvironmentIsTooShort() {
+        final GitHubSetClusterDeploymentRecordsPayloadBuilder builder =
+                GitHubSetClusterDeploymentRecordsPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.setClusterDeploymentRecordsPayload())
+                        .logicalEnvironment("");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenLogicalEnvironmentHasTheMinimumLength() {
+        final GitHubSetClusterDeploymentRecordsPayloadBuilder builder =
+                GitHubSetClusterDeploymentRecordsPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.setClusterDeploymentRecordsPayload())
+                        .logicalEnvironment("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenLogicalEnvironmentIsTooLong() {
+        final GitHubSetClusterDeploymentRecordsPayloadBuilder builder =
+                GitHubSetClusterDeploymentRecordsPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.setClusterDeploymentRecordsPayload())
+                        .logicalEnvironment("x".repeat(129));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenLogicalEnvironmentHasTheMaximumLength() {
+        final GitHubSetClusterDeploymentRecordsPayloadBuilder builder =
+                GitHubSetClusterDeploymentRecordsPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.setClusterDeploymentRecordsPayload())
+                        .logicalEnvironment("x".repeat(128));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenPhysicalEnvironmentIsTooLong() {
+        final GitHubSetClusterDeploymentRecordsPayloadBuilder builder =
+                GitHubSetClusterDeploymentRecordsPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.setClusterDeploymentRecordsPayload())
+                        .physicalEnvironment("x".repeat(129));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenPhysicalEnvironmentHasTheMaximumLength() {
+        final GitHubSetClusterDeploymentRecordsPayloadBuilder builder =
+                GitHubSetClusterDeploymentRecordsPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.setClusterDeploymentRecordsPayload())
+                        .physicalEnvironment("x".repeat(128));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenDeploymentsIsNull() {
+        final GitHubSetClusterDeploymentRecordsPayloadBuilder builder =
+                GitHubSetClusterDeploymentRecordsPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.setClusterDeploymentRecordsPayload())
+                        .deployments(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("deployments");
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenDeploymentsHasTooManyItems() {
+        final GitHubSetClusterDeploymentRecordsPayloadBuilder builder =
+                GitHubSetClusterDeploymentRecordsPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.setClusterDeploymentRecordsPayload())
+                        .deployments(
+                                Collections.nCopies(1001, OrganizationsCatalogFixtures.clusterDeploymentRecordItem()));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldCopyDeployments_whenSourceChanges() {
+        final List<GitHubClusterDeploymentRecordItem> source =
+                new ArrayList<>(List.of(OrganizationsCatalogFixtures.clusterDeploymentRecordItem()));
+        final GitHubSetClusterDeploymentRecordsPayload value = GitHubSetClusterDeploymentRecordsPayloadBuilder.builder(
                         OrganizationsCatalogFixtures.setClusterDeploymentRecordsPayload())
-                .logicalEnvironment("")
-                .build());
+                .deployments(source)
+                .build();
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("logicalEnvironment");
-    }
+        source.clear();
 
-    private static GitHubSetClusterDeploymentRecordsPayloadBuilder validPayloadBuilder() {
-        return GitHubSetClusterDeploymentRecordsPayloadBuilder.builder()
-                .logicalEnvironment("prod")
-                .deployments(List.of(OrganizationsCatalogFixtures.clusterDeploymentRecordItem()));
-    }
-
-    private static List<GitHubClusterDeploymentRecordItem> tooManyDeployments(final int count) {
-        return IntStream.range(0, count)
-                .mapToObj(i -> OrganizationsCatalogFixtures.clusterDeploymentRecordItem())
-                .toList();
-    }
-
-    @FunctionalInterface
-    interface ConstructorCall {
-        void run();
+        assertThat(value.deployments()).isEqualTo(List.of(OrganizationsCatalogFixtures.clusterDeploymentRecordItem()));
     }
 }

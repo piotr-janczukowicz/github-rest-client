@@ -1,10 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubOrganizationSimple;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationSimple;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepository;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -17,240 +18,851 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 
-/** GitHub Actions permissions REST resource for API version {@code 2026-03-10}. */
 public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ORG_PERMISSIONS = PathTemplate.of("/orgs/{org}/actions/permissions");
-    private static final PathTemplate ORG_ARTIFACT_LOG_RETENTION =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate GET_GITHUB_ACTIONS_PERMISSIONS_ORGANIZAT =
+            PathTemplate.of("/orgs/{org}/actions/permissions");
+    private static final PathTemplate GET_ARTIFACT_AND_LOG_RETENTION_SETTINGS =
             PathTemplate.of("/orgs/{org}/actions/permissions/artifact-and-log-retention");
-    private static final PathTemplate ORG_FORK_PR_CONTRIBUTOR_APPROVAL =
+    private static final PathTemplate GET_FORK_PR_CONTRIBUTOR_APPROVAL_PERMISS =
             PathTemplate.of("/orgs/{org}/actions/permissions/fork-pr-contributor-approval");
-    private static final PathTemplate ORG_FORK_PR_WORKFLOWS_PRIVATE_REPOS =
+    private static final PathTemplate GET_PRIVATE_REPO_FORK_PR_WORKFLOWS_SETTI =
             PathTemplate.of("/orgs/{org}/actions/permissions/fork-pr-workflows-private-repos");
-    private static final PathTemplate ORG_ENABLED_REPOSITORIES =
+    private static final PathTemplate LIST_SELECTED_REPOSITORIES_ENABLED_GITHU =
             PathTemplate.of("/orgs/{org}/actions/permissions/repositories");
-    private static final PathTemplate ORG_ENABLED_REPOSITORY =
+    private static final PathTemplate ENABLE_SELECTED_REPOSITORY_GITHUB_ACTION =
             PathTemplate.of("/orgs/{org}/actions/permissions/repositories/{repository_id}");
-    private static final PathTemplate ORG_SELECTED_ACTIONS =
+    private static final PathTemplate GET_ALLOWED_ACTIONS_ORGANIZATION =
             PathTemplate.of("/orgs/{org}/actions/permissions/selected-actions");
-    private static final PathTemplate ORG_SELF_HOSTED_RUNNERS =
+    private static final PathTemplate GET_SELF_HOSTED_RUNNERS_PERMISSIONS_ORGA =
             PathTemplate.of("/orgs/{org}/actions/permissions/self-hosted-runners");
-    private static final PathTemplate ORG_SELF_HOSTED_RUNNERS_REPOSITORIES =
+    private static final PathTemplate LIST_SELECTED_REPOSITORIES_SELF_HOSTED_R =
             PathTemplate.of("/orgs/{org}/actions/permissions/self-hosted-runners/repositories");
-    private static final PathTemplate ORG_SELF_HOSTED_RUNNERS_REPOSITORY =
+    private static final PathTemplate ENABLE_SELECTED_REPOSITORY_SELF_HOSTED_R =
             PathTemplate.of("/orgs/{org}/actions/permissions/self-hosted-runners/repositories/{repository_id}");
-    private static final PathTemplate ORG_DEFAULT_WORKFLOW =
+    private static final PathTemplate GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PERM =
             PathTemplate.of("/orgs/{org}/actions/permissions/workflow");
-    private static final PathTemplate REPO_PERMISSIONS = PathTemplate.of("/repos/{owner}/{repo}/actions/permissions");
-    private static final PathTemplate REPO_WORKFLOW_ACCESS =
+    private static final PathTemplate GET_GITHUB_ACTIONS_PERMISSIONS_REPOSITOR =
+            PathTemplate.of("/repos/{owner}/{repo}/actions/permissions");
+    private static final PathTemplate GET_WORKFLOW_ACCESS_TO_REPOSITORY =
             PathTemplate.of("/repos/{owner}/{repo}/actions/permissions/access");
-    private static final PathTemplate REPO_ARTIFACT_LOG_RETENTION =
+    private static final PathTemplate GET_ARTIFACT_AND_LOG_RETENTION_SETTING_2 =
             PathTemplate.of("/repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention");
-    private static final PathTemplate REPO_FORK_PR_CONTRIBUTOR_APPROVAL =
+    private static final PathTemplate GET_FORK_PR_CONTRIBUTOR_APPROVAL_PERMI_2 =
             PathTemplate.of("/repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval");
-    private static final PathTemplate REPO_FORK_PR_WORKFLOWS_PRIVATE_REPOS =
+    private static final PathTemplate GET_PRIVATE_REPO_FORK_PR_WORKFLOWS_SET_2 =
             PathTemplate.of("/repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos");
-    private static final PathTemplate REPO_SELECTED_ACTIONS =
+    private static final PathTemplate GET_ALLOWED_ACTIONS_REPOSITORY =
             PathTemplate.of("/repos/{owner}/{repo}/actions/permissions/selected-actions");
-    private static final PathTemplate REPO_DEFAULT_WORKFLOW =
+    private static final PathTemplate GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PE_2 =
             PathTemplate.of("/repos/{owner}/{repo}/actions/permissions/workflow");
-    private static final PathTemplate ENTERPRISE_PERMISSIONS =
+    private static final PathTemplate GET_GITHUB_ACTIONS_PERMISSIONS_ENTERPRIS =
             PathTemplate.of("/enterprises/{enterprise}/actions/permissions");
-    private static final PathTemplate ENTERPRISE_ARTIFACT_LOG_RETENTION =
+    private static final PathTemplate GET_ARTIFACT_AND_LOG_RETENTION_SETTING_3 =
             PathTemplate.of("/enterprises/{enterprise}/actions/permissions/artifact-and-log-retention");
-    private static final PathTemplate ENTERPRISE_FORK_PR_CONTRIBUTOR_APPROVAL =
+    private static final PathTemplate GET_FORK_PR_CONTRIBUTOR_APPROVAL_PERMI_3 =
             PathTemplate.of("/enterprises/{enterprise}/actions/permissions/fork-pr-contributor-approval");
-    private static final PathTemplate ENTERPRISE_FORK_PR_WORKFLOWS_PRIVATE_REPOS =
+    private static final PathTemplate GET_PRIVATE_REPO_FORK_PR_WORKFLOWS_SET_3 =
             PathTemplate.of("/enterprises/{enterprise}/actions/permissions/fork-pr-workflows-private-repos");
-    private static final PathTemplate ENTERPRISE_ORGANIZATIONS =
+    private static final PathTemplate LIST_SELECTED_ORGANIZATIONS_ENABLED_GITH =
             PathTemplate.of("/enterprises/{enterprise}/actions/permissions/organizations");
-    private static final PathTemplate ENTERPRISE_ORGANIZATION =
+    private static final PathTemplate ENABLE_SELECTED_ORGANIZATION_GITHUB_ACTI =
             PathTemplate.of("/enterprises/{enterprise}/actions/permissions/organizations/{org_id}");
-    private static final PathTemplate ENTERPRISE_SELECTED_ACTIONS =
+    private static final PathTemplate GET_ALLOWED_ACTIONS_ENTERPRISE =
             PathTemplate.of("/enterprises/{enterprise}/actions/permissions/selected-actions");
-    private static final PathTemplate ENTERPRISE_SELF_HOSTED_RUNNERS =
+    private static final PathTemplate GET_SELF_HOSTED_RUNNERS_PERMISSIONS =
             PathTemplate.of("/enterprises/{enterprise}/actions/permissions/self-hosted-runners");
-    private static final PathTemplate ENTERPRISE_DEFAULT_WORKFLOW =
+    private static final PathTemplate GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PE_3 =
             PathTemplate.of("/enterprises/{enterprise}/actions/permissions/workflow");
-
-    private static final GitHubListSpec<GitHubRepository> ENABLED_REPOSITORIES_SPEC = GitHubListSpec.wrapper(
-            GitHubPageRequestKindValidators.PAGE,
-            GitHubSelectedRepositoriesEnabledActions.class,
-            GitHubSelectedRepositoriesEnabledActions::repositories,
-            GitHubSelectedRepositoriesEnabledActions::totalCount);
-    private static final GitHubListSpec<GitHubRepository> SELF_HOSTED_REPOSITORIES_SPEC = GitHubListSpec.wrapper(
-            GitHubPageRequestKindValidators.PAGE,
-            GitHubSelectedRepositoriesSelfHostedRunners.class,
-            GitHubSelectedRepositoriesSelfHostedRunners::repositories,
-            GitHubSelectedRepositoriesSelfHostedRunners::totalCount);
-    private static final GitHubListSpec<GitHubOrganizationSimple> ENTERPRISE_ORGANIZATIONS_SPEC =
-            GitHubListSpec.wrapper(
+    private static final GitHubListSpec<GitHubRepository> SELECTED_REPOSITORIES_ENABLED_ACTIONS_SPEC =
+            GitHubListSpec.wrapped(
+                    GitHubPageRequestKindValidators.PAGE,
+                    GitHubSelectedRepositoriesEnabledActions.class,
+                    GitHubSelectedRepositoriesEnabledActions::repositories,
+                    GitHubSelectedRepositoriesEnabledActions::totalCount);
+    private static final GitHubListSpec<GitHubRepository> SELECTED_REPOSITORIES_SELF_HOSTED_RUNNERS_SPEC =
+            GitHubListSpec.wrapped(
+                    GitHubPageRequestKindValidators.PAGE,
+                    GitHubSelectedRepositoriesSelfHostedRunners.class,
+                    GitHubSelectedRepositoriesSelfHostedRunners::repositories,
+                    GitHubSelectedRepositoriesSelfHostedRunners::totalCount);
+    private static final GitHubListSpec<GitHubOrganizationSimple> SELECTED_ORGANIZATIONS_ENABLED_ACTIONS_SPEC =
+            GitHubListSpec.wrapped(
                     GitHubPageRequestKindValidators.PAGE,
                     GitHubSelectedOrganizationsEnabledActions.class,
                     GitHubSelectedOrganizationsEnabledActions::organizations,
                     GitHubSelectedOrganizationsEnabledActions::totalCount);
 
-    /**
-     * Permissions resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubActionsPermissionsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get GitHub Actions permissions of an enterprise ({@code GET /enterprises/{enterprise}/actions/permissions}).
+     * Get github actions permissions organization ({@code GET /orgs/{org}/actions/permissions}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return permissions
-     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @param org the org
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
-     *     {@code GHES}
      */
-    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubActionsEnterprisePermissions getEnterpriseActionsPermissions(final String enterprise)
+    public GitHubActionsOrganizationPermissions getGithubActionsPermissionsOrganization(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        return caller.fetch(get(ENTERPRISE_PERMISSIONS, enterprise), GitHubActionsEnterprisePermissions.class);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(
+                get(GET_GITHUB_ACTIONS_PERMISSIONS_ORGANIZAT, org), GitHubActionsOrganizationPermissions.class);
     }
 
     /**
-     * Set GitHub Actions permissions of an enterprise ({@code PUT /enterprises/{enterprise}/actions/permissions}).
+     * Set github actions permissions organization ({@code PUT /orgs/{org}/actions/permissions}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload permissions
-     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
-     *     {@code GHES}
      */
-    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void setEnterpriseActionsPermissions(
-            final String enterprise, final GitHubSetGithubActionsPermissionsEnterprisePayload payload)
+    public void setGithubActionsPermissionsOrganization(
+            final String org, final GitHubSetGithubActionsPermissionsOrganizationPayload payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_GITHUB_ACTIONS_PERMISSIONS_ORGANIZAT, org), payload));
+    }
+
+    /**
+     * Get artifact and log retention settings organization ({@code GET
+     * /orgs/{org}/actions/permissions/artifact-and-log-retention}).
+     *
+     * @param org the org
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubActionsArtifactAndLogRetentionResponse getArtifactAndLogRetentionSettingsOrganization(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_PERMISSIONS, enterprise), payload));
-    }
-
-    /**
-     * Get retention settings for checks, workflow runs, commit statuses, artifacts, and logs of an enterprise
-     * ({@code GET /enterprises/{enterprise}/actions/permissions/artifact-and-log-retention}).
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @return retention settings
-     * @throws IllegalArgumentException if {@code enterprise} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
-     *     {@code GHES}
-     */
-    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubActionsArtifactAndLogRetentionResponse getEnterpriseArtifactAndLogRetentionSettings(
-            final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
-                get(ENTERPRISE_ARTIFACT_LOG_RETENTION, enterprise), GitHubActionsArtifactAndLogRetentionResponse.class);
+                get(GET_ARTIFACT_AND_LOG_RETENTION_SETTINGS, org), GitHubActionsArtifactAndLogRetentionResponse.class);
     }
 
     /**
-     * Set retention settings for checks, workflow runs, commit statuses, artifacts, and logs of an enterprise
-     * ({@code PUT /enterprises/{enterprise}/actions/permissions/artifact-and-log-retention}).
+     * Set artifact and log retention settings organization ({@code PUT
+     * /orgs/{org}/actions/permissions/artifact-and-log-retention}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload retention days
-     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
-     *     {@code GHES}
      */
-    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void setEnterpriseArtifactAndLogRetentionSettings(
-            final String enterprise, final GitHubActionsArtifactAndLogRetention payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+    public void setArtifactAndLogRetentionSettingsOrganization(
+            final String org, final GitHubActionsArtifactAndLogRetention payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_ARTIFACT_LOG_RETENTION, enterprise), payload));
+        caller.send(caller.json(put(GET_ARTIFACT_AND_LOG_RETENTION_SETTINGS, org), payload));
     }
 
     /**
-     * Get fork PR contributor approval policy of an enterprise ({@code GET
-     * /enterprises/{enterprise}/actions/permissions/fork-pr-contributor-approval}).
+     * Get fork pr contributor approval permissions organization ({@code GET
+     * /orgs/{org}/actions/permissions/fork-pr-contributor-approval}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return approval policy
-     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @param org the org
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
-     *     {@code GHES}
      */
-    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubActionsForkPrContributorApproval getEnterpriseForkPrContributorApprovalPermissions(
-            final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+    public GitHubActionsForkPrContributorApproval getForkPrContributorApprovalPermissionsOrganization(final String org)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
-                get(ENTERPRISE_FORK_PR_CONTRIBUTOR_APPROVAL, enterprise), GitHubActionsForkPrContributorApproval.class);
+                get(GET_FORK_PR_CONTRIBUTOR_APPROVAL_PERMISS, org), GitHubActionsForkPrContributorApproval.class);
     }
 
     /**
-     * Set fork PR contributor approval policy of an enterprise ({@code PUT
-     * /enterprises/{enterprise}/actions/permissions/fork-pr-contributor-approval}).
+     * Set fork pr contributor approval permissions organization ({@code PUT
+     * /orgs/{org}/actions/permissions/fork-pr-contributor-approval}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload approval policy
-     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
-     *     {@code GHES}
      */
-    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void setEnterpriseForkPrContributorApprovalPermissions(
-            final String enterprise, final GitHubActionsForkPrContributorApproval payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+    public void setForkPrContributorApprovalPermissionsOrganization(
+            final String org, final GitHubActionsForkPrContributorApproval payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_FORK_PR_CONTRIBUTOR_APPROVAL, enterprise), payload));
+        caller.send(caller.json(put(GET_FORK_PR_CONTRIBUTOR_APPROVAL_PERMISS, org), payload));
     }
 
     /**
-     * Get fork PR workflow settings for private repositories of an enterprise ({@code GET
-     * /enterprises/{enterprise}/actions/permissions/fork-pr-workflows-private-repos}).
+     * Get private repo fork pr workflows settings organization ({@code GET
+     * /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return settings
-     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @param org the org
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
-     *     {@code GHES}
      */
-    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubActionsForkPrWorkflowsPrivateRepos getEnterprisePrivateRepoForkPrWorkflowsSettings(
-            final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+    public GitHubActionsForkPrWorkflowsPrivateRepos getPrivateRepoForkPrWorkflowsSettingsOrganization(final String org)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
-                get(ENTERPRISE_FORK_PR_WORKFLOWS_PRIVATE_REPOS, enterprise),
+                get(GET_PRIVATE_REPO_FORK_PR_WORKFLOWS_SETTI, org), GitHubActionsForkPrWorkflowsPrivateRepos.class);
+    }
+
+    /**
+     * Set private repo fork pr workflows settings organization ({@code PUT
+     * /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos}).
+     *
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setPrivateRepoForkPrWorkflowsSettingsOrganization(
+            final String org, final GitHubActionsForkPrWorkflowsPrivateReposRequest payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_PRIVATE_REPO_FORK_PR_WORKFLOWS_SETTI, org), payload));
+    }
+
+    /**
+     * List selected repositories enabled github actions organization ({@code GET
+     * /orgs/{org}/actions/permissions/repositories}).
+     *
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRepository> listSelectedRepositoriesEnabledGithubActionsOrganization(final String org)
+            throws IOException {
+        return listSelectedRepositoriesEnabledGithubActionsOrganization(org, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List selected repositories enabled github actions organization ({@code GET
+     * /orgs/{org}/actions/permissions/repositories}).
+     *
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRepository> listSelectedRepositoriesEnabledGithubActionsOrganization(
+            final String org, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_SELECTED_REPOSITORIES_ENABLED_GITHU,
+                Map.of(),
+                request,
+                SELECTED_REPOSITORIES_ENABLED_ACTIONS_SPEC,
+                org);
+    }
+
+    /**
+     * Set selected repositories enabled github actions organization ({@code PUT
+     * /orgs/{org}/actions/permissions/repositories}).
+     *
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setSelectedRepositoriesEnabledGithubActionsOrganization(
+            final String org, final GitHubSetSelectedRepositoriesEnabledGithubActionsOrganizationPayload payload)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(LIST_SELECTED_REPOSITORIES_ENABLED_GITHU, org), payload));
+    }
+
+    /**
+     * Enable selected repository github actions organization ({@code PUT
+     * /orgs/{org}/actions/permissions/repositories/{repository_id}}).
+     *
+     * @param org the org
+     * @param repositoryId the repository_id
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void enableSelectedRepositoryGithubActionsOrganization(final String org, final long repositoryId)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(put(ENABLE_SELECTED_REPOSITORY_GITHUB_ACTION, org, repositoryId));
+    }
+
+    /**
+     * Disable selected repository github actions organization ({@code DELETE
+     * /orgs/{org}/actions/permissions/repositories/{repository_id}}).
+     *
+     * @param org the org
+     * @param repositoryId the repository_id
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void disableSelectedRepositoryGithubActionsOrganization(final String org, final long repositoryId)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(ENABLE_SELECTED_REPOSITORY_GITHUB_ACTION, org, repositoryId));
+    }
+
+    /**
+     * Get allowed actions organization ({@code GET /orgs/{org}/actions/permissions/selected-actions}).
+     *
+     * @param org the org
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubSelectedActions getAllowedActionsOrganization(final String org) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(get(GET_ALLOWED_ACTIONS_ORGANIZATION, org), GitHubSelectedActions.class);
+    }
+
+    /**
+     * Set allowed actions organization ({@code PUT /orgs/{org}/actions/permissions/selected-actions}).
+     *
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setAllowedActionsOrganization(final String org, final GitHubSelectedActions payload)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_ALLOWED_ACTIONS_ORGANIZATION, org), payload));
+    }
+
+    /**
+     * Set allowed actions organization ({@code PUT /orgs/{org}/actions/permissions/selected-actions}).
+     *
+     * @param org the org
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setAllowedActionsOrganization(final String org) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(put(GET_ALLOWED_ACTIONS_ORGANIZATION, org));
+    }
+
+    /**
+     * Get self hosted runners permissions organization ({@code GET
+     * /orgs/{org}/actions/permissions/self-hosted-runners}).
+     *
+     * @param org the org
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubSelfHostedRunnersSettings getSelfHostedRunnersPermissionsOrganization(final String org)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(get(GET_SELF_HOSTED_RUNNERS_PERMISSIONS_ORGA, org), GitHubSelfHostedRunnersSettings.class);
+    }
+
+    /**
+     * Set self hosted runners permissions organization ({@code PUT
+     * /orgs/{org}/actions/permissions/self-hosted-runners}).
+     *
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setSelfHostedRunnersPermissionsOrganization(
+            final String org, final GitHubSetSelfHostedRunnersPermissionsOrganizationPayload payload)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_SELF_HOSTED_RUNNERS_PERMISSIONS_ORGA, org), payload));
+    }
+
+    /**
+     * List selected repositories self hosted runners organization ({@code GET
+     * /orgs/{org}/actions/permissions/self-hosted-runners/repositories}).
+     *
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRepository> listSelectedRepositoriesSelfHostedRunnersOrganization(final String org)
+            throws IOException {
+        return listSelectedRepositoriesSelfHostedRunnersOrganization(org, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List selected repositories self hosted runners organization ({@code GET
+     * /orgs/{org}/actions/permissions/self-hosted-runners/repositories}).
+     *
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRepository> listSelectedRepositoriesSelfHostedRunnersOrganization(
+            final String org, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_SELECTED_REPOSITORIES_SELF_HOSTED_R,
+                Map.of(),
+                request,
+                SELECTED_REPOSITORIES_SELF_HOSTED_RUNNERS_SPEC,
+                org);
+    }
+
+    /**
+     * Set selected repositories self hosted runners organization ({@code PUT
+     * /orgs/{org}/actions/permissions/self-hosted-runners/repositories}).
+     *
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setSelectedRepositoriesSelfHostedRunnersOrganization(
+            final String org, final GitHubSetSelectedRepositoriesSelfHostedRunnersOrganizationPayload payload)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(LIST_SELECTED_REPOSITORIES_SELF_HOSTED_R, org), payload));
+    }
+
+    /**
+     * Enable selected repository self hosted runners organization ({@code PUT
+     * /orgs/{org}/actions/permissions/self-hosted-runners/repositories/{repository_id}}).
+     *
+     * @param org the org
+     * @param repositoryId the repository_id
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void enableSelectedRepositorySelfHostedRunnersOrganization(final String org, final long repositoryId)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(put(ENABLE_SELECTED_REPOSITORY_SELF_HOSTED_R, org, repositoryId));
+    }
+
+    /**
+     * Disable selected repository self hosted runners organization ({@code DELETE
+     * /orgs/{org}/actions/permissions/self-hosted-runners/repositories/{repository_id}}).
+     *
+     * @param org the org
+     * @param repositoryId the repository_id
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void disableSelectedRepositorySelfHostedRunnersOrganization(final String org, final long repositoryId)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(ENABLE_SELECTED_REPOSITORY_SELF_HOSTED_R, org, repositoryId));
+    }
+
+    /**
+     * Get github actions default workflow permissions organization ({@code GET
+     * /orgs/{org}/actions/permissions/workflow}).
+     *
+     * @param org the org
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubActionsGetDefaultWorkflowPermissions getGithubActionsDefaultWorkflowPermissionsOrganization(
+            final String org) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(
+                get(GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PERM, org), GitHubActionsGetDefaultWorkflowPermissions.class);
+    }
+
+    /**
+     * Set github actions default workflow permissions organization ({@code PUT
+     * /orgs/{org}/actions/permissions/workflow}).
+     *
+     * @param org the org
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setGithubActionsDefaultWorkflowPermissionsOrganization(
+            final String org, final GitHubActionsSetDefaultWorkflowPermissions payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PERM, org), payload));
+    }
+
+    /**
+     * Set github actions default workflow permissions organization ({@code PUT
+     * /orgs/{org}/actions/permissions/workflow}).
+     *
+     * @param org the org
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setGithubActionsDefaultWorkflowPermissionsOrganization(final String org) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(put(GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PERM, org));
+    }
+
+    /**
+     * Get github actions permissions repository ({@code GET /repos/{owner}/{repo}/actions/permissions}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubActionsRepositoryPermissions getGithubActionsPermissionsRepository(
+            final String owner, final String repo) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(
+                get(GET_GITHUB_ACTIONS_PERMISSIONS_REPOSITOR, owner, repo), GitHubActionsRepositoryPermissions.class);
+    }
+
+    /**
+     * Set github actions permissions repository ({@code PUT /repos/{owner}/{repo}/actions/permissions}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setGithubActionsPermissionsRepository(
+            final String owner, final String repo, final GitHubSetGithubActionsPermissionsRepositoryPayload payload)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_GITHUB_ACTIONS_PERMISSIONS_REPOSITOR, owner, repo), payload));
+    }
+
+    /**
+     * Get workflow access to repository ({@code GET /repos/{owner}/{repo}/actions/permissions/access}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubActionsWorkflowAccessToRepository getWorkflowAccessToRepository(final String owner, final String repo)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(
+                get(GET_WORKFLOW_ACCESS_TO_REPOSITORY, owner, repo), GitHubActionsWorkflowAccessToRepository.class);
+    }
+
+    /**
+     * Set workflow access to repository ({@code PUT /repos/{owner}/{repo}/actions/permissions/access}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setWorkflowAccessToRepository(
+            final String owner, final String repo, final GitHubActionsWorkflowAccessToRepository payload)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_WORKFLOW_ACCESS_TO_REPOSITORY, owner, repo), payload));
+    }
+
+    /**
+     * Get artifact and log retention settings repository ({@code GET
+     * /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubActionsArtifactAndLogRetentionResponse getArtifactAndLogRetentionSettingsRepository(
+            final String owner, final String repo) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(
+                get(GET_ARTIFACT_AND_LOG_RETENTION_SETTING_2, owner, repo),
+                GitHubActionsArtifactAndLogRetentionResponse.class);
+    }
+
+    /**
+     * Set artifact and log retention settings repository ({@code PUT
+     * /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setArtifactAndLogRetentionSettingsRepository(
+            final String owner, final String repo, final GitHubActionsArtifactAndLogRetention payload)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_ARTIFACT_AND_LOG_RETENTION_SETTING_2, owner, repo), payload));
+    }
+
+    /**
+     * Get fork pr contributor approval permissions repository ({@code GET
+     * /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubActionsForkPrContributorApproval getForkPrContributorApprovalPermissionsRepository(
+            final String owner, final String repo) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(
+                get(GET_FORK_PR_CONTRIBUTOR_APPROVAL_PERMI_2, owner, repo),
+                GitHubActionsForkPrContributorApproval.class);
+    }
+
+    /**
+     * Set fork pr contributor approval permissions repository ({@code PUT
+     * /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setForkPrContributorApprovalPermissionsRepository(
+            final String owner, final String repo, final GitHubActionsForkPrContributorApproval payload)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_FORK_PR_CONTRIBUTOR_APPROVAL_PERMI_2, owner, repo), payload));
+    }
+
+    /**
+     * Get private repo fork pr workflows settings repository ({@code GET
+     * /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubActionsForkPrWorkflowsPrivateRepos getPrivateRepoForkPrWorkflowsSettingsRepository(
+            final String owner, final String repo) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(
+                get(GET_PRIVATE_REPO_FORK_PR_WORKFLOWS_SET_2, owner, repo),
                 GitHubActionsForkPrWorkflowsPrivateRepos.class);
     }
 
     /**
-     * Set fork PR workflow settings for private repositories of an enterprise ({@code PUT
-     * /enterprises/{enterprise}/actions/permissions/fork-pr-workflows-private-repos}).
+     * Set private repo fork pr workflows settings repository ({@code PUT
+     * /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload settings
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setPrivateRepoForkPrWorkflowsSettingsRepository(
+            final String owner, final String repo, final GitHubActionsForkPrWorkflowsPrivateReposRequest payload)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_PRIVATE_REPO_FORK_PR_WORKFLOWS_SET_2, owner, repo), payload));
+    }
+
+    /**
+     * Get allowed actions repository ({@code GET /repos/{owner}/{repo}/actions/permissions/selected-actions}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubSelectedActions getAllowedActionsRepository(final String owner, final String repo) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(get(GET_ALLOWED_ACTIONS_REPOSITORY, owner, repo), GitHubSelectedActions.class);
+    }
+
+    /**
+     * Set allowed actions repository ({@code PUT /repos/{owner}/{repo}/actions/permissions/selected-actions}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setAllowedActionsRepository(final String owner, final String repo, final GitHubSelectedActions payload)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_ALLOWED_ACTIONS_REPOSITORY, owner, repo), payload));
+    }
+
+    /**
+     * Set allowed actions repository ({@code PUT /repos/{owner}/{repo}/actions/permissions/selected-actions}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setAllowedActionsRepository(final String owner, final String repo) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(put(GET_ALLOWED_ACTIONS_REPOSITORY, owner, repo));
+    }
+
+    /**
+     * Get github actions default workflow permissions repository ({@code GET
+     * /repos/{owner}/{repo}/actions/permissions/workflow}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubActionsGetDefaultWorkflowPermissions getGithubActionsDefaultWorkflowPermissionsRepository(
+            final String owner, final String repo) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(
+                get(GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PE_2, owner, repo),
+                GitHubActionsGetDefaultWorkflowPermissions.class);
+    }
+
+    /**
+     * Set github actions default workflow permissions repository ({@code PUT
+     * /repos/{owner}/{repo}/actions/permissions/workflow}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void setGithubActionsDefaultWorkflowPermissionsRepository(
+            final String owner, final String repo, final GitHubActionsSetDefaultWorkflowPermissions payload)
+            throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PE_2, owner, repo), payload));
+    }
+
+    /**
+     * Get github actions permissions enterprise ({@code GET /enterprises/{enterprise}/actions/permissions}).
+     *
+     * @param enterprise the enterprise
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubActionsEnterprisePermissions getGithubActionsPermissionsEnterprise(final String enterprise)
+            throws IOException {
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(
+                get(GET_GITHUB_ACTIONS_PERMISSIONS_ENTERPRIS, enterprise), GitHubActionsEnterprisePermissions.class);
+    }
+
+    /**
+     * Set github actions permissions enterprise ({@code PUT /enterprises/{enterprise}/actions/permissions}).
+     *
+     * @param enterprise the enterprise
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -259,22 +871,21 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void setEnterprisePrivateRepoForkPrWorkflowsSettings(
-            final String enterprise, final GitHubActionsForkPrWorkflowsPrivateReposRequest payload) throws IOException {
+    public void setGithubActionsPermissionsEnterprise(
+            final String enterprise, final GitHubSetGithubActionsPermissionsEnterprisePayload payload)
+            throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_FORK_PR_WORKFLOWS_PRIVATE_REPOS, enterprise), payload));
+        caller.send(caller.json(put(GET_GITHUB_ACTIONS_PERMISSIONS_ENTERPRIS, enterprise), payload));
     }
 
     /**
-     * List organizations selected to have GitHub Actions enabled in an enterprise ({@code GET
-     * /enterprises/{enterprise}/actions/permissions/organizations}).
+     * Get artifact and log retention settings ({@code GET
+     * /enterprises/{enterprise}/actions/permissions/artifact-and-log-retention}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @return first HTTP page of organizations
+     * @param enterprise the enterprise
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -282,19 +893,151 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubOrganizationSimple> listSelectedOrganizationsEnabledGitHubActionsEnterprise(
-            final String enterprise) throws IOException {
-        return listSelectedOrganizationsEnabledGitHubActionsEnterprise(enterprise, GitHubPageRequest.byPage());
+    public GitHubActionsArtifactAndLogRetentionResponse getArtifactAndLogRetentionSettings(final String enterprise)
+            throws IOException {
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(
+                get(GET_ARTIFACT_AND_LOG_RETENTION_SETTING_3, enterprise),
+                GitHubActionsArtifactAndLogRetentionResponse.class);
     }
 
     /**
-     * List organizations selected to have GitHub Actions enabled in an enterprise ({@code GET
+     * Set artifact and log retention settings ({@code PUT
+     * /enterprises/{enterprise}/actions/permissions/artifact-and-log-retention}).
+     *
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public void setArtifactAndLogRetentionSettings(
+            final String enterprise, final GitHubActionsArtifactAndLogRetention payload) throws IOException {
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_ARTIFACT_AND_LOG_RETENTION_SETTING_3, enterprise), payload));
+    }
+
+    /**
+     * Get fork pr contributor approval permissions ({@code GET
+     * /enterprises/{enterprise}/actions/permissions/fork-pr-contributor-approval}).
+     *
+     * @param enterprise the enterprise
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubActionsForkPrContributorApproval getForkPrContributorApprovalPermissions(final String enterprise)
+            throws IOException {
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(
+                get(GET_FORK_PR_CONTRIBUTOR_APPROVAL_PERMI_3, enterprise),
+                GitHubActionsForkPrContributorApproval.class);
+    }
+
+    /**
+     * Set fork pr contributor approval permissions ({@code PUT
+     * /enterprises/{enterprise}/actions/permissions/fork-pr-contributor-approval}).
+     *
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public void setForkPrContributorApprovalPermissions(
+            final String enterprise, final GitHubActionsForkPrContributorApproval payload) throws IOException {
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_FORK_PR_CONTRIBUTOR_APPROVAL_PERMI_3, enterprise), payload));
+    }
+
+    /**
+     * Get private repo fork pr workflows settings ({@code GET
+     * /enterprises/{enterprise}/actions/permissions/fork-pr-workflows-private-repos}).
+     *
+     * @param enterprise the enterprise
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubActionsForkPrWorkflowsPrivateRepos getPrivateRepoForkPrWorkflowsSettings(final String enterprise)
+            throws IOException {
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(
+                get(GET_PRIVATE_REPO_FORK_PR_WORKFLOWS_SET_3, enterprise),
+                GitHubActionsForkPrWorkflowsPrivateRepos.class);
+    }
+
+    /**
+     * Set private repo fork pr workflows settings ({@code PUT
+     * /enterprises/{enterprise}/actions/permissions/fork-pr-workflows-private-repos}).
+     *
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public void setPrivateRepoForkPrWorkflowsSettings(
+            final String enterprise, final GitHubActionsForkPrWorkflowsPrivateReposRequest payload) throws IOException {
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(GET_PRIVATE_REPO_FORK_PR_WORKFLOWS_SET_3, enterprise), payload));
+    }
+
+    /**
+     * List selected organizations enabled github actions enterprise ({@code GET
      * /enterprises/{enterprise}/actions/permissions/organizations}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param request pagination token
-     * @return first HTTP page of organizations
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is invalid
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubOrganizationSimple> listSelectedOrganizationsEnabledGithubActionsEnterprise(
+            final String enterprise) throws IOException {
+        return listSelectedOrganizationsEnabledGithubActionsEnterprise(enterprise, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List selected organizations enabled github actions enterprise ({@code GET
+     * /enterprises/{enterprise}/actions/permissions/organizations}).
+     *
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -302,20 +1045,25 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubPage<GitHubOrganizationSimple> listSelectedOrganizationsEnabledGitHubActionsEnterprise(
+    public GitHubPage<GitHubOrganizationSimple> listSelectedOrganizationsEnabledGithubActionsEnterprise(
             final String enterprise, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(ENTERPRISE_ORGANIZATIONS, Map.of(), request, ENTERPRISE_ORGANIZATIONS_SPEC, enterprise);
+        return pageList(
+                LIST_SELECTED_ORGANIZATIONS_ENABLED_GITH,
+                Map.of(),
+                request,
+                SELECTED_ORGANIZATIONS_ENABLED_ACTIONS_SPEC,
+                enterprise);
     }
 
     /**
-     * Set organizations selected to have GitHub Actions enabled in an enterprise ({@code PUT
+     * Set selected organizations enabled github actions enterprise ({@code PUT
      * /enterprises/{enterprise}/actions/permissions/organizations}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload organization IDs
+     * @param enterprise the enterprise
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -324,21 +1072,21 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void setSelectedOrganizationsEnabledGitHubActionsEnterprise(
+    public void setSelectedOrganizationsEnabledGithubActionsEnterprise(
             final String enterprise, final GitHubSetSelectedOrganizationsEnabledGithubActionsEnterprisePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_ORGANIZATIONS, enterprise), payload));
+        caller.send(caller.json(put(LIST_SELECTED_ORGANIZATIONS_ENABLED_GITH, enterprise), payload));
     }
 
     /**
-     * Enable an organization for GitHub Actions in an enterprise ({@code PUT
+     * Enable selected organization github actions enterprise ({@code PUT
      * /enterprises/{enterprise}/actions/permissions/organizations/{org_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param orgId organization ID
+     * @param enterprise the enterprise
+     * @param orgId the org_id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -346,18 +1094,19 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void enableSelectedOrganizationGitHubActionsEnterprise(final String enterprise, final long orgId)
+    public void enableSelectedOrganizationGithubActionsEnterprise(final String enterprise, final long orgId)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(put(ENTERPRISE_ORGANIZATION, enterprise, orgId));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        caller.send(put(ENABLE_SELECTED_ORGANIZATION_GITHUB_ACTI, enterprise, orgId));
     }
 
     /**
-     * Disable an organization for GitHub Actions in an enterprise ({@code DELETE
+     * Disable selected organization github actions enterprise ({@code DELETE
      * /enterprises/{enterprise}/actions/permissions/organizations/{org_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param orgId organization ID
+     * @param enterprise the enterprise
+     * @param orgId the org_id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -365,18 +1114,18 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void disableSelectedOrganizationGitHubActionsEnterprise(final String enterprise, final long orgId)
+    public void disableSelectedOrganizationGithubActionsEnterprise(final String enterprise, final long orgId)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(delete(ENTERPRISE_ORGANIZATION, enterprise, orgId));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        caller.send(delete(ENABLE_SELECTED_ORGANIZATION_GITHUB_ACTI, enterprise, orgId));
     }
 
     /**
-     * Get allowed actions and reusable workflows of an enterprise ({@code GET
-     * /enterprises/{enterprise}/actions/permissions/selected-actions}).
+     * Get allowed actions enterprise ({@code GET /enterprises/{enterprise}/actions/permissions/selected-actions}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return allowed actions
+     * @param enterprise the enterprise
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -384,17 +1133,17 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubSelectedActions getEnterpriseAllowedActions(final String enterprise) throws IOException {
+    public GitHubSelectedActions getAllowedActionsEnterprise(final String enterprise) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        return caller.fetch(get(ENTERPRISE_SELECTED_ACTIONS, enterprise), GitHubSelectedActions.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(get(GET_ALLOWED_ACTIONS_ENTERPRISE, enterprise), GitHubSelectedActions.class);
     }
 
     /**
-     * Set allowed actions and reusable workflows of an enterprise ({@code PUT
-     * /enterprises/{enterprise}/actions/permissions/selected-actions}).
+     * Set allowed actions enterprise ({@code PUT /enterprises/{enterprise}/actions/permissions/selected-actions}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload allowed actions
+     * @param enterprise the enterprise
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -403,20 +1152,20 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void setEnterpriseAllowedActions(final String enterprise, final GitHubSelectedActions payload)
+    public void setAllowedActionsEnterprise(final String enterprise, final GitHubSelectedActions payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_SELECTED_ACTIONS, enterprise), payload));
+        caller.send(caller.json(put(GET_ALLOWED_ACTIONS_ENTERPRISE, enterprise), payload));
     }
 
     /**
-     * Get self-hosted runner permissions of an enterprise ({@code GET
+     * Get self hosted runners permissions ({@code GET
      * /enterprises/{enterprise}/actions/permissions/self-hosted-runners}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return settings
+     * @param enterprise the enterprise
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -424,19 +1173,21 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubSelfHostedRunnersPermissionsForEnterprise getEnterpriseSelfHostedRunnersPermissions(
-            final String enterprise) throws IOException {
+    public GitHubSelfHostedRunnersPermissionsForEnterprise getSelfHostedRunnersPermissions(final String enterprise)
+            throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
-                get(ENTERPRISE_SELF_HOSTED_RUNNERS, enterprise), GitHubSelfHostedRunnersPermissionsForEnterprise.class);
+                get(GET_SELF_HOSTED_RUNNERS_PERMISSIONS, enterprise),
+                GitHubSelfHostedRunnersPermissionsForEnterprise.class);
     }
 
     /**
-     * Set self-hosted runner permissions of an enterprise ({@code PUT
+     * Set self hosted runners permissions ({@code PUT
      * /enterprises/{enterprise}/actions/permissions/self-hosted-runners}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload settings
+     * @param enterprise the enterprise
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -445,21 +1196,21 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void setEnterpriseSelfHostedRunnersPermissions(
+    public void setSelfHostedRunnersPermissions(
             final String enterprise, final GitHubSetSelfHostedRunnersPermissionsEnterprisePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_SELF_HOSTED_RUNNERS, enterprise), payload));
+        caller.send(caller.json(put(GET_SELF_HOSTED_RUNNERS_PERMISSIONS, enterprise), payload));
     }
 
     /**
-     * Get default workflow permissions of an enterprise ({@code GET
+     * Get github actions default workflow permissions enterprise ({@code GET
      * /enterprises/{enterprise}/actions/permissions/workflow}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return default workflow permissions
+     * @param enterprise the enterprise
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -467,19 +1218,21 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public GitHubActionsGetDefaultWorkflowPermissions getEnterpriseDefaultWorkflowPermissions(final String enterprise)
-            throws IOException {
+    public GitHubActionsGetDefaultWorkflowPermissions getGithubActionsDefaultWorkflowPermissionsEnterprise(
+            final String enterprise) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
-                get(ENTERPRISE_DEFAULT_WORKFLOW, enterprise), GitHubActionsGetDefaultWorkflowPermissions.class);
+                get(GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PE_3, enterprise),
+                GitHubActionsGetDefaultWorkflowPermissions.class);
     }
 
     /**
-     * Set default workflow permissions of an enterprise ({@code PUT
+     * Set github actions default workflow permissions enterprise ({@code PUT
      * /enterprises/{enterprise}/actions/permissions/workflow}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload default workflow permissions
+     * @param enterprise the enterprise
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -488,662 +1241,11 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      *     {@code GHES}
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-    public void setEnterpriseDefaultWorkflowPermissions(
+    public void setGithubActionsDefaultWorkflowPermissionsEnterprise(
             final String enterprise, final GitHubActionsSetDefaultWorkflowPermissions payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_DEFAULT_WORKFLOW, enterprise), payload));
-    }
-
-    /**
-     * Get GitHub Actions permissions of an organization ({@code GET /orgs/{org}/actions/permissions}).
-     *
-     * @param org organization name
-     * @return permissions
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubActionsOrganizationPermissions getOrgActionsPermissions(final String org) throws IOException {
-        return caller.fetch(get(ORG_PERMISSIONS, org), GitHubActionsOrganizationPermissions.class);
-    }
-
-    /**
-     * Set GitHub Actions permissions of an organization ({@code PUT /orgs/{org}/actions/permissions}).
-     *
-     * @param org organization name
-     * @param payload permissions
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setOrgActionsPermissions(
-            final String org, final GitHubSetGithubActionsPermissionsOrganizationPayload payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_PERMISSIONS, org), payload));
-    }
-
-    /**
-     * Get retention settings for checks, workflow runs, commit statuses, artifacts, and logs of an organization
-     * ({@code GET /orgs/{org}/actions/permissions/artifact-and-log-retention}).
-     *
-     * <p>Checks include check suites, check runs, and check annotations. These settings also apply to checks and commit
-     * statuses created by third-party integrations, and are not limited to data created by GitHub Actions.
-     *
-     * @param org organization name
-     * @return retention settings
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubActionsArtifactAndLogRetentionResponse getOrgArtifactAndLogRetentionSettings(final String org)
-            throws IOException {
-        return caller.fetch(get(ORG_ARTIFACT_LOG_RETENTION, org), GitHubActionsArtifactAndLogRetentionResponse.class);
-    }
-
-    /**
-     * Set retention settings for checks, workflow runs, commit statuses, artifacts, and logs of an organization
-     * ({@code PUT /orgs/{org}/actions/permissions/artifact-and-log-retention}).
-     *
-     * <p>Checks include check suites, check runs, and check annotations. These settings also apply to checks and commit
-     * statuses created by third-party integrations, and are not limited to data created by GitHub Actions.
-     *
-     * @param org organization name
-     * @param payload retention days
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setOrgArtifactAndLogRetentionSettings(
-            final String org, final GitHubActionsArtifactAndLogRetention payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_ARTIFACT_LOG_RETENTION, org), payload));
-    }
-
-    /**
-     * Get fork PR contributor approval policy of an organization ({@code GET
-     * /orgs/{org}/actions/permissions/fork-pr-contributor-approval}).
-     *
-     * @param org organization name
-     * @return approval policy
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubActionsForkPrContributorApproval getOrgForkPrContributorApprovalPermissions(final String org)
-            throws IOException {
-        return caller.fetch(get(ORG_FORK_PR_CONTRIBUTOR_APPROVAL, org), GitHubActionsForkPrContributorApproval.class);
-    }
-
-    /**
-     * Set fork PR contributor approval policy of an organization ({@code PUT
-     * /orgs/{org}/actions/permissions/fork-pr-contributor-approval}).
-     *
-     * @param org organization name
-     * @param payload approval policy
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setOrgForkPrContributorApprovalPermissions(
-            final String org, final GitHubActionsForkPrContributorApproval payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_FORK_PR_CONTRIBUTOR_APPROVAL, org), payload));
-    }
-
-    /**
-     * Get fork PR workflow settings for private repositories of an organization ({@code GET
-     * /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos}).
-     *
-     * @param org organization name
-     * @return settings
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubActionsForkPrWorkflowsPrivateRepos getOrgPrivateRepoForkPrWorkflowsSettings(final String org)
-            throws IOException {
-        return caller.fetch(
-                get(ORG_FORK_PR_WORKFLOWS_PRIVATE_REPOS, org), GitHubActionsForkPrWorkflowsPrivateRepos.class);
-    }
-
-    /**
-     * Set fork PR workflow settings for private repositories of an organization ({@code PUT
-     * /orgs/{org}/actions/permissions/fork-pr-workflows-private-repos}).
-     *
-     * @param org organization name
-     * @param payload settings
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setOrgPrivateRepoForkPrWorkflowsSettings(
-            final String org, final GitHubActionsForkPrWorkflowsPrivateReposRequest payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_FORK_PR_WORKFLOWS_PRIVATE_REPOS, org), payload));
-    }
-
-    /**
-     * List repositories enabled for GitHub Actions in an organization ({@code GET
-     * /orgs/{org}/actions/permissions/repositories}).
-     *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param org organization name
-     * @return first HTTP page of repositories
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubRepository> listSelectedRepositoriesEnabledGitHubActionsOrg(final String org)
-            throws IOException {
-        return listSelectedRepositoriesEnabledGitHubActionsOrg(org, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List repositories enabled for GitHub Actions in an organization ({@code GET
-     * /orgs/{org}/actions/permissions/repositories}).
-     *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of repositories
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubRepository> listSelectedRepositoriesEnabledGitHubActionsOrg(
-            final String org, final GitHubPageRequest request) throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(ORG_ENABLED_REPOSITORIES, Map.of(), request, ENABLED_REPOSITORIES_SPEC, org);
-    }
-
-    /**
-     * Set repositories enabled for GitHub Actions in an organization ({@code PUT
-     * /orgs/{org}/actions/permissions/repositories}).
-     *
-     * @param org organization name
-     * @param payload repository IDs
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setSelectedRepositoriesEnabledGitHubActionsOrg(
-            final String org, final GitHubSetSelectedRepositoriesEnabledGithubActionsOrganizationPayload payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_ENABLED_REPOSITORIES, org), payload));
-    }
-
-    /**
-     * Enable a repository for GitHub Actions in an organization ({@code PUT
-     * /orgs/{org}/actions/permissions/repositories/{repository_id}}).
-     *
-     * @param org organization name
-     * @param repositoryId repository ID
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void enableSelectedRepositoryGitHubActionsOrg(final String org, final long repositoryId) throws IOException {
-        caller.send(put(ORG_ENABLED_REPOSITORY, org, repositoryId));
-    }
-
-    /**
-     * Disable a repository for GitHub Actions in an organization ({@code DELETE
-     * /orgs/{org}/actions/permissions/repositories/{repository_id}}).
-     *
-     * @param org organization name
-     * @param repositoryId repository ID
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void disableSelectedRepositoryGitHubActionsOrg(final String org, final long repositoryId)
-            throws IOException {
-        caller.send(delete(ORG_ENABLED_REPOSITORY, org, repositoryId));
-    }
-
-    /**
-     * Get allowed actions of an organization ({@code GET /orgs/{org}/actions/permissions/selected-actions}).
-     *
-     * @param org organization name
-     * @return allowed actions
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubSelectedActions getAllowedActionsOrg(final String org) throws IOException {
-        return caller.fetch(get(ORG_SELECTED_ACTIONS, org), GitHubSelectedActions.class);
-    }
-
-    /**
-     * Set allowed actions of an organization ({@code PUT /orgs/{org}/actions/permissions/selected-actions}).
-     *
-     * @param org organization name
-     * @param payload allowed actions
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setAllowedActionsOrg(final String org, final GitHubSelectedActions payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_SELECTED_ACTIONS, org), payload));
-    }
-
-    /**
-     * Get self-hosted runner permissions of an organization ({@code GET
-     * /orgs/{org}/actions/permissions/self-hosted-runners}).
-     *
-     * @param org organization name
-     * @return settings
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubSelfHostedRunnersSettings getOrgSelfHostedRunnersPermissions(final String org) throws IOException {
-        return caller.fetch(get(ORG_SELF_HOSTED_RUNNERS, org), GitHubSelfHostedRunnersSettings.class);
-    }
-
-    /**
-     * Set self-hosted runner permissions of an organization ({@code PUT
-     * /orgs/{org}/actions/permissions/self-hosted-runners}).
-     *
-     * @param org organization name
-     * @param payload settings
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setOrgSelfHostedRunnersPermissions(
-            final String org, final GitHubSetSelfHostedRunnersPermissionsOrganizationPayload payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_SELF_HOSTED_RUNNERS, org), payload));
-    }
-
-    /**
-     * List repositories allowed to use self-hosted runners in an organization ({@code GET
-     * /orgs/{org}/actions/permissions/self-hosted-runners/repositories}).
-     *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param org organization name
-     * @return first HTTP page of repositories
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubRepository> listSelectedRepositoriesSelfHostedRunnersOrg(final String org)
-            throws IOException {
-        return listSelectedRepositoriesSelfHostedRunnersOrg(org, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List repositories allowed to use self-hosted runners in an organization ({@code GET
-     * /orgs/{org}/actions/permissions/self-hosted-runners/repositories}).
-     *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of repositories
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubRepository> listSelectedRepositoriesSelfHostedRunnersOrg(
-            final String org, final GitHubPageRequest request) throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(ORG_SELF_HOSTED_RUNNERS_REPOSITORIES, Map.of(), request, SELF_HOSTED_REPOSITORIES_SPEC, org);
-    }
-
-    /**
-     * Set repositories allowed to use self-hosted runners in an organization ({@code PUT
-     * /orgs/{org}/actions/permissions/self-hosted-runners/repositories}).
-     *
-     * @param org organization name
-     * @param payload repository IDs
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setSelectedRepositoriesSelfHostedRunnersOrg(
-            final String org, final GitHubSetSelectedRepositoriesSelfHostedRunnersOrganizationPayload payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_SELF_HOSTED_RUNNERS_REPOSITORIES, org), payload));
-    }
-
-    /**
-     * Allow a repository to use self-hosted runners in an organization ({@code PUT
-     * /orgs/{org}/actions/permissions/self-hosted-runners/repositories/{repository_id}}).
-     *
-     * @param org organization name
-     * @param repositoryId repository ID
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void enableSelectedRepositorySelfHostedRunnersOrg(final String org, final long repositoryId)
-            throws IOException {
-        caller.send(put(ORG_SELF_HOSTED_RUNNERS_REPOSITORY, org, repositoryId));
-    }
-
-    /**
-     * Remove a repository from using self-hosted runners in an organization ({@code DELETE
-     * /orgs/{org}/actions/permissions/self-hosted-runners/repositories/{repository_id}}).
-     *
-     * @param org organization name
-     * @param repositoryId repository ID
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void disableSelectedRepositorySelfHostedRunnersOrg(final String org, final long repositoryId)
-            throws IOException {
-        caller.send(delete(ORG_SELF_HOSTED_RUNNERS_REPOSITORY, org, repositoryId));
-    }
-
-    /**
-     * Get default workflow permissions of an organization ({@code GET /orgs/{org}/actions/permissions/workflow}).
-     *
-     * @param org organization name
-     * @return default workflow permissions
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubActionsGetDefaultWorkflowPermissions getOrgDefaultWorkflowPermissions(final String org)
-            throws IOException {
-        return caller.fetch(get(ORG_DEFAULT_WORKFLOW, org), GitHubActionsGetDefaultWorkflowPermissions.class);
-    }
-
-    /**
-     * Set default workflow permissions of an organization ({@code PUT /orgs/{org}/actions/permissions/workflow}).
-     *
-     * @param org organization name
-     * @param payload default workflow permissions
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setOrgDefaultWorkflowPermissions(
-            final String org, final GitHubActionsSetDefaultWorkflowPermissions payload) throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_DEFAULT_WORKFLOW, org), payload));
-    }
-
-    /**
-     * Get GitHub Actions permissions of a repository ({@code GET /repos/{owner}/{repo}/actions/permissions}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return permissions
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubActionsRepositoryPermissions getRepoActionsPermissions(final String owner, final String repo)
-            throws IOException {
-        return caller.fetch(get(REPO_PERMISSIONS, owner, repo), GitHubActionsRepositoryPermissions.class);
-    }
-
-    /**
-     * Set GitHub Actions permissions of a repository ({@code PUT /repos/{owner}/{repo}/actions/permissions}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload permissions
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setRepoActionsPermissions(
-            final String owner, final String repo, final GitHubSetGithubActionsPermissionsRepositoryPayload payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(REPO_PERMISSIONS, owner, repo), payload));
-    }
-
-    /**
-     * Get the workflow access level of a repository ({@code GET /repos/{owner}/{repo}/actions/permissions/access}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return access level
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubActionsWorkflowAccessToRepository getRepoWorkflowAccess(final String owner, final String repo)
-            throws IOException {
-        return caller.fetch(get(REPO_WORKFLOW_ACCESS, owner, repo), GitHubActionsWorkflowAccessToRepository.class);
-    }
-
-    /**
-     * Set the workflow access level of a repository ({@code PUT /repos/{owner}/{repo}/actions/permissions/access}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload access level
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setRepoWorkflowAccess(
-            final String owner, final String repo, final GitHubActionsWorkflowAccessToRepository payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(REPO_WORKFLOW_ACCESS, owner, repo), payload));
-    }
-
-    /**
-     * Get retention settings for checks, workflow runs, commit statuses, artifacts, and logs of a repository
-     * ({@code GET /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention}).
-     *
-     * <p>Checks include check suites, check runs, and check annotations. These settings also apply to checks and commit
-     * statuses created by third-party integrations, and are not limited to data created by GitHub Actions.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return retention settings
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubActionsArtifactAndLogRetentionResponse getRepoArtifactAndLogRetentionSettings(
-            final String owner, final String repo) throws IOException {
-        return caller.fetch(
-                get(REPO_ARTIFACT_LOG_RETENTION, owner, repo), GitHubActionsArtifactAndLogRetentionResponse.class);
-    }
-
-    /**
-     * Set retention settings for checks, workflow runs, commit statuses, artifacts, and logs of a repository
-     * ({@code PUT /repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention}).
-     *
-     * <p>Checks include check suites, check runs, and check annotations. These settings also apply to checks and commit
-     * statuses created by third-party integrations, and are not limited to data created by GitHub Actions.
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload retention days
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setRepoArtifactAndLogRetentionSettings(
-            final String owner, final String repo, final GitHubActionsArtifactAndLogRetention payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(REPO_ARTIFACT_LOG_RETENTION, owner, repo), payload));
-    }
-
-    /**
-     * Get fork PR contributor approval policy of a repository ({@code GET
-     * /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return approval policy
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubActionsForkPrContributorApproval getRepoForkPrContributorApprovalPermissions(
-            final String owner, final String repo) throws IOException {
-        return caller.fetch(
-                get(REPO_FORK_PR_CONTRIBUTOR_APPROVAL, owner, repo), GitHubActionsForkPrContributorApproval.class);
-    }
-
-    /**
-     * Set fork PR contributor approval policy of a repository ({@code PUT
-     * /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload approval policy
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setRepoForkPrContributorApprovalPermissions(
-            final String owner, final String repo, final GitHubActionsForkPrContributorApproval payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(REPO_FORK_PR_CONTRIBUTOR_APPROVAL, owner, repo), payload));
-    }
-
-    /**
-     * Get fork PR workflow settings for private repositories of a repository ({@code GET
-     * /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return settings
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubActionsForkPrWorkflowsPrivateRepos getRepoPrivateRepoForkPrWorkflowsSettings(
-            final String owner, final String repo) throws IOException {
-        return caller.fetch(
-                get(REPO_FORK_PR_WORKFLOWS_PRIVATE_REPOS, owner, repo), GitHubActionsForkPrWorkflowsPrivateRepos.class);
-    }
-
-    /**
-     * Set fork PR workflow settings for private repositories of a repository ({@code PUT
-     * /repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload settings
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setRepoPrivateRepoForkPrWorkflowsSettings(
-            final String owner, final String repo, final GitHubActionsForkPrWorkflowsPrivateReposRequest payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(REPO_FORK_PR_WORKFLOWS_PRIVATE_REPOS, owner, repo), payload));
-    }
-
-    /**
-     * Get allowed actions of a repository ({@code GET /repos/{owner}/{repo}/actions/permissions/selected-actions}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return allowed actions
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubSelectedActions getRepoAllowedActions(final String owner, final String repo) throws IOException {
-        return caller.fetch(get(REPO_SELECTED_ACTIONS, owner, repo), GitHubSelectedActions.class);
-    }
-
-    /**
-     * Set allowed actions of a repository ({@code PUT /repos/{owner}/{repo}/actions/permissions/selected-actions}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload allowed actions
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setRepoAllowedActions(final String owner, final String repo, final GitHubSelectedActions payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(REPO_SELECTED_ACTIONS, owner, repo), payload));
-    }
-
-    /**
-     * Get default workflow permissions of a repository ({@code GET
-     * /repos/{owner}/{repo}/actions/permissions/workflow}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return default workflow permissions
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubActionsGetDefaultWorkflowPermissions getRepoDefaultWorkflowPermissions(
-            final String owner, final String repo) throws IOException {
-        return caller.fetch(get(REPO_DEFAULT_WORKFLOW, owner, repo), GitHubActionsGetDefaultWorkflowPermissions.class);
-    }
-
-    /**
-     * Set default workflow permissions of a repository ({@code PUT
-     * /repos/{owner}/{repo}/actions/permissions/workflow}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload default workflow permissions
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void setRepoDefaultWorkflowPermissions(
-            final String owner, final String repo, final GitHubActionsSetDefaultWorkflowPermissions payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(REPO_DEFAULT_WORKFLOW, owner, repo), payload));
+        caller.send(caller.json(put(GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PE_3, enterprise), payload));
     }
 }

@@ -1,57 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.agentautomations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** List type. Shared by the 1 schemas that have this shape: type. */
-@CatalogSchema({
-    "operations/agent-automations/list-automations/parameters/2",
-    "operations/agent-automations/list-repo-automations/parameters/4"
-})
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubAutomationListType {
     PERSONAL("personal"),
     SHARED("shared");
 
-    private static final EnumUtils.WireIndex<GitHubAutomationListType> WIRE_INDEX =
-            EnumUtils.index(GitHubAutomationListType.class, GitHubAutomationListType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubAutomationListType> VALUE_INDEX =
+            EnumUtils.index(GitHubAutomationListType.class, GitHubAutomationListType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubAutomationListType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubAutomationListType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the constant from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching constant
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubAutomationListType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub automation list type: " + value));
+    public static GitHubAutomationListType of(final String value) {
+        return VALUE_INDEX.require(value, "automation list type");
     }
 }

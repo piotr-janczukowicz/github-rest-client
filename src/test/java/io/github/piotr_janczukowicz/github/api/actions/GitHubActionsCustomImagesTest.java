@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsCustomImagesTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenImagesNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenImagesIsNull() {
+        final GitHubActionsCustomImagesBuilder builder = GitHubActionsCustomImagesBuilder.builder(
+                        ActionsCatalogFixtures.actionsCustomImages())
+                .images(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsCustomImages(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("images");
     }

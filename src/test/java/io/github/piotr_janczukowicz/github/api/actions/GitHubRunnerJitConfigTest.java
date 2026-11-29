@@ -11,32 +11,40 @@ import org.junit.jupiter.api.Test;
 class GitHubRunnerJitConfigTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenRunnerNull() {
-        final String encodedJitConfig = "encodedJitConfig-sample";
+    void constructor_shouldRefuseNull_whenRunnerIsNull() {
+        final GitHubRunnerJitConfigBuilder builder = GitHubRunnerJitConfigBuilder.builder(
+                        ActionsCatalogFixtures.runnerJitConfig())
+                .runner(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubRunnerJitConfig(null, encodedJitConfig));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("runner");
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenEncodedJitConfigNull() {
-        final GitHubRunner runner = ActionsCatalogFixtures.runner();
+    void constructor_shouldRefuseNull_whenEncodedJitConfigIsNull() {
+        final GitHubRunnerJitConfigBuilder builder = GitHubRunnerJitConfigBuilder.builder(
+                        ActionsCatalogFixtures.runnerJitConfig())
+                .encodedJitConfig(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubRunnerJitConfig(runner, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("encodedJitConfig");
     }
 
     @Test
-    void toString_shouldHideSecrets() {
-        final GitHubRunnerJitConfig value = ActionsCatalogFixtures.runnerJitConfig();
+    void toString_shouldMaskTheValue_whenEncodedJitConfigIsACredential() {
+        final GitHubRunnerJitConfig value = GitHubRunnerJitConfigBuilder.builder(
+                        ActionsCatalogFixtures.runnerJitConfig())
+                .encodedJitConfig("s3cr3t-pr0be")
+                .build();
 
         final String text = value.toString();
 
         assertSoftly(softly -> {
             softly.assertThat(text).contains("encodedJitConfig=<redacted>");
-            softly.assertThat(text).doesNotContain(value.encodedJitConfig());
+            softly.assertThat(text).doesNotContain("s3cr3t-pr0be");
+            softly.assertThat(value.encodedJitConfig()).isEqualTo("s3cr3t-pr0be");
         });
     }
 }

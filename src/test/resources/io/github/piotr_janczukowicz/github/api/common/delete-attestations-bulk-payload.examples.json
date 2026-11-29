@@ -1,0 +1,22 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1attestations~1delete-request/post/requestBody/content/application~1json/examples/by-subject-digests/value",
+      "json": {
+        "subject_digests": [
+          "sha256:abc123",
+          "sha512:def456"
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1attestations~1delete-request/post/requestBody/content/application~1json/examples/by-attestation-ids/value",
+      "json": {
+        "attestation_ids": [
+          111,
+          222
+        ]
+      }
+    }
+  ]
+}

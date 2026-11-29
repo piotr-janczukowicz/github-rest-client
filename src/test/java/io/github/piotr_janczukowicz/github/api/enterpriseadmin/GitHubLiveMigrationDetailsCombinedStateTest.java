@@ -4,44 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubLiveMigrationDetailsCombinedStateTest {
 
-    @Test
-    void constructor_shouldThrow_whenDisplayMessageNull() {
-        final GitHubLiveMigrationDetailsCombinedStateBuilder builder =
-                GitHubLiveMigrationDetailsCombinedStateBuilder.builder(
-                                EnterpriseAdminCatalogFixtures.liveMigrationDetailsCombinedState())
-                        .displayMessage(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("displayMessage");
+    private static GitHubLiveMigrationDetailsCombinedStateBuilder valid() {
+        return GitHubLiveMigrationDetailsCombinedStateBuilder.builder(
+                EnterpriseAdminCatalogFixtures.liveMigrationDetailsCombinedState());
     }
 
-    @Test
-    void constructor_shouldThrow_whenCutoverBlockersNull() {
-        final GitHubLiveMigrationDetailsCombinedStateBuilder builder =
-                GitHubLiveMigrationDetailsCombinedStateBuilder.builder(
-                                EnterpriseAdminCatalogFixtures.liveMigrationDetailsCombinedState())
-                        .cutoverBlockers(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("cutoverBlockers");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("displayMessage", valid().displayMessage(null)),
+                Arguments.of("cutoverBlockers", valid().cutoverBlockers(null)),
+                Arguments.of("repositories", valid().repositories(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenRepositoriesNull() {
-        final GitHubLiveMigrationDetailsCombinedStateBuilder builder =
-                GitHubLiveMigrationDetailsCombinedStateBuilder.builder(
-                                EnterpriseAdminCatalogFixtures.liveMigrationDetailsCombinedState())
-                        .repositories(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubLiveMigrationDetailsCombinedStateBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repositories");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

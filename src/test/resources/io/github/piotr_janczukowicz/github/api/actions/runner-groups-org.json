@@ -1,18 +1,18 @@
 {
-  "id": 1,
-  "name": "name-sample",
-  "visibility": "visibility-sample",
+  "id": 3000000000,
+  "name": "name",
+  "visibility": "visibility",
   "default": true,
-  "selected_repositories_url": "https://api.github.com/example",
-  "runners_url": "https://api.github.com/example",
-  "hosted_runners_url": "https://api.github.com/example",
-  "network_configuration_id": "networkConfigurationId-sample",
+  "selected_repositories_url": "selected_repositories_url",
+  "runners_url": "runners_url",
+  "hosted_runners_url": "hosted_runners_url",
+  "network_configuration_id": "network_configuration_id",
   "inherited": true,
   "inherited_allows_public_repositories": true,
   "allows_public_repositories": true,
   "workflow_restrictions_read_only": true,
   "restricted_to_workflows": true,
   "selected_workflows": [
-    "selectedWorkflows-sample"
+    "octo-org/octo-repo/.github/workflows/deploy.yaml@main"
   ]
 }

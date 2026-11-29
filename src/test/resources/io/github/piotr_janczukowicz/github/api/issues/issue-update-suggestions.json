@@ -1,54 +1,54 @@
 {
   "type": [
     {
-      "value": "Bug",
-      "rationale": "looks like a bug",
+      "value": "value",
+      "rationale": "rationale",
       "suggest": true,
-      "confidence": "high",
-      "ignored": false,
+      "confidence": "low",
+      "ignored": true,
       "ignored_reason": "already_applied"
     }
   ],
   "issue_field_values": [
     {
-      "field_id": 1,
-      "value": "High",
-      "rationale": "priority",
+      "field_id": 3000000000,
+      "value": "text",
+      "rationale": "rationale",
       "suggest": true,
-      "confidence": "medium",
-      "ignored": false,
+      "confidence": "low",
+      "ignored": true,
       "ignored_reason": "already_applied"
     }
   ],
   "labels": [
     {
-      "name": "bug",
-      "rationale": "because",
+      "name": "name",
+      "rationale": "rationale",
       "suggest": true,
-      "confidence": "high",
-      "ignored": false,
+      "confidence": "low",
+      "ignored": true,
       "ignored_reason": "already_applied"
     }
   ],
   "assignees": [
     {
-      "login": "octocat",
-      "rationale": "because",
+      "login": "login",
+      "rationale": "rationale",
       "suggest": true,
       "confidence": "low",
-      "ignored": false,
-      "ignored_reason": "issue_already_closed"
+      "ignored": true,
+      "ignored_reason": "already_applied"
     }
   ],
   "state": [
     {
-      "value": "closed",
-      "state_reason": "completed",
-      "duplicate_issue_id": 99,
-      "rationale": "done",
+      "value": "value",
+      "state_reason": "state_reason",
+      "duplicate_issue_id": 3000000000,
+      "rationale": "rationale",
       "suggest": true,
-      "confidence": "high",
-      "ignored": false,
+      "confidence": "low",
+      "ignored": true,
       "ignored_reason": "already_applied"
     }
   ]

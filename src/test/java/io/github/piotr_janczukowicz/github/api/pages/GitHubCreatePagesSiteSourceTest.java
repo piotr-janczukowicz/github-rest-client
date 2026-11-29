@@ -10,9 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCreatePagesSiteSourceTest {
 
     @Test
-    void constructor_shouldThrow_whenBranchNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubCreatePagesSiteSource(null, GitHubPagesSourcePath.ROOT));
+    void constructor_shouldRefuseNull_whenBranchIsNull() {
+        final GitHubCreatePagesSiteSourceBuilder builder = GitHubCreatePagesSiteSourceBuilder.builder(
+                        PagesCatalogFixtures.createPagesSiteSource())
+                .branch(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("branch");
     }

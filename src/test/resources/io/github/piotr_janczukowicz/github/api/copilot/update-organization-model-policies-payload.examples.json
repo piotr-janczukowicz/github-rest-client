@@ -1,0 +1,22 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1orgs~1{org}~1copilot~1model-policies/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "default_availability": {
+          "policy_state": "disabled"
+        },
+        "models": [
+          {
+            "model_name": "gpt-5.6-sol",
+            "policy_state": "enabled"
+          },
+          {
+            "model_name": "gpt-5",
+            "policy_state": "disabled"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -4,71 +4,43 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCollaboratorTest {
 
-    @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "login",
-                "nodeId",
-                "avatarUrl",
-                "url",
-                "htmlUrl",
-                "followersUrl",
-                "followingUrl",
-                "gistsUrl",
-                "starredUrl",
-                "subscriptionsUrl",
-                "organizationsUrl",
-                "reposUrl",
-                "eventsUrl",
-                "receivedEventsUrl",
-                "type"
-            })
-    void constructor_shouldThrow_whenRequiredNull(final String field) {
-        final Throwable thrown = catchThrowable(() -> withNull(field));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(field);
+    private static GitHubCollaboratorBuilder valid() {
+        return GitHubCollaboratorBuilder.builder(CollaboratorsCatalogFixtures.collaborator());
     }
 
-    private static GitHubCollaborator withNull(final String field) {
-        final GitHubCollaborator base = CollaboratorsCatalogFixtures.collaborator();
-
-        return new GitHubCollaborator(
-                nullIf(field, "login", base.login()),
-                base.id(),
-                base.email(),
-                base.name(),
-                nullIf(field, "nodeId", base.nodeId()),
-                nullIf(field, "avatarUrl", base.avatarUrl()),
-                base.gravatarId(),
-                nullIf(field, "url", base.url()),
-                nullIf(field, "htmlUrl", base.htmlUrl()),
-                nullIf(field, "followersUrl", base.followersUrl()),
-                nullIf(field, "followingUrl", base.followingUrl()),
-                nullIf(field, "gistsUrl", base.gistsUrl()),
-                nullIf(field, "starredUrl", base.starredUrl()),
-                nullIf(field, "subscriptionsUrl", base.subscriptionsUrl()),
-                nullIf(field, "organizationsUrl", base.organizationsUrl()),
-                nullIf(field, "reposUrl", base.reposUrl()),
-                nullIf(field, "eventsUrl", base.eventsUrl()),
-                nullIf(field, "receivedEventsUrl", base.receivedEventsUrl()),
-                nullIf(field, "type", base.type()),
-                base.siteAdmin(),
-                base.permissions(),
-                nullIf(field, "roleName", base.roleName()),
-                base.userViewType());
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("login", valid().login(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("avatarUrl", valid().avatarUrl(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("followersUrl", valid().followersUrl(null)),
+                Arguments.of("followingUrl", valid().followingUrl(null)),
+                Arguments.of("gistsUrl", valid().gistsUrl(null)),
+                Arguments.of("starredUrl", valid().starredUrl(null)),
+                Arguments.of("subscriptionsUrl", valid().subscriptionsUrl(null)),
+                Arguments.of("organizationsUrl", valid().organizationsUrl(null)),
+                Arguments.of("reposUrl", valid().reposUrl(null)),
+                Arguments.of("eventsUrl", valid().eventsUrl(null)),
+                Arguments.of("receivedEventsUrl", valid().receivedEventsUrl(null)),
+                Arguments.of("type", valid().type(null)));
     }
 
-    private static <T> T nullIf(final String field, final String name, final T value) {
-        if (name.equals(field)) {
-            return null;
-        }
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCollaboratorBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        return value;
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

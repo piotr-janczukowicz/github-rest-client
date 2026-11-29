@@ -1,54 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Copilot plan of an organization, or of its parent enterprise. */
-@CatalogSchema("components/schemas/copilot-organization-details/properties/plan_type")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubCopilotOrganizationPlanType {
     BUSINESS("business"),
     ENTERPRISE("enterprise"),
     ACCESS("access"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubCopilotOrganizationPlanType> WIRE_INDEX =
-            EnumUtils.index(GitHubCopilotOrganizationPlanType.class, GitHubCopilotOrganizationPlanType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCopilotOrganizationPlanType> VALUE_INDEX =
+            EnumUtils.index(GitHubCopilotOrganizationPlanType.class, GitHubCopilotOrganizationPlanType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCopilotOrganizationPlanType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCopilotOrganizationPlanType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Copilot plan type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching plan type
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubCopilotOrganizationPlanType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubCopilotOrganizationPlanType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

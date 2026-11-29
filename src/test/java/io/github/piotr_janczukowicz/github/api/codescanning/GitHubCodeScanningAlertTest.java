@@ -4,108 +4,58 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCodeScanningAlertTest {
 
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAlertBuilder.builder(CodeScanningCatalogFixtures.codeScanningAlert())
-                        .createdAt(null)
-                        .build());
+    private static GitHubCodeScanningAlertBuilder valid() {
+        return GitHubCodeScanningAlertBuilder.builder(CodeScanningCatalogFixtures.codeScanningAlert());
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("instancesUrl", valid().instancesUrl(null)),
+                Arguments.of("rule", valid().rule(null)),
+                Arguments.of("tool", valid().tool(null)),
+                Arguments.of("mostRecentInstance", valid().mostRecentInstance(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCodeScanningAlertBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAlertBuilder.builder(CodeScanningCatalogFixtures.codeScanningAlert())
-                        .url(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenHtmlUrlNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAlertBuilder.builder(CodeScanningCatalogFixtures.codeScanningAlert())
-                        .htmlUrl(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("htmlUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenInstancesUrlNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAlertBuilder.builder(CodeScanningCatalogFixtures.codeScanningAlert())
-                        .instancesUrl(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("instancesUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenDismissedCommentTooLong() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAlertBuilder.builder(CodeScanningCatalogFixtures.codeScanningAlert())
-                        .dismissedComment("x".repeat(281))
-                        .build());
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("dismissedComment");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenRuleNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAlertBuilder.builder(CodeScanningCatalogFixtures.codeScanningAlert())
-                        .rule(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("rule");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenToolNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAlertBuilder.builder(CodeScanningCatalogFixtures.codeScanningAlert())
-                        .tool(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("tool");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenMostRecentInstanceNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAlertBuilder.builder(CodeScanningCatalogFixtures.codeScanningAlert())
-                        .mostRecentInstance(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("mostRecentInstance");
-    }
-
-    @Test
-    void constructor_shouldLeaveAssigneesNull_whenNull() {
-        final GitHubCodeScanningAlert built = GitHubCodeScanningAlertBuilder.builder(
+    void constructor_shouldRefuse_whenDismissedCommentIsTooLong() {
+        final GitHubCodeScanningAlertBuilder builder = GitHubCodeScanningAlertBuilder.builder(
                         CodeScanningCatalogFixtures.codeScanningAlert())
-                .assignees(null)
-                .build();
+                .dismissedComment("x".repeat(281));
 
-        assertThat(built.assignees()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldLeaveLinkedPullRequestsNull_whenNull() {
-        final GitHubCodeScanningAlert built = GitHubCodeScanningAlertBuilder.builder(
+    void constructor_shouldAccept_whenDismissedCommentHasTheMaximumLength() {
+        final GitHubCodeScanningAlertBuilder builder = GitHubCodeScanningAlertBuilder.builder(
                         CodeScanningCatalogFixtures.codeScanningAlert())
-                .linkedPullRequests(null)
-                .build();
+                .dismissedComment("x".repeat(280));
 
-        assertThat(built.linkedPullRequests()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

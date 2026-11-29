@@ -1,17 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.codesofconduct;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.codeOfConductApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCodeOfConduct;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -20,53 +21,51 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubCodeOfConductApiIntegrationTest {
 
-    private static final String KEY = "contributor_covenant";
-    private static final String COLLECTION_PATH = "/codes_of_conduct";
-    private static final String ITEM_PATH = "/codes_of_conduct/contributor_covenant";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubCodeOfConductApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubCodeOfConductApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void getAllCodesOfConduct_shouldReturnCodesOfConduct_whenResponseIsOk() throws Exception {
+    void getAllCodesOfConduct_shouldReturnTheItems_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                COLLECTION_PATH,
-                okJson(listJsonBytes(GitHubCodeOfConductApiIntegrationTest.class, "code-of-conduct.json")));
+                "/codes_of_conduct",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubCodeOfConduct.class, "code-of-conduct.json") + "]"));
 
-        final List<GitHubCodeOfConduct> codes;
-        try (final GitHubApiWireMockSupport.CodeOfConductApiClient api = codeOfConductApi(HTTP)) {
-            codes = api.api().getAllCodesOfConduct();
-        }
+        final List<GitHubCodeOfConduct> result = call(GitHubCodeOfConductApi::getAllCodesOfConduct);
 
-        assertThat(codes).containsExactly(RepositoriesCatalogFixtures.contributorCovenantWithBody());
-        HTTP.verifyRequested(GET, COLLECTION_PATH);
+        assertThat(result).containsExactly(CommonCatalogFixtures.codeOfConduct());
+        HTTP.verifyRequested(GET, "/codes_of_conduct");
+        HTTP.verifyAbsentBody(GET, "/codes_of_conduct");
     }
 
     @Test
-    void getConductCode_shouldReturnCodeOfConduct_whenResponseIsOk() throws Exception {
+    void getConductCode_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
-                GET, ITEM_PATH, okJson(jsonBytes(GitHubCodeOfConductApiIntegrationTest.class, "code-of-conduct.json")));
+                GET,
+                "/codes_of_conduct/key",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCodeOfConduct.class, "code-of-conduct.json")));
 
-        final Optional<GitHubCodeOfConduct> code;
-        try (final GitHubApiWireMockSupport.CodeOfConductApiClient api = codeOfConductApi(HTTP)) {
-            code = api.api().getConductCode(KEY);
-        }
+        final Optional<GitHubCodeOfConduct> result = call(api -> api.getConductCode("key"));
 
-        assertThat(code).contains(RepositoriesCatalogFixtures.contributorCovenantWithBody());
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(result).contains(CommonCatalogFixtures.codeOfConduct());
+        HTTP.verifyRequested(GET, "/codes_of_conduct/key");
+        HTTP.verifyAbsentBody(GET, "/codes_of_conduct/key");
     }
 
     @Test
-    void getConductCode_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, notFound());
+    void getConductCode_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/codes_of_conduct/key", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubCodeOfConduct> code;
-        try (final GitHubApiWireMockSupport.CodeOfConductApiClient api = codeOfConductApi(HTTP)) {
-            code = api.api().getConductCode(KEY);
-        }
+        final Optional<GitHubCodeOfConduct> result = call(api -> api.getConductCode("key"));
 
-        assertThat(code).isEmpty();
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/codes_of_conduct/key");
     }
 }

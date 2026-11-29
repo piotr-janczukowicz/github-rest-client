@@ -1,0 +1,37 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1views/post/requestBody/content/application~1json/examples/table_view/value",
+      "json": {
+        "name": "All Issues",
+        "layout": "table",
+        "filter": "is:issue",
+        "visible_fields": [
+          123,
+          456,
+          789
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1views/post/requestBody/content/application~1json/examples/board_view/value",
+      "json": {
+        "name": "Sprint Board",
+        "layout": "board",
+        "filter": "is:issue is:open label:sprint",
+        "visible_fields": [
+          123,
+          456,
+          789
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1views/post/requestBody/content/application~1json/examples/roadmap_view/value",
+      "json": {
+        "name": "Product Roadmap",
+        "layout": "roadmap"
+      }
+    }
+  ]
+}

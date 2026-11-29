@@ -1,12 +1,15 @@
 package io.github.piotr_janczukowicz.github.api.teams;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationInvitation;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -17,543 +20,466 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * GitHub Teams members REST resource for API version {@code 2026-03-10}.
- *
- * <p>Interact with team members, memberships, and invitations.
- */
 public final class GitHubTeamsMembersApi extends GitHubResourceApi {
-
-    private static final PathTemplate TEAM_MEMBERSHIP = PathTemplate.of("/teams/{team_id}/memberships/{username}");
-    private static final PathTemplate TEAM_MEMBER = PathTemplate.of("/teams/{team_id}/members/{username}");
-    private static final PathTemplate TEAM_MEMBERS = PathTemplate.of("/teams/{team_id}/members");
-    private static final PathTemplate TEAM_INVITATIONS = PathTemplate.of("/teams/{team_id}/invitations");
-    private static final PathTemplate ORG_TEAM_MEMBERSHIP =
-            PathTemplate.of("/orgs/{org}/teams/{team_slug}/memberships/{username}");
-    private static final PathTemplate ORG_TEAM_MEMBERS = PathTemplate.of("/orgs/{org}/teams/{team_slug}/members");
-    private static final PathTemplate ORG_TEAM_INVITATIONS =
+    private static final String SINCE_2020_01_21 = "2020-01-21";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_REQUEST = "request";
+    private static final String PARAM_TEAMSLUG = "teamSlug";
+    private static final String PARAM_USERNAME = "username";
+    private static final PathTemplate LIST_PENDING_INVITATIONS_IN_ORG =
             PathTemplate.of("/orgs/{org}/teams/{team_slug}/invitations");
-
-    private static final String DEPRECATED_SINCE = "2020-01-21";
-
-    private static final JsonType<List<GitHubOrganizationInvitation>> INVITATIONS_TYPE =
+    private static final PathTemplate LIST_MEMBERS_IN_ORG = PathTemplate.of("/orgs/{org}/teams/{team_slug}/members");
+    private static final PathTemplate GET_MEMBERSHIP_FOR_USER_IN_ORG =
+            PathTemplate.of("/orgs/{org}/teams/{team_slug}/memberships/{username}");
+    private static final PathTemplate LIST_PENDING_INVITATIONS_LEGACY = PathTemplate.of("/teams/{team_id}/invitations");
+    private static final PathTemplate LIST_MEMBERS_LEGACY = PathTemplate.of("/teams/{team_id}/members");
+    private static final PathTemplate GET_MEMBER_LEGACY = PathTemplate.of("/teams/{team_id}/members/{username}");
+    private static final PathTemplate GET_MEMBERSHIP_FOR_USER_LEGACY =
+            PathTemplate.of("/teams/{team_id}/memberships/{username}");
+    private static final JsonType<List<GitHubOrganizationInvitation>> ORGANIZATION_INVITATION_LIST_TYPE =
             JsonTypes.listOf(GitHubOrganizationInvitation.class);
-    private static final JsonType<List<GitHubTeamMember>> MEMBERS_TYPE = JsonTypes.listOf(GitHubTeamMember.class);
+    private static final JsonType<List<GitHubTeamMember>> TEAM_MEMBER_LIST_TYPE =
+            JsonTypes.listOf(GitHubTeamMember.class);
+    private static final GitHubListSpec<GitHubOrganizationInvitation> ORGANIZATION_INVITATION_SPEC =
+            GitHubListSpec.pages(ORGANIZATION_INVITATION_LIST_TYPE);
+    private static final GitHubListSpec<GitHubTeamMember> TEAM_MEMBER_SPEC =
+            GitHubListSpec.pages(TEAM_MEMBER_LIST_TYPE);
 
-    /**
-     * Teams members resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubTeamsMembersApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List pending team invitations ({@code GET /orgs/{org}/teams/{team_slug}/invitations}).
+     * List pending invitations in org ({@code GET /orgs/{org}/teams/{team_slug}/invitations}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listPendingInvitations(String, String,
-     * GitHubPageRequest)}.
-     *
-     * @param org organization login
-     * @param slug team slug
-     * @return first HTTP page of invitations
-     * @throws IllegalArgumentException if {@code org} or {@code slug} is blank
+     * @param org the org
+     * @param teamSlug the team_slug
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubOrganizationInvitation> listPendingInvitations(final String org, final String slug)
+    public GitHubPage<GitHubOrganizationInvitation> listPendingInvitationsInOrg(final String org, final String teamSlug)
             throws IOException {
-        return listPendingInvitations(org, slug, GitHubPageRequest.byPage());
+        return listPendingInvitationsInOrg(org, teamSlug, GitHubPageRequest.byPage());
     }
 
     /**
-     * List pending team invitations ({@code GET /orgs/{org}/teams/{team_slug}/invitations}).
+     * List pending invitations in org ({@code GET /orgs/{org}/teams/{team_slug}/invitations}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization login
-     * @param slug team slug
-     * @param request pagination token
-     * @return first HTTP page of invitations
-     * @throws IllegalArgumentException if {@code org} or {@code slug} is blank, or {@code request} is a since or cursor
-     *     variant
+     * @param org the org
+     * @param teamSlug the team_slug
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubOrganizationInvitation> listPendingInvitations(
-            final String org, final String slug, final GitHubPageRequest request) throws IOException {
+    public GitHubPage<GitHubOrganizationInvitation> listPendingInvitationsInOrg(
+            final String org, final String teamSlug, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return pageList(ORG_TEAM_INVITATIONS, Map.of(), request, INVITATIONS_TYPE, org, slug);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(teamSlug, PARAM_TEAMSLUG);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(
+                LIST_PENDING_INVITATIONS_IN_ORG, Map.of(), request, ORGANIZATION_INVITATION_SPEC, org, teamSlug);
     }
 
     /**
-     * List team members ({@code GET /orgs/{org}/teams/{team_slug}/members}).
+     * List members in org ({@code GET /orgs/{org}/teams/{team_slug}/members}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listMembers(String, String, GitHubPageRequest)}.
-     *
-     * @param org organization login
-     * @param slug team slug
-     * @return first HTTP page of members
-     * @throws IllegalArgumentException if {@code org} or {@code slug} is blank
+     * @param org the org
+     * @param teamSlug the team_slug
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubTeamMember> listMembers(final String org, final String slug) throws IOException {
-        return listMembers(org, slug, GitHubListTeamMembersFilter.empty(), GitHubPageRequest.byPage());
+    public GitHubPage<GitHubTeamMember> listMembersInOrg(final String org, final String teamSlug) throws IOException {
+        return listMembersInOrg(org, teamSlug, GitHubListTeamMembersFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
-     * List team members ({@code GET /orgs/{org}/teams/{team_slug}/members}).
+     * List members in org ({@code GET /orgs/{org}/teams/{team_slug}/members}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listMembers(String, String, GitHubListTeamMembersFilter,
-     * GitHubPageRequest)}.
-     *
-     * @param org organization login
-     * @param slug team slug
-     * @param filter query filters
-     * @return first HTTP page of members
-     * @throws NullPointerException if {@code filter} is {@code null}
-     * @throws IllegalArgumentException if {@code org} or {@code slug} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubTeamMember> listMembers(
-            final String org, final String slug, final GitHubListTeamMembersFilter filter) throws IOException {
-        return listMembers(org, slug, filter, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List team members ({@code GET /orgs/{org}/teams/{team_slug}/members}).
-     *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param org organization login
-     * @param slug team slug
-     * @param request pagination token
-     * @return first HTTP page of members
-     * @throws IllegalArgumentException if {@code org} or {@code slug} is blank, or {@code request} is a since or cursor
-     *     variant
+     * @param org the org
+     * @param teamSlug the team_slug
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubTeamMember> listMembers(
-            final String org, final String slug, final GitHubPageRequest request) throws IOException {
-        return listMembers(org, slug, GitHubListTeamMembersFilter.empty(), request);
+    public GitHubPage<GitHubTeamMember> listMembersInOrg(
+            final String org, final String teamSlug, final GitHubPageRequest request) throws IOException {
+        return listMembersInOrg(org, teamSlug, GitHubListTeamMembersFilter.empty(), request);
     }
 
     /**
-     * List team members ({@code GET /orgs/{org}/teams/{team_slug}/members}).
+     * List members in org ({@code GET /orgs/{org}/teams/{team_slug}/members}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
+     * @param org the org
+     * @param teamSlug the team_slug
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubTeamMember> listMembersInOrg(
+            final String org, final String teamSlug, final GitHubListTeamMembersFilter filter) throws IOException {
+        return listMembersInOrg(org, teamSlug, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List members in org ({@code GET /orgs/{org}/teams/{team_slug}/members}).
      *
-     * @param org organization login
-     * @param slug team slug
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of members
-     * @throws IllegalArgumentException if {@code org} or {@code slug} is blank, or {@code request} is a since or cursor
-     *     variant
+     * @param org the org
+     * @param teamSlug the team_slug
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubTeamMember> listMembers(
+    public GitHubPage<GitHubTeamMember> listMembersInOrg(
             final String org,
-            final String slug,
+            final String teamSlug,
             final GitHubListTeamMembersFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(teamSlug, PARAM_TEAMSLUG);
+        requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(ORG_TEAM_MEMBERS, filter.toQueryParameters(), request, MEMBERS_TYPE, org, slug);
+        return pageList(LIST_MEMBERS_IN_ORG, filter.toQueryParameters(), request, TEAM_MEMBER_SPEC, org, teamSlug);
     }
 
     /**
-     * Get team membership for a user ({@code GET /orgs/{org}/teams/{team_slug}/memberships/{username}}).
+     * Get membership for user in org ({@code GET /orgs/{org}/teams/{team_slug}/memberships/{username}}).
      *
-     * <p>Returns {@link Optional#empty()} on HTTP 404.
-     *
-     * @param org organization login
-     * @param slug team slug
-     * @param username GitHub username
-     * @return the membership, or empty if the user is not a team member
-     * @throws IllegalArgumentException if {@code org}, {@code slug}, or {@code username} is blank
+     * @param org the org
+     * @param teamSlug the team_slug
+     * @param username the username
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code org}, {@code teamSlug} or {@code username} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty, not thrown)
-     */
-    public Optional<GitHubTeamMembership> getMembership(final String org, final String slug, final String username)
-            throws IOException {
-        return caller.fetchOrEmpty(get(ORG_TEAM_MEMBERSHIP, org, slug, username), GitHubTeamMembership.class);
-    }
-
-    /**
-     * Add or update team membership ({@code PUT /orgs/{org}/teams/{team_slug}/memberships/{username}}).
-     *
-     * @param org organization login
-     * @param slug team slug
-     * @param username GitHub username
-     * @return the membership
-     * @throws IllegalArgumentException if {@code org}, {@code slug}, or {@code username} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubTeamMembership upsertMembership(final String org, final String slug, final String username)
-            throws IOException {
-        return caller.fetch(put(ORG_TEAM_MEMBERSHIP, org, slug, username), GitHubTeamMembership.class);
+    public Optional<GitHubTeamMembership> getMembershipForUserInOrg(
+            final String org, final String teamSlug, final String username) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(teamSlug, PARAM_TEAMSLUG);
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.find(get(GET_MEMBERSHIP_FOR_USER_IN_ORG, org, teamSlug, username), GitHubTeamMembership.class);
     }
 
     /**
-     * Add or update team membership ({@code PUT /orgs/{org}/teams/{team_slug}/memberships/{username}}).
+     * Add or update membership for user in org ({@code PUT /orgs/{org}/teams/{team_slug}/memberships/{username}}).
      *
-     * @param org organization login
-     * @param slug team slug
-     * @param username GitHub username
-     * @param payload membership role
-     * @return the membership
-     * @throws IllegalArgumentException if {@code org}, {@code slug}, or {@code username} is blank
+     * @param org the org
+     * @param teamSlug the team_slug
+     * @param username the username
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org}, {@code teamSlug} or {@code username} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubTeamMembership upsertMembership(
-            final String org, final String slug, final String username, final GitHubUpsertTeamMembershipPayload payload)
+    public GitHubTeamMembership addOrUpdateMembershipForUserInOrg(
+            final String org,
+            final String teamSlug,
+            final String username,
+            final GitHubUpsertTeamMembershipPayload payload)
             throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(teamSlug, PARAM_TEAMSLUG);
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(payload, "payload");
         return caller.fetch(
-                caller.json(put(ORG_TEAM_MEMBERSHIP, org, slug, username), payload), GitHubTeamMembership.class);
+                caller.json(put(GET_MEMBERSHIP_FOR_USER_IN_ORG, org, teamSlug, username), payload),
+                GitHubTeamMembership.class);
     }
 
     /**
-     * Remove team membership ({@code DELETE /orgs/{org}/teams/{team_slug}/memberships/{username}}).
+     * Add or update membership for user in org ({@code PUT /orgs/{org}/teams/{team_slug}/memberships/{username}}).
      *
-     * @param org organization login
-     * @param slug team slug
-     * @param username GitHub username
-     * @throws IllegalArgumentException if {@code org}, {@code slug}, or {@code username} is blank
+     * @param org the org
+     * @param teamSlug the team_slug
+     * @param username the username
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org}, {@code teamSlug} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public void removeMembership(final String org, final String slug, final String username) throws IOException {
-        caller.send(delete(ORG_TEAM_MEMBERSHIP, org, slug, username));
+    public GitHubTeamMembership addOrUpdateMembershipForUserInOrg(
+            final String org, final String teamSlug, final String username) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(teamSlug, PARAM_TEAMSLUG);
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.fetch(put(GET_MEMBERSHIP_FOR_USER_IN_ORG, org, teamSlug, username), GitHubTeamMembership.class);
     }
 
     /**
-     * List pending team invitations (legacy) ({@code GET /teams/{team_id}/invitations}).
+     * Remove membership for user in org ({@code DELETE /orgs/{org}/teams/{team_slug}/memberships/{username}}).
      *
-     * <p><strong>Legacy.</strong> Prefer {@link #listPendingInvitations(String, String)}.
-     *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listPendingInvitationsLegacy(long, GitHubPageRequest)}.
-     *
-     * @param teamId team id
-     * @return first HTTP page of invitations
+     * @param org the org
+     * @param teamSlug the team_slug
+     * @param username the username
+     * @throws IllegalArgumentException if {@code org}, {@code teamSlug} or {@code username} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
+     */
+    public void removeMembershipForUserInOrg(final String org, final String teamSlug, final String username)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(teamSlug, PARAM_TEAMSLUG);
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(delete(GET_MEMBERSHIP_FOR_USER_IN_ORG, org, teamSlug, username));
+    }
+
+    /**
+     * List pending invitations legacy ({@code GET /teams/{team_id}/invitations}).
+     *
+     * @param teamId the team_id
+     * @return the first page; the others are requested when they are asked for
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated(since = DEPRECATED_SINCE)
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated(since = SINCE_2020_01_21)
     public GitHubPage<GitHubOrganizationInvitation> listPendingInvitationsLegacy(final long teamId) throws IOException {
         return listPendingInvitationsLegacy(teamId, GitHubPageRequest.byPage());
     }
 
     /**
-     * List pending team invitations (legacy) ({@code GET /teams/{team_id}/invitations}).
+     * List pending invitations legacy ({@code GET /teams/{team_id}/invitations}).
      *
-     * <p><strong>Legacy.</strong> Prefer {@link #listPendingInvitations(String, String, GitHubPageRequest)}.
-     *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param teamId team id
-     * @param request pagination token
-     * @return first HTTP page of invitations
-     * @throws IllegalArgumentException if {@code request} is a since or cursor variant
+     * @param teamId the team_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated(since = DEPRECATED_SINCE)
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    @Deprecated(since = SINCE_2020_01_21)
     public GitHubPage<GitHubOrganizationInvitation> listPendingInvitationsLegacy(
             final long teamId, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(TEAM_INVITATIONS, Map.of(), request, INVITATIONS_TYPE, teamId);
+        return pageList(LIST_PENDING_INVITATIONS_LEGACY, Map.of(), request, ORGANIZATION_INVITATION_SPEC, teamId);
     }
 
     /**
-     * List team members (legacy) ({@code GET /teams/{team_id}/members}).
+     * List members legacy ({@code GET /teams/{team_id}/members}).
      *
-     * <p><strong>Legacy.</strong> Prefer {@link #listMembers(String, String)}.
-     *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listMembersLegacy(long, GitHubPageRequest)}.
-     *
-     * @param teamId team id
-     * @return first HTTP page of members
+     * @param teamId the team_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated(since = DEPRECATED_SINCE)
+    @Deprecated(since = SINCE_2020_01_21)
     public GitHubPage<GitHubTeamMember> listMembersLegacy(final long teamId) throws IOException {
         return listMembersLegacy(teamId, GitHubListTeamMembersFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
-     * List team members (legacy) ({@code GET /teams/{team_id}/members}).
+     * List members legacy ({@code GET /teams/{team_id}/members}).
      *
-     * <p><strong>Legacy.</strong> Prefer {@link #listMembers(String, String, GitHubListTeamMembersFilter)}.
-     *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listMembersLegacy(long, GitHubListTeamMembersFilter,
-     * GitHubPageRequest)}.
-     *
-     * @param teamId team id
-     * @param filter query filters
-     * @return first HTTP page of members
-     * @throws NullPointerException if {@code filter} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
-     * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
-     */
-    @Deprecated(since = DEPRECATED_SINCE)
-    public GitHubPage<GitHubTeamMember> listMembersLegacy(final long teamId, final GitHubListTeamMembersFilter filter)
-            throws IOException {
-        return listMembersLegacy(teamId, filter, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List team members (legacy) ({@code GET /teams/{team_id}/members}).
-     *
-     * <p><strong>Legacy.</strong> Prefer {@link #listMembers(String, String, GitHubPageRequest)}.
-     *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param teamId team id
-     * @param request pagination token
-     * @return first HTTP page of members
-     * @throws IllegalArgumentException if {@code request} is a since or cursor variant
+     * @param teamId the team_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated(since = DEPRECATED_SINCE)
+    @Deprecated(since = SINCE_2020_01_21)
     public GitHubPage<GitHubTeamMember> listMembersLegacy(final long teamId, final GitHubPageRequest request)
             throws IOException {
         return listMembersLegacy(teamId, GitHubListTeamMembersFilter.empty(), request);
     }
 
     /**
-     * List team members (legacy) ({@code GET /teams/{team_id}/members}).
+     * List members legacy ({@code GET /teams/{team_id}/members}).
      *
-     * <p><strong>Legacy.</strong> Prefer {@link #listMembers(String, String, GitHubListTeamMembersFilter,
-     * GitHubPageRequest)}.
+     * @param teamId the team_id
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @deprecated Deprecated in the API description.
+     */
+    @Deprecated(since = SINCE_2020_01_21)
+    public GitHubPage<GitHubTeamMember> listMembersLegacy(final long teamId, final GitHubListTeamMembersFilter filter)
+            throws IOException {
+        return listMembersLegacy(teamId, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List members legacy ({@code GET /teams/{team_id}/members}).
      *
-     * <p>Accepts {@link io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest} and
-     * {@link io.github.piotr_janczukowicz.github.pagination.GitHubNoneRequest} only.
-     *
-     * @param teamId team id
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of members
-     * @throws IllegalArgumentException if {@code request} is a since or cursor variant
+     * @param teamId the team_id
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated(since = DEPRECATED_SINCE)
+    @Deprecated(since = SINCE_2020_01_21)
     public GitHubPage<GitHubTeamMember> listMembersLegacy(
             final long teamId, final GitHubListTeamMembersFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
+        requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(TEAM_MEMBERS, filter.toQueryParameters(), request, MEMBERS_TYPE, teamId);
+        return pageList(LIST_MEMBERS_LEGACY, filter.toQueryParameters(), request, TEAM_MEMBER_SPEC, teamId);
     }
 
     /**
-     * Check team membership for a user (legacy) ({@code GET /teams/{team_id}/members/{username}}).
+     * Get member legacy ({@code GET /teams/{team_id}/members/{username}}).
      *
-     * <p><strong>Legacy.</strong> Returns {@code true} on HTTP 2xx and {@code false} on HTTP 404.
-     *
-     * @param teamId team id
-     * @param username GitHub username
-     * @return whether the user is a team member
-     * @throws IllegalArgumentException if {@code username} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields false)
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
-     */
-    @Deprecated(since = DEPRECATED_SINCE)
-    public boolean isMemberLegacy(final long teamId, final String username) throws IOException {
-        return caller.isExisting(get(TEAM_MEMBER, teamId, username));
-    }
-
-    /**
-     * Add a team member (legacy) ({@code PUT /teams/{team_id}/members/{username}}).
-     *
-     * <p><strong>Legacy.</strong>
-     *
-     * @param teamId team id
-     * @param username GitHub username
+     * @param teamId the team_id
+     * @param username the username
+     * @return whether the resource exists
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated(since = DEPRECATED_SINCE)
+    @Deprecated(since = SINCE_2020_01_21)
+    public boolean getMemberLegacy(final long teamId, final String username) throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.exists(get(GET_MEMBER_LEGACY, teamId, username));
+    }
+
+    /**
+     * Add member legacy ({@code PUT /teams/{team_id}/members/{username}}).
+     *
+     * @param teamId the team_id
+     * @param username the username
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @deprecated Deprecated in the API description.
+     */
+    @Deprecated(since = SINCE_2020_01_21)
     public void addMemberLegacy(final long teamId, final String username) throws IOException {
-        caller.send(put(TEAM_MEMBER, teamId, username));
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(put(GET_MEMBER_LEGACY, teamId, username));
     }
 
     /**
-     * Remove a team member (legacy) ({@code DELETE /teams/{team_id}/members/{username}}).
+     * Remove member legacy ({@code DELETE /teams/{team_id}/members/{username}}).
      *
-     * <p><strong>Legacy.</strong>
-     *
-     * @param teamId team id
-     * @param username GitHub username
+     * @param teamId the team_id
+     * @param username the username
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated(since = DEPRECATED_SINCE)
+    @Deprecated(since = SINCE_2020_01_21)
     public void removeMemberLegacy(final long teamId, final String username) throws IOException {
-        caller.send(delete(TEAM_MEMBER, teamId, username));
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(delete(GET_MEMBER_LEGACY, teamId, username));
     }
 
     /**
-     * Get team membership for a user (legacy) ({@code GET /teams/{team_id}/memberships/{username}}).
+     * Get membership for user legacy ({@code GET /teams/{team_id}/memberships/{username}}).
      *
-     * <p><strong>Legacy.</strong> Prefer {@link #getMembership(String, String, String)}.
-     *
-     * <p>Returns {@link Optional#empty()} on HTTP 404.
-     *
-     * @param teamId team id
-     * @param username GitHub username
-     * @return the membership, or empty if the user is not a team member
+     * @param teamId the team_id
+     * @param username the username
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty, not thrown)
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
-     */
-    @Deprecated(since = DEPRECATED_SINCE)
-    public Optional<GitHubTeamMembership> getMembershipLegacy(final long teamId, final String username)
-            throws IOException {
-
-        return caller.fetchOrEmpty(get(TEAM_MEMBERSHIP, teamId, username), GitHubTeamMembership.class);
-    }
-
-    /**
-     * Add or update team membership (legacy) ({@code PUT /teams/{team_id}/memberships/{username}}).
-     *
-     * <p><strong>Legacy.</strong> Prefer {@link #upsertMembership(String, String, String)}.
-     *
-     * @param teamId team id
-     * @param username GitHub username
-     * @return the membership
-     * @throws IllegalArgumentException if {@code username} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated(since = DEPRECATED_SINCE)
-    public GitHubTeamMembership upsertMembershipLegacy(final long teamId, final String username) throws IOException {
-        return caller.fetch(put(TEAM_MEMBERSHIP, teamId, username), GitHubTeamMembership.class);
+    @Deprecated(since = SINCE_2020_01_21)
+    public Optional<GitHubTeamMembership> getMembershipForUserLegacy(final long teamId, final String username)
+            throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.find(get(GET_MEMBERSHIP_FOR_USER_LEGACY, teamId, username), GitHubTeamMembership.class);
     }
 
     /**
-     * Add or update team membership (legacy) ({@code PUT /teams/{team_id}/memberships/{username}}).
+     * Add or update membership for user legacy ({@code PUT /teams/{team_id}/memberships/{username}}).
      *
-     * <p><strong>Legacy.</strong> Prefer {@link #upsertMembership(String, String, String,
-     * GitHubUpsertTeamMembershipPayload)}.
-     *
-     * @param teamId team id
-     * @param username GitHub username
-     * @param payload membership role
-     * @return the membership
+     * @param teamId the team_id
+     * @param username the username
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is HTTP 404
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated(since = DEPRECATED_SINCE)
-    public GitHubTeamMembership upsertMembershipLegacy(
+    @Deprecated(since = SINCE_2020_01_21)
+    public GitHubTeamMembership addOrUpdateMembershipForUserLegacy(
             final long teamId, final String username, final GitHubUpsertTeamMembershipPayload payload)
             throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(put(TEAM_MEMBERSHIP, teamId, username), payload), GitHubTeamMembership.class);
+        requireNotBlank(username, PARAM_USERNAME);
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(put(GET_MEMBERSHIP_FOR_USER_LEGACY, teamId, username), payload),
+                GitHubTeamMembership.class);
     }
 
     /**
-     * Remove team membership (legacy) ({@code DELETE /teams/{team_id}/memberships/{username}}).
+     * Add or update membership for user legacy ({@code PUT /teams/{team_id}/memberships/{username}}).
      *
-     * <p><strong>Legacy.</strong> Prefer {@link #removeMembership(String, String, String)}.
-     *
-     * @param teamId team id
-     * @param username GitHub username
+     * @param teamId the team_id
+     * @param username the username
+     * @return the resource
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @deprecated Endpoint closing down notice: this endpoint route is closing down and will be removed from the Teams
-     *     API. Deprecation date {@code 2020-01-21}; removal date {@code 2021-02-01}.
+     * @deprecated Deprecated in the API description.
      */
-    @Deprecated(since = DEPRECATED_SINCE)
-    public void removeMembershipLegacy(final long teamId, final String username) throws IOException {
-        caller.send(delete(TEAM_MEMBERSHIP, teamId, username));
+    @Deprecated(since = SINCE_2020_01_21)
+    public GitHubTeamMembership addOrUpdateMembershipForUserLegacy(final long teamId, final String username)
+            throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        return caller.fetch(put(GET_MEMBERSHIP_FOR_USER_LEGACY, teamId, username), GitHubTeamMembership.class);
+    }
+
+    /**
+     * Remove membership for user legacy ({@code DELETE /teams/{team_id}/memberships/{username}}).
+     *
+     * @param teamId the team_id
+     * @param username the username
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @deprecated Deprecated in the API description.
+     */
+    @Deprecated(since = SINCE_2020_01_21)
+    public void removeMembershipForUserLegacy(final long teamId, final String username) throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(delete(GET_MEMBERSHIP_FOR_USER_LEGACY, teamId, username));
     }
 }

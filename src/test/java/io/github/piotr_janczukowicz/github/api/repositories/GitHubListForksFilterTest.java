@@ -10,26 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubListForksFilterTest {
 
     @Test
-    void empty_shouldReturnNullSort_whenCalled() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListForksFilter filter = GitHubListForksFilterBuilder.builder()
+                .sort(GitHubRepoForksSort.NEWEST)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("sort", "newest"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
         final GitHubListForksFilter filter = GitHubListForksFilter.empty();
 
-        assertThat(filter.sort()).isNull();
-    }
-
-    @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenSortNull() {
-        final Map<String, String> query = GitHubListForksFilter.empty().toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldReturnSort_whenSortSet() {
-        final Map<String, String> query = GitHubListForksFilterBuilder.builder()
-                .sort(GitHubRepoForksSort.STARGAZERS)
-                .build()
-                .toQueryParameters();
-
-        assertThat(query).containsEntry("sort", "stargazers");
     }
 }

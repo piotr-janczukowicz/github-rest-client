@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1user~1memberships~1orgs~1{org}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "state": "active"
+      }
+    }
+  ]
+}

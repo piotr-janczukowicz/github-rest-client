@@ -1,340 +1,369 @@
 package io.github.piotr_janczukowicz.github.api.agentautomations;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LINK;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.acceptedJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.agentAutomationsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.linkNext;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
-import io.github.piotr_janczukowicz.test.TestClients;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubAgentAutomationApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String AUTOMATION_ID = "automation-1";
-    private static final String AUTOMATIONS_PATH = "/agents/automations";
-    private static final String REPO_AUTOMATIONS_PATH = "/agents/repos/octocat/Hello-World/automations";
-    private static final String REPO_AUTOMATION_PATH = "/agents/repos/octocat/Hello-World/automations/automation-1";
-    private static final String AVAILABLE_TOOLS_PATH = "/agents/repos/octocat/Hello-World/automations/available-tools";
-    private static final String AVAILABLE_TRIGGERS_PATH =
-            "/agents/repos/octocat/Hello-World/automations/available-triggers";
-    private static final String AUTOMATION_REVISIONS_PATH =
-            "/agents/repos/octocat/Hello-World/automations/automation-1/revisions";
-    private static final String AUTOMATION_REVISION_PATH =
-            "/agents/repos/octocat/Hello-World/automations/automation-1/revisions/revision-1";
-    private static final String AUTOMATION_TASKS_PATH =
-            "/agents/repos/octocat/Hello-World/automations/automation-1/tasks";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listAutomations_shouldReturnAutomations_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                AUTOMATIONS_PATH,
-                okJson(listJsonBytes(GitHubAgentAutomationApiIntegrationTest.class, "list-automations-item.json")));
-
-        final GitHubPage<GitHubListAutomationsItem> page;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            page = automations.api().listAutomations();
+    private static <R> R call(final IoFunction<GitHubAgentAutomationApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubAgentAutomationApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items()).containsExactly(AgentAutomationsCatalogFixtures.listAutomationsItem());
-        HTTP.verifyRequested(GET, AUTOMATIONS_PATH);
-        HTTP.verifyQueryParam(GET, AUTOMATIONS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, AUTOMATIONS_PATH, "per_page", "100");
+    private static void run(final IoConsumer<GitHubAgentAutomationApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubAgentAutomationApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void listAutomations_shouldFollowLinkNext_whenNextPagePresent() throws Exception {
+    void listAutomations_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                AUTOMATIONS_PATH,
-                okJson(listJsonBytes(GitHubAgentAutomationApiIntegrationTest.class, "list-automations-item.json"))
-                        .header(LINK, linkNext(HTTP.uri(AUTOMATIONS_PATH + "?page=2&" + TestClients.perPageQuery()))),
-                okJson(listJsonBytes(GitHubAgentAutomationApiIntegrationTest.class, "list-automations-item.json")));
+                "/agents/automations",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(GitHubListAutomationsItem.class, "list-automations-item.json")
+                                + "]")
+                        .header("Link", "<" + base + "/agents/automations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubListAutomationsItem.class, "list-automations-item.json") + "]"));
 
-        final GitHubPage<GitHubListAutomationsItem> first;
-        final Optional<GitHubPage<GitHubListAutomationsItem>> second;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            first = automations.api().listAutomations();
-            second = first.next();
-        }
+        final List<GitHubListAutomationsItem> items =
+                call(api -> api.listAutomations().all());
 
-        assertSoftly(softly -> {
-            softly.assertThat(first.items()).containsExactly(AgentAutomationsCatalogFixtures.listAutomationsItem());
-            softly.assertThat(second).isPresent();
-            softly.assertThat(second.orElseThrow().items())
-                    .containsExactly(AgentAutomationsCatalogFixtures.listAutomationsItem());
-        });
-        HTTP.verifyRequested(GET, AUTOMATIONS_PATH, 2);
+        assertThat(items)
+                .containsExactly(
+                        AgentAutomationsCatalogFixtures.listAutomationsItem(),
+                        AgentAutomationsCatalogFixtures.listAutomationsItem());
+        HTTP.verifyRequested(GET, "/agents/automations", 2);
     }
 
     @Test
-    void listAutomations_shouldSendPageAndPerPage_whenCustomGitHubPageNumberRequest() throws Exception {
+    void listRepoAutomations_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                AUTOMATIONS_PATH,
-                okJson(listJsonBytes(GitHubAgentAutomationApiIntegrationTest.class, "list-automations-item.json")));
+                "/agents/repos/owner/repo/automations",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubListRepoAutomationsResponse.class, "list-repo-automations-response.json"))
+                        .header("Link", "<" + base + "/agents/repos/owner/repo/automations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubListRepoAutomationsResponse.class, "list-repo-automations-response.json")));
 
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            automations.api().listAutomations(GitHubPageNumberRequest.of(2, 10));
-        }
+        final List<GitHubListRepoAutomationsAutomation> items =
+                call(api -> api.listRepoAutomations("owner", "repo").all());
 
-        HTTP.verifyQueryParam(GET, AUTOMATIONS_PATH, "page", "2");
-        HTTP.verifyQueryParam(GET, AUTOMATIONS_PATH, "per_page", "10");
+        final List<GitHubListRepoAutomationsAutomation> once =
+                AgentAutomationsCatalogFixtures.listRepoAutomationsResponse().automations();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations", 2);
     }
 
     @Test
-    void listAvailableRepoAutomationTools_shouldReturnTools_whenResponseIsOk() throws Exception {
+    void createRepoAutomation_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/agents/repos/owner/repo/automations",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCreateRepoAutomationResponse.class, "create-repo-automation-response.json")));
+
+        final GitHubCreateRepoAutomationResponse result = call(api -> api.createRepoAutomation(
+                "owner", "repo", AgentAutomationsCatalogFixtures.createRepoAutomationPayload()));
+
+        assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.createRepoAutomationResponse());
+        HTTP.verifyRequested(POST, "/agents/repos/owner/repo/automations");
+        HTTP.verifyBody(
+                POST,
+                "/agents/repos/owner/repo/automations",
+                GitHubApiStubSupport.json(AgentAutomationsCatalogFixtures.createRepoAutomationPayload()));
+        HTTP.verifyHeader(POST, "/agents/repos/owner/repo/automations", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createRepoAutomation_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/agents/repos/owner/repo/automations", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentAutomationApi, Object> request = api -> api.createRepoAutomation(
+                "owner", "repo", AgentAutomationsCatalogFixtures.createRepoAutomationPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/agents/repos/owner/repo/automations");
+    }
+
+    @Test
+    void listAvailableRepoAutomationTools_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                AVAILABLE_TOOLS_PATH,
-                okJson(jsonBytes(
-                        GitHubAgentAutomationApiIntegrationTest.class,
+                "/agents/repos/owner/repo/automations/available-tools",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubListAvailableRepoAutomationToolsResponse.class,
                         "list-available-repo-automation-tools-response.json")));
 
-        final GitHubListAvailableRepoAutomationToolsResponse tools;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            tools = automations.api().listAvailableRepoAutomationTools(OWNER, REPO);
-        }
+        final GitHubListAvailableRepoAutomationToolsResponse result =
+                call(api -> api.listAvailableRepoAutomationTools("owner", "repo"));
 
-        assertThat(tools).isEqualTo(AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponse());
-        HTTP.verifyRequested(GET, AVAILABLE_TOOLS_PATH);
+        assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponse());
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/available-tools");
+        HTTP.verifyAbsentBody(GET, "/agents/repos/owner/repo/automations/available-tools");
     }
 
     @Test
-    void listAvailableRepoAutomationTriggers_shouldReturnTriggers_whenResponseIsOk() throws Exception {
+    void listAvailableRepoAutomationTools_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/agents/repos/owner/repo/automations/available-tools", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentAutomationApi, Object> request =
+                api -> api.listAvailableRepoAutomationTools("owner", "repo");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/available-tools");
+    }
+
+    @Test
+    void listAvailableRepoAutomationTriggers_shouldReturnTheItems_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                AVAILABLE_TRIGGERS_PATH,
-                okJson(listJsonBytes(
-                        GitHubAgentAutomationApiIntegrationTest.class,
-                        "list-available-repo-automation-triggers-item.json")));
+                "/agents/repos/owner/repo/automations/available-triggers",
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(
+                                GitHubListAvailableRepoAutomationTriggersItem.class,
+                                "list-available-repo-automation-triggers-item.json")
+                        + "]"));
 
-        final List<GitHubListAvailableRepoAutomationTriggersItem> triggers;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            triggers = automations.api().listAvailableRepoAutomationTriggers(OWNER, REPO);
-        }
+        final List<GitHubListAvailableRepoAutomationTriggersItem> result =
+                call(api -> api.listAvailableRepoAutomationTriggers("owner", "repo"));
 
-        assertThat(triggers).containsExactly(AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItem());
-        HTTP.verifyRequested(GET, AVAILABLE_TRIGGERS_PATH);
+        assertThat(result).containsExactly(AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItem());
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/available-triggers");
+        HTTP.verifyAbsentBody(GET, "/agents/repos/owner/repo/automations/available-triggers");
     }
 
     @Test
-    void listRepoAutomationTasks_shouldReturnTasks_whenResponseIsOk() throws Exception {
+    void getRepoAutomation_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                AUTOMATION_TASKS_PATH,
-                okJson(jsonBytes(
-                        GitHubAgentAutomationApiIntegrationTest.class, "list-repo-automation-tasks-response.json")));
+                "/agents/repos/owner/repo/automations/automation_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubGetRepoAutomationResponse.class, "get-repo-automation-response.json")));
 
-        final GitHubPage<GitHubListRepoAutomationTasksTask> page;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            page = automations.api().listRepoAutomationTasks(OWNER, REPO, AUTOMATION_ID);
-        }
+        final Optional<GitHubGetRepoAutomationResponse> result =
+                call(api -> api.getRepoAutomation("owner", "repo", "automation_id"));
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(AgentAutomationsCatalogFixtures.listRepoAutomationTasksResponse()
-                        .tasks());
-        HTTP.verifyRequested(GET, AUTOMATION_TASKS_PATH);
-        HTTP.verifyQueryParam(GET, AUTOMATION_TASKS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, AUTOMATION_TASKS_PATH, "per_page", "100");
+        assertThat(result).contains(AgentAutomationsCatalogFixtures.getRepoAutomationResponse());
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/automation_id");
+        HTTP.verifyAbsentBody(GET, "/agents/repos/owner/repo/automations/automation_id");
     }
 
     @Test
-    void createRepoAutomationTask_shouldReturnAcceptedRun_whenResponseIsAccepted() throws Exception {
-        HTTP.stub(
-                POST,
-                AUTOMATION_TASKS_PATH,
-                acceptedJson(jsonBytes(
-                        GitHubAgentAutomationApiIntegrationTest.class, "create-repo-automation-task-response.json")));
+    void getRepoAutomation_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/agents/repos/owner/repo/automations/automation_id", GitHubApiStubSupport.notFound());
 
-        final GitHubCreateRepoAutomationTaskResponse accepted;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            accepted = automations
-                    .api()
-                    .createRepoAutomationTask(
-                            OWNER,
-                            REPO,
-                            AUTOMATION_ID,
-                            AgentAutomationsCatalogFixtures.createRepoAutomationTaskPayload());
-        }
+        final Optional<GitHubGetRepoAutomationResponse> result =
+                call(api -> api.getRepoAutomation("owner", "repo", "automation_id"));
 
-        assertThat(accepted).isEqualTo(AgentAutomationsCatalogFixtures.createRepoAutomationTaskResponse());
-        HTTP.verifyRequested(POST, AUTOMATION_TASKS_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/automation_id");
     }
 
     @Test
-    void listRepoAutomations_shouldReturnAutomations_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                REPO_AUTOMATIONS_PATH,
-                okJson(jsonBytes(
-                        GitHubAgentAutomationApiIntegrationTest.class, "list-repo-automations-response.json")));
-
-        final GitHubPage<GitHubListRepoAutomationsAutomation> page;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            page = automations.api().listRepoAutomations(OWNER, REPO);
-        }
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items())
-                    .containsExactlyElementsOf(AgentAutomationsCatalogFixtures.listRepoAutomationsResponse()
-                            .automations());
-            softly.assertThat(page.totalCount()).isEqualTo(1);
-        });
-        HTTP.verifyRequested(GET, REPO_AUTOMATIONS_PATH);
-        HTTP.verifyQueryParam(GET, REPO_AUTOMATIONS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, REPO_AUTOMATIONS_PATH, "per_page", "100");
-    }
-
-    @Test
-    void createRepoAutomation_shouldReturnAutomation_whenResponseIsCreated() throws Exception {
-        HTTP.stub(
-                POST,
-                REPO_AUTOMATIONS_PATH,
-                createdJson(jsonBytes(
-                        GitHubAgentAutomationApiIntegrationTest.class, "create-repo-automation-response.json")));
-
-        final GitHubCreateRepoAutomationResponse automation;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            automation = automations
-                    .api()
-                    .createRepoAutomation(OWNER, REPO, AgentAutomationsCatalogFixtures.createRepoAutomationPayload());
-        }
-
-        assertThat(automation).isEqualTo(AgentAutomationsCatalogFixtures.createRepoAutomationResponse());
-        HTTP.verifyRequested(POST, REPO_AUTOMATIONS_PATH);
-    }
-
-    @Test
-    void getRepoAutomation_shouldReturnAutomation_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                REPO_AUTOMATION_PATH,
-                okJson(jsonBytes(GitHubAgentAutomationApiIntegrationTest.class, "get-repo-automation-response.json")));
-
-        final Optional<GitHubGetRepoAutomationResponse> automation;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            automation = automations.api().getRepoAutomation(OWNER, REPO, AUTOMATION_ID);
-        }
-
-        assertThat(automation).contains(AgentAutomationsCatalogFixtures.getRepoAutomationResponse());
-        HTTP.verifyRequested(GET, REPO_AUTOMATION_PATH);
-    }
-
-    @Test
-    void getRepoAutomation_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, REPO_AUTOMATION_PATH, notFound());
-
-        final Optional<GitHubGetRepoAutomationResponse> automation;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            automation = automations.api().getRepoAutomation(OWNER, REPO, AUTOMATION_ID);
-        }
-
-        assertThat(automation).isEmpty();
-    }
-
-    @Test
-    void editRepoAutomation_shouldReturnAutomation_whenResponseIsOk() throws Exception {
+    void editRepoAutomation_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                REPO_AUTOMATION_PATH,
-                okJson(jsonBytes(GitHubAgentAutomationApiIntegrationTest.class, "edit-repo-automation-response.json")));
+                "/agents/repos/owner/repo/automations/automation_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubEditRepoAutomationResponse.class, "edit-repo-automation-response.json")));
 
-        final GitHubEditRepoAutomationResponse automation;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            automation = automations
-                    .api()
-                    .editRepoAutomation(
-                            OWNER, REPO, AUTOMATION_ID, AgentAutomationsCatalogFixtures.editRepoAutomationPayload());
-        }
+        final GitHubEditRepoAutomationResponse result = call(api -> api.editRepoAutomation(
+                "owner", "repo", "automation_id", AgentAutomationsCatalogFixtures.editRepoAutomationPayload()));
 
-        assertThat(automation).isEqualTo(AgentAutomationsCatalogFixtures.editRepoAutomationResponse());
-        HTTP.verifyRequested(PATCH, REPO_AUTOMATION_PATH);
+        assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.editRepoAutomationResponse());
+        HTTP.verifyRequested(PATCH, "/agents/repos/owner/repo/automations/automation_id");
+        HTTP.verifyBody(
+                PATCH,
+                "/agents/repos/owner/repo/automations/automation_id",
+                GitHubApiStubSupport.json(AgentAutomationsCatalogFixtures.editRepoAutomationPayload()));
+        HTTP.verifyHeader(
+                PATCH, "/agents/repos/owner/repo/automations/automation_id", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteRepoAutomation_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, REPO_AUTOMATION_PATH, noContent());
+    void editRepoAutomation_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/agents/repos/owner/repo/automations/automation_id", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentAutomationApi, Object> request = api -> api.editRepoAutomation(
+                "owner", "repo", "automation_id", AgentAutomationsCatalogFixtures.editRepoAutomationPayload());
 
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            automations.api().deleteRepoAutomation(OWNER, REPO, AUTOMATION_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, REPO_AUTOMATION_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/agents/repos/owner/repo/automations/automation_id");
     }
 
     @Test
-    void listAutomationRevisions_shouldReturnRevisions_whenResponseIsOk() throws Exception {
+    void deleteRepoAutomation_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/agents/repos/owner/repo/automations/automation_id", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteRepoAutomation("owner", "repo", "automation_id"));
+
+        HTTP.verifyRequested(DELETE, "/agents/repos/owner/repo/automations/automation_id");
+        HTTP.verifyAbsentBody(DELETE, "/agents/repos/owner/repo/automations/automation_id");
+    }
+
+    @Test
+    void deleteRepoAutomation_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/agents/repos/owner/repo/automations/automation_id", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentAutomationApi> request =
+                api -> api.deleteRepoAutomation("owner", "repo", "automation_id");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/agents/repos/owner/repo/automations/automation_id");
+    }
+
+    @Test
+    void listAutomationRevisions_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                AUTOMATION_REVISIONS_PATH,
-                okJson(jsonBytes(
-                        GitHubAgentAutomationApiIntegrationTest.class, "list-automation-revisions-response.json")));
+                "/agents/repos/owner/repo/automations/automation_id/revisions",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubListAutomationRevisionsResponse.class, "list-automation-revisions-response.json"))
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/agents/repos/owner/repo/automations/automation_id/revisions?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubListAutomationRevisionsResponse.class, "list-automation-revisions-response.json")));
 
-        final GitHubPage<GitHubListAutomationRevisionsRevision> page;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            page = automations.api().listAutomationRevisions(OWNER, REPO, AUTOMATION_ID);
-        }
+        final List<GitHubListAutomationRevisionsRevision> items = call(api ->
+                api.listAutomationRevisions("owner", "repo", "automation_id").all());
 
-        assertThat(page.items())
-                .containsExactlyElementsOf(AgentAutomationsCatalogFixtures.listAutomationRevisionsResponse()
-                        .revisions());
-        HTTP.verifyRequested(GET, AUTOMATION_REVISIONS_PATH);
-        HTTP.verifyQueryParam(GET, AUTOMATION_REVISIONS_PATH, "per_page", "100");
+        final List<GitHubListAutomationRevisionsRevision> once =
+                AgentAutomationsCatalogFixtures.listAutomationRevisionsResponse()
+                        .revisions();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/automation_id/revisions", 2);
     }
 
     @Test
-    void getAutomationRevision_shouldReturnRevision_whenResponseIsOk() throws Exception {
+    void getAutomationRevision_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                AUTOMATION_REVISION_PATH,
-                okJson(jsonBytes(
-                        GitHubAgentAutomationApiIntegrationTest.class, "get-automation-revision-response.json")));
+                "/agents/repos/owner/repo/automations/automation_id/revisions/revision_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubGetAutomationRevisionResponse.class, "get-automation-revision-response.json")));
 
-        final Optional<GitHubGetAutomationRevisionResponse> revision;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            revision = automations.api().getAutomationRevision(OWNER, REPO, AUTOMATION_ID, "revision-1");
-        }
+        final Optional<GitHubGetAutomationRevisionResponse> result =
+                call(api -> api.getAutomationRevision("owner", "repo", "automation_id", "revision_id"));
 
-        assertThat(revision).contains(AgentAutomationsCatalogFixtures.getAutomationRevisionResponse());
-        HTTP.verifyRequested(GET, AUTOMATION_REVISION_PATH);
+        assertThat(result).contains(AgentAutomationsCatalogFixtures.getAutomationRevisionResponse());
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/automation_id/revisions/revision_id");
+        HTTP.verifyAbsentBody(GET, "/agents/repos/owner/repo/automations/automation_id/revisions/revision_id");
     }
 
     @Test
-    void getAutomationRevision_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, AUTOMATION_REVISION_PATH, notFound());
+    void getAutomationRevision_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(
+                GET,
+                "/agents/repos/owner/repo/automations/automation_id/revisions/revision_id",
+                GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubGetAutomationRevisionResponse> revision;
-        try (final GitHubApiWireMockSupport.AgentAutomationsApiClient automations = agentAutomationsApi(HTTP)) {
-            revision = automations.api().getAutomationRevision(OWNER, REPO, AUTOMATION_ID, "revision-1");
-        }
+        final Optional<GitHubGetAutomationRevisionResponse> result =
+                call(api -> api.getAutomationRevision("owner", "repo", "automation_id", "revision_id"));
 
-        assertThat(revision).isEmpty();
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/automation_id/revisions/revision_id");
+    }
+
+    @Test
+    void listRepoAutomationTasks_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/agents/repos/owner/repo/automations/automation_id/tasks",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubListRepoAutomationTasksResponse.class,
+                                "list-repo-automation-tasks-response.json"))
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/agents/repos/owner/repo/automations/automation_id/tasks?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubListRepoAutomationTasksResponse.class, "list-repo-automation-tasks-response.json")));
+
+        final List<GitHubListRepoAutomationTasksTask> items = call(api ->
+                api.listRepoAutomationTasks("owner", "repo", "automation_id").all());
+
+        final List<GitHubListRepoAutomationTasksTask> once =
+                AgentAutomationsCatalogFixtures.listRepoAutomationTasksResponse()
+                        .tasks();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/automation_id/tasks", 2);
+    }
+
+    @Test
+    void createRepoAutomationTask_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/agents/repos/owner/repo/automations/automation_id/tasks",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCreateRepoAutomationTaskResponse.class, "create-repo-automation-task-response.json")));
+
+        final GitHubCreateRepoAutomationTaskResponse result = call(api -> api.createRepoAutomationTask(
+                "owner", "repo", "automation_id", AgentAutomationsCatalogFixtures.createRepoAutomationTaskPayload()));
+
+        assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.createRepoAutomationTaskResponse());
+        HTTP.verifyRequested(POST, "/agents/repos/owner/repo/automations/automation_id/tasks");
+        HTTP.verifyBody(
+                POST,
+                "/agents/repos/owner/repo/automations/automation_id/tasks",
+                GitHubApiStubSupport.json(AgentAutomationsCatalogFixtures.createRepoAutomationTaskPayload()));
+        HTTP.verifyHeader(
+                POST, "/agents/repos/owner/repo/automations/automation_id/tasks", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createRepoAutomationTask_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/agents/repos/owner/repo/automations/automation_id/tasks", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentAutomationApi, Object> request = api -> api.createRepoAutomationTask(
+                "owner", "repo", "automation_id", AgentAutomationsCatalogFixtures.createRepoAutomationTaskPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/agents/repos/owner/repo/automations/automation_id/tasks");
     }
 }

@@ -1,289 +1,302 @@
 package io.github.piotr_janczukowicz.github.api.copilotspaces;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.copilotSpacesApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubCopilotSpaceApiIntegrationTest {
 
-    private static final String ORG = "octo-org";
-    private static final String USERNAME = "octocat";
-    private static final long SPACE_NUMBER = 1L;
-    private static final String ORG_SPACES_PATH = "/orgs/octo-org/copilot-spaces";
-    private static final String ORG_SPACE_PATH = ORG_SPACES_PATH + "/1";
-    private static final String USER_SPACES_PATH = "/users/octocat/copilot-spaces";
-    private static final String USER_SPACE_PATH = USER_SPACES_PATH + "/1";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listForOrg_shouldReturnSpaces_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                ORG_SPACES_PATH,
-                okJson(jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-spaces-page.json")));
-
-        final GitHubPage<GitHubCopilotSpace> page;
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            page = spaces.api().copilotSpace().listForOrg(ORG);
+    private static <R> R call(final IoFunction<GitHubCopilotSpaceApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubCopilotSpaceApi(GitHubCaller.of(client)));
         }
+    }
 
-        final GitHubCopilotSpacesPage expected = CODEC.decode(
-                jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-spaces-page.json"),
-                GitHubCopilotSpacesPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.spaces());
-        HTTP.verifyRequested(GET, ORG_SPACES_PATH);
-        HTTP.verifyQueryParam(GET, ORG_SPACES_PATH, "per_page", "100");
-        HTTP.verifyNoQueryParam(GET, ORG_SPACES_PATH, "page");
+    private static void run(final IoConsumer<GitHubCopilotSpaceApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubCopilotSpaceApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void listForOrg_shouldSendCursor_whenCursorRequestProvided() throws Exception {
+    void listForOrg_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                ORG_SPACES_PATH,
-                okJson(jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-spaces-page.json")));
+                "/orgs/org/copilot-spaces",
+                GitHubApiStubSupport.okJson(
+                                FileUtils.readString(GitHubCopilotSpacesPage.class, "copilot-spaces-page.json"))
+                        .header("Link", "<" + base + "/orgs/org/copilot-spaces?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubCopilotSpacesPage.class, "copilot-spaces-page.json")));
 
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            spaces.api().copilotSpace().listForOrg(ORG, GitHubCursorRequest.after("tok", 50));
-        }
+        final List<GitHubCopilotSpace> items = call(api -> api.listForOrg("org").all());
 
-        HTTP.verifyQueryParam(GET, ORG_SPACES_PATH, "after", "tok");
-        HTTP.verifyQueryParam(GET, ORG_SPACES_PATH, "per_page", "50");
+        final List<GitHubCopilotSpace> once =
+                CopilotSpacesCatalogFixtures.copilotSpacesPage().spaces();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/orgs/org/copilot-spaces", 2);
     }
 
     @Test
-    void createForOrg_shouldSendPayload_whenResponseIsCreated() throws Exception {
+    void createForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                ORG_SPACES_PATH,
-                createdJson(jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json")));
-        final GitHubCreateForOrgPayload payload = CopilotSpacesCatalogFixtures.createForOrgPayload();
+                "/orgs/org/copilot-spaces",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace space;
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            space = spaces.api().copilotSpace().createForOrg(ORG, payload);
-        }
+        final GitHubCopilotSpace result =
+                call(api -> api.createForOrg("org", CopilotSpacesCatalogFixtures.createForOrgPayload()));
 
-        final GitHubCopilotSpace expected = CODEC.decode(
-                jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json"), GitHubCopilotSpace.class);
-
-        assertThat(space).isEqualTo(expected);
-        HTTP.verifyRequested(POST, ORG_SPACES_PATH);
-        HTTP.verifyHeader(POST, ORG_SPACES_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, ORG_SPACES_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpace());
+        HTTP.verifyRequested(POST, "/orgs/org/copilot-spaces");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/copilot-spaces",
+                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.createForOrgPayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/copilot-spaces", "Content-Type", "application/json");
     }
 
     @Test
-    void getForOrg_shouldReturnSpace_whenResponseIsOk() throws Exception {
+    void createForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/copilot-spaces", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotSpaceApi, Object> request =
+                api -> api.createForOrg("org", CopilotSpacesCatalogFixtures.createForOrgPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/copilot-spaces");
+    }
+
+    @Test
+    void getForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ORG_SPACE_PATH,
-                okJson(jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json")));
+                "/orgs/org/copilot-spaces/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace space;
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            space = spaces.api().copilotSpace().getForOrg(ORG, SPACE_NUMBER).orElseThrow();
-        }
+        final Optional<GitHubCopilotSpace> result = call(api -> api.getForOrg("org", 3_000_000_000L));
 
-        final GitHubCopilotSpace expected = CODEC.decode(
-                jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json"), GitHubCopilotSpace.class);
-
-        assertThat(space).isEqualTo(expected);
-        HTTP.verifyRequested(GET, ORG_SPACE_PATH);
+        assertThat(result).contains(CopilotSpacesCatalogFixtures.copilotSpace());
+        HTTP.verifyRequested(GET, "/orgs/org/copilot-spaces/3000000000");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot-spaces/3000000000");
     }
 
     @Test
-    void getForOrg_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ORG_SPACE_PATH, notFound());
+    void getForOrg_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/copilot-spaces/3000000000", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubCopilotSpace> space;
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            space = spaces.api().copilotSpace().getForOrg(ORG, SPACE_NUMBER);
-        }
+        final Optional<GitHubCopilotSpace> result = call(api -> api.getForOrg("org", 3_000_000_000L));
 
-        assertThat(space).isEmpty();
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/copilot-spaces/3000000000");
     }
 
     @Test
-    void updateForOrg_shouldSendPayload_whenResponseIsOk() throws Exception {
+    void updateForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                ORG_SPACE_PATH,
-                okJson(jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json")));
-        final GitHubUpdateForOrgPayload payload = CopilotSpacesCatalogFixtures.updateForOrgPayload();
+                "/orgs/org/copilot-spaces/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace space;
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            space = spaces.api().copilotSpace().updateForOrg(ORG, SPACE_NUMBER, payload);
-        }
+        final GitHubCopilotSpace result = call(
+                api -> api.updateForOrg("org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForOrgPayload()));
 
-        final GitHubCopilotSpace expected = CODEC.decode(
-                jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json"), GitHubCopilotSpace.class);
-
-        assertThat(space).isEqualTo(expected);
-        HTTP.verifyRequested(PUT, ORG_SPACE_PATH);
-        HTTP.verifyHeader(PUT, ORG_SPACE_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, ORG_SPACE_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpace());
+        HTTP.verifyRequested(PUT, "/orgs/org/copilot-spaces/3000000000");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/copilot-spaces/3000000000",
+                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.updateForOrgPayload()));
+        HTTP.verifyHeader(PUT, "/orgs/org/copilot-spaces/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteForOrg_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ORG_SPACE_PATH, noContent());
+    void updateForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/copilot-spaces/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotSpaceApi, Object> request =
+                api -> api.updateForOrg("org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForOrgPayload());
 
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            spaces.api().copilotSpace().deleteForOrg(ORG, SPACE_NUMBER);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, ORG_SPACE_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/copilot-spaces/3000000000");
     }
 
     @Test
-    void listForUser_shouldReturnSpaces_whenResponseIsOk() throws Exception {
+    void deleteForOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/copilot-spaces/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteForOrg("org", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/copilot-spaces/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/copilot-spaces/3000000000");
+    }
+
+    @Test
+    void deleteForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/copilot-spaces/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCopilotSpaceApi> request = api -> api.deleteForOrg("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/copilot-spaces/3000000000");
+    }
+
+    @Test
+    void listForUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                USER_SPACES_PATH,
-                okJson(jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-spaces-page.json")));
+                "/users/username/copilot-spaces",
+                GitHubApiStubSupport.okJson(
+                                FileUtils.readString(GitHubCopilotSpacesPage.class, "copilot-spaces-page.json"))
+                        .header("Link", "<" + base + "/users/username/copilot-spaces?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubCopilotSpacesPage.class, "copilot-spaces-page.json")));
 
-        final GitHubPage<GitHubCopilotSpace> page;
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            page = spaces.api().copilotSpace().listForUser(USERNAME);
-        }
+        final List<GitHubCopilotSpace> items =
+                call(api -> api.listForUser("username").all());
 
-        final GitHubCopilotSpacesPage expected = CODEC.decode(
-                jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-spaces-page.json"),
-                GitHubCopilotSpacesPage.class);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected.spaces());
-        HTTP.verifyRequested(GET, USER_SPACES_PATH);
-        HTTP.verifyQueryParam(GET, USER_SPACES_PATH, "per_page", "100");
-        HTTP.verifyNoQueryParam(GET, USER_SPACES_PATH, "page");
+        final List<GitHubCopilotSpace> once =
+                CopilotSpacesCatalogFixtures.copilotSpacesPage().spaces();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/users/username/copilot-spaces", 2);
     }
 
     @Test
-    void listForUser_shouldSendCursor_whenCursorRequestProvided() throws Exception {
-        HTTP.stub(
-                GET,
-                USER_SPACES_PATH,
-                okJson(jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-spaces-page.json")));
-
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            spaces.api().copilotSpace().listForUser(USERNAME, GitHubCursorRequest.after("tok", 50));
-        }
-
-        HTTP.verifyQueryParam(GET, USER_SPACES_PATH, "after", "tok");
-        HTTP.verifyQueryParam(GET, USER_SPACES_PATH, "per_page", "50");
-    }
-
-    @Test
-    void createForUser_shouldSendPayload_whenResponseIsCreated() throws Exception {
+    void createForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                USER_SPACES_PATH,
-                createdJson(jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json")));
-        final GitHubCreateForUserPayload payload = CopilotSpacesCatalogFixtures.createForUserPayload();
+                "/users/username/copilot-spaces",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace space;
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            space = spaces.api().copilotSpace().createForUser(USERNAME, payload);
-        }
+        final GitHubCopilotSpace result =
+                call(api -> api.createForUser("username", CopilotSpacesCatalogFixtures.createForUserPayload()));
 
-        final GitHubCopilotSpace expected = CODEC.decode(
-                jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json"), GitHubCopilotSpace.class);
-
-        assertThat(space).isEqualTo(expected);
-        HTTP.verifyRequested(POST, USER_SPACES_PATH);
-        HTTP.verifyHeader(POST, USER_SPACES_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, USER_SPACES_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpace());
+        HTTP.verifyRequested(POST, "/users/username/copilot-spaces");
+        HTTP.verifyBody(
+                POST,
+                "/users/username/copilot-spaces",
+                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.createForUserPayload()));
+        HTTP.verifyHeader(POST, "/users/username/copilot-spaces", "Content-Type", "application/json");
     }
 
     @Test
-    void getForUser_shouldReturnSpace_whenResponseIsOk() throws Exception {
+    void createForUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/users/username/copilot-spaces", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotSpaceApi, Object> request =
+                api -> api.createForUser("username", CopilotSpacesCatalogFixtures.createForUserPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/users/username/copilot-spaces");
+    }
+
+    @Test
+    void getForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                USER_SPACE_PATH,
-                okJson(jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json")));
+                "/users/username/copilot-spaces/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace space;
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            space = spaces.api()
-                    .copilotSpace()
-                    .getForUser(USERNAME, SPACE_NUMBER)
-                    .orElseThrow();
-        }
+        final Optional<GitHubCopilotSpace> result = call(api -> api.getForUser("username", 3_000_000_000L));
 
-        final GitHubCopilotSpace expected = CODEC.decode(
-                jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json"), GitHubCopilotSpace.class);
-
-        assertThat(space).isEqualTo(expected);
-        HTTP.verifyRequested(GET, USER_SPACE_PATH);
+        assertThat(result).contains(CopilotSpacesCatalogFixtures.copilotSpace());
+        HTTP.verifyRequested(GET, "/users/username/copilot-spaces/3000000000");
+        HTTP.verifyAbsentBody(GET, "/users/username/copilot-spaces/3000000000");
     }
 
     @Test
-    void getForUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, USER_SPACE_PATH, notFound());
+    void getForUser_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/users/username/copilot-spaces/3000000000", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubCopilotSpace> space;
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            space = spaces.api().copilotSpace().getForUser(USERNAME, SPACE_NUMBER);
-        }
+        final Optional<GitHubCopilotSpace> result = call(api -> api.getForUser("username", 3_000_000_000L));
 
-        assertThat(space).isEmpty();
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/users/username/copilot-spaces/3000000000");
     }
 
     @Test
-    void updateForUser_shouldSendPayload_whenResponseIsOk() throws Exception {
+    void updateForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                USER_SPACE_PATH,
-                okJson(jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json")));
-        final GitHubUpdateForUserPayload payload = CopilotSpacesCatalogFixtures.updateForUserPayload();
+                "/users/username/copilot-spaces/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace space;
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            space = spaces.api().copilotSpace().updateForUser(USERNAME, SPACE_NUMBER, payload);
-        }
+        final GitHubCopilotSpace result = call(api ->
+                api.updateForUser("username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForUserPayload()));
 
-        final GitHubCopilotSpace expected = CODEC.decode(
-                jsonBytes(GitHubCopilotSpaceApiIntegrationTest.class, "copilot-space.json"), GitHubCopilotSpace.class);
-
-        assertThat(space).isEqualTo(expected);
-        HTTP.verifyRequested(PUT, USER_SPACE_PATH);
-        HTTP.verifyHeader(PUT, USER_SPACE_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, USER_SPACE_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpace());
+        HTTP.verifyRequested(PUT, "/users/username/copilot-spaces/3000000000");
+        HTTP.verifyBody(
+                PUT,
+                "/users/username/copilot-spaces/3000000000",
+                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.updateForUserPayload()));
+        HTTP.verifyHeader(PUT, "/users/username/copilot-spaces/3000000000", "Content-Type", "application/json");
     }
 
     @Test
-    void deleteForUser_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, USER_SPACE_PATH, noContent());
+    void updateForUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/users/username/copilot-spaces/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotSpaceApi, Object> request = api ->
+                api.updateForUser("username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForUserPayload());
 
-        try (final GitHubApiWireMockSupport.CopilotSpacesApiClient spaces = copilotSpacesApi(HTTP)) {
-            spaces.api().copilotSpace().deleteForUser(USERNAME, SPACE_NUMBER);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, USER_SPACE_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/users/username/copilot-spaces/3000000000");
+    }
+
+    @Test
+    void deleteForUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/users/username/copilot-spaces/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteForUser("username", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/users/username/copilot-spaces/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/users/username/copilot-spaces/3000000000");
+    }
+
+    @Test
+    void deleteForUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/users/username/copilot-spaces/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCopilotSpaceApi> request = api -> api.deleteForUser("username", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/users/username/copilot-spaces/3000000000");
     }
 }

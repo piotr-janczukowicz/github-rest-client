@@ -5,40 +5,13 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/**
- * The gist a simple gist was forked from.
- *
- * @param url Url
- * @param forksUrl Forks url
- * @param commitsUrl Commits url
- * @param id Id
- * @param nodeId Node id
- * @param gitPullUrl Git pull url
- * @param gitPushUrl Git push url
- * @param htmlUrl Html url
- * @param files Files by filename
- * @param isPublic Public
- * @param createdAt Created at
- * @param updatedAt Updated at
- * @param description Description
- * @param comments Comments
- * @param commentsEnabled Comments enabled
- * @param user User
- * @param commentsUrl Comments url
- * @param owner Owner
- * @param truncated Truncated
- * @param forks Forks
- * @param history History
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@CatalogSchema("components/schemas/gist-simple/properties/fork_of")
 @RecordBuilder
 public record GitHubGistSimpleForkOf(
         String url,
@@ -53,16 +26,15 @@ public record GitHubGistSimpleForkOf(
         @JsonProperty("public") boolean isPublic,
         Instant createdAt,
         Instant updatedAt,
-        @Nullable String description,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String description,
         int comments,
         @Nullable Boolean commentsEnabled,
-        @Nullable GitHubSimpleUser user,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubSimpleUser user,
         String commentsUrl,
         @Nullable GitHubSimpleUser owner,
         @Nullable Boolean truncated,
-        @Nullable List<Map<String, Object>> forks,
-        @Nullable List<Map<String, Object>> history) {
-
+        @Nullable List<Object> forks,
+        @Nullable List<Object> history) {
     public GitHubGistSimpleForkOf {
         requireNonNull(url, "url");
         requireNonNull(forksUrl, "forksUrl");

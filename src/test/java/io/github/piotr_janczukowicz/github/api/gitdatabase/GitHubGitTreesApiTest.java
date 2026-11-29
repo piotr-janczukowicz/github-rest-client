@@ -5,122 +5,137 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubGitTreesApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String TREE_SHA = "9fb037999f264ba9a7fc6274d15fa3ae2ab98312";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubGitTreesApi api() {
+        return new GitHubGitTreesApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubGitTreesApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void createTree_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("git-tree.json")));
-        final GitHubCreateTreePayload payload = GitDatabaseCatalogFixtures.createTreePayload();
+    void createTree_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubGitTree.class, "git-tree.json")));
 
-        final GitHubGitTree tree = api().createTree(OWNER, REPO, payload);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubGitTree result = api().createTree("owner", "repo", GitDatabaseCatalogFixtures.createTreePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(tree).isEqualTo(GitDatabaseCatalogFixtures.gitTree());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/Hello-World/git/trees");
+            softly.assertThat(result).isEqualTo(GitDatabaseCatalogFixtures.gitTree());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /repos/owner/repo/git/trees");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"tree\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void createTree_shouldThrow_whenPayloadNull() {
+    void createTree_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().createTree("owner", "repo", GitDatabaseCatalogFixtures.createTreePayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createTree_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubGitTreesApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.createTree(OWNER, REPO, null));
+        final Throwable thrown = catchThrowable(() -> api.createTree("owner", "repo", null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createTree_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubGitTreesApi api = api();
+        final GitHubCreateTreePayload payload = GitDatabaseCatalogFixtures.createTreePayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createTree(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getTree_shouldReturnTree_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("git-tree.json")));
+    void getTree_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubGitTree.class, "git-tree.json")));
 
-        final Optional<GitHubGitTree> tree = api().getTree(OWNER, REPO, TREE_SHA);
-        final HttpRequest request = captureSingleRequest();
+        final Optional<GitHubGitTree> result = api().getTree("owner", "repo", "tree_sha");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(tree).contains(GitDatabaseCatalogFixtures.gitTree());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/git/trees/" + TREE_SHA);
+            softly.assertThat(result).contains(GitDatabaseCatalogFixtures.gitTree());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/git/trees/tree_sha");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
-    }
-
-    @Test
-    void getTree_shouldSendRecursiveQuery_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("git-tree.json")));
-
-        api().getTree(OWNER, REPO, TREE_SHA, GitDatabaseCatalogFixtures.getTreeFilter());
-        final HttpRequest request = captureSingleRequest();
-
-        assertThat(request.uri())
-                .hasToString("https://api.github.com/repos/octocat/Hello-World/git/trees/" + TREE_SHA + "?recursive=1");
-    }
-
-    @Test
-    void getTree_shouldThrow_whenFilterNull() {
-        final GitHubGitTreesApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.getTree(OWNER, REPO, TREE_SHA, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
     }
 
     @Test
     void getTree_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubGitTree> tree = api().getTree(OWNER, REPO, TREE_SHA);
+        final Optional<GitHubGitTree> result = api().getTree("owner", "repo", "tree_sha");
 
-        assertThat(tree).isEmpty();
+        assertThat(result).isEmpty();
     }
 
-    private GitHubGitTreesApi api() {
-        return new GitHubGitTreesApi(TestClients.caller(transport));
+    @Test
+    void getTree_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubGitTree.class, "git-tree.json")));
+
+        api().getTree("owner", "repo", "tree_sha", GitDatabaseCatalogFixtures.getTreeFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("recursive", "recursive");
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubGitTreesApiTest.class, fileName);
+    @Test
+    void getTree_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubGitTreesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getTree("owner", "repo", "tree_sha", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getTree_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubGitTreesApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getTree(value, "repo", "tree_sha"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

@@ -1,8 +1,0 @@
-{
-  "package_type": "docker",
-  "docker": {
-    "tags": [
-      "latest"
-    ]
-  }
-}

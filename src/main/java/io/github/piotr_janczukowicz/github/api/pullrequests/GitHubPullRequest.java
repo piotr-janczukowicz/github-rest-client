@@ -5,22 +5,19 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubAutoMerge;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubPullRequestBranchRef;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubPullRequestLabel;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubPullRequestSimpleLinks;
-import io.github.piotr_janczukowicz.github.api.search.GitHubAuthorAssociation;
-import io.github.piotr_janczukowicz.github.api.search.GitHubMilestone;
-import io.github.piotr_janczukowicz.github.api.teams.GitHubTeamSimple;
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.json.OptionalNull;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorAssociation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAutoMerge;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMilestone;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestBranchRef;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestSimpleLinks;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestStack;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestUpdateState;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.api.common.GitHubTeamSimple;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** Pull request. */
-@CatalogSchema("components/schemas/pull-request")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @RecordBuilder
 public record GitHubPullRequest(
@@ -41,14 +38,14 @@ public record GitHubPullRequest(
         boolean locked,
         String title,
         GitHubSimpleUser user,
-        @Nullable String body,
-        List<GitHubPullRequestLabel> labels,
-        @Nullable OptionalNull<GitHubMilestone> milestone,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String body,
+        List<GitHubPullRequestLabelItem> labels,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubMilestone milestone,
         @Nullable String activeLockReason,
         Instant createdAt,
         Instant updatedAt,
-        @Nullable OptionalNull<Instant> closedAt,
-        @Nullable OptionalNull<Instant> mergedAt,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant closedAt,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant mergedAt,
         @Nullable List<GitHubSimpleUser> assignees,
         @Nullable List<GitHubSimpleUser> requestedReviewers,
         @Nullable List<GitHubTeamSimple> requestedTeams,
@@ -56,14 +53,14 @@ public record GitHubPullRequest(
         GitHubPullRequestBranchRef base,
         @JsonProperty("_links") GitHubPullRequestSimpleLinks links,
         GitHubAuthorAssociation authorAssociation,
-        @Nullable OptionalNull<GitHubAutoMerge> autoMerge,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubAutoMerge autoMerge,
         @Nullable GitHubPullRequestStack stack,
         @Nullable Boolean draft,
         boolean merged,
-        @Nullable OptionalNull<Boolean> mergeable,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Boolean mergeable,
         @Nullable Boolean rebaseable,
         String mergeableState,
-        @Nullable OptionalNull<GitHubSimpleUser> mergedBy,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubSimpleUser mergedBy,
         int comments,
         int reviewComments,
         boolean maintainerCanModify,
@@ -71,7 +68,6 @@ public record GitHubPullRequest(
         int additions,
         int deletions,
         int changedFiles) {
-
     public GitHubPullRequest {
         requireNonNull(url, "url");
         requireNonNull(nodeId, "nodeId");

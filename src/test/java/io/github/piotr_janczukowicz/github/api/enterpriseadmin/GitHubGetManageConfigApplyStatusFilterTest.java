@@ -10,18 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubGetManageConfigApplyStatusFilterTest {
 
     @Test
-    void toQueryParameters_shouldBeEmpty_whenNothingSet() {
-        final Map<String, String> query =
-                GitHubGetManageConfigApplyStatusFilter.empty().toQueryParameters();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetManageConfigApplyStatusFilter filter = GitHubGetManageConfigApplyStatusFilterBuilder.builder()
+                .runId("run_id")
+                .build();
 
-        assertThat(query).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("run_id", "run_id"));
     }
 
     @Test
-    void toQueryParameters_shouldListEverything_whenAllSet() {
-        final Map<String, String> query = EnterpriseAdminCatalogFixtures.getManageConfigApplyStatusFilter()
-                .toQueryParameters();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetManageConfigApplyStatusFilter filter = GitHubGetManageConfigApplyStatusFilter.empty();
 
-        assertThat(query).containsExactly(Map.entry("run_id", "run_id"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

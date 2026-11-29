@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1orgs~1{org}~1teams~1{team_slug}~1external-groups/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "group_id": 123
+      }
+    }
+  ]
+}

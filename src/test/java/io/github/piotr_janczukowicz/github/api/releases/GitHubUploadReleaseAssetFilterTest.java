@@ -11,36 +11,51 @@ import org.junit.jupiter.api.Test;
 class GitHubUploadReleaseAssetFilterTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUploadReleaseAssetFilter(null, "label"));
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubUploadReleaseAssetFilterBuilder builder = GitHubUploadReleaseAssetFilterBuilder.builder(
+                        GitHubUploadReleaseAssetFilterBuilder.builder()
+                                .name("name")
+                                .label("label")
+                                .build())
+                .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void of_shouldEmitName_whenCalled() {
-        final GitHubUploadReleaseAssetFilter filter = GitHubUploadReleaseAssetFilter.of("example.zip");
+    void constructor_shouldRefuseBlank_whenNameIsBlank() {
+        final GitHubUploadReleaseAssetFilterBuilder builder = GitHubUploadReleaseAssetFilterBuilder.builder(
+                        GitHubUploadReleaseAssetFilterBuilder.builder()
+                                .name("name")
+                                .label("label")
+                                .build())
+                .name(" ");
 
-        assertThat(filter.toQueryParameters()).containsEntry("name", "example.zip");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("name");
     }
 
     @Test
-    void toQueryParameters_shouldOmitNulls_whenLabelUnset() {
-        final Map<String, String> query =
-                GitHubUploadReleaseAssetFilter.of("example.zip").toQueryParameters();
-
-        assertThat(query).containsExactly(Map.entry("name", "example.zip"));
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeLabel_whenSet() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubUploadReleaseAssetFilter filter = GitHubUploadReleaseAssetFilterBuilder.builder()
-                .name("example.zip")
-                .label("short description")
+                .name("name")
+                .label("label")
                 .build();
 
-        assertThat(filter.toQueryParameters())
-                .containsEntry("name", "example.zip")
-                .containsEntry("label", "short description");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("name", "name"), Map.entry("label", "label"));
+    }
+
+    @Test
+    void toQueryParameters_shouldHoldOnlyTheRequiredParameters_whenBuiltWithOf() {
+        final GitHubUploadReleaseAssetFilter filter = GitHubUploadReleaseAssetFilter.of("name");
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("name", "name"));
     }
 }

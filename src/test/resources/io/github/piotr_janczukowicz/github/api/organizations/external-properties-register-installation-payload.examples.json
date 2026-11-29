@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1properties~1installations/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "installation_id": 67890,
+        "display_name": "Acme"
+      }
+    }
+  ]
+}

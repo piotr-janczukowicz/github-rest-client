@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubPullRequestReviewCommentEventCommentLinksSelfTest {
 
     @Test
-    void constructor_shouldThrow_whenHrefNull() {
+    void constructor_shouldRefuseNull_whenHrefIsNull() {
         final GitHubPullRequestReviewCommentEventCommentLinksSelfBuilder builder =
                 GitHubPullRequestReviewCommentEventCommentLinksSelfBuilder.builder(
                                 ActivityCatalogFixtures.pullRequestReviewCommentEventCommentLinksSelf())

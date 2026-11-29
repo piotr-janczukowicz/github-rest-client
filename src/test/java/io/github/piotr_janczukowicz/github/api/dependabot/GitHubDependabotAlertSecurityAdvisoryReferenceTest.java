@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDependabotAlertSecurityAdvisoryReferenceTest {
 
     @Test
-    void constructor_shouldThrow_whenUrlNull() {
+    void constructor_shouldRefuseNull_whenUrlIsNull() {
         final GitHubDependabotAlertSecurityAdvisoryReferenceBuilder builder =
                 GitHubDependabotAlertSecurityAdvisoryReferenceBuilder.builder(
                                 DependabotCatalogFixtures.dependabotAlertSecurityAdvisoryReference())

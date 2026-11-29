@@ -1,6 +1,6 @@
 {
-  "title": "v1.0",
-  "state": "closed",
-  "description": "Tracking milestone for version 1.0",
-  "due_on": "2011-04-14T16:00:49Z"
+  "title": "title",
+  "state": "open",
+  "description": "description",
+  "due_on": "2026-01-01T00:00:00Z"
 }

@@ -1,0 +1,16 @@
+{
+  "name": "name",
+  "path": "path",
+  "sha": "sha",
+  "size": 3000000000,
+  "url": "url",
+  "html_url": "html_url",
+  "git_url": "git_url",
+  "download_url": "download_url",
+  "type": "type",
+  "_links": {
+    "self": "self",
+    "git": "git",
+    "html": "html"
+  }
+}

@@ -1,6 +1,6 @@
 {
-  "id": 1,
-  "slug": "a-custom-app",
-  "integration_url": "https://api.github.com/apps/a-custom-app",
-  "node_id": "GHT58kRlcGxveW1lbnRTdTY!bbcy"
+  "id": 3000000000,
+  "slug": "my-custom-app",
+  "integration_url": "https://api.github.com/apps/custom-app-slug",
+  "node_id": "MDQ6R2F0ZTM1MTU="
 }

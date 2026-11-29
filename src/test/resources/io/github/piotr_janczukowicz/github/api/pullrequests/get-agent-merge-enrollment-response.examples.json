@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1agent-merge/get/responses/200/content/application~1json/examples/enabled/value",
+      "json": {
+        "allowed_actions": [
+          "fix_ci",
+          "resolve_merge_conflicts"
+        ],
+        "created_at": "2026-09-09T12:00:00Z",
+        "updated_at": "2026-09-09T12:00:00Z",
+        "user": {
+          "id": 9876
+        }
+      }
+    }
+  ]
+}

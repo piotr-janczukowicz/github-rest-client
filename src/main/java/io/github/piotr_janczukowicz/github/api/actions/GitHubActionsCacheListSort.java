@@ -1,52 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Sort field of the actions caches list. */
-@CatalogSchema("components/parameters/actions-cache-list-sort/schema")
 public enum GitHubActionsCacheListSort {
     CREATED_AT("created_at"),
     LAST_ACCESSED_AT("last_accessed_at"),
     SIZE_IN_BYTES("size_in_bytes");
 
-    private static final EnumUtils.WireIndex<GitHubActionsCacheListSort> WIRE_INDEX =
-            EnumUtils.index(GitHubActionsCacheListSort.class, GitHubActionsCacheListSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubActionsCacheListSort> VALUE_INDEX =
+            EnumUtils.index(GitHubActionsCacheListSort.class, GitHubActionsCacheListSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubActionsCacheListSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubActionsCacheListSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubActionsCacheListSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHubActionsCacheListSort value: " + value));
+    public static GitHubActionsCacheListSort of(final String value) {
+        return VALUE_INDEX.require(value, "actions cache list sort");
     }
 }

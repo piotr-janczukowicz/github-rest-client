@@ -1,0 +1,18 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1actions~1hosted-runners/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "My Hosted runner",
+        "image": {
+          "id": "ubuntu-latest",
+          "source": "github"
+        },
+        "runner_group_id": 1,
+        "size": "4-core",
+        "maximum_runners": 50,
+        "enable_static_ip": false
+      }
+    }
+  ]
+}

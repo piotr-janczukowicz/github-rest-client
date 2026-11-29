@@ -10,8 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubRateLimitOverviewTest {
 
     @Test
-    void constructor_shouldThrow_whenResourcesNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubRateLimitOverview(null));
+    void constructor_shouldRefuseNull_whenResourcesIsNull() {
+        final GitHubRateLimitOverviewBuilder builder = GitHubRateLimitOverviewBuilder.builder(
+                        RatelimitCatalogFixtures.rateLimitOverview())
+                .resources(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("resources");
     }

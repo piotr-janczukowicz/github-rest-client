@@ -10,18 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubGetManageUpgradeDownloadStatusFilterTest {
 
     @Test
-    void toQueryParameters_shouldBeEmpty_whenNothingSet() {
-        final Map<String, String> query =
-                GitHubGetManageUpgradeDownloadStatusFilter.empty().toQueryParameters();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetManageUpgradeDownloadStatusFilter filter =
+                GitHubGetManageUpgradeDownloadStatusFilterBuilder.builder()
+                        .uuid("uuid")
+                        .build();
 
-        assertThat(query).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("uuid", "uuid"));
     }
 
     @Test
-    void toQueryParameters_shouldListEverything_whenAllSet() {
-        final Map<String, String> query = EnterpriseAdminCatalogFixtures.getManageUpgradeDownloadStatusFilter()
-                .toQueryParameters();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetManageUpgradeDownloadStatusFilter filter = GitHubGetManageUpgradeDownloadStatusFilter.empty();
 
-        assertThat(query).containsExactly(Map.entry("uuid", "uuid"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

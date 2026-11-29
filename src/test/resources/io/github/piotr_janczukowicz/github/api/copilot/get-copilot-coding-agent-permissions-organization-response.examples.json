@@ -1,0 +1,23 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot~1coding-agent~1permissions/get/responses/200/content/application~1json/examples/all_enabled/value",
+      "json": {
+        "enabled_repositories": "all"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot~1coding-agent~1permissions/get/responses/200/content/application~1json/examples/selected_enabled/value",
+      "json": {
+        "enabled_repositories": "selected",
+        "selected_repositories_url": "https://api.github.com/orgs/my-org/copilot/coding-agent/permissions/repositories"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot~1coding-agent~1permissions/get/responses/200/content/application~1json/examples/none_enabled/value",
+      "json": {
+        "enabled_repositories": "none"
+      }
+    }
+  ]
+}

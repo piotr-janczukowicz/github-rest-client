@@ -4,153 +4,237 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.enterpriseAdminNetworkConfigurationsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubNetworkConfiguration;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubNetworkSettings;
-import io.github.piotr_janczukowicz.github.api.organizations.OrganizationsCatalogFixtures;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubNetworkConfiguration;
+import io.github.piotr_janczukowicz.github.api.common.GitHubNetworkSettings;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubEnterpriseAdminNetworkConfigurationsApiIntegrationTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final Class<?> RESOURCES = GitHubEnterpriseAdminNetworkConfigurationsApiIntegrationTest.class;
-    private static final String NETWORK_CONFIGURATIONS_PATH = "/enterprises/octo-enterprise/network-configurations";
-    private static final String NETWORK_CONFIGURATION_PATH = NETWORK_CONFIGURATIONS_PATH + "/1";
-    private static final String NETWORK_SETTINGS_PATH = "/enterprises/octo-enterprise/network-settings/1";
-    private static final String PAGE_JSON = "enterprise-network-configurations-page.json";
-    private static final String CONFIGURATION_JSON = "network-configuration.json";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void list_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, NETWORK_CONFIGURATIONS_PATH, okJson(jsonBytes(RESOURCES, PAGE_JSON)));
-
-        final GitHubPage<GitHubNetworkConfiguration> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminNetworkConfigurationsApiClient api =
-                enterpriseAdminNetworkConfigurationsApi(HTTP)) {
-            page = api.api().list(ENTERPRISE);
+    private static <R> R call(final IoFunction<GitHubEnterpriseAdminNetworkConfigurationsApi, R> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubEnterpriseAdminNetworkConfigurationsApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.networkConfiguration());
-        HTTP.verifyRequested(GET, NETWORK_CONFIGURATIONS_PATH);
+    private static void run(final IoConsumer<GitHubEnterpriseAdminNetworkConfigurationsApi> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubEnterpriseAdminNetworkConfigurationsApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void listWithPageRequest_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, NETWORK_CONFIGURATIONS_PATH, okJson(jsonBytes(RESOURCES, PAGE_JSON)));
+    void listNetworkConfigurationsForEnterprise_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/network-configurations",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubEnterpriseNetworkConfigurationsPage.class,
+                                "enterprise-network-configurations-page.json"))
+                        .header(
+                                "Link",
+                                "<" + base + "/enterprises/enterprise/network-configurations?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubEnterpriseNetworkConfigurationsPage.class,
+                        "enterprise-network-configurations-page.json")));
 
-        final GitHubPage<GitHubNetworkConfiguration> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminNetworkConfigurationsApiClient api =
-                enterpriseAdminNetworkConfigurationsApi(HTTP)) {
-            page = api.api().list(ENTERPRISE, GitHubPageRequest.byPage());
-        }
+        final List<GitHubNetworkConfiguration> items = call(
+                api -> api.listNetworkConfigurationsForEnterprise("enterprise").all());
 
-        assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.networkConfiguration());
-        HTTP.verifyRequested(GET, NETWORK_CONFIGURATIONS_PATH);
+        final List<GitHubNetworkConfiguration> once =
+                EnterpriseAdminCatalogFixtures.enterpriseNetworkConfigurationsPage()
+                        .networkConfigurations();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/network-configurations", 2);
     }
 
     @Test
-    void create_shouldReturnConfiguration_whenResponseIsCreated() throws Exception {
-        HTTP.stub(POST, NETWORK_CONFIGURATIONS_PATH, okJson(jsonBytes(RESOURCES, CONFIGURATION_JSON)));
+    void createNetworkConfigurationForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/network-configurations",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubNetworkConfiguration.class, "network-configuration.json")));
 
-        final GitHubNetworkConfiguration configuration;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminNetworkConfigurationsApiClient api =
-                enterpriseAdminNetworkConfigurationsApi(HTTP)) {
-            configuration = api.api()
-                    .create(
-                            ENTERPRISE,
-                            EnterpriseAdminCatalogFixtures.createNetworkConfigurationForEnterprisePayload());
-        }
+        final GitHubNetworkConfiguration result = call(api -> api.createNetworkConfigurationForEnterprise(
+                "enterprise", EnterpriseAdminCatalogFixtures.createNetworkConfigurationForEnterprisePayload()));
 
-        assertThat(configuration).isEqualTo(OrganizationsCatalogFixtures.networkConfiguration());
-        HTTP.verifyRequested(POST, NETWORK_CONFIGURATIONS_PATH);
+        assertThat(result).isEqualTo(CommonCatalogFixtures.networkConfiguration());
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/network-configurations");
+        HTTP.verifyBody(
+                POST,
+                "/enterprises/enterprise/network-configurations",
+                GitHubApiStubSupport.json(
+                        EnterpriseAdminCatalogFixtures.createNetworkConfigurationForEnterprisePayload()));
+        HTTP.verifyHeader(POST, "/enterprises/enterprise/network-configurations", "Content-Type", "application/json");
     }
 
     @Test
-    void get_shouldReturnConfiguration_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, NETWORK_CONFIGURATION_PATH, okJson(jsonBytes(RESOURCES, CONFIGURATION_JSON)));
+    void createNetworkConfigurationForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/enterprises/enterprise/network-configurations", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminNetworkConfigurationsApi, Object> request =
+                api -> api.createNetworkConfigurationForEnterprise(
+                        "enterprise", EnterpriseAdminCatalogFixtures.createNetworkConfigurationForEnterprisePayload());
 
-        final Optional<GitHubNetworkConfiguration> configuration;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminNetworkConfigurationsApiClient api =
-                enterpriseAdminNetworkConfigurationsApi(HTTP)) {
-            configuration = api.api().get(ENTERPRISE, "1");
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(configuration).contains(OrganizationsCatalogFixtures.networkConfiguration());
-        HTTP.verifyRequested(GET, NETWORK_CONFIGURATION_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/network-configurations");
     }
 
     @Test
-    void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, NETWORK_CONFIGURATION_PATH, notFound());
+    void getNetworkConfigurationForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/network-configurations/network_configuration_id",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubNetworkConfiguration.class, "network-configuration.json")));
 
-        final Optional<GitHubNetworkConfiguration> configuration;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminNetworkConfigurationsApiClient api =
-                enterpriseAdminNetworkConfigurationsApi(HTTP)) {
-            configuration = api.api().get(ENTERPRISE, "1");
-        }
+        final Optional<GitHubNetworkConfiguration> result =
+                call(api -> api.getNetworkConfigurationForEnterprise("enterprise", "network_configuration_id"));
 
-        assertThat(configuration).isEmpty();
-        HTTP.verifyRequested(GET, NETWORK_CONFIGURATION_PATH);
+        assertThat(result).contains(CommonCatalogFixtures.networkConfiguration());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/network-configurations/network_configuration_id");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/network-configurations/network_configuration_id");
     }
 
     @Test
-    void update_shouldReturnConfiguration_whenResponseIsOk() throws Exception {
-        HTTP.stub(PATCH, NETWORK_CONFIGURATION_PATH, okJson(jsonBytes(RESOURCES, CONFIGURATION_JSON)));
+    void getNetworkConfigurationForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/network-configurations/network_configuration_id",
+                GitHubApiStubSupport.notFound());
 
-        final GitHubNetworkConfiguration configuration;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminNetworkConfigurationsApiClient api =
-                enterpriseAdminNetworkConfigurationsApi(HTTP)) {
-            configuration = api.api()
-                    .update(
-                            ENTERPRISE,
-                            "1",
-                            EnterpriseAdminCatalogFixtures.updateNetworkConfigurationForEnterprisePayload());
-        }
+        final Optional<GitHubNetworkConfiguration> result =
+                call(api -> api.getNetworkConfigurationForEnterprise("enterprise", "network_configuration_id"));
 
-        assertThat(configuration).isEqualTo(OrganizationsCatalogFixtures.networkConfiguration());
-        HTTP.verifyRequested(PATCH, NETWORK_CONFIGURATION_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/network-configurations/network_configuration_id");
     }
 
     @Test
-    void delete_shouldSendRequest_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, NETWORK_CONFIGURATION_PATH, noContent());
+    void updateNetworkConfigurationForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/enterprises/enterprise/network-configurations/network_configuration_id",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubNetworkConfiguration.class, "network-configuration.json")));
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminNetworkConfigurationsApiClient api =
-                enterpriseAdminNetworkConfigurationsApi(HTTP)) {
-            api.api().delete(ENTERPRISE, "1");
-        }
+        final GitHubNetworkConfiguration result = call(api -> api.updateNetworkConfigurationForEnterprise(
+                "enterprise",
+                "network_configuration_id",
+                EnterpriseAdminCatalogFixtures.updateNetworkConfigurationForEnterprisePayload()));
 
-        HTTP.verifyRequested(DELETE, NETWORK_CONFIGURATION_PATH);
+        assertThat(result).isEqualTo(CommonCatalogFixtures.networkConfiguration());
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/network-configurations/network_configuration_id");
+        HTTP.verifyBody(
+                PATCH,
+                "/enterprises/enterprise/network-configurations/network_configuration_id",
+                GitHubApiStubSupport.json(
+                        EnterpriseAdminCatalogFixtures.updateNetworkConfigurationForEnterprisePayload()));
+        HTTP.verifyHeader(
+                PATCH,
+                "/enterprises/enterprise/network-configurations/network_configuration_id",
+                "Content-Type",
+                "application/json");
     }
 
     @Test
-    void getNetworkSettings_shouldReturnSettings_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, NETWORK_SETTINGS_PATH, okJson(jsonBytes(RESOURCES, "network-settings.json")));
+    void updateNetworkConfigurationForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PATCH,
+                "/enterprises/enterprise/network-configurations/network_configuration_id",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminNetworkConfigurationsApi, Object> request =
+                api -> api.updateNetworkConfigurationForEnterprise(
+                        "enterprise",
+                        "network_configuration_id",
+                        EnterpriseAdminCatalogFixtures.updateNetworkConfigurationForEnterprisePayload());
 
-        final Optional<GitHubNetworkSettings> settings;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminNetworkConfigurationsApiClient api =
-                enterpriseAdminNetworkConfigurationsApi(HTTP)) {
-            settings = api.api().getNetworkSettings(ENTERPRISE, "1");
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(settings).contains(OrganizationsCatalogFixtures.networkSettings());
-        HTTP.verifyRequested(GET, NETWORK_SETTINGS_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/network-configurations/network_configuration_id");
+    }
+
+    @Test
+    void deleteNetworkConfigurationFromEnterprise_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/network-configurations/network_configuration_id",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteNetworkConfigurationFromEnterprise("enterprise", "network_configuration_id"));
+
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/network-configurations/network_configuration_id");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/network-configurations/network_configuration_id");
+    }
+
+    @Test
+    void deleteNetworkConfigurationFromEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/network-configurations/network_configuration_id",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminNetworkConfigurationsApi> request =
+                api -> api.deleteNetworkConfigurationFromEnterprise("enterprise", "network_configuration_id");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/network-configurations/network_configuration_id");
+    }
+
+    @Test
+    void getNetworkSettingsForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/network-settings/network_settings_id",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubNetworkSettings.class, "network-settings.json")));
+
+        final Optional<GitHubNetworkSettings> result =
+                call(api -> api.getNetworkSettingsForEnterprise("enterprise", "network_settings_id"));
+
+        assertThat(result).contains(CommonCatalogFixtures.networkSettings());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/network-settings/network_settings_id");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/network-settings/network_settings_id");
+    }
+
+    @Test
+    void getNetworkSettingsForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/enterprises/enterprise/network-settings/network_settings_id", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubNetworkSettings> result =
+                call(api -> api.getNetworkSettingsForEnterprise("enterprise", "network_settings_id"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/network-settings/network_settings_id");
     }
 }

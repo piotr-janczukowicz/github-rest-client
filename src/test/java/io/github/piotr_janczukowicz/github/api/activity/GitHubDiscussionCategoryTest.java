@@ -4,74 +4,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubDiscussionCategoryTest {
 
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final GitHubDiscussionCategoryBuilder builder = GitHubDiscussionCategoryBuilder.builder(
-                        ActivityCatalogFixtures.discussionCategory())
-                .createdAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
+    private static GitHubDiscussionCategoryBuilder valid() {
+        return GitHubDiscussionCategoryBuilder.builder(ActivityCatalogFixtures.discussionCategory());
     }
 
-    @Test
-    void constructor_shouldThrow_whenDescriptionNull() {
-        final GitHubDiscussionCategoryBuilder builder = GitHubDiscussionCategoryBuilder.builder(
-                        ActivityCatalogFixtures.discussionCategory())
-                .description(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("description");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("description", valid().description(null)),
+                Arguments.of("emoji", valid().emoji(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("slug", valid().slug(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenEmojiNull() {
-        final GitHubDiscussionCategoryBuilder builder = GitHubDiscussionCategoryBuilder.builder(
-                        ActivityCatalogFixtures.discussionCategory())
-                .emoji(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubDiscussionCategoryBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("emoji");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final GitHubDiscussionCategoryBuilder builder = GitHubDiscussionCategoryBuilder.builder(
-                        ActivityCatalogFixtures.discussionCategory())
-                .name(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenSlugNull() {
-        final GitHubDiscussionCategoryBuilder builder = GitHubDiscussionCategoryBuilder.builder(
-                        ActivityCatalogFixtures.discussionCategory())
-                .slug(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("slug");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUpdatedAtNull() {
-        final GitHubDiscussionCategoryBuilder builder = GitHubDiscussionCategoryBuilder.builder(
-                        ActivityCatalogFixtures.discussionCategory())
-                .updatedAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("updatedAt");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

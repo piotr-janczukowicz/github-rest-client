@@ -1,50 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** State of a code scanning alert instance. */
-@CatalogSchema("components/schemas/code-scanning-alert-instance-state")
 public enum GitHubCodeScanningAlertInstanceState {
     OPEN("open"),
     FIXED("fixed"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubCodeScanningAlertInstanceState> WIRE_INDEX = EnumUtils.index(
-            GitHubCodeScanningAlertInstanceState.class, GitHubCodeScanningAlertInstanceState::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCodeScanningAlertInstanceState> VALUE_INDEX =
+            EnumUtils.index(GitHubCodeScanningAlertInstanceState.class, GitHubCodeScanningAlertInstanceState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeScanningAlertInstanceState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeScanningAlertInstanceState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves code scanning alert instance state from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodeScanningAlertInstanceState
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubCodeScanningAlertInstanceState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubCodeScanningAlertInstanceState of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

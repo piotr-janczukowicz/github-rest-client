@@ -1,22 +1,23 @@
 package io.github.piotr_janczukowicz.github.api.users;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubUserType;
+import io.github.piotr_janczukowicz.github.api.common.GitHubUserViewType;
 import io.github.piotr_janczukowicz.json.OptionalNull;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 public final class UsersCatalogFixtures {
 
     private UsersCatalogFixtures() {}
 
-    public static GitHubSimpleUser octocat() {
-        return GitHubSimpleUserBuilder.builder()
+    public static GitHubAuthenticatedUser authenticatedUser() {
+        return GitHubAuthenticatedUserBuilder.builder()
                 .login("octocat")
-                .id(1L)
+                .id(3_000_000_000L)
+                .userViewType(GitHubUserViewType.PUBLIC)
                 .nodeId("MDQ6VXNlcjE=")
                 .avatarUrl("https://github.com/images/error/octocat_happy.gif")
-                .gravatarId("")
+                .gravatarId("41d064eb2195891e12d0413f63227ea7")
                 .url("https://api.github.com/users/octocat")
                 .htmlUrl("https://github.com/octocat")
                 .followersUrl("https://api.github.com/users/octocat/followers")
@@ -29,347 +30,291 @@ public final class UsersCatalogFixtures {
                 .eventsUrl("https://api.github.com/users/octocat/events{/privacy}")
                 .receivedEventsUrl("https://api.github.com/users/octocat/received_events")
                 .type("User")
-                .siteAdmin(false)
-                .name("monalisa octocat")
-                .email("octocat@github.com")
-                .starredAt("2020-11-02T16:12:33Z")
-                .userViewType(GitHubUserViewType.PUBLIC)
-                .build();
-    }
-
-    public static GitHubSimpleUser octocatWithoutOptionalFields() {
-        return GitHubSimpleUserBuilder.builder(octocat())
-                .name(null)
-                .email(null)
-                .starredAt(null)
-                .userViewType(null)
-                .build();
-    }
-
-    public static GitHubUser publicUserOctocat() {
-        return new GitHubUser(
-                "octocat",
-                1L,
-                "MDQ6VXNlcjE=",
-                GitHubUserViewType.PUBLIC,
-                "https://github.com/images/error/octocat_happy.gif",
-                "",
-                "https://api.github.com/users/octocat",
-                "https://github.com/octocat",
-                "https://api.github.com/users/octocat/followers",
-                "https://api.github.com/users/octocat/following{/other_user}",
-                "https://api.github.com/users/octocat/gists{/gist_id}",
-                "https://api.github.com/users/octocat/starred{/owner}{/repo}",
-                "https://api.github.com/users/octocat/subscriptions",
-                "https://api.github.com/users/octocat/orgs",
-                "https://api.github.com/users/octocat/repos",
-                "https://api.github.com/users/octocat/events{/privacy}",
-                "https://api.github.com/users/octocat/received_events",
-                "User",
-                false,
-                "monalisa octocat",
-                "GitHub",
-                "https://github.com/blog",
-                "San Francisco",
-                "octocat@github.com",
-                "octocat@github.com",
-                false,
-                "There once was...",
-                "monatheoctocat",
-                2,
-                1,
-                20,
-                0,
-                Instant.parse("2008-01-14T04:33:35Z"),
-                Instant.parse("2008-01-14T04:33:35Z"),
-                new GitHubPlan(0, "free", 976_562_499, 0),
-                0,
-                0,
-                0,
-                0,
-                0);
-    }
-
-    public static GitHubAuthenticatedUser privateUserOctocat() {
-        return new GitHubAuthenticatedUser(
-                "octocat",
-                1L,
-                "MDQ6VXNlcjE=",
-                GitHubUserViewType.PRIVATE,
-                "https://github.com/images/error/octocat_happy.gif",
-                "",
-                "https://api.github.com/users/octocat",
-                "https://github.com/octocat",
-                "https://api.github.com/users/octocat/followers",
-                "https://api.github.com/users/octocat/following{/other_user}",
-                "https://api.github.com/users/octocat/gists{/gist_id}",
-                "https://api.github.com/users/octocat/starred{/owner}{/repo}",
-                "https://api.github.com/users/octocat/subscriptions",
-                "https://api.github.com/users/octocat/orgs",
-                "https://api.github.com/users/octocat/repos",
-                "https://api.github.com/users/octocat/events{/privacy}",
-                "https://api.github.com/users/octocat/received_events",
-                "User",
-                false,
-                "monalisa octocat",
-                "GitHub",
-                "https://github.com/blog",
-                "San Francisco",
-                "octocat@github.com",
-                "octocat@github.com",
-                false,
-                "There once was...",
-                "monatheoctocat",
-                2,
-                1,
-                20,
-                0,
-                Instant.parse("2008-01-14T04:33:35Z"),
-                Instant.parse("2008-01-14T04:33:35Z"),
-                81,
-                100,
-                100,
-                10_000,
-                8,
-                true,
-                new GitHubPlan(0, "Medium", 400, 20),
-                false,
-                "uid=octocat,ou=users,dc=github,dc=com");
-    }
-
-    public static GitHubSimpleUser jquery() {
-        return GitHubSimpleUserBuilder.builder()
-                .login("jquery")
-                .id(70_142L)
-                .nodeId("MDQ6VXNlcjcwMTQy")
-                .avatarUrl("https://avatars.githubusercontent.com/u/70142?v=4")
-                .gravatarId("")
-                .url("https://api.github.com/users/jquery")
-                .htmlUrl("https://github.com/jquery")
-                .followersUrl("https://api.github.com/users/jquery/followers")
-                .followingUrl("https://api.github.com/users/jquery/following{/other_user}")
-                .gistsUrl("https://api.github.com/users/jquery/gists{/gist_id}")
-                .starredUrl("https://api.github.com/users/jquery/starred{/owner}{/repo}")
-                .subscriptionsUrl("https://api.github.com/users/jquery/subscriptions")
-                .organizationsUrl("https://api.github.com/users/jquery/orgs")
-                .reposUrl("https://api.github.com/users/jquery/repos")
-                .eventsUrl("https://api.github.com/users/jquery/events{/privacy}")
-                .receivedEventsUrl("https://api.github.com/users/jquery/received_events")
-                .type("Organization")
-                .siteAdmin(false)
-                .name("jQuery")
-                .email("open-source@jquery.com")
-                .starredAt("2020-11-02T16:12:33Z")
-                .userViewType(GitHubUserViewType.PUBLIC)
-                .build();
-    }
-
-    public static GitHubSimpleUser monalisa() {
-        return GitHubSimpleUserBuilder.builder()
-                .login("monalisa")
-                .id(2L)
-                .nodeId("MDQ6VXNlcjI=")
-                .avatarUrl("https://alambic.github.com/avatars/u/2?")
-                .gravatarId("")
-                .url("https://api.github.com/users/monalisa")
-                .htmlUrl("https://github.com/monalisa")
-                .followersUrl("https://api.github.com/users/monalisa/followers")
-                .followingUrl("https://api.github.com/users/monalisa/following{/other_user}")
-                .gistsUrl("https://api.github.com/users/monalisa/gists{/gist_id}")
-                .starredUrl("https://api.github.com/users/monalisa/starred{/owner}{/repo}")
-                .subscriptionsUrl("https://api.github.com/users/monalisa/subscriptions")
-                .organizationsUrl("https://api.github.com/users/monalisa/orgs")
-                .reposUrl("https://api.github.com/users/monalisa/repos")
-                .eventsUrl("https://api.github.com/users/monalisa/events{/privacy}")
-                .receivedEventsUrl("https://api.github.com/users/monalisa/received_events")
-                .type("User")
                 .siteAdmin(true)
-                .name("Mona Lisa")
-                .email("monalisa@github.com")
-                .starredAt("2020-11-02T16:12:33Z")
-                .userViewType(GitHubUserViewType.PUBLIC)
+                .name("monalisa octocat")
+                .company("GitHub")
+                .blog("https://github.com/blog")
+                .location("San Francisco")
+                .email("octocat@github.com")
+                .notificationEmail("octocat@github.com")
+                .hireable(true)
+                .bio("There once was...")
+                .twitterUsername("monalisa")
+                .publicRepos(1)
+                .publicGists(1)
+                .followers(1)
+                .following(1)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .privateGists(1)
+                .totalPrivateRepos(1)
+                .ownedPrivateRepos(1)
+                .diskUsage(1)
+                .collaborators(1)
+                .twoFactorAuthentication(true)
+                .plan(plan())
+                .businessPlus(true)
+                .ldapDn("ldap_dn")
                 .build();
     }
 
-    public static GitHubListAttestationsBulkPayload listAttestationsBulkPayload() {
-        return GitHubListAttestationsBulkPayloadBuilder.builder()
-                .subjectDigests(List.of("sha256:abc"))
-                .build();
-    }
-
-    static GitHubCreateGpgKeyPayload createGpgKeyPayload() {
+    public static GitHubCreateGpgKeyPayload createGpgKeyPayload() {
         return GitHubCreateGpgKeyPayloadBuilder.builder()
                 .name("name")
-                .armoredPublicKey("key")
+                .armoredPublicKey("armored_public_key")
                 .build();
     }
 
-    static GitHubCreatePublicSshKeyPayload createPublicSshKeyPayload() {
+    public static GitHubCreatePublicSshKeyPayload createPublicSshKeyPayload() {
         return GitHubCreatePublicSshKeyPayloadBuilder.builder()
-                .title("title")
-                .key("ssh-rsa AAA")
+                .title("Personal MacBook Air")
+                .key("ssh-rsa ")
                 .build();
     }
 
-    static GitHubCreateSshSigningKeyPayload createSshSigningKeyPayload() {
+    public static GitHubCreateSshSigningKeyPayload createSshSigningKeyPayload() {
         return GitHubCreateSshSigningKeyPayloadBuilder.builder()
+                .title("Personal MacBook Air")
+                .key("ssh-rsa ")
+                .build();
+    }
+
+    public static GitHubCreateUserIssueFieldOption createUserIssueFieldOption() {
+        return GitHubCreateUserIssueFieldOptionBuilder.builder()
+                .name("name")
+                .description(OptionalNull.of("description"))
+                .color(GitHubCreateUserIssueFieldOptionColor.GRAY)
+                .priority(1)
+                .build();
+    }
+
+    public static GitHubCreateUserIssueFieldPayload createUserIssueFieldPayload() {
+        return GitHubCreateUserIssueFieldPayloadBuilder.builder()
+                .name("name")
+                .description(OptionalNull.of("description"))
+                .dataType(GitHubCreateUserIssueFieldDataType.TEXT)
+                .visibility(GitHubCreateUserIssueFieldVisibility.RESTRICTED)
+                .options(OptionalNull.of(List.of(createUserIssueFieldOption())))
+                .build();
+    }
+
+    public static GitHubEmail email() {
+        return GitHubEmailBuilder.builder()
+                .email("octocat@github.com")
+                .primary(true)
+                .verified(true)
+                .visibility("public")
+                .build();
+    }
+
+    public static GitHubGetUserContextFilter getUserContextFilter() {
+        return GitHubGetUserContextFilterBuilder.builder()
+                .subjectType(GitHubUserContextSubjectType.ORGANIZATION)
+                .subjectId("subject_id")
+                .build();
+    }
+
+    public static GitHubGpgKey gpgKey() {
+        return GitHubGpgKeyBuilder.builder()
+                .id(3_000_000_000L)
+                .name("Octocat's GPG Key")
+                .primaryKeyId(3_000_000_000L)
+                .keyId("3262EFF25BA0D270")
+                .publicKey("xsBNBFayYZ...")
+                .emails(List.of(gpgKeyEmail()))
+                .subkeys(List.of(gpgKeySubkey()))
+                .canSign(true)
+                .canEncryptComms(true)
+                .canEncryptStorage(true)
+                .canCertify(true)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .expiresAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .revoked(true)
+                .rawKey("raw_key")
+                .build();
+    }
+
+    public static GitHubGpgKeyEmail gpgKeyEmail() {
+        return GitHubGpgKeyEmailBuilder.builder().email("email").verified(true).build();
+    }
+
+    public static GitHubGpgKeySubkey gpgKeySubkey() {
+        return GitHubGpgKeySubkeyBuilder.builder()
+                .id(3_000_000_000L)
+                .primaryKeyId(3_000_000_000L)
+                .keyId("key_id")
+                .publicKey("public_key")
+                .emails(List.of(gpgKeyEmail()))
+                .subkeys(List.of("value"))
+                .canSign(true)
+                .canEncryptComms(true)
+                .canEncryptStorage(true)
+                .canCertify(true)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .expiresAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .rawKey("raw_key")
+                .revoked(true)
+                .build();
+    }
+
+    public static GitHubKey key() {
+        return GitHubKeyBuilder.builder()
+                .key("key")
+                .id(3_000_000_000L)
+                .url("url")
                 .title("title")
-                .key("ssh-ed25519 AAA")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .verified(true)
+                .readOnly(true)
+                .lastUsed(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
     }
 
-    static GitHubUpdateAuthenticatedUserPayload updateAuthenticatedUserPayload() {
-        return GitHubUpdateAuthenticatedUserPayloadBuilder.builder()
-                .name("mona")
+    public static GitHubKeySimple keySimple() {
+        return GitHubKeySimpleBuilder.builder()
+                .id(3_000_000_000L)
+                .key("key")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .lastUsed(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
     }
 
-    static GitHubUpdateEmailsPayload updateEmailsPayload() {
-        return GitHubUpdateEmailsPayloadBuilder.builder()
-                .emails(List.of("octocat@github.com"))
+    public static GitHubPlan plan() {
+        return GitHubPlanBuilder.builder()
+                .collaborators(1)
+                .name("name")
+                .space(1)
+                .privateRepos(1)
                 .build();
     }
 
-    static GitHubUpdateSocialAccountsPayload updateSocialAccountsPayload() {
-        return GitHubUpdateSocialAccountsPayloadBuilder.builder()
-                .accountUrls(List.of("https://twitter.com/octocat"))
-                .build();
-    }
-
-    static GitHubGpgKey gpgKey() {
-        return new GitHubGpgKey(
-                3L,
-                "Octocat's GPG Key",
-                2L,
-                "3262EFF25BA0D270",
-                "xsBNBFayYZ...",
-                List.of(new GitHubGpgKeyEmail("octocat@users.noreply.github.com", true)),
-                List.of(new GitHubGpgKeySubkey(
-                        4L,
-                        3L,
-                        "4A595D4C72EE49C7",
-                        "zsBNBFayYZ...",
-                        List.of(new GitHubGpgKeyEmail("subkey@users.noreply.github.com", true)),
-                        List.of(nestedSubkeyRef()),
-                        false,
-                        true,
-                        true,
-                        false,
-                        Instant.parse("2016-03-24T17:31:04Z"),
-                        "2016-03-24T11:31:04-07:00",
-                        "nested-raw-key",
-                        false)),
-                true,
-                false,
-                false,
-                true,
-                Instant.parse("2016-03-24T17:31:04Z"),
-                Instant.parse("2016-03-24T18:31:04Z"),
-                false,
-                "string");
-    }
-
-    static GitHubKey key() {
-        return new GitHubKey(
-                "2Sg8iYjAxxmI2LvUXpJjkYrMxURPc8r+dB7TJyvv1234",
-                2L,
-                "https://api.github.com/user/keys/2",
-                "ssh-rsa AAAAB3NzaC1yc2EAAA",
-                Instant.parse("2020-06-11T21:31:57Z"),
-                false,
-                false,
-                Instant.parse("2021-01-01T12:00:00Z"));
-    }
-
-    static GitHubKeySimple keySimple() {
-        return new GitHubKeySimple(
-                1L, "ssh-rsa AAA...", Instant.parse("2014-12-10T15:53:42Z"), Instant.parse("2015-06-01T09:30:00Z"));
-    }
-
-    static GitHubSimpleUser usersTwo() {
-        return GitHubSimpleUserBuilder.builder()
-                .login("two")
-                .id(2L)
-                .nodeId("n2")
-                .avatarUrl("https://example.com/a")
-                .gravatarId("")
-                .url("https://api.github.com/users/two")
-                .htmlUrl("https://github.com/two")
-                .followersUrl("https://api.github.com/users/two/followers")
-                .followingUrl("https://api.github.com/users/two/following{/other_user}")
-                .gistsUrl("https://api.github.com/users/two/gists{/gist_id}")
-                .starredUrl("https://api.github.com/users/two/starred{/owner}{/repo}")
-                .subscriptionsUrl("https://api.github.com/users/two/subscriptions")
-                .organizationsUrl("https://api.github.com/users/two/orgs")
-                .reposUrl("https://api.github.com/users/two/repos")
-                .eventsUrl("https://api.github.com/users/two/events{/privacy}")
-                .receivedEventsUrl("https://api.github.com/users/two/received_events")
-                .type("User")
-                .siteAdmin(false)
+    public static GitHubSetPrimaryEmailVisibilityPayload setPrimaryEmailVisibilityPayload() {
+        return GitHubSetPrimaryEmailVisibilityPayloadBuilder.builder()
+                .visibility(GitHubEmailVisibility.PUBLIC)
                 .build();
     }
 
     public static GitHubSocialAccount socialAccount() {
-        return new GitHubSocialAccount("twitter", "https://twitter.com/github");
-    }
-
-    static GitHubSshSigningKey sshSigningKey() {
-        return new GitHubSshSigningKey(
-                "2Sg8iYjAxxmI2LvUXpJjkYrMxURPc8r+dB7TJyvv1234",
-                2L,
-                "ssh-rsa AAAAB3NzaC1yc2EAAA",
-                Instant.parse("2020-06-11T21:31:57Z"));
-    }
-
-    public static GitHubAttestations attestations() {
-        return new GitHubAttestations(List.of(
-                new GitHubAttestation(
-                        1L,
-                        "https://tmastaging.blob.core.windows.net/attestations/1/2024/11/08/4.json.sn?se=2024-11-09T17%3A13%3A43Z&sig=jPSbbJnIEshUyCjBLU5Ykq0uuGc5UYxTZE1%2FhdBNMXk%3D&sp=r&spr=https%2Chttp&sr=b&st=2024-11-08T17%3A13%3A43Z&sv=2024-08-04",
-                        "user"),
-                new GitHubAttestation(
-                        1L,
-                        "https://tmastaging.blob.core.windows.net/attestations/1/2024/11/08/5.json.sn?se=2024-11-09T17%3A13%3A43Z&sig=jPSbbJnIEshUyCjBLU5Ykq0uuGc5UYxTZE1%2FhdBNMXk%3D&sp=r&spr=https%2Chttp&sr=b&st=2024-11-08T17%3A13%3A43Z&sv=2024-08-04",
-                        "user")));
-    }
-
-    static Map<String, Object> nestedSubkeyRef() {
-        final Map<String, Object> ref = new LinkedHashMap<>();
-        ref.put("id", 5);
-        return ref;
-    }
-
-    static List<GitHubEmail> emailsOne() {
-        return List.of(new GitHubEmail("octocat@github.com", true, true, "public"));
-    }
-
-    public static GitHubAttestationsBulk attestationsBulk() {
-        final Map<String, List<GitHubAttestationDigestItem>> digests = new LinkedHashMap<>();
-        digests.put(
-                "sha256:abc123",
-                List.of(
-                        new GitHubAttestationDigestItem(1L, "https://example.com/bundle/1.json"),
-                        new GitHubAttestationDigestItem(2L, "https://example.com/bundle/2.json")));
-        digests.put("sha512:def456", null);
-        return new GitHubAttestationsBulk(
-                digests, new GitHubAttestationsPageInfo(true, false, "cursor-next", "cursor-prev"));
-    }
-
-    static GitHubUserIssueFieldOption userIssueFieldOption() {
-        return GitHubUserIssueFieldOptionBuilder.builder()
-                .id(1L)
-                .name("name")
-                .description("description")
-                .color(GitHubUserIssueFieldOptionColor.GRAY)
-                .priority(1)
-                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
-                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+        return GitHubSocialAccountBuilder.builder()
+                .provider("linkedin")
+                .url("https://www.linkedin.com/company/github/")
                 .build();
     }
 
-    static GitHubUserIssueField userIssueField() {
+    public static GitHubSshSigningKey sshSigningKey() {
+        return GitHubSshSigningKeyBuilder.builder()
+                .key("key")
+                .id(3_000_000_000L)
+                .title("title")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubUpdateAuthenticatedUserPayload updateAuthenticatedUserPayload() {
+        return GitHubUpdateAuthenticatedUserPayloadBuilder.builder()
+                .name("Omar Jahandar")
+                .email("omar@example.com")
+                .blog("blog.example.com")
+                .twitterUsername(OptionalNull.of("therealomarj"))
+                .company("Acme corporation")
+                .location("Berlin, Germany")
+                .hireable(true)
+                .bio("bio")
+                .build();
+    }
+
+    public static GitHubUpdateEmailsPayload updateEmailsPayload() {
+        return GitHubUpdateEmailsPayloadBuilder.builder()
+                .emails(List.of("username@example.com"))
+                .build();
+    }
+
+    public static GitHubUpdateSocialAccountsPayload updateSocialAccountsPayload() {
+        return GitHubUpdateSocialAccountsPayloadBuilder.builder()
+                .accountUrls(List.of("https://twitter.com/github"))
+                .build();
+    }
+
+    public static GitHubUpdateUserIssueFieldOption updateUserIssueFieldOption() {
+        return GitHubUpdateUserIssueFieldOptionBuilder.builder()
+                .id(3_000_000_000L)
+                .name("name")
+                .description(OptionalNull.of("description"))
+                .color(GitHubUpdateUserIssueFieldOptionColor.GRAY)
+                .priority(1)
+                .build();
+    }
+
+    public static GitHubUpdateUserIssueFieldPayload updateUserIssueFieldPayload() {
+        return GitHubUpdateUserIssueFieldPayloadBuilder.builder()
+                .name("name")
+                .description(OptionalNull.of("description"))
+                .visibility(GitHubUpdateUserIssueFieldVisibility.RESTRICTED)
+                .options(List.of(updateUserIssueFieldOption()))
+                .build();
+    }
+
+    public static GitHubUser user() {
+        return GitHubUserBuilder.builder()
+                .login("login")
+                .id(3_000_000_000L)
+                .userViewType(GitHubUserViewType.PUBLIC)
+                .nodeId("node_id")
+                .avatarUrl("avatar_url")
+                .gravatarId("gravatar_id")
+                .url("url")
+                .htmlUrl("html_url")
+                .followersUrl("followers_url")
+                .followingUrl("following_url")
+                .gistsUrl("gists_url")
+                .starredUrl("starred_url")
+                .subscriptionsUrl("subscriptions_url")
+                .organizationsUrl("organizations_url")
+                .reposUrl("repos_url")
+                .eventsUrl("events_url")
+                .receivedEventsUrl("received_events_url")
+                .type(GitHubUserType.USER)
+                .siteAdmin(true)
+                .name("name")
+                .company("company")
+                .blog("blog")
+                .location("location")
+                .email("email")
+                .notificationEmail("notification_email")
+                .hireable(true)
+                .bio("bio")
+                .twitterUsername("twitter_username")
+                .publicRepos(1)
+                .publicGists(1)
+                .followers(1)
+                .following(1)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .plan(plan())
+                .privateGists(1)
+                .totalPrivateRepos(1)
+                .ownedPrivateRepos(1)
+                .diskUsage(1)
+                .collaborators(1)
+                .build();
+    }
+
+    public static GitHubUserContext userContext() {
+        return GitHubUserContextBuilder.builder()
+                .contexts(List.of(userContextItem()))
+                .build();
+    }
+
+    public static GitHubUserContextItem userContextItem() {
+        return GitHubUserContextItemBuilder.builder()
+                .message("message")
+                .octicon("octicon")
+                .build();
+    }
+
+    public static GitHubUserIssueField userIssueField() {
         return GitHubUserIssueFieldBuilder.builder()
-                .id(1L)
+                .id(3_000_000_000L)
                 .nodeId("node_id")
                 .name("name")
                 .description("description")
@@ -381,41 +326,15 @@ public final class UsersCatalogFixtures {
                 .build();
     }
 
-    static GitHubCreateUserIssueFieldOption createUserIssueFieldOption() {
-        return GitHubCreateUserIssueFieldOptionBuilder.builder()
+    public static GitHubUserIssueFieldOption userIssueFieldOption() {
+        return GitHubUserIssueFieldOptionBuilder.builder()
+                .id(3_000_000_000L)
                 .name("name")
-                .description(OptionalNull.of("description"))
-                .color(GitHubCreateUserIssueFieldOptionColor.GRAY)
+                .description("description")
+                .color(GitHubUserIssueFieldOptionColor.GRAY)
                 .priority(1)
-                .build();
-    }
-
-    static GitHubCreateUserIssueFieldPayload createUserIssueFieldPayload() {
-        return GitHubCreateUserIssueFieldPayloadBuilder.builder()
-                .name("name")
-                .description(OptionalNull.of("description"))
-                .dataType(GitHubCreateUserIssueFieldDataType.TEXT)
-                .visibility(GitHubCreateUserIssueFieldVisibility.RESTRICTED)
-                .options(List.of(createUserIssueFieldOption()))
-                .build();
-    }
-
-    static GitHubUpdateUserIssueFieldOption updateUserIssueFieldOption() {
-        return GitHubUpdateUserIssueFieldOptionBuilder.builder()
-                .id(1L)
-                .name("name")
-                .description(OptionalNull.of("description"))
-                .color(GitHubUpdateUserIssueFieldOptionColor.GRAY)
-                .priority(1)
-                .build();
-    }
-
-    static GitHubUpdateUserIssueFieldPayload updateUserIssueFieldPayload() {
-        return GitHubUpdateUserIssueFieldPayloadBuilder.builder()
-                .name("name")
-                .description(OptionalNull.of("description"))
-                .visibility(GitHubUpdateUserIssueFieldVisibility.RESTRICTED)
-                .options(List.of(updateUserIssueFieldOption()))
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
     }
 }

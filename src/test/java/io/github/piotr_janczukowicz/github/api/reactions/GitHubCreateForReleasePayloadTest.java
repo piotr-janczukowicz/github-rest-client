@@ -10,8 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateForReleasePayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenContentNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateForReleasePayload(null));
+    void constructor_shouldRefuseNull_whenContentIsNull() {
+        final GitHubCreateForReleasePayloadBuilder builder = GitHubCreateForReleasePayloadBuilder.builder(
+                        ReactionsCatalogFixtures.createForReleasePayload())
+                .content(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("content");
     }

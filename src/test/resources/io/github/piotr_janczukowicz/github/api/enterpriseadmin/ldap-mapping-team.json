@@ -1,6 +1,6 @@
 {
   "ldap_dn": "ldap_dn",
-  "id": 1,
+  "id": 3000000000,
   "node_id": "node_id",
   "url": "url",
   "html_url": "html_url",
@@ -13,6 +13,6 @@
   "members_url": "members_url",
   "repositories_url": "repositories_url",
   "type": "type",
-  "organization_id": 1,
-  "enterprise_id": 1
+  "organization_id": 3000000000,
+  "enterprise_id": 3000000000
 }

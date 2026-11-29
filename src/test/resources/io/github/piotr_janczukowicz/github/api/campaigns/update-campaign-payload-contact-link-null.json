@@ -1,0 +1,13 @@
+{
+  "name": "name",
+  "description": "description",
+  "managers": [
+    "manager"
+  ],
+  "team_managers": [
+    "team_manager"
+  ],
+  "ends_at": "2026-01-01T00:00:00Z",
+  "contact_link": null,
+  "state": "open"
+}

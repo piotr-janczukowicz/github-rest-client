@@ -1,0 +1,25 @@
+{
+  "id": 3000000000,
+  "name": "latest",
+  "url": "https://api.github.com/orgs/github/packages/container/super-linter/versions/786068",
+  "package_html_url": "https://github.com/orgs/github/packages/container/package/super-linter",
+  "html_url": "https://github.com/orgs/github/packages/container/super-linter/786068",
+  "license": "MIT",
+  "description": "description",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "deleted_at": "2026-01-01T00:00:00Z",
+  "metadata": {
+    "package_type": "npm",
+    "container": {
+      "tags": [
+        "tag"
+      ]
+    },
+    "docker": {
+      "tags": [
+        "tag"
+      ]
+    }
+  }
+}

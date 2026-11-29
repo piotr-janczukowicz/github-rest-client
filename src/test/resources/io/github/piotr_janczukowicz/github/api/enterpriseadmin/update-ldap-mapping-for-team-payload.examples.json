@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1ldap~1teams~1{team_id}~1mapping/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "ldap_dn": "cn=Enterprise Ops,ou=teams,dc=github,dc=com"
+      }
+    }
+  ]
+}

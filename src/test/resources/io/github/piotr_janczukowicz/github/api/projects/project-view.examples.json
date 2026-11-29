@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1projectsV2~1{project_number}~1views/post/responses/201/content/application~1json/examples/table_view/value",
+      "json": {
+        "$ref": "#/components/examples/projects-v2-view"
+      },
+      "refused": "required missing at /name"
+    }
+  ]
+}

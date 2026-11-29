@@ -10,22 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubListPackageVersionsFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters_whenCalled() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListPackageVersionsFilter filter = GitHubListPackageVersionsFilterBuilder.builder()
+                .state(GitHubPackageVersionState.ACTIVE)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("state", "active"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
         final GitHubListPackageVersionsFilter filter = GitHubListPackageVersionsFilter.empty();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeState_whenSet() {
-        final GitHubListPackageVersionsFilter filter = GitHubListPackageVersionsFilterBuilder.builder()
-                .state(GitHubPackageVersionState.DELETED)
-                .build();
-
-        final Map<String, String> query = filter.toQueryParameters();
-
-        assertThat(query).containsEntry("state", "deleted");
     }
 }

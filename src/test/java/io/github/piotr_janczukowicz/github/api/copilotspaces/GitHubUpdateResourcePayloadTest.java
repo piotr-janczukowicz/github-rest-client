@@ -11,26 +11,38 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateResourcePayloadTest {
 
     @Test
-    void constructor_shouldCopyMetadata_whenMutableMap() {
-        final GitHubUpdateResourcePayload source = CopilotSpacesCatalogFixtures.updateResourcePayload();
-        final int size = source.metadata().size();
-        final Map<String, Object> mutable = new HashMap<>(source.metadata());
-        final GitHubUpdateResourcePayload sut = GitHubUpdateResourcePayloadBuilder.builder(source)
-                .metadata(mutable)
+    void constructor_shouldLeaveMetadataNull_whenMetadataIsNull() {
+        final GitHubUpdateResourcePayload value = GitHubUpdateResourcePayloadBuilder.builder(
+                        CopilotSpacesCatalogFixtures.updateResourcePayload())
+                .metadata(null)
                 .build();
-        mutable.clear();
 
-        assertThat(sut.metadata()).hasSize(size);
+        assertThat(value.metadata()).isNull();
     }
 
     @Test
-    void constructor_shouldLeaveMetadataNull_whenNull() {
-        final GitHubUpdateResourcePayloadBuilder builder = GitHubUpdateResourcePayloadBuilder.builder(
+    void constructor_shouldKeepANullValue_whenMetadataHasOne() {
+        final Map<String, Object> values = new HashMap<>();
+        values.put("k", null);
+
+        final GitHubUpdateResourcePayload value = GitHubUpdateResourcePayloadBuilder.builder(
                         CopilotSpacesCatalogFixtures.updateResourcePayload())
-                .metadata(null);
+                .metadata(values)
+                .build();
 
-        final GitHubUpdateResourcePayload sut = builder.build();
+        assertThat(value.metadata()).containsEntry("k", null);
+    }
 
-        assertThat(sut.metadata()).isNull();
+    @Test
+    void constructor_shouldCopyMetadata_whenSourceChanges() {
+        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final GitHubUpdateResourcePayload value = GitHubUpdateResourcePayloadBuilder.builder(
+                        CopilotSpacesCatalogFixtures.updateResourcePayload())
+                .metadata(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.metadata()).isEqualTo(Map.of("key", "value"));
     }
 }

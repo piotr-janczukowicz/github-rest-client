@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1enterprise~1stats~1issues/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "total_issues": 5000,
+        "open_issues": 300,
+        "closed_issues": 4700
+      }
+    }
+  ]
+}

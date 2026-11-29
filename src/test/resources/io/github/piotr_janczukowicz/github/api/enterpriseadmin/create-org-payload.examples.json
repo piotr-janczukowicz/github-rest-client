@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1admin~1organizations/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "login": "github",
+        "profile_name": "GitHub, Inc.",
+        "admin": "monalisaoctocat"
+      }
+    }
+  ]
+}

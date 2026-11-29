@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/actions-cache-retention-limit/value",
+      "json": {
+        "max_cache_retention_days": 80
+      }
+    }
+  ]
+}

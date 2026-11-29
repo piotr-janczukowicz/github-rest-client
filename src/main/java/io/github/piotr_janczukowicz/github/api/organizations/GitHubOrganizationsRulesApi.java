@@ -1,13 +1,15 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRepositoryRuleset;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRulesetVersion;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRulesetVersionWithState;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRuleset;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRulesetVersion;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRulesetVersionWithState;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -17,178 +19,224 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
-/** GitHub organization rules REST resource for API version {@code 2026-03-10}. */
 public final class GitHubOrganizationsRulesApi extends GitHubResourceApi {
-
-    private static final PathTemplate RULESETS = PathTemplate.of("/orgs/{org}/rulesets");
-    private static final PathTemplate RULESET = PathTemplate.of("/orgs/{org}/rulesets/{ruleset_id}");
-    private static final PathTemplate RULESET_HISTORY_VERSION =
+    private static final String PARAM_ORG = "org";
+    private static final PathTemplate GET_ORG_RULESETS = PathTemplate.of("/orgs/{org}/rulesets");
+    private static final PathTemplate GET_ORG_RULESET = PathTemplate.of("/orgs/{org}/rulesets/{ruleset_id}");
+    private static final PathTemplate GET_ORG_RULESET_HISTORY =
+            PathTemplate.of("/orgs/{org}/rulesets/{ruleset_id}/history");
+    private static final PathTemplate GET_ORG_RULESET_VERSION =
             PathTemplate.of("/orgs/{org}/rulesets/{ruleset_id}/history/{version_id}");
-    private static final PathTemplate RULESET_HISTORY = PathTemplate.of("/orgs/{org}/rulesets/{ruleset_id}/history");
-
-    private static final JsonType<List<GitHubRepositoryRuleset>> RULESETS_TYPE =
+    private static final JsonType<List<GitHubRepositoryRuleset>> REPOSITORY_RULESET_LIST_TYPE =
             JsonTypes.listOf(GitHubRepositoryRuleset.class);
-    private static final JsonType<List<GitHubRulesetVersion>> RULESET_VERSIONS_TYPE =
+    private static final JsonType<List<GitHubRulesetVersion>> RULESET_VERSION_LIST_TYPE =
             JsonTypes.listOf(GitHubRulesetVersion.class);
+    private static final GitHubListSpec<GitHubRepositoryRuleset> REPOSITORY_RULESET_SPEC =
+            GitHubListSpec.pages(REPOSITORY_RULESET_LIST_TYPE);
+    private static final GitHubListSpec<GitHubRulesetVersion> RULESET_VERSION_SPEC =
+            GitHubListSpec.pages(RULESET_VERSION_LIST_TYPE);
 
-    /**
-     * Rules resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubOrganizationsRulesApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get all organization repository rulesets ({@code GET /orgs/{org}/rulesets}).
+     * Get org rulesets ({@code GET /orgs/{org}/rulesets}).
      *
-     * @param org organization login
-     * @return first HTTP page of rulesets
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubRepositoryRuleset> getRulesets(final String org) throws IOException {
-        return getRulesets(org, GitHubListOrgRulesetsFilter.empty(), GitHubPageRequest.byPage());
+    public GitHubPage<GitHubRepositoryRuleset> getOrgRulesets(final String org) throws IOException {
+        return getOrgRulesets(org, GitHubListOrgRulesetsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
-     * Get all organization repository rulesets ({@code GET /orgs/{org}/rulesets}).
+     * Get org rulesets ({@code GET /orgs/{org}/rulesets}).
      *
-     * @param org organization login
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of rulesets
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
-     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubRepositoryRuleset> getRulesets(
-            final String org, final GitHubListOrgRulesetsFilter filter, final GitHubPageRequest request)
-            throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(RULESETS, filter.toQueryParameters(), request, RULESETS_TYPE, org);
-    }
-
-    /**
-     * Get an organization repository ruleset ({@code GET /orgs/{org}/rulesets/{ruleset_id}}).
-     *
-     * @param org organization login
-     * @param rulesetId ruleset ID
-     * @return ruleset, or empty on HTTP 404
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
-     */
-    public Optional<GitHubRepositoryRuleset> getRuleset(final String org, final long rulesetId) throws IOException {
-        return caller.fetchOrEmpty(get(RULESET, org, rulesetId), GitHubRepositoryRuleset.class);
-    }
-
-    /**
-     * Create an organization repository ruleset ({@code POST /orgs/{org}/rulesets}).
-     *
-     * @param org organization login
-     * @param payload ruleset configuration
-     * @return created ruleset
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubRepositoryRuleset createRuleset(final String org, final GitHubCreateOrgRulesetPayload payload)
-            throws IOException {
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(RULESETS, org), payload), GitHubRepositoryRuleset.class);
-    }
-
-    /**
-     * Update an organization repository ruleset ({@code PUT /orgs/{org}/rulesets/{ruleset_id}}).
-     *
-     * @param org organization login
-     * @param rulesetId ruleset ID
-     * @param payload ruleset updates
-     * @return updated ruleset
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubRepositoryRuleset updateRuleset(
-            final String org, final long rulesetId, final @Nullable GitHubUpdateOrgRulesetPayload payload)
-            throws IOException {
-
-        return caller.fetch(caller.jsonIfPresent(put(RULESET, org, rulesetId), payload), GitHubRepositoryRuleset.class);
-    }
-
-    /**
-     * Delete an organization repository ruleset ({@code DELETE /orgs/{org}/rulesets/{ruleset_id}}).
-     *
-     * @param org organization login
-     * @param rulesetId ruleset ID
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public void deleteRuleset(final String org, final long rulesetId) throws IOException {
-        caller.send(delete(RULESET, org, rulesetId));
-    }
-
-    /**
-     * Get organization ruleset history ({@code GET /orgs/{org}/rulesets/{ruleset_id}/history}).
-     *
-     * @param org organization login
-     * @param rulesetId ruleset ID
-     * @return first HTTP page of ruleset versions
-     * @throws IllegalArgumentException if {@code org} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubRulesetVersion> getRulesetHistory(final String org, final long rulesetId)
-            throws IOException {
-        return getRulesetHistory(org, rulesetId, GitHubPageRequest.byPage());
-    }
-
-    /**
-     * Get organization ruleset history ({@code GET /orgs/{org}/rulesets/{ruleset_id}/history}).
-     *
-     * @param org organization login
-     * @param rulesetId ruleset ID
-     * @param request pagination token
-     * @return first HTTP page of ruleset versions
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubRulesetVersion> getRulesetHistory(
-            final String org, final long rulesetId, final GitHubPageRequest request) throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(RULESET_HISTORY, Map.of(), request, RULESET_VERSIONS_TYPE, org, rulesetId);
+    public GitHubPage<GitHubRepositoryRuleset> getOrgRulesets(final String org, final GitHubPageRequest request)
+            throws IOException {
+        return getOrgRulesets(org, GitHubListOrgRulesetsFilter.empty(), request);
     }
 
     /**
-     * Get an organization ruleset version ({@code GET /orgs/{org}/rulesets/{ruleset_id}/history/{version_id}}).
+     * Get org rulesets ({@code GET /orgs/{org}/rulesets}).
      *
-     * @param org organization login
-     * @param rulesetId ruleset ID
-     * @param versionId version ID
-     * @return ruleset version, or empty on HTTP 404
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRepositoryRuleset> getOrgRulesets(
+            final String org, final GitHubListOrgRulesetsFilter filter) throws IOException {
+        return getOrgRulesets(org, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * Get org rulesets ({@code GET /orgs/{org}/rulesets}).
+     *
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRepositoryRuleset> getOrgRulesets(
+            final String org, final GitHubListOrgRulesetsFilter filter, final GitHubPageRequest request)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(filter, "filter");
+        requireNonNull(request, "request");
+        return pageList(GET_ORG_RULESETS, filter.toQueryParameters(), request, REPOSITORY_RULESET_SPEC, org);
+    }
+
+    /**
+     * Create org ruleset ({@code POST /orgs/{org}/rulesets}).
+     *
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubRepositoryRuleset createOrgRuleset(final String org, final GitHubCreateOrgRulesetPayload payload)
+            throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(post(GET_ORG_RULESETS, org), payload), GitHubRepositoryRuleset.class);
+    }
+
+    /**
+     * Get org ruleset ({@code GET /orgs/{org}/rulesets/{ruleset_id}}).
+     *
+     * @param org the org
+     * @param rulesetId the ruleset_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<GitHubRulesetVersionWithState> getRulesetVersion(
-            final String org, final long rulesetId, final long versionId) throws IOException {
+    public Optional<GitHubRepositoryRuleset> getOrgRuleset(final String org, final long rulesetId) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        return caller.find(get(GET_ORG_RULESET, org, rulesetId), GitHubRepositoryRuleset.class);
+    }
 
-        return caller.fetchOrEmpty(
-                get(RULESET_HISTORY_VERSION, org, rulesetId, versionId), GitHubRulesetVersionWithState.class);
+    /**
+     * Update org ruleset ({@code PUT /orgs/{org}/rulesets/{ruleset_id}}).
+     *
+     * @param org the org
+     * @param rulesetId the ruleset_id
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubRepositoryRuleset updateOrgRuleset(
+            final String org, final long rulesetId, final GitHubUpdateOrgRulesetPayload payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, "payload");
+        return caller.fetch(caller.json(put(GET_ORG_RULESET, org, rulesetId), payload), GitHubRepositoryRuleset.class);
+    }
+
+    /**
+     * Update org ruleset ({@code PUT /orgs/{org}/rulesets/{ruleset_id}}).
+     *
+     * @param org the org
+     * @param rulesetId the ruleset_id
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubRepositoryRuleset updateOrgRuleset(final String org, final long rulesetId) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(put(GET_ORG_RULESET, org, rulesetId), GitHubRepositoryRuleset.class);
+    }
+
+    /**
+     * Delete org ruleset ({@code DELETE /orgs/{org}/rulesets/{ruleset_id}}).
+     *
+     * @param org the org
+     * @param rulesetId the ruleset_id
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void deleteOrgRuleset(final String org, final long rulesetId) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(GET_ORG_RULESET, org, rulesetId));
+    }
+
+    /**
+     * Get org ruleset history ({@code GET /orgs/{org}/rulesets/{ruleset_id}/history}).
+     *
+     * @param org the org
+     * @param rulesetId the ruleset_id
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRulesetVersion> getOrgRulesetHistory(final String org, final long rulesetId)
+            throws IOException {
+        return getOrgRulesetHistory(org, rulesetId, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * Get org ruleset history ({@code GET /orgs/{org}/rulesets/{ruleset_id}/history}).
+     *
+     * @param org the org
+     * @param rulesetId the ruleset_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRulesetVersion> getOrgRulesetHistory(
+            final String org, final long rulesetId, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, "request");
+        return pageList(GET_ORG_RULESET_HISTORY, Map.of(), request, RULESET_VERSION_SPEC, org, rulesetId);
+    }
+
+    /**
+     * Get org ruleset version ({@code GET /orgs/{org}/rulesets/{ruleset_id}/history/{version_id}}).
+     *
+     * @param org the org
+     * @param rulesetId the ruleset_id
+     * @param versionId the version_id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Optional<GitHubRulesetVersionWithState> getOrgRulesetVersion(
+            final String org, final long rulesetId, final long versionId) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        return caller.find(
+                get(GET_ORG_RULESET_VERSION, org, rulesetId, versionId), GitHubRulesetVersionWithState.class);
     }
 }

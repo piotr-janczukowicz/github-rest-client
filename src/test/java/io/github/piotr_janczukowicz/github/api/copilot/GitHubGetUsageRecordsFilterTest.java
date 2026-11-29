@@ -10,15 +10,33 @@ import org.junit.jupiter.api.Test;
 class GitHubGetUsageRecordsFilterTest {
 
     @Test
-    void toQueryParameters_shouldBeEmpty_whenFilterEmpty() {
-        assertThat(GitHubGetUsageRecordsFilter.empty().toQueryParameters()).isEmpty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetUsageRecordsFilter filter = GitHubGetUsageRecordsFilterBuilder.builder()
+                .phrase("phrase")
+                .order(GitHubGetUsageRecordsSortOrder.DESC)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("phrase", "phrase"), Map.entry("order", "desc"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeEverySetField_whenFilterFull() {
-        final GitHubGetUsageRecordsFilter filter = CopilotCatalogFixtures.getUsageRecordsFilter();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubGetUsageRecordsFilter filter =
+                GitHubGetUsageRecordsFilterBuilder.builder().phrase("phrase").build();
 
-        assertThat(filter.toQueryParameters())
-                .isEqualTo(Map.of("phrase", "type:request", "order", GitHubGetUsageRecordsSortOrder.DESC.wireValue()));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("phrase", "phrase"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetUsageRecordsFilter filter = GitHubGetUsageRecordsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

@@ -1,0 +1,75 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1fusion~1model-policies/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "models": [
+          {
+            "model_name": "gpt-5.6-sol",
+            "display_name": "OpenAI GPT-5.6 Sol",
+            "policy_state": "disabled",
+            "enterprise_policy_state": "delegate_to_teams_and_apps",
+            "editable": true
+          }
+        ]
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1fusion~1model-policies/get/responses/200/content/application~1json/examples/no_fusion_restriction/value",
+      "json": {
+        "models": [
+          {
+            "model_name": "gpt-5.6-sol",
+            "display_name": "OpenAI GPT-5.6 Sol",
+            "policy_state": "enabled",
+            "enterprise_policy_state": "delegate_to_teams_and_apps",
+            "editable": true
+          }
+        ]
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1fusion~1model-policies/get/responses/200/content/application~1json/examples/enterprise_default/value",
+      "json": {
+        "models": [
+          {
+            "model_name": "gpt-5.6-sol",
+            "display_name": "OpenAI GPT-5.6 Sol",
+            "policy_state": "enabled",
+            "enterprise_policy_state": "delegate_to_default",
+            "editable": false
+          }
+        ]
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1fusion~1model-policies/get/responses/200/content/application~1json/examples/max_requirements/value",
+      "json": {
+        "models": [
+          {
+            "model_name": "example-required-model",
+            "display_name": "Example required model",
+            "policy_state": "disabled",
+            "enterprise_policy_state": "disabled",
+            "editable": false,
+            "required_for_copilot_fusion_max": true
+          },
+          {
+            "model_name": "example-not-required-model",
+            "display_name": "Example non-required model",
+            "policy_state": "enabled",
+            "enterprise_policy_state": "delegate_to_teams_and_apps",
+            "editable": true
+          },
+          {
+            "model_name": "example-unknown-model",
+            "display_name": "Example model with unknown requirement",
+            "policy_state": "enabled",
+            "enterprise_policy_state": "enabled",
+            "editable": true
+          }
+        ]
+      }
+    }
+  ]
+}

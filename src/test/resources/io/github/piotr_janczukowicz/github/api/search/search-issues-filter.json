@@ -1,7 +1,7 @@
 {
-  "q": "repo:octocat/Spoon-Knife",
+  "q": "q",
   "sort": "comments",
   "order": "desc",
-  "advanced_search": "true",
+  "advanced_search": "advanced_search",
   "search_type": "semantic"
 }

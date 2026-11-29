@@ -1,0 +1,17 @@
+{
+  "name": "Sprint Board",
+  "layout": "roadmap",
+  "filter": "is:issue is:open",
+  "sort_by": [
+    [
+      3000000000,
+      "asc"
+    ]
+  ],
+  "group_by": [
+    3000000000
+  ],
+  "vertical_group_by": [
+    3000000000
+  ]
+}

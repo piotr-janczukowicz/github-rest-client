@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1reviews~1{review_id}/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "body": "This is close to perfect! Please address the suggested inline change. And add more about this."
+      }
+    }
+  ]
+}

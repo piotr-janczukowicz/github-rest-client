@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1enterprise~1stats~1comments/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "total_commit_comments": 5000,
+        "total_gist_comments": 400,
+        "total_issue_comments": 10900,
+        "total_pull_request_comments": 9900
+      }
+    }
+  ]
+}

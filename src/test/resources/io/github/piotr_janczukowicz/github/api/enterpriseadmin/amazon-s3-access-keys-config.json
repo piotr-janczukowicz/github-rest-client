@@ -1,8 +1,8 @@
 {
-  "bucket": "octo-bucket",
-  "region": "us-east-1",
-  "key_id": "key-1",
+  "bucket": "bucket",
+  "region": "region",
+  "key_id": "key_id",
   "authentication_type": "access_keys",
-  "encrypted_secret_key": "encrypted-secret-key",
-  "encrypted_access_key_id": "encrypted-access-key-id"
+  "encrypted_secret_key": "encrypted_secret_key",
+  "encrypted_access_key_id": "encrypted_access_key_id"
 }

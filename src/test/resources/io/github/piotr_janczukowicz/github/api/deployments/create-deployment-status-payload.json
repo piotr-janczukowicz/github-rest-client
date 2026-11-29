@@ -1,9 +1,9 @@
 {
-  "state": "success",
-  "target_url": "https://example.com/deployment/42/output",
-  "log_url": "https://example.com/deployment/42/output",
-  "description": "Deployment finished successfully.",
-  "environment": "production",
-  "environment_url": "https://example.com/environment",
+  "state": "error",
+  "target_url": "target_url",
+  "log_url": "log_url",
+  "description": "description",
+  "environment": "environment",
+  "environment_url": "environment_url",
   "auto_inactive": true
 }

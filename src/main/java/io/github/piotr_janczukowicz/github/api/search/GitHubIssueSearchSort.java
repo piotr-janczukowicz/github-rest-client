@@ -1,14 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.search;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Sort field for GitHub Search issues {@code sort} query parameter. */
-@CatalogSchema("operations/search/issues-and-pull-requests/parameters/1")
 public enum GitHubIssueSearchSort {
     COMMENTS("comments"),
     REACTIONS("reactions"),
@@ -22,39 +17,30 @@ public enum GitHubIssueSearchSort {
     CREATED("created"),
     UPDATED("updated");
 
-    private static final EnumUtils.WireIndex<GitHubIssueSearchSort> WIRE_INDEX =
-            EnumUtils.index(GitHubIssueSearchSort.class, GitHubIssueSearchSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubIssueSearchSort> VALUE_INDEX =
+            EnumUtils.index(GitHubIssueSearchSort.class, GitHubIssueSearchSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubIssueSearchSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubIssueSearchSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Sort field from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching sort field
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known sort field
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubIssueSearchSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub issue search sort: " + value));
+    public static GitHubIssueSearchSort of(final String value) {
+        return VALUE_INDEX.require(value, "issue search sort");
     }
 }

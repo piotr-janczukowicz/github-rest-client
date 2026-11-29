@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1actions~1runs~1{run_id}~1pending_deployments/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "environment_ids": [
+          161171787
+        ],
+        "state": "approved",
+        "comment": "Ship it!"
+      }
+    }
+  ]
+}

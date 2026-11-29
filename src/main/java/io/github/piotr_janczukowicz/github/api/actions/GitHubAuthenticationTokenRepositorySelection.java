@@ -1,53 +1,39 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Whether all repositories have been selected or there is a selection involved. */
-@CatalogSchema("components/schemas/authentication-token/properties/repository_selection")
 public enum GitHubAuthenticationTokenRepositorySelection {
     ALL("all"),
-    SELECTED("selected");
+    SELECTED("selected"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubAuthenticationTokenRepositorySelection> WIRE_INDEX = EnumUtils.index(
-            GitHubAuthenticationTokenRepositorySelection.class,
-            GitHubAuthenticationTokenRepositorySelection::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubAuthenticationTokenRepositorySelection> VALUE_INDEX =
+            EnumUtils.index(
+                    GitHubAuthenticationTokenRepositorySelection.class,
+                    GitHubAuthenticationTokenRepositorySelection::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubAuthenticationTokenRepositorySelection(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubAuthenticationTokenRepositorySelection(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
      */
     @JsonCreator
-    public static GitHubAuthenticationTokenRepositorySelection fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHubAuthenticationTokenRepositorySelection value: " + value));
+    public static GitHubAuthenticationTokenRepositorySelection of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

@@ -1,6 +1,6 @@
 {
-  "vcs_username": "user",
-  "vcs_password": "pass",
+  "vcs_username": "vcs_username",
+  "vcs_password": "vcs_password",
   "vcs": "subversion",
-  "tfvc_project": "proj"
+  "tfvc_project": "\"project1\""
 }

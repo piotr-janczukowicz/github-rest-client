@@ -7,29 +7,21 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Optional;
 
-/** GitHub rate limit REST resource for API version {@code 2026-03-10}. */
 public final class GitHubRateLimitApi extends GitHubResourceApi {
+    private static final PathTemplate GET = PathTemplate.of("/rate_limit");
 
-    private static final PathTemplate RATE_LIMIT = PathTemplate.of("/rate_limit");
-
-    /**
-     * Rate limit resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubRateLimitApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get rate limit status for the authenticated user ({@code GET /rate_limit}).
+     * Get ({@code GET /rate_limit}).
      *
-     * @return rate limit overview, or empty on HTTP 404
+     * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubRateLimitOverview> get() throws IOException {
-        return caller.fetchOrEmpty(get(RATE_LIMIT), GitHubRateLimitOverview.class);
+        return caller.find(get(GET), GitHubRateLimitOverview.class);
     }
 }

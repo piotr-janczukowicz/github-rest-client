@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1artifacts~1metadata~1deployment-record~1cluster~1{cluster}~1jobs/post/responses/202/content/application~1json/examples/default/value",
+      "json": {
+        "job_id": 123
+      }
+    }
+  ]
+}

@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsPoliciesTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenPoliciesNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubActionsPoliciesBuilder.builder(ActionsCatalogFixtures.actionsPolicies())
-                        .policies(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenPoliciesIsNull() {
+        final GitHubActionsPoliciesBuilder builder = GitHubActionsPoliciesBuilder.builder(
+                        ActionsCatalogFixtures.actionsPolicies())
+                .policies(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("policies");
     }

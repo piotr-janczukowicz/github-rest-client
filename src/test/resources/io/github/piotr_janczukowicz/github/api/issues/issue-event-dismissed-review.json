@@ -1,6 +1,6 @@
 {
-  "state": "dismissed",
-  "review_id": 12,
-  "dismissal_message": "not relevant",
-  "dismissal_commit_id": "abc123"
+  "state": "state",
+  "review_id": 3000000000,
+  "dismissal_message": "dismissal_message",
+  "dismissal_commit_id": "dismissal_commit_id"
 }

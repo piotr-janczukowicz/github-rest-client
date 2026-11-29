@@ -1,9 +1,20 @@
 {
   "name": "Sprint Board",
-  "layout": "board",
-  "filter": "is:open",
-  "visible_fields": [123],
-  "sort_by": [[123, "asc"]],
-  "group_by": [123],
-  "vertical_group_by": [456]
+  "layout": "table",
+  "filter": "is:issue is:open",
+  "visible_fields": [
+    3000000000
+  ],
+  "sort_by": [
+    [
+      3000000000,
+      "asc"
+    ]
+  ],
+  "group_by": [
+    3000000000
+  ],
+  "vertical_group_by": [
+    3000000000
+  ]
 }

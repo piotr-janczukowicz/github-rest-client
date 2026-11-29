@@ -10,20 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubEnterpriseOrgPropertyValuesTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubEnterpriseOrgPropertyValues value = EnterpriseAdminCatalogFixtures.enterpriseOrgPropertyValues();
+    void constructor_shouldRefuseNull_whenOrganizationLoginIsNull() {
+        final GitHubEnterpriseOrgPropertyValuesBuilder builder = GitHubEnterpriseOrgPropertyValuesBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.enterpriseOrgPropertyValues())
+                .organizationLogin(null);
 
-        assertThat(GitHubEnterpriseOrgPropertyValuesBuilder.builder(value).build())
-                .isEqualTo(value);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("organizationLogin");
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenOrganizationLoginNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubEnterpriseOrgPropertyValuesBuilder.builder(
+    void constructor_shouldRefuseNull_whenPropertiesIsNull() {
+        final GitHubEnterpriseOrgPropertyValuesBuilder builder = GitHubEnterpriseOrgPropertyValuesBuilder.builder(
                         EnterpriseAdminCatalogFixtures.enterpriseOrgPropertyValues())
-                .organizationLogin(null)
-                .build());
+                .properties(null);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("properties");
     }
 }

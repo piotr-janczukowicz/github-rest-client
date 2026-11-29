@@ -1,0 +1,19 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1artifacts~1metadata~1deployment-record/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "awesome-image",
+        "digest": "sha256:1bb1e949e55dcefc6353e7b36c8897d2a107d8e8dca49d4e3c0ea8493fc0bc72",
+        "status": "deployed",
+        "logical_environment": "prod",
+        "physical_environment": "pacific-east",
+        "cluster": "moda-1",
+        "deployment_name": "deployment-pod",
+        "tags": {
+          "data-access": "sensitive"
+        }
+      }
+    }
+  ]
+}

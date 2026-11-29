@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1manage~1v1~1config~1apply/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "run_id": "d34db33f"
+      }
+    }
+  ]
+}

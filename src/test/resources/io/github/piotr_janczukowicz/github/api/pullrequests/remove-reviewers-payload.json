@@ -1,8 +1,8 @@
 {
   "reviewers": [
-    "octocat"
+    "reviewer"
   ],
   "team_reviewers": [
-    "justice-league"
+    "team_reviewer"
   ]
 }

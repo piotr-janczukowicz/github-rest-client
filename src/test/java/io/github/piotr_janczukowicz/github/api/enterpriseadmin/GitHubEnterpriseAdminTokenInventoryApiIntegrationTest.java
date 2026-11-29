@@ -2,19 +2,20 @@ package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.http.StubHttpServer.status;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.enterpriseAdminTokenInventoryApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.net.URI;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -22,120 +23,176 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubEnterpriseAdminTokenInventoryApiIntegrationTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final Class<?> RESOURCES = GitHubEnterpriseAdminTokenInventoryApiIntegrationTest.class;
-    private static final String CREDENTIALS_PATH = "/enterprises/octo-enterprise/credentials";
-    private static final String ITEM_PATH = CREDENTIALS_PATH + "/inv-1";
-    private static final String EXPORTS_PATH = CREDENTIALS_PATH + "/exports";
-    private static final String EXPORT_PATH = EXPORTS_PATH + "/export-1";
-    private static final String ITEM_LIST_JSON = "enterprise-token-inventory-item-list.json";
-    private static final String ITEM_JSON = "enterprise-token-inventory-item.json";
-    private static final String EXPORT_JSON = "enterprise-token-inventory-export.json";
-    private static final String DOWNLOAD_URL = "https://downloads.example.com/token-inventory.csv";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listEnterpriseTokenInventory_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, CREDENTIALS_PATH, okJson(jsonBytes(RESOURCES, ITEM_LIST_JSON)));
-
-        final GitHubPage<GitHubEnterpriseTokenInventoryItem> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminTokenInventoryApiClient api =
-                enterpriseAdminTokenInventoryApi(HTTP)) {
-            page = api.api().listEnterpriseTokenInventory(ENTERPRISE);
+    private static <R> R call(final IoFunction<GitHubEnterpriseAdminTokenInventoryApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubEnterpriseAdminTokenInventoryApi(GitHubCaller.of(client)));
         }
-
-        assertThat(page.items()).containsExactly(EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryItem());
-        HTTP.verifyRequested(GET, CREDENTIALS_PATH);
     }
 
     @Test
-    void listEnterpriseTokenInventoryWithFilter_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, CREDENTIALS_PATH, okJson(jsonBytes(RESOURCES, ITEM_LIST_JSON)));
+    void listEnterpriseTokenInventory_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/credentials",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubEnterpriseTokenInventoryItem.class,
+                                        "enterprise-token-inventory-item.json")
+                                + "]")
+                        .header("Link", "<" + base + "/enterprises/enterprise/credentials?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(
+                                GitHubEnterpriseTokenInventoryItem.class, "enterprise-token-inventory-item.json")
+                        + "]"));
 
-        final GitHubPage<GitHubEnterpriseTokenInventoryItem> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminTokenInventoryApiClient api =
-                enterpriseAdminTokenInventoryApi(HTTP)) {
-            page = api.api()
-                    .listEnterpriseTokenInventory(
-                            ENTERPRISE,
-                            EnterpriseAdminCatalogFixtures.listEnterpriseTokenInventoryFilter(),
-                            GitHubPageRequest.byCursor());
-        }
+        final List<GitHubEnterpriseTokenInventoryItem> items =
+                call(api -> api.listEnterpriseTokenInventory("enterprise").all());
 
-        assertThat(page.items()).containsExactly(EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryItem());
-        HTTP.verifyRequested(GET, CREDENTIALS_PATH);
+        assertThat(items)
+                .containsExactly(
+                        EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryItem(),
+                        EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryItem());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/credentials", 2);
     }
 
     @Test
-    void createEnterpriseTokenInventoryExport_shouldReturnExport_whenResponseIsAccepted() throws Exception {
-        HTTP.stub(POST, EXPORTS_PATH, okJson(jsonBytes(RESOURCES, EXPORT_JSON)));
+    void createEnterpriseTokenInventoryExport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/credentials/exports",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubEnterpriseTokenInventoryExport.class, "enterprise-token-inventory-export.json")));
 
-        final GitHubEnterpriseTokenInventoryExport export;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminTokenInventoryApiClient api =
-                enterpriseAdminTokenInventoryApi(HTTP)) {
-            export = api.api()
-                    .createEnterpriseTokenInventoryExport(
-                            ENTERPRISE, EnterpriseAdminCatalogFixtures.createEnterpriseTokenInventoryExportPayload());
-        }
+        final GitHubEnterpriseTokenInventoryExport result = call(api -> api.createEnterpriseTokenInventoryExport(
+                "enterprise", EnterpriseAdminCatalogFixtures.createEnterpriseTokenInventoryExportPayload()));
 
-        assertThat(export).isEqualTo(EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryExport());
-        HTTP.verifyRequested(POST, EXPORTS_PATH);
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryExport());
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/credentials/exports");
+        HTTP.verifyBody(
+                POST,
+                "/enterprises/enterprise/credentials/exports",
+                GitHubApiStubSupport.json(
+                        EnterpriseAdminCatalogFixtures.createEnterpriseTokenInventoryExportPayload()));
+        HTTP.verifyHeader(POST, "/enterprises/enterprise/credentials/exports", "Content-Type", "application/json");
     }
 
     @Test
-    void getEnterpriseTokenInventoryExport_shouldReturnExport_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, EXPORT_PATH, okJson(jsonBytes(RESOURCES, EXPORT_JSON)));
+    void createEnterpriseTokenInventoryExport_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/enterprises/enterprise/credentials/exports", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminTokenInventoryApi, Object> request =
+                api -> api.createEnterpriseTokenInventoryExport(
+                        "enterprise", EnterpriseAdminCatalogFixtures.createEnterpriseTokenInventoryExportPayload());
 
-        final Optional<GitHubEnterpriseTokenInventoryExport> export;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminTokenInventoryApiClient api =
-                enterpriseAdminTokenInventoryApi(HTTP)) {
-            export = api.api().getEnterpriseTokenInventoryExport(ENTERPRISE, "export-1");
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(export).contains(EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryExport());
-        HTTP.verifyRequested(GET, EXPORT_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/credentials/exports");
     }
 
     @Test
-    void getEnterpriseTokenInventoryExportLocation_shouldReturnLocation_whenResponseIsRedirect() throws Exception {
-        HTTP.stub(GET, EXPORT_PATH, status(302).header("Location", DOWNLOAD_URL));
+    void createEnterpriseTokenInventoryExportWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/credentials/exports",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubEnterpriseTokenInventoryExport.class, "enterprise-token-inventory-export.json")));
 
-        final URI location;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminTokenInventoryApiClient api =
-                enterpriseAdminTokenInventoryApi(HTTP)) {
-            location = api.api().getEnterpriseTokenInventoryExportLocation(ENTERPRISE, "export-1");
-        }
+        final GitHubEnterpriseTokenInventoryExport result =
+                call(api -> api.createEnterpriseTokenInventoryExport("enterprise"));
 
-        assertThat(location).isEqualTo(URI.create(DOWNLOAD_URL));
-        HTTP.verifyRequested(GET, EXPORT_PATH);
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryExport());
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/credentials/exports");
+        HTTP.verifyAbsentBody(POST, "/enterprises/enterprise/credentials/exports");
     }
 
     @Test
-    void getEnterpriseTokenInventoryItem_shouldReturnItem_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, okJson(jsonBytes(RESOURCES, ITEM_JSON)));
+    void createEnterpriseTokenInventoryExportWithoutBody_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/enterprises/enterprise/credentials/exports", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminTokenInventoryApi, Object> request =
+                api -> api.createEnterpriseTokenInventoryExport("enterprise");
 
-        final Optional<GitHubEnterpriseTokenInventoryItem> item;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminTokenInventoryApiClient api =
-                enterpriseAdminTokenInventoryApi(HTTP)) {
-            item = api.api().getEnterpriseTokenInventoryItem(ENTERPRISE, "inv-1");
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(item).contains(EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryItem());
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/credentials/exports");
     }
 
     @Test
-    void getEnterpriseTokenInventoryItem_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, notFound());
+    void getEnterpriseTokenInventoryExport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/credentials/exports/export_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubEnterpriseTokenInventoryExport.class, "enterprise-token-inventory-export.json")));
 
-        final Optional<GitHubEnterpriseTokenInventoryItem> item;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminTokenInventoryApiClient api =
-                enterpriseAdminTokenInventoryApi(HTTP)) {
-            item = api.api().getEnterpriseTokenInventoryItem(ENTERPRISE, "inv-1");
-        }
+        final Optional<GitHubEnterpriseTokenInventoryExport> result =
+                call(api -> api.getEnterpriseTokenInventoryExport("enterprise", "export_id"));
 
-        assertThat(item).isEmpty();
+        assertThat(result).contains(EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryExport());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/credentials/exports/export_id");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/credentials/exports/export_id");
+    }
+
+    @Test
+    void getEnterpriseTokenInventoryExport_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/enterprises/enterprise/credentials/exports/export_id", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubEnterpriseTokenInventoryExport> result =
+                call(api -> api.getEnterpriseTokenInventoryExport("enterprise", "export_id"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/credentials/exports/export_id");
+    }
+
+    @Test
+    void getEnterpriseTokenInventoryExportLocation_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
+        HTTP.stubRedirect(
+                "/enterprises/enterprise/credentials/exports/export_id", "https://github.example.test/files/1", 302);
+
+        final Optional<URI> location =
+                call(api -> api.getEnterpriseTokenInventoryExportLocation("enterprise", "export_id"));
+
+        assertThat(location.map(URI::toString)).contains("https://github.example.test/files/1");
+    }
+
+    @Test
+    void getEnterpriseTokenInventoryExportLocation_shouldReturnEmpty_whenResponseIsOk() throws Exception {
+        HTTP.stub(GET, "/enterprises/enterprise/credentials/exports/export_id", StubHttpServer.status(200));
+
+        final Optional<URI> location =
+                call(api -> api.getEnterpriseTokenInventoryExportLocation("enterprise", "export_id"));
+
+        assertThat(location).isEmpty();
+    }
+
+    @Test
+    void getEnterpriseTokenInventoryItem_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/credentials/inventory_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubEnterpriseTokenInventoryItem.class, "enterprise-token-inventory-item.json")));
+
+        final Optional<GitHubEnterpriseTokenInventoryItem> result =
+                call(api -> api.getEnterpriseTokenInventoryItem("enterprise", "inventory_id"));
+
+        assertThat(result).contains(EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryItem());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/credentials/inventory_id");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/credentials/inventory_id");
+    }
+
+    @Test
+    void getEnterpriseTokenInventoryItem_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/enterprises/enterprise/credentials/inventory_id", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubEnterpriseTokenInventoryItem> result =
+                call(api -> api.getEnterpriseTokenInventoryItem("enterprise", "inventory_id"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/credentials/inventory_id");
     }
 }

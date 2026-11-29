@@ -1,16 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Pending organization invitation role filter. */
-@CatalogSchema("operations/orgs/list-pending-invitations/parameters/3")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubOrganizationPendingInvitationRole {
     ALL("all"),
@@ -19,40 +14,30 @@ public enum GitHubOrganizationPendingInvitationRole {
     BILLING_MANAGER("billing_manager"),
     HIRING_MANAGER("hiring_manager");
 
-    private static final EnumUtils.WireIndex<GitHubOrganizationPendingInvitationRole> WIRE_INDEX = EnumUtils.index(
-            GitHubOrganizationPendingInvitationRole.class, GitHubOrganizationPendingInvitationRole::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubOrganizationPendingInvitationRole> VALUE_INDEX = EnumUtils.index(
+            GitHubOrganizationPendingInvitationRole.class, GitHubOrganizationPendingInvitationRole::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrganizationPendingInvitationRole(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrganizationPendingInvitationRole(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Role filter from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value query parameter value
-     * @return matching role filter
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known role filter
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrganizationPendingInvitationRole fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub organization pending invitation role filter: " + value));
+    public static GitHubOrganizationPendingInvitationRole of(final String value) {
+        return VALUE_INDEX.require(value, "organization pending invitation role");
     }
 }

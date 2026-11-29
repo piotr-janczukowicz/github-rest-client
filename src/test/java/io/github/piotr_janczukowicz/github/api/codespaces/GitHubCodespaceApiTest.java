@@ -1,352 +1,1339 @@
 package io.github.piotr_janczukowicz.github.api.codespaces;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubCodespaceApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final String CODESPACE_NAME = "octocat-hello-world-abc123";
-    private static final String EXPORT_ID = "export-1";
-    private static final int PULL_NUMBER = 1;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubCodespaceApi api() {
+        return new GitHubCodespaceApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubCodespaceApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listInRepository_shouldReturnCodespaces_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("codespaces-page.json")));
+    void listInRepositoryForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubPage<GitHubCodespace> page = api().listInRepository(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.listInRepositoryForAuthenticatedUser("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listInRepositoryForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.listInRepositoryForAuthenticatedUser("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listInRepositoryForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespacesPage.class, "codespaces-page.json")));
+
+        final GitHubPage<GitHubCodespace> page = api().listInRepositoryForAuthenticatedUser("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(
                             CodespacesCatalogFixtures.codespacesPage().codespaces());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/codespaces?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/codespaces");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listDevcontainersInRepository_shouldReturnDevcontainers_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("devcontainers-page.json")));
+    void listInRepositoryForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespacesPage.class, "codespaces-page.json")));
 
-        final GitHubPage<GitHubDevcontainer> page = api().listDevcontainersInRepository(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubCodespace> page =
+                api().listInRepositoryForAuthenticatedUser("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            CodespacesCatalogFixtures.codespacesPage().codespaces());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/codespaces");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listInRepositoryForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listInRepositoryForAuthenticatedUser("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listInRepositoryForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodespaceApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listInRepositoryForAuthenticatedUser("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listInRepositoryForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listInRepositoryForAuthenticatedUser(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createWithRepoForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createWithRepoForAuthenticatedUser(
+                "owner", "repo", CodespacesCatalogFixtures.createWithRepoForAuthenticatedUserPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createWithRepoForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createWithRepoForAuthenticatedUser(
+                "owner", "repo", CodespacesCatalogFixtures.createWithRepoForAuthenticatedUserPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createWithRepoForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespace.class, "codespace.json")));
+
+        final GitHubCodespace result = api().createWithRepoForAuthenticatedUser(
+                        "owner", "repo", CodespacesCatalogFixtures.createWithRepoForAuthenticatedUserPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespace());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /repos/owner/repo/codespaces");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"ref\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createWithRepoForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createWithRepoForAuthenticatedUser(
+                        "owner", "repo", CodespacesCatalogFixtures.createWithRepoForAuthenticatedUserPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createWithRepoForAuthenticatedUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createWithRepoForAuthenticatedUser("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createWithRepoForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespaceApi api = api();
+        final GitHubCreateWithRepoForAuthenticatedUserPayload payload =
+                CodespacesCatalogFixtures.createWithRepoForAuthenticatedUserPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createWithRepoForAuthenticatedUser(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listDevcontainersInRepositoryForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.listDevcontainersInRepositoryForAuthenticatedUser("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listDevcontainersInRepositoryForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.listDevcontainersInRepositoryForAuthenticatedUser("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listDevcontainersInRepositoryForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubDevcontainersPage.class, "devcontainers-page.json")));
+
+        final GitHubPage<GitHubDevcontainer> page =
+                api().listDevcontainersInRepositoryForAuthenticatedUser("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(
                             CodespacesCatalogFixtures.devcontainersPage().devcontainers());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/repos/octocat/hello-world/codespaces/devcontainers");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/codespaces/devcontainers");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void createWithRepo_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("codespace.json")));
+    void listDevcontainersInRepositoryForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubDevcontainersPage.class, "devcontainers-page.json")));
 
-        final GitHubCodespace codespace = api().createWithRepo(
-                        OWNER, REPO, CodespacesCatalogFixtures.createWithRepoForAuthenticatedUserPayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubDevcontainer> page =
+                api().listDevcontainersInRepositoryForAuthenticatedUser("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(codespace).isEqualTo(CodespacesCatalogFixtures.codespace());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/hello-world/codespaces");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            CodespacesCatalogFixtures.devcontainersPage().devcontainers());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/codespaces/devcontainers");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void createWithRepo_shouldThrow_whenPayloadNull() {
+    void listDevcontainersInRepositoryForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
         final GitHubCodespaceApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.createWithRepo(OWNER, REPO, null));
+        final Throwable thrown =
+                catchThrowable(() -> api.listDevcontainersInRepositoryForAuthenticatedUser("owner", "repo", null));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void preFlightWithRepo_shouldReturnDefaults_whenResponseIsOk() throws Exception {
+    void listDevcontainersInRepositoryForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported()
+            throws Exception {
+        final GitHubCodespaceApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listDevcontainersInRepositoryForAuthenticatedUser("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listDevcontainersInRepositoryForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listDevcontainersInRepositoryForAuthenticatedUser(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void preFlightWithRepoForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.preFlightWithRepoForAuthenticatedUser("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void preFlightWithRepoForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.preFlightWithRepoForAuthenticatedUser("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void preFlightWithRepoForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
-                        HttpStatus.OK.code(), json("pre-flight-with-repo-for-authenticated-user-response.json")));
+                        200,
+                        FileUtils.readString(
+                                GitHubPreFlightWithRepoForAuthenticatedUserResponse.class,
+                                "pre-flight-with-repo-for-authenticated-user-response.json")));
 
-        final GitHubPreFlightWithRepoForAuthenticatedUserResponse response = api().preFlightWithRepo(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPreFlightWithRepoForAuthenticatedUserResponse result =
+                api().preFlightWithRepoForAuthenticatedUser("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(response)
+            softly.assertThat(result)
                     .isEqualTo(CodespacesCatalogFixtures.preFlightWithRepoForAuthenticatedUserResponse());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/repos/octocat/hello-world/codespaces/new");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/codespaces/new");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void preFlightWithRepo_shouldSendFilter_whenFilterProvided() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(
-                        HttpStatus.OK.code(), json("pre-flight-with-repo-for-authenticated-user-response.json")));
+    void preFlightWithRepoForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().preFlightWithRepo(OWNER, REPO, CodespacesCatalogFixtures.preFlightWithRepoForAuthenticatedUserFilter());
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().preFlightWithRepoForAuthenticatedUser("owner", "repo"));
 
-        assertThat(requestUri).hasParameter("ref", "main").hasParameter("client_ip", "1.2.3.4");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void checkPermissionsForDevcontainer_shouldReturnAccepted_whenResponseIsOk() throws Exception {
+    void preFlightWithRepoForAuthenticatedUser_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("codespaces-permissions-check-for-devcontainer.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubPreFlightWithRepoForAuthenticatedUserResponse.class,
+                                "pre-flight-with-repo-for-authenticated-user-response.json")));
+
+        api().preFlightWithRepoForAuthenticatedUser(
+                        "owner", "repo", CodespacesCatalogFixtures.preFlightWithRepoForAuthenticatedUserFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("ref", "main");
+    }
+
+    @Test
+    void preFlightWithRepoForAuthenticatedUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.preFlightWithRepoForAuthenticatedUser("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void preFlightWithRepoForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.preFlightWithRepoForAuthenticatedUser(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void checkPermissionsForDevcontainer_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.checkPermissionsForDevcontainer(
+                "owner",
+                "repo",
+                GitHubCheckPermissionsForDevcontainerFilter.of("master", ".devcontainer/example/devcontainer.json")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void checkPermissionsForDevcontainer_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.checkPermissionsForDevcontainer(
+                "owner",
+                "repo",
+                GitHubCheckPermissionsForDevcontainerFilter.of("master", ".devcontainer/example/devcontainer.json")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void checkPermissionsForDevcontainer_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodespacesPermissionsCheckForDevcontainer.class,
+                                "codespaces-permissions-check-for-devcontainer.json")));
 
         final GitHubCodespacesPermissionsCheckForDevcontainer result = api().checkPermissionsForDevcontainer(
-                        OWNER, REPO, CodespacesCatalogFixtures.checkPermissionsForDevcontainerFilter());
-        final URI requestUri = captureSingleRequest().uri();
+                        "owner",
+                        "repo",
+                        GitHubCheckPermissionsForDevcontainerFilter.of(
+                                "master", ".devcontainer/example/devcontainer.json"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespacesPermissionsCheckForDevcontainer());
-            softly.assertThat(requestUri.getPath())
-                    .isEqualTo("/repos/octocat/hello-world/codespaces/permissions_check");
-            softly.assertThat(requestUri).hasParameter("devcontainer_path", ".devcontainer/devcontainer.json");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/codespaces/permissions_check");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+            softly.assertThat(request.uri()).hasParameter("ref", "master");
         });
     }
 
     @Test
-    void createWithPullRequest_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("codespace.json")));
+    void checkPermissionsForDevcontainer_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCodespace codespace = api().createWithPullRequest(
-                        OWNER, REPO, PULL_NUMBER, CodespacesCatalogFixtures.createWithPrForAuthenticatedUserPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().checkPermissionsForDevcontainer(
+                        "owner",
+                        "repo",
+                        GitHubCheckPermissionsForDevcontainerFilter.of(
+                                "master", ".devcontainer/example/devcontainer.json")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void checkPermissionsForDevcontainer_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodespacesPermissionsCheckForDevcontainer.class,
+                                "codespaces-permissions-check-for-devcontainer.json")));
+
+        api().checkPermissionsForDevcontainer(
+                        "owner", "repo", CodespacesCatalogFixtures.checkPermissionsForDevcontainerFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("ref", "master");
+    }
+
+    @Test
+    void checkPermissionsForDevcontainer_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.checkPermissionsForDevcontainer("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void checkPermissionsForDevcontainer_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespaceApi api = api();
+        final GitHubCheckPermissionsForDevcontainerFilter filter =
+                GitHubCheckPermissionsForDevcontainerFilter.of("master", ".devcontainer/example/devcontainer.json");
+
+        final Throwable thrown = catchThrowable(() -> api.checkPermissionsForDevcontainer(value, "repo", filter));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createWithPrForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createWithPrForAuthenticatedUser(
+                "owner", "repo", 3_000_000_000L, CodespacesCatalogFixtures.createWithPrForAuthenticatedUserPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createWithPrForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createWithPrForAuthenticatedUser(
+                "owner", "repo", 3_000_000_000L, CodespacesCatalogFixtures.createWithPrForAuthenticatedUserPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createWithPrForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespace.class, "codespace.json")));
+
+        final GitHubCodespace result = api().createWithPrForAuthenticatedUser(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        CodespacesCatalogFixtures.createWithPrForAuthenticatedUserPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(codespace).isEqualTo(CodespacesCatalogFixtures.codespace());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/hello-world/pulls/1/codespaces");
+            softly.assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespace());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/pulls/3000000000/codespaces");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"location\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void listForAuthenticatedUser_shouldReturnCodespaces_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("codespaces-page.json")));
+    void createWithPrForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createWithPrForAuthenticatedUser(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        CodespacesCatalogFixtures.createWithPrForAuthenticatedUserPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createWithPrForAuthenticatedUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createWithPrForAuthenticatedUser("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createWithPrForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespaceApi api = api();
+        final GitHubCreateWithPrForAuthenticatedUserPayload payload =
+                CodespacesCatalogFixtures.createWithPrForAuthenticatedUserPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createWithPrForAuthenticatedUser(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listForAuthenticatedUser);
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(otherFlavor::listForAuthenticatedUser);
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespacesPage.class, "codespaces-page.json")));
 
         final GitHubPage<GitHubCodespace> page = api().listForAuthenticatedUser();
-        final URI requestUri = captureSingleRequest().uri();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(
                             CodespacesCatalogFixtures.codespacesPage().codespaces());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/user/codespaces?page=1&" + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/codespaces");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listForAuthenticatedUser_shouldSendRepositoryId_whenFilterProvided() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("codespaces-page.json")));
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespacesPage.class, "codespaces-page.json")));
 
-        api().listForAuthenticatedUser(CodespacesCatalogFixtures.listForAuthenticatedUserFilter());
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("repository_id", "1296269");
-    }
-
-    @Test
-    void createForAuthenticatedUser_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("codespace.json")));
-
-        final GitHubCodespace codespace =
-                api().createForAuthenticatedUser(CodespacesCatalogFixtures.createForAuthenticatedUserPayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubCodespace> page =
+                api().listForAuthenticatedUser(CodespacesCatalogFixtures.listForAuthenticatedUserFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(codespace).isEqualTo(CodespacesCatalogFixtures.codespace());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/user/codespaces");
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            CodespacesCatalogFixtures.codespacesPage().codespaces());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/codespaces");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("repository_id", "3000000000");
         });
     }
 
     @Test
-    void getForAuthenticatedUser_shouldReturnCodespace_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("codespace.json")));
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespacesPage.class, "codespaces-page.json")));
 
-        final Optional<GitHubCodespace> codespace = api().getForAuthenticatedUser(CODESPACE_NAME);
+        final GitHubPage<GitHubCodespace> page = api().listForAuthenticatedUser(GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(codespace).contains(CodespacesCatalogFixtures.codespace());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            CodespacesCatalogFixtures.codespacesPage().codespaces());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/codespaces");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespacesPage.class, "codespaces-page.json")));
+
+        final GitHubPage<GitHubCodespace> page = api().listForAuthenticatedUser(
+                        CodespacesCatalogFixtures.listForAuthenticatedUserFilter(), GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            CodespacesCatalogFixtures.codespacesPage().codespaces());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/codespaces");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("repository_id", "3000000000");
+        });
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listForAuthenticatedUser((GitHubListForAuthenticatedUserFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listForAuthenticatedUser((GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubCodespaceApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listForAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createForAuthenticatedUser(
+                CodespacesCatalogFixtures.createForAuthenticatedUserRepositoryPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createForAuthenticatedUser(
+                CodespacesCatalogFixtures.createForAuthenticatedUserRepositoryPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespace.class, "codespace.json")));
+
+        final GitHubCodespace result = api().createForAuthenticatedUser(
+                        CodespacesCatalogFixtures.createForAuthenticatedUserRepositoryPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespace());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /user/codespaces");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isNotEmpty();
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createForAuthenticatedUser(
+                        CodespacesCatalogFixtures.createForAuthenticatedUserRepositoryPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createForAuthenticatedUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createForAuthenticatedUser(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getForAuthenticatedUser("codespace_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getForAuthenticatedUser("codespace_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespace.class, "codespace.json")));
+
+        final Optional<GitHubCodespace> result = api().getForAuthenticatedUser("codespace_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CodespacesCatalogFixtures.codespace());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/codespaces/codespace_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
     void getForAuthenticatedUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCodespace> codespace = api().getForAuthenticatedUser(CODESPACE_NAME);
+        final Optional<GitHubCodespace> result = api().getForAuthenticatedUser("codespace_name");
 
-        assertThat(codespace).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getForAuthenticatedUser(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("codespaceName");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void updateForAuthenticatedUser_shouldPatchPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("codespace.json")));
+    void updateForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubCodespace codespace = api().updateForAuthenticatedUser(
-                        CODESPACE_NAME, CodespacesCatalogFixtures.updateForAuthenticatedUserPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateForAuthenticatedUser(
+                "codespace_name", CodespacesCatalogFixtures.updateForAuthenticatedUserPayload()));
 
-        assertSoftly(softly -> {
-            softly.assertThat(codespace).isEqualTo(CodespacesCatalogFixtures.codespace());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/user/codespaces/octocat-hello-world-abc123");
-        });
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void deleteForAuthenticatedUser_shouldDelete_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), null));
+    void updateForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        api().deleteForAuthenticatedUser(CODESPACE_NAME);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateForAuthenticatedUser(
+                "codespace_name", CodespacesCatalogFixtures.updateForAuthenticatedUserPayload()));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/user/codespaces/octocat-hello-world-abc123");
-        });
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
     @Test
-    void exportForAuthenticatedUser_shouldReturnExportDetails_whenResponseIsAccepted() throws Exception {
+    void updateForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.ACCEPTED.code(), json("codespace-export-details.json")));
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespace.class, "codespace.json")));
 
-        final GitHubCodespaceExportDetails details = api().exportForAuthenticatedUser(CODESPACE_NAME);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubCodespace result = api().updateForAuthenticatedUser(
+                        "codespace_name", CodespacesCatalogFixtures.updateForAuthenticatedUserPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(details).isEqualTo(CodespacesCatalogFixtures.codespaceExportDetails());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/user/codespaces/octocat-hello-world-abc123/exports");
+            softly.assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespace());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /user/codespaces/codespace_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"machine\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void getExportDetailsForAuthenticatedUser_shouldReturnDetails_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("codespace-export-details.json")));
+    void updateForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCodespaceExportDetails> details =
-                api().getExportDetailsForAuthenticatedUser(CODESPACE_NAME, EXPORT_ID);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().updateForAuthenticatedUser(
+                        "codespace_name", CodespacesCatalogFixtures.updateForAuthenticatedUserPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateForAuthenticatedUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateForAuthenticatedUser("codespace_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespaceApi api = api();
+        final GitHubUpdateForAuthenticatedUserPayload payload =
+                CodespacesCatalogFixtures.updateForAuthenticatedUserPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateForAuthenticatedUser(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("codespaceName");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateForAuthenticatedUserWithoutBody_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateForAuthenticatedUser("codespace_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateForAuthenticatedUserWithoutBody_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateForAuthenticatedUser("codespace_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateForAuthenticatedUserWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespace.class, "codespace.json")));
+
+        final GitHubCodespace result = api().updateForAuthenticatedUser("codespace_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(details).contains(CodespacesCatalogFixtures.codespaceExportDetails());
-            softly.assertThat(requestUri.getPath())
-                    .isEqualTo("/user/codespaces/octocat-hello-world-abc123/exports/export-1");
+            softly.assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespace());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /user/codespaces/codespace_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void updateForAuthenticatedUserWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateForAuthenticatedUser("codespace_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateForAuthenticatedUserWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateForAuthenticatedUser(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("codespaceName");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteForAuthenticatedUser("codespace_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteForAuthenticatedUser("codespace_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteForAuthenticatedUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteForAuthenticatedUser("codespace_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /user/codespaces/codespace_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteForAuthenticatedUser("codespace_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteForAuthenticatedUser(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("codespaceName");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void exportForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.exportForAuthenticatedUser("codespace_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void exportForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.exportForAuthenticatedUser("codespace_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void exportForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubCodespaceExportDetails.class, "codespace-export-details.json")));
+
+        final GitHubCodespaceExportDetails result = api().exportForAuthenticatedUser("codespace_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespaceExportDetails());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /user/codespaces/codespace_name/exports");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void exportForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().exportForAuthenticatedUser("codespace_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void exportForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.exportForAuthenticatedUser(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("codespaceName");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getExportDetailsForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getExportDetailsForAuthenticatedUser("codespace_name", "export_id"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getExportDetailsForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getExportDetailsForAuthenticatedUser("codespace_name", "export_id"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getExportDetailsForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubCodespaceExportDetails.class, "codespace-export-details.json")));
+
+        final Optional<GitHubCodespaceExportDetails> result =
+                api().getExportDetailsForAuthenticatedUser("codespace_name", "export_id");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CodespacesCatalogFixtures.codespaceExportDetails());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /user/codespaces/codespace_name/exports/export_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getExportDetailsForAuthenticatedUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCodespaceExportDetails> details =
-                api().getExportDetailsForAuthenticatedUser(CODESPACE_NAME, EXPORT_ID);
+        final Optional<GitHubCodespaceExportDetails> result =
+                api().getExportDetailsForAuthenticatedUser("codespace_name", "export_id");
 
-        assertThat(details).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getExportDetailsForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getExportDetailsForAuthenticatedUser(value, "export_id"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("codespaceName");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void publishForAuthenticatedUser_shouldPostPayload_whenResponseIsCreated() throws Exception {
+    void publishForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.publishForAuthenticatedUser(
+                "codespace_name", CodespacesCatalogFixtures.publishForAuthenticatedUserPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void publishForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.publishForAuthenticatedUser(
+                "codespace_name", CodespacesCatalogFixtures.publishForAuthenticatedUserPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void publishForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("codespace-with-full-repository.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCodespaceWithFullRepository.class, "codespace-with-full-repository.json")));
 
-        final GitHubCodespaceWithFullRepository published = api().publishForAuthenticatedUser(
-                        CODESPACE_NAME, CodespacesCatalogFixtures.publishForAuthenticatedUserPayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubCodespaceWithFullRepository result = api().publishForAuthenticatedUser(
+                        "codespace_name", CodespacesCatalogFixtures.publishForAuthenticatedUserPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(published).isEqualTo(CodespacesCatalogFixtures.codespaceWithFullRepository());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/user/codespaces/octocat-hello-world-abc123/publish");
+            softly.assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespaceWithFullRepository());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /user/codespaces/codespace_name/publish");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void startForAuthenticatedUser_shouldPostStart_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("codespace.json")));
+    void publishForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCodespace codespace = api().startForAuthenticatedUser(CODESPACE_NAME);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().publishForAuthenticatedUser(
+                        "codespace_name", CodespacesCatalogFixtures.publishForAuthenticatedUserPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void publishForAuthenticatedUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.publishForAuthenticatedUser("codespace_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void publishForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespaceApi api = api();
+        final GitHubPublishForAuthenticatedUserPayload payload =
+                CodespacesCatalogFixtures.publishForAuthenticatedUserPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.publishForAuthenticatedUser(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("codespaceName");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void startForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.startForAuthenticatedUser("codespace_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void startForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.startForAuthenticatedUser("codespace_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void startForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespace.class, "codespace.json")));
+
+        final GitHubCodespace result = api().startForAuthenticatedUser("codespace_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(codespace).isEqualTo(CodespacesCatalogFixtures.codespace());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/user/codespaces/octocat-hello-world-abc123/start");
+            softly.assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespace());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /user/codespaces/codespace_name/start");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void stopForAuthenticatedUser_shouldPostStop_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("codespace.json")));
+    void startForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCodespace codespace = api().stopForAuthenticatedUser(CODESPACE_NAME);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().startForAuthenticatedUser("codespace_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void startForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespaceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.startForAuthenticatedUser(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("codespaceName");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void stopForAuthenticatedUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.stopForAuthenticatedUser("codespace_name"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void stopForAuthenticatedUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodespaceApi otherFlavor =
+                new GitHubCodespaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.stopForAuthenticatedUser("codespace_name"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void stopForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubCodespace.class, "codespace.json")));
+
+        final GitHubCodespace result = api().stopForAuthenticatedUser("codespace_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(codespace).isEqualTo(CodespacesCatalogFixtures.codespace());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/user/codespaces/octocat-hello-world-abc123/stop");
+            softly.assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespace());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /user/codespaces/codespace_name/stop");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
-    private GitHubCodespaceApi api() {
-        return new GitHubCodespaceApi(TestClients.caller(transport));
+    @Test
+    void stopForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().stopForAuthenticatedUser("codespace_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubCodespaceApiTest.class, fileName);
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void stopForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodespaceApi api = api();
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        final Throwable thrown = catchThrowable(() -> api.stopForAuthenticatedUser(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("codespaceName");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

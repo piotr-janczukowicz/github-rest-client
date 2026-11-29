@@ -10,8 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubOidcCustomPropertyInclusionInputTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenCustomPropertyNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubOidcCustomPropertyInclusionInput(null));
+    void constructor_shouldRefuseNull_whenCustomPropertyNameIsNull() {
+        final GitHubOidcCustomPropertyInclusionInputBuilder builder =
+                GitHubOidcCustomPropertyInclusionInputBuilder.builder(
+                                ActionsCatalogFixtures.oidcCustomPropertyInclusionInput())
+                        .customPropertyName(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("customPropertyName");
     }

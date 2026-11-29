@@ -4,56 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubGetEnterpriseFusionModelPoliciesResponseModelTest {
 
-    @Test
-    void constructor_shouldThrow_whenModelNameNull() {
-        final GitHubGetEnterpriseFusionModelPoliciesResponseModelBuilder builder =
-                GitHubGetEnterpriseFusionModelPoliciesResponseModelBuilder.builder(
-                                EnterpriseAdminCatalogFixtures.getEnterpriseFusionModelPoliciesResponseModel())
-                        .modelName(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("modelName");
+    private static GitHubGetEnterpriseFusionModelPoliciesResponseModelBuilder valid() {
+        return GitHubGetEnterpriseFusionModelPoliciesResponseModelBuilder.builder(
+                EnterpriseAdminCatalogFixtures.getEnterpriseFusionModelPoliciesResponseModel());
     }
 
-    @Test
-    void constructor_shouldThrow_whenDisplayNameNull() {
-        final GitHubGetEnterpriseFusionModelPoliciesResponseModelBuilder builder =
-                GitHubGetEnterpriseFusionModelPoliciesResponseModelBuilder.builder(
-                                EnterpriseAdminCatalogFixtures.getEnterpriseFusionModelPoliciesResponseModel())
-                        .displayName(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("displayName");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("modelName", valid().modelName(null)),
+                Arguments.of("displayName", valid().displayName(null)),
+                Arguments.of("policyState", valid().policyState(null)),
+                Arguments.of("enterprisePolicyState", valid().enterprisePolicyState(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenPolicyStateNull() {
-        final GitHubGetEnterpriseFusionModelPoliciesResponseModelBuilder builder =
-                GitHubGetEnterpriseFusionModelPoliciesResponseModelBuilder.builder(
-                                EnterpriseAdminCatalogFixtures.getEnterpriseFusionModelPoliciesResponseModel())
-                        .policyState(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubGetEnterpriseFusionModelPoliciesResponseModelBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("policyState");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenEnterprisePolicyStateNull() {
-        final GitHubGetEnterpriseFusionModelPoliciesResponseModelBuilder builder =
-                GitHubGetEnterpriseFusionModelPoliciesResponseModelBuilder.builder(
-                                EnterpriseAdminCatalogFixtures.getEnterpriseFusionModelPoliciesResponseModel())
-                        .enterprisePolicyState(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("enterprisePolicyState");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

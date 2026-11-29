@@ -1,0 +1,35 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1branches~1{branch}~1protection~1required_pull_request_reviews/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "dismissal_restrictions": {
+          "users": [
+            "octocat"
+          ],
+          "teams": [
+            "justice-league"
+          ],
+          "apps": [
+            "octoapp"
+          ]
+        },
+        "bypass_pull_request_allowances": {
+          "users": [
+            "octocat"
+          ],
+          "teams": [
+            "justice-league"
+          ],
+          "apps": [
+            "octoapp"
+          ]
+        },
+        "dismiss_stale_reviews": true,
+        "require_code_owner_reviews": true,
+        "required_approving_review_count": 2,
+        "require_last_push_approval": true
+      }
+    }
+  ]
+}

@@ -4,26 +4,10 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import java.util.List;
 
-/**
- * Low-level Git commit operations within a repository.
- *
- * @param sha SHA for the commit
- * @param nodeId Node id
- * @param url Url
- * @param author Identifying information for the git-user
- * @param committer Identifying information for the git-user
- * @param message Message describing the purpose of the commit
- * @param tree Tree
- * @param parents Parents
- * @param verification Verification
- * @param htmlUrl Html url
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @RecordBuilder
-@CatalogSchema("components/schemas/git-commit")
 public record GitHubGitCommit(
         String sha,
         String nodeId,
@@ -35,7 +19,6 @@ public record GitHubGitCommit(
         List<GitHubGitCommitParent> parents,
         GitHubGitCommitVerification verification,
         String htmlUrl) {
-
     public GitHubGitCommit {
         requireNonNull(sha, "sha");
         requireNonNull(nodeId, "nodeId");

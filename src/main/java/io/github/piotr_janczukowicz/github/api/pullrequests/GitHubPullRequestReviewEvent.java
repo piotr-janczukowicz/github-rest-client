@@ -1,55 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Pull request review action for create and submit requests. */
-@CatalogSchema({
-    "operations/pulls/create-review/requestBody/properties/event",
-    "operations/pulls/submit-review/requestBody/properties/event"
-})
 public enum GitHubPullRequestReviewEvent {
     APPROVE("APPROVE"),
     REQUEST_CHANGES("REQUEST_CHANGES"),
     COMMENT("COMMENT");
 
-    private static final EnumUtils.WireIndex<GitHubPullRequestReviewEvent> WIRE_INDEX =
-            EnumUtils.index(GitHubPullRequestReviewEvent.class, GitHubPullRequestReviewEvent::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubPullRequestReviewEvent> VALUE_INDEX =
+            EnumUtils.index(GitHubPullRequestReviewEvent.class, GitHubPullRequestReviewEvent::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubPullRequestReviewEvent(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubPullRequestReviewEvent(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Review event from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching event
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known event
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubPullRequestReviewEvent fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub pull request review event: " + value));
+    public static GitHubPullRequestReviewEvent of(final String value) {
+        return VALUE_INDEX.require(value, "pull request review event");
     }
 }

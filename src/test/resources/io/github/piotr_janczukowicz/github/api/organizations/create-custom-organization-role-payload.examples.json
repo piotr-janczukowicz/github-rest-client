@@ -1,0 +1,17 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1orgs~1{org}~1organization-roles/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Custom Role Manager",
+        "description": "Permissions to manage custom roles within an org",
+        "permissions": [
+          "write_organization_custom_repo_role",
+          "write_organization_custom_org_role",
+          "read_organization_custom_repo_role",
+          "read_organization_custom_org_role"
+        ]
+      }
+    }
+  ]
+}

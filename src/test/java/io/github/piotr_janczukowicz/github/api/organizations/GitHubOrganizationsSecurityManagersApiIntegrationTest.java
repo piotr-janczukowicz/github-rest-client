@@ -3,19 +3,21 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.organizationsApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.teams.GitHubTeamSimple;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubTeamSimple;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -23,51 +25,77 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubOrganizationsSecurityManagersApiIntegrationTest {
 
-    private static final JsonType<List<GitHubTeamSimple>> TEAMS_TYPE = JsonTypes.listOf(GitHubTeamSimple.class);
-
-    private static final String ORG = "github";
-    private static final String TEAM_SLUG = "justice-league";
-    private static final String SECURITY_MANAGERS_PATH = "/orgs/github/security-managers";
-    private static final String SECURITY_MANAGER_TEAM_PATH = "/orgs/github/security-managers/teams/justice-league";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void list_shouldReturnTeams_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, SECURITY_MANAGERS_PATH, okJson(listJsonBytes(GitHubTeamSimple.class, "team-simple.json")));
-
-        final List<GitHubTeamSimple> teams;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            teams = organizations.api().securityManagers().list(ORG);
+    private static <R> R call(final IoFunction<GitHubOrganizationsSecurityManagersApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubOrganizationsSecurityManagersApi(GitHubCaller.of(client)));
         }
+    }
 
-        final List<GitHubTeamSimple> expected =
-                CODEC.decode(listJsonBytes(GitHubTeamSimple.class, "team-simple.json"), TEAMS_TYPE);
-
-        assertThat(teams).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, SECURITY_MANAGERS_PATH);
+    private static void run(final IoConsumer<GitHubOrganizationsSecurityManagersApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubOrganizationsSecurityManagersApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void addTeam_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, SECURITY_MANAGER_TEAM_PATH, noContent());
+    void listSecurityManagerTeams_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/security-managers",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubTeamSimple.class, "team-simple.json") + "]"));
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().securityManagers().addTeam(ORG, TEAM_SLUG);
-        }
+        final List<GitHubTeamSimple> result = call(api -> api.listSecurityManagerTeams("org"));
 
-        HTTP.verifyRequested(PUT, SECURITY_MANAGER_TEAM_PATH);
+        assertThat(result).containsExactly(CommonCatalogFixtures.teamSimple());
+        HTTP.verifyRequested(GET, "/orgs/org/security-managers");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/security-managers");
     }
 
     @Test
-    void removeTeam_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, SECURITY_MANAGER_TEAM_PATH, noContent());
+    void addSecurityManagerTeam_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/security-managers/teams/team_slug", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().securityManagers().removeTeam(ORG, TEAM_SLUG);
-        }
+        run(api -> api.addSecurityManagerTeam("org", "team_slug"));
 
-        HTTP.verifyRequested(DELETE, SECURITY_MANAGER_TEAM_PATH);
+        HTTP.verifyRequested(PUT, "/orgs/org/security-managers/teams/team_slug");
+        HTTP.verifyAbsentBody(PUT, "/orgs/org/security-managers/teams/team_slug");
+    }
+
+    @Test
+    void addSecurityManagerTeam_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/security-managers/teams/team_slug", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsSecurityManagersApi> request =
+                api -> api.addSecurityManagerTeam("org", "team_slug");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/security-managers/teams/team_slug");
+    }
+
+    @Test
+    void removeSecurityManagerTeam_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/security-managers/teams/team_slug", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeSecurityManagerTeam("org", "team_slug"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/security-managers/teams/team_slug");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/security-managers/teams/team_slug");
+    }
+
+    @Test
+    void removeSecurityManagerTeam_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/security-managers/teams/team_slug", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsSecurityManagersApi> request =
+                api -> api.removeSecurityManagerTeam("org", "team_slug");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/security-managers/teams/team_slug");
     }
 }

@@ -1,10 +1,10 @@
 {
-  "ref": "refs/heads/featureA",
-  "node_id": "MDM6UmVmcmVmcy9oZWFkcy9mZWF0dXJlQQ==",
-  "url": "https://api.github.com/repos/octocat/Hello-World/git/refs/heads/featureA",
+  "ref": "ref",
+  "node_id": "node_id",
+  "url": "url",
   "object": {
-    "type": "commit",
-    "sha": "aa218f56b14c9653891f9e74264a383fa43fefbd",
-    "url": "https://api.github.com/repos/octocat/Hello-World/git/commits/aa218f56b14c9653891f9e74264a383fa43fefbd"
+    "type": "type",
+    "sha": "7638417db6d59f3c431d3e1f261cc637155684cd",
+    "url": "url"
   }
 }

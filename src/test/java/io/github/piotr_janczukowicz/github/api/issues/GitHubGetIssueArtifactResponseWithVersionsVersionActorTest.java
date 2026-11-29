@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubGetIssueArtifactResponseWithVersionsVersionActorTest {
 
     @Test
-    void constructor_shouldThrow_whenLoginNull() {
+    void constructor_shouldRefuseNull_whenLoginIsNull() {
         final GitHubGetIssueArtifactResponseWithVersionsVersionActorBuilder builder =
                 GitHubGetIssueArtifactResponseWithVersionsVersionActorBuilder.builder(
                                 IssuesCatalogFixtures.getIssueArtifactResponseWithVersionsVersionActor())

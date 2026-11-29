@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubDiscussionEventTest {
 
     @Test
-    void constructor_shouldThrow_whenActionNull() {
+    void constructor_shouldRefuseNull_whenActionIsNull() {
         final GitHubDiscussionEventBuilder builder = GitHubDiscussionEventBuilder.builder(
                         ActivityCatalogFixtures.discussionEvent())
                 .action(null);
@@ -21,7 +21,7 @@ class GitHubDiscussionEventTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenDiscussionNull() {
+    void constructor_shouldRefuseNull_whenDiscussionIsNull() {
         final GitHubDiscussionEventBuilder builder = GitHubDiscussionEventBuilder.builder(
                         ActivityCatalogFixtures.discussionEvent())
                 .discussion(null);

@@ -1,0 +1,19 @@
+{
+  "issue_field_id": 3000000000,
+  "issue_field_name": "Priority",
+  "node_id": "IFT_GDKND",
+  "data_type": "text",
+  "value": 2,
+  "single_select_option": {
+    "id": 3000000000,
+    "name": "High",
+    "color": "red"
+  },
+  "multi_select_options": [
+    {
+      "id": 3000000000,
+      "name": "High",
+      "color": "red"
+    }
+  ]
+}

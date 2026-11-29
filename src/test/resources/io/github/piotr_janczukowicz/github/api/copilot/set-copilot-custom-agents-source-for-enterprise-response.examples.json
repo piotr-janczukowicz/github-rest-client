@@ -1,0 +1,39 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1custom-agents~1source/put/responses/200/content/application~1json/examples/with_ruleset/value",
+      "json": {
+        "organization": {
+          "id": 123,
+          "login": "my-org",
+          "avatar_url": "https://avatars.githubusercontent.com/u/123"
+        },
+        "repository": {
+          "id": 456,
+          "name": ".github-private",
+          "full_name": "my-org/.github-private"
+        },
+        "ruleset": {
+          "id": 10783894,
+          "name": "Enterprise Custom Agent Configuration",
+          "enforcement": "enabled"
+        }
+      }
+    },
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1custom-agents~1source/put/responses/200/content/application~1json/examples/without_ruleset/value",
+      "json": {
+        "organization": {
+          "id": 123,
+          "login": "my-org",
+          "avatar_url": "https://avatars.githubusercontent.com/u/123"
+        },
+        "repository": {
+          "id": 456,
+          "name": ".github-private",
+          "full_name": "my-org/.github-private"
+        }
+      }
+    }
+  ]
+}

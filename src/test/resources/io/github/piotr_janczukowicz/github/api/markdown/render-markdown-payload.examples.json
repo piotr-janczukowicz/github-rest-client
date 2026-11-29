@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1markdown/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "text": "Hello **world**"
+      }
+    }
+  ]
+}

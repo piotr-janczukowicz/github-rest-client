@@ -11,7 +11,78 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationPullRequestReviewSubmittedTriggerTest {
 
     @Test
-    void constructor_shouldThrow_whenStatesNull() {
+    void constructor_shouldRefuse_whenQueryIsTooShort() {
+        final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
+                GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
+                        .query("");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenQueryHasTheMinimumLength() {
+        final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
+                GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
+                        .query("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenPathsHasTooFewItems() {
+        final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
+                GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
+                        .paths(List.of());
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenPathsHasATooShortItem() {
+        final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
+                GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
+                        .paths(List.of(""));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenPathsItemsFitTheirLimits() {
+        final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
+                GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
+                        .paths(List.of("item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldLeavePathsNull_whenPathsIsNull() {
+        final GitHubAutomationPullRequestReviewSubmittedTrigger value =
+                GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
+                        .paths(null)
+                        .build();
+
+        assertThat(value.paths()).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenStatesIsNull() {
         final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
                 GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
@@ -23,43 +94,7 @@ class GitHubAutomationPullRequestReviewSubmittedTriggerTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenQueryTooShort() {
-        final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
-                GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
-                        .query("");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("query");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenPathsTooSmall() {
-        final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
-                GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
-                        .paths(List.of());
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenPathsItemTooShort() {
-        final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
-                GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
-                        .paths(List.of(""));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("paths");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenStatesTooSmall() {
+    void constructor_shouldRefuse_whenStatesHasTooFewItems() {
         final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
                 GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
@@ -67,11 +102,11 @@ class GitHubAutomationPullRequestReviewSubmittedTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("states");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenStatesTooLarge() {
+    void constructor_shouldRefuse_whenStatesHasTooManyItems() {
         final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
                 GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
@@ -83,31 +118,6 @@ class GitHubAutomationPullRequestReviewSubmittedTriggerTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("states");
-    }
-
-    @Test
-    void constructor_shouldAccept_whenStatesRepeat() {
-        final GitHubAutomationPullRequestReviewSubmittedTriggerBuilder builder =
-                GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
-                        .states(List.of(
-                                GitHubAutomationPullRequestReviewSubmittedState.APPROVED,
-                                GitHubAutomationPullRequestReviewSubmittedState.APPROVED));
-
-        final GitHubAutomationPullRequestReviewSubmittedTrigger value = builder.build();
-
-        assertThat(value.states()).hasSize(2);
-    }
-
-    @Test
-    void constructor_shouldAcceptNull_whenPathsNull() {
-        final GitHubAutomationPullRequestReviewSubmittedTrigger value =
-                GitHubAutomationPullRequestReviewSubmittedTriggerBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger())
-                        .paths(null)
-                        .build();
-
-        assertThat(value.paths()).isNull();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 }

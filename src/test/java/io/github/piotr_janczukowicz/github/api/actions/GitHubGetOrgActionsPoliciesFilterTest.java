@@ -10,20 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubGetOrgActionsPoliciesFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubGetOrgActionsPoliciesFilter sut = GitHubGetOrgActionsPoliciesFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetOrgActionsPoliciesFilter filter = GitHubGetOrgActionsPoliciesFilterBuilder.builder()
+                .hasParents(true)
+                .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).isEmpty();
+        assertThat(query).containsExactly(Map.entry("has_parents", "true"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeHasParents_whenSet() {
-        final GitHubGetOrgActionsPoliciesFilter sut = ActionsCatalogFixtures.getOrgActionsPoliciesFilter();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetOrgActionsPoliciesFilter filter = GitHubGetOrgActionsPoliciesFilter.empty();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactlyEntriesOf(Map.of("has_parents", "true"));
+        assertThat(query).isEmpty();
     }
 }

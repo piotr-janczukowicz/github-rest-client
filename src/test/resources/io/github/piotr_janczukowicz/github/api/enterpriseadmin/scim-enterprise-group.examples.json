@@ -1,0 +1,34 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1scim~1v2~1enterprises~1{enterprise}~1Groups/post/requestBody/content/application~1json/examples/group/value",
+      "json": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "8aa1a0c0-c4c3-4bc0-b4a5-2ef676900159",
+        "displayName": "Engineering",
+        "members": [
+          {
+            "value": "879db59-3bdf-4490-ad68-ab880a2694745",
+            "displayName": "User 1"
+          },
+          {
+            "value": "0db508eb-91e2-46e4-809c-30dcbda0c685",
+            "displayName": "User 2"
+          }
+        ]
+      }
+    },
+    {
+      "from": "ghec#/paths/~1scim~1v2~1enterprises~1{enterprise}~1Groups~1{scim_group_id}/put/requestBody/content/application~1json/examples/group/value",
+      "json": {
+        "schemas": [
+          "urn:ietf:params:scim:schemas:core:2.0:Group"
+        ],
+        "externalId": "8aa1a0c0-c4c3-4bc0-b4a5-2ef676900159",
+        "displayName": "Engineering"
+      }
+    }
+  ]
+}

@@ -2,56 +2,121 @@ package io.github.piotr_janczukowicz.github.api.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitMessage;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitTitle;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitMessage;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitTitle;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCreateInOrgPayloadTest {
 
     @Test
-    void builder_shouldAcceptMergeCommitEnums_whenSet() {
-        final GitHubCreateInOrgPayload payload = GitHubCreateInOrgPayloadBuilder.builder()
-                .name("repo")
-                .squashMergeCommitTitle(GitHubSquashMergeCommitTitle.PR_TITLE)
-                .squashMergeCommitMessage(GitHubSquashMergeCommitMessage.PR_BODY)
-                .mergeCommitTitle(GitHubMergeCommitTitle.MERGE_MESSAGE)
-                .mergeCommitMessage(GitHubMergeCommitMessage.BLANK)
-                .build();
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateInOrgPayloadBuilder builder = GitHubCreateInOrgPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createInOrgPayload())
+                .name(null);
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.squashMergeCommitTitle()).isEqualTo(GitHubSquashMergeCommitTitle.PR_TITLE);
-            softly.assertThat(payload.squashMergeCommitMessage()).isEqualTo(GitHubSquashMergeCommitMessage.PR_BODY);
-            softly.assertThat(payload.mergeCommitTitle()).isEqualTo(GitHubMergeCommitTitle.MERGE_MESSAGE);
-            softly.assertThat(payload.mergeCommitMessage()).isEqualTo(GitHubMergeCommitMessage.BLANK);
-        });
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateInOrgPayloadBuilder.builder().name(null).build());
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldLeaveCustomPropertiesNull_whenCustomPropertiesNull() {
-        final GitHubCreateInOrgPayload payload =
-                GitHubCreateInOrgPayloadBuilder.builder().name("repo").build();
+    void constructor_shouldLeaveCustomPropertiesNull_whenCustomPropertiesIsNull() {
+        final GitHubCreateInOrgPayload value = GitHubCreateInOrgPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createInOrgPayload())
+                .customProperties(null)
+                .build();
 
-        assertThat(payload.customProperties()).isNull();
+        assertThat(value.customProperties()).isNull();
     }
 
     @Test
-    void constructor_shouldCopyCustomProperties_whenCustomPropertiesProvided() {
-        final GitHubCreateInOrgPayload payload = GitHubCreateInOrgPayloadBuilder.builder()
-                .name("repo")
-                .customProperties(Map.of("team", "core"))
+    void constructor_shouldKeepANullValue_whenCustomPropertiesHasOne() {
+        final Map<String, Object> values = new HashMap<>();
+        values.put("k", null);
+
+        final GitHubCreateInOrgPayload value = GitHubCreateInOrgPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createInOrgPayload())
+                .customProperties(values)
                 .build();
 
-        assertThat(payload.customProperties()).containsEntry("team", "core");
+        assertThat(value.customProperties()).containsEntry("k", null);
+    }
+
+    @Test
+    void constructor_shouldCopyCustomProperties_whenSourceChanges() {
+        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final GitHubCreateInOrgPayload value = GitHubCreateInOrgPayloadBuilder.builder(
+                        RepositoriesCatalogFixtures.createInOrgPayload())
+                .customProperties(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.customProperties()).isEqualTo(Map.of("key", "value"));
+    }
+
+    private static GitHubCreateInOrgPayloadBuilder valid() {
+        return GitHubCreateInOrgPayloadBuilder.builder(RepositoriesCatalogFixtures.createInOrgPayload());
+    }
+
+    private static Stream<Arguments> unmetRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "squash merge commit title is missing and squash merge commit message is given",
+                        valid().squashMergeCommitMessage(GitHubSquashMergeCommitMessage.PR_BODY)
+                                .squashMergeCommitTitle(null),
+                        "squashMergeCommitTitle is required when squashMergeCommitMessage is given"),
+                Arguments.of(
+                        "merge commit title is missing and merge commit message is given",
+                        valid().mergeCommitMessage(GitHubMergeCommitMessage.PR_BODY)
+                                .mergeCommitTitle(null),
+                        "mergeCommitTitle is required when mergeCommitMessage is given"));
+    }
+
+    @MethodSource("unmetRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuse_whenARequirementIsNotMet(
+            final String name, final GitHubCreateInOrgPayloadBuilder builder, final String message) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessage(message);
+    }
+
+    private static Stream<Arguments> metRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "squash merge commit message is null and squash merge commit title is null",
+                        valid().squashMergeCommitMessage(null).squashMergeCommitTitle(null)),
+                Arguments.of(
+                        "squash merge commit message and squash merge commit title is given",
+                        valid().squashMergeCommitMessage(GitHubSquashMergeCommitMessage.PR_BODY)
+                                .squashMergeCommitTitle(GitHubSquashMergeCommitTitle.PR_TITLE)),
+                Arguments.of(
+                        "merge commit message is null and merge commit title is null",
+                        valid().mergeCommitMessage(null).mergeCommitTitle(null)),
+                Arguments.of(
+                        "merge commit message and merge commit title is given",
+                        valid().mergeCommitMessage(GitHubMergeCommitMessage.PR_BODY)
+                                .mergeCommitTitle(GitHubMergeCommitTitle.PR_TITLE)));
+    }
+
+    @MethodSource("metRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldAccept_whenRequirementsAreMet(
+            final String name, final GitHubCreateInOrgPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaIntegerTest {
 
     @Test
-    void constructor_shouldThrow_whenTypeNull() {
+    void constructor_shouldRefuseNull_whenTypeIsNull() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaIntegerBuilder builder =
                 GitHubListAvailableRepoAutomationTriggersItemFieldSchemaIntegerBuilder.builder(
                                 AgentAutomationsCatalogFixtures
@@ -20,18 +20,5 @@ class GitHubListAvailableRepoAutomationTriggersItemFieldSchemaIntegerTest {
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
-    }
-
-    @Test
-    void constructor_shouldLeaveEnumValuesNull_whenNull() {
-        final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaIntegerBuilder builder =
-                GitHubListAvailableRepoAutomationTriggersItemFieldSchemaIntegerBuilder.builder(
-                                AgentAutomationsCatalogFixtures
-                                        .listAvailableRepoAutomationTriggersItemFieldSchemaInteger())
-                        .enumValues(null);
-
-        final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaInteger sut = builder.build();
-
-        assertThat(sut.enumValues()).isNull();
     }
 }

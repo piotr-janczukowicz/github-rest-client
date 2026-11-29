@@ -5,390 +5,647 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpBody;
-import io.github.piotr_janczukowicz.http.HttpHeaders;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpResponse;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubActivityNotificationsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final long THREAD_ID = 1L;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubActivityNotificationsApi api() {
+        return new GitHubActivityNotificationsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubActivityNotificationsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listNotificationsForAuthenticatedUser_shouldRequestNotificationsPath_whenFilterGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), listJson("thread.json")));
+    void listNotificationsForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubThread.class, "thread.json") + "]"));
 
-        final GitHubPage<GitHubThread> page = api().listNotificationsForAuthenticatedUser(
-                        ActivityCatalogFixtures.listNotificationsFilter(), GitHubPageRequest.byPage());
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubThread> page = api().listNotificationsForAuthenticatedUser();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/notifications");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /notifications");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void markNotificationsAsRead_shouldPutPayload_whenResponseIsAccepted() throws Exception {
+    void listNotificationsForAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.ACCEPTED.code(), json("mark-notifications-as-read-response.json")));
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubThread.class, "thread.json") + "]"));
 
-        final Optional<GitHubMarkNotificationsAsReadResponse> response =
-                api().markNotificationsAsRead(ActivityCatalogFixtures.markNotificationsAsReadPayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubThread> page = api().listNotificationsForAuthenticatedUser(
+                        ActivityCatalogFixtures.listNotificationsForAuthenticatedUserFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(response).contains(ActivityCatalogFixtures.markNotificationsAsReadResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/notifications");
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /notifications");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("all", "true");
         });
     }
 
     @Test
-    void getThread_shouldReturnThread_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("thread.json")));
+    void listNotificationsForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubThread.class, "thread.json") + "]"));
 
-        final GitHubThread thread = api().getThread(THREAD_ID).orElseThrow();
-        final HttpRequest request = captureSingleRequest();
+        final GitHubPage<GitHubThread> page =
+                api().listNotificationsForAuthenticatedUser(GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(thread).isEqualTo(ActivityCatalogFixtures.thread());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/notifications/threads/1");
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /notifications");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listNotificationsForAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubThread.class, "thread.json") + "]"));
+
+        final GitHubPage<GitHubThread> page = api().listNotificationsForAuthenticatedUser(
+                        ActivityCatalogFixtures.listNotificationsForAuthenticatedUserFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /notifications");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("all", "true");
+        });
+    }
+
+    @Test
+    void listNotificationsForAuthenticatedUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubActivityNotificationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() ->
+                api.listNotificationsForAuthenticatedUser((GitHubListNotificationsForAuthenticatedUserFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listNotificationsForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActivityNotificationsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listNotificationsForAuthenticatedUser((GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listNotificationsForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActivityNotificationsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listNotificationsForAuthenticatedUser(request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void markNotificationsAsRead_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubMarkNotificationsAsReadResponse.class,
+                                "mark-notifications-as-read-response.json")));
+
+        final Optional<GitHubMarkNotificationsAsReadResponse> result =
+                api().markNotificationsAsRead(ActivityCatalogFixtures.markNotificationsAsReadPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(ActivityCatalogFixtures.markNotificationsAsReadResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /notifications");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"last_read_at\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void markNotificationsAsRead_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().markNotificationsAsRead(ActivityCatalogFixtures.markNotificationsAsReadPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void markNotificationsAsRead_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        final Optional<GitHubMarkNotificationsAsReadResponse> result =
+                api().markNotificationsAsRead(ActivityCatalogFixtures.markNotificationsAsReadPayload());
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void markNotificationsAsRead_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActivityNotificationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.markNotificationsAsRead(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void markNotificationsAsReadWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubMarkNotificationsAsReadResponse.class,
+                                "mark-notifications-as-read-response.json")));
+
+        final Optional<GitHubMarkNotificationsAsReadResponse> result = api().markNotificationsAsRead();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(ActivityCatalogFixtures.markNotificationsAsReadResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /notifications");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void markNotificationsAsReadWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().markNotificationsAsRead());
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void markNotificationsAsReadWithoutBody_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        final Optional<GitHubMarkNotificationsAsReadResponse> result = api().markNotificationsAsRead();
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void getThread_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubThread.class, "thread.json")));
+
+        final Optional<GitHubThread> result = api().getThread(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(ActivityCatalogFixtures.thread());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /notifications/threads/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getThread_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubThread> result = api().getThread(THREAD_ID);
+        final Optional<GitHubThread> result = api().getThread(3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void markThreadAsRead_shouldSendPatch_whenResponseIsResetContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(205, null));
+    void markThreadAsRead_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().markThreadAsRead(THREAD_ID);
-        final HttpRequest request = captureSingleRequest();
+        api().markThreadAsRead(3_000_000_000L);
 
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/notifications/threads/1");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /notifications/threads/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void markThreadAsDone_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void markThreadAsRead_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().markThreadAsDone(THREAD_ID);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().markThreadAsRead(3_000_000_000L));
 
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void markThreadAsDone_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().markThreadAsDone(3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/notifications/threads/1");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /notifications/threads/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void getThreadSubscriptionForAuthenticatedUser_shouldReturnSubscription_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("thread-subscription.json")));
+    void markThreadAsDone_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubThreadSubscription subscription =
-                api().getThreadSubscriptionForAuthenticatedUser(THREAD_ID).orElseThrow();
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().markThreadAsDone(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void getThreadSubscriptionForAuthenticatedUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubThreadSubscription.class, "thread-subscription.json")));
+
+        final Optional<GitHubThreadSubscription> result =
+                api().getThreadSubscriptionForAuthenticatedUser(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(subscription).isEqualTo(ActivityCatalogFixtures.threadSubscription());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/notifications/threads/1/subscription");
+            softly.assertThat(result).contains(ActivityCatalogFixtures.threadSubscription());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /notifications/threads/3000000000/subscription");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getThreadSubscriptionForAuthenticatedUser_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{\"message\":\"Not Found\"}"));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubThreadSubscription> result = api().getThreadSubscriptionForAuthenticatedUser(THREAD_ID);
+        final Optional<GitHubThreadSubscription> result =
+                api().getThreadSubscriptionForAuthenticatedUser(3_000_000_000L);
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void setThreadSubscription_shouldPutPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("thread-subscription.json")));
-
-        final GitHubThreadSubscription subscription =
-                api().setThreadSubscription(THREAD_ID, ActivityCatalogFixtures.setThreadSubscriptionPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(subscription).isEqualTo(ActivityCatalogFixtures.threadSubscription());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/notifications/threads/1/subscription");
-        });
-    }
-
-    @Test
-    void deleteThreadSubscription_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().deleteThreadSubscription(THREAD_ID);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/notifications/threads/1/subscription");
-        });
-    }
-
-    @Test
-    void listRepoNotificationsForAuthenticatedUser_shouldRequestRepoPath_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), listJson("thread.json")));
-
-        final GitHubPage<GitHubThread> page = api().listRepoNotificationsForAuthenticatedUser(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/repos/octocat/Hello-World/notifications");
-        });
-    }
-
-    @Test
-    void markRepoNotificationsAsRead_shouldPutPayload_whenResponseIsAccepted() throws Exception {
+    void setThreadSubscription_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.ACCEPTED.code(), json("mark-repo-notifications-as-read-response.json")));
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubThreadSubscription.class, "thread-subscription.json")));
 
-        final Optional<GitHubMarkRepoNotificationsAsReadResponse> response = api().markRepoNotificationsAsRead(
-                        OWNER, REPO, ActivityCatalogFixtures.markRepoNotificationsAsReadPayload());
-        final HttpRequest request = captureSingleRequest();
+        final GitHubThreadSubscription result =
+                api().setThreadSubscription(3_000_000_000L, ActivityCatalogFixtures.setThreadSubscriptionPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(response).contains(ActivityCatalogFixtures.markRepoNotificationsAsReadResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/notifications");
+            softly.assertThat(result).isEqualTo(ActivityCatalogFixtures.threadSubscription());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /notifications/threads/3000000000/subscription");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"ignored\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void listNotificationsForAuthenticatedUser_shouldRequestNotificationsPath_whenNoArguments() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), listJson("thread.json")));
+    void setThreadSubscription_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubPage<GitHubThread> page = api().listNotificationsForAuthenticatedUser();
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() ->
+                api().setThreadSubscription(3_000_000_000L, ActivityCatalogFixtures.setThreadSubscriptionPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setThreadSubscription_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActivityNotificationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setThreadSubscription(3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setThreadSubscriptionWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubThreadSubscription.class, "thread-subscription.json")));
+
+        final GitHubThreadSubscription result = api().setThreadSubscription(3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(ActivityCatalogFixtures.threadSubscription());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /notifications/threads/3000000000/subscription");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void setThreadSubscriptionWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setThreadSubscription(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void deleteThreadSubscription_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteThreadSubscription(3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /notifications/threads/3000000000/subscription");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteThreadSubscription_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteThreadSubscription(3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void listRepoNotificationsForAuthenticatedUser_shouldReturnTheFirstPage_whenCalledWithTheDefaults()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubThread.class, "thread.json") + "]"));
+
+        final GitHubPage<GitHubThread> page = api().listRepoNotificationsForAuthenticatedUser("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/notifications");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/notifications");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listNotificationsForAuthenticatedUser_shouldRequestNotificationsPath_whenFilterGivenOnly() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), listJson("thread.json")));
+    void listRepoNotificationsForAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubThread.class, "thread.json") + "]"));
+
+        final GitHubPage<GitHubThread> page = api().listRepoNotificationsForAuthenticatedUser(
+                        "owner", "repo", ActivityCatalogFixtures.listRepoNotificationsForAuthenticatedUserFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/notifications");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("all", "true");
+        });
+    }
+
+    @Test
+    void listRepoNotificationsForAuthenticatedUser_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubThread.class, "thread.json") + "]"));
 
         final GitHubPage<GitHubThread> page =
-                api().listNotificationsForAuthenticatedUser(ActivityCatalogFixtures.listNotificationsFilter());
-        final URI requestUri = captureSingleRequest().uri();
+                api().listRepoNotificationsForAuthenticatedUser("owner", "repo", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/notifications");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/notifications");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
         });
     }
 
     @Test
-    void listNotificationsForAuthenticatedUser_shouldRequestNotificationsPath_whenRequestGivenOnly() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), listJson("thread.json")));
+    void listRepoNotificationsForAuthenticatedUser_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubThread.class, "thread.json") + "]"));
 
-        final GitHubPage<GitHubThread> page = api().listNotificationsForAuthenticatedUser(GitHubPageRequest.byPage());
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubThread> page = api().listRepoNotificationsForAuthenticatedUser(
+                        "owner",
+                        "repo",
+                        ActivityCatalogFixtures.listRepoNotificationsForAuthenticatedUserFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/notifications");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/notifications");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("all", "true");
         });
     }
 
     @Test
-    void listNotificationsForAuthenticatedUser_shouldThrow_whenPerPageAboveFifty() {
-        final GitHubActivityNotificationsApi api = api();
-
-        final Throwable thrown =
-                catchThrowable(() -> api.listNotificationsForAuthenticatedUser(GitHubPageNumberRequest.of(1, 51)));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("50");
-    }
-
-    @Test
-    void listNotificationsForAuthenticatedUser_shouldThrow_whenRequestIsCursor() {
-        final GitHubActivityNotificationsApi api = api();
-
-        final Throwable thrown =
-                catchThrowable(() -> api.listNotificationsForAuthenticatedUser(GitHubPageRequest.byCursor()));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void listRepoNotificationsForAuthenticatedUser_shouldThrow_whenRequestIsCursor() {
+    void listRepoNotificationsForAuthenticatedUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubActivityNotificationsApi api = api();
 
         final Throwable thrown = catchThrowable(() -> api.listRepoNotificationsForAuthenticatedUser(
-                "octocat",
-                "hello",
-                GitHubListRepoNotificationsForAuthenticatedUserFilter.empty(),
-                GitHubPageRequest.byCursor()));
+                "owner", "repo", (GitHubListRepoNotificationsForAuthenticatedUserFilter) null));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void markNotificationsAsRead_shouldReturnEmpty_whenResponseIsResetContent() throws Exception {
-        when(transport.execute(any())).thenReturn(new HttpResponse(205, HttpHeaders.empty(), HttpBody.absent()));
+    void listRepoNotificationsForAuthenticatedUser_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubActivityNotificationsApi api = api();
 
-        final Optional<GitHubMarkNotificationsAsReadResponse> response = api().markNotificationsAsRead();
+        final Throwable thrown = catchThrowable(
+                () -> api.listRepoNotificationsForAuthenticatedUser("owner", "repo", (GitHubPageRequest) null));
 
-        assertThat(response).isEmpty();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void markRepoNotificationsAsRead_shouldReturnEmpty_whenResponseIsResetContent() throws Exception {
-        when(transport.execute(any())).thenReturn(new HttpResponse(205, HttpHeaders.empty(), HttpBody.absent()));
+    void listRepoNotificationsForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubActivityNotificationsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
 
-        final Optional<GitHubMarkRepoNotificationsAsReadResponse> response =
-                api().markRepoNotificationsAsRead(OWNER, REPO);
+        final Throwable thrown =
+                catchThrowable(() -> api.listRepoNotificationsForAuthenticatedUser("owner", "repo", request));
 
-        assertThat(response).isEmpty();
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listRepoNotificationsForAuthenticatedUser_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubActivityNotificationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoNotificationsForAuthenticatedUser(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void markNotificationsAsRead_shouldSendPut_whenNoPayloadGiven() throws Exception {
+    void markRepoNotificationsAsRead_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.ACCEPTED.code(), json("mark-notifications-as-read-response.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubMarkRepoNotificationsAsReadResponse.class,
+                                "mark-repo-notifications-as-read-response.json")));
 
-        final Optional<GitHubMarkNotificationsAsReadResponse> response = api().markNotificationsAsRead();
-        final HttpRequest request = captureSingleRequest();
+        final Optional<GitHubMarkRepoNotificationsAsReadResponse> result = api().markRepoNotificationsAsRead(
+                        "owner", "repo", ActivityCatalogFixtures.markRepoNotificationsAsReadPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(response).contains(ActivityCatalogFixtures.markNotificationsAsReadResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
+            softly.assertThat(result).contains(ActivityCatalogFixtures.markRepoNotificationsAsReadResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /repos/owner/repo/notifications");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"last_read_at\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void setThreadSubscription_shouldSendPut_whenNoPayloadGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("thread-subscription.json")));
+    void markRepoNotificationsAsRead_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubThreadSubscription subscription = api().setThreadSubscription(THREAD_ID);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().markRepoNotificationsAsRead(
+                        "owner", "repo", ActivityCatalogFixtures.markRepoNotificationsAsReadPayload()));
 
-        assertSoftly(softly -> {
-            softly.assertThat(subscription).isEqualTo(ActivityCatalogFixtures.threadSubscription());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-        });
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void listRepoNotificationsForAuthenticatedUser_shouldRequestRepoPath_whenFilterGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), listJson("thread.json")));
+    void markRepoNotificationsAsRead_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final GitHubPage<GitHubThread> page = api().listRepoNotificationsForAuthenticatedUser(
-                        OWNER, REPO, ActivityCatalogFixtures.listRepoNotificationsFilter());
-        final URI requestUri = captureSingleRequest().uri();
+        final Optional<GitHubMarkRepoNotificationsAsReadResponse> result = api().markRepoNotificationsAsRead(
+                        "owner", "repo", ActivityCatalogFixtures.markRepoNotificationsAsReadPayload());
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/repos/octocat/Hello-World/notifications");
-        });
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void listRepoNotificationsForAuthenticatedUser_shouldRequestRepoPath_whenRequestGiven() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), listJson("thread.json")));
+    void markRepoNotificationsAsRead_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubActivityNotificationsApi api = api();
 
-        final GitHubPage<GitHubThread> page =
-                api().listRepoNotificationsForAuthenticatedUser(OWNER, REPO, GitHubPageRequest.byPage());
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.markRepoNotificationsAsRead("owner", "repo", null));
 
-        assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
-            softly.assertThat(requestUri.getPath()).isEqualTo("/repos/octocat/Hello-World/notifications");
-        });
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void markRepoNotificationsAsRead_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubActivityNotificationsApi api = api();
+        final GitHubMarkRepoNotificationsAsReadPayload payload =
+                ActivityCatalogFixtures.markRepoNotificationsAsReadPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.markRepoNotificationsAsRead(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void markRepoNotificationsAsRead_shouldSendPut_whenNoPayloadGiven() throws Exception {
+    void markRepoNotificationsAsReadWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.ACCEPTED.code(), json("mark-repo-notifications-as-read-response.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubMarkRepoNotificationsAsReadResponse.class,
+                                "mark-repo-notifications-as-read-response.json")));
 
-        final Optional<GitHubMarkRepoNotificationsAsReadResponse> response =
-                api().markRepoNotificationsAsRead(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final Optional<GitHubMarkRepoNotificationsAsReadResponse> result =
+                api().markRepoNotificationsAsRead("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(response).contains(ActivityCatalogFixtures.markRepoNotificationsAsReadResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
+            softly.assertThat(result).contains(ActivityCatalogFixtures.markRepoNotificationsAsReadResponse());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /repos/owner/repo/notifications");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
-    private GitHubActivityNotificationsApi api() {
-        return new GitHubActivityNotificationsApi(TestClients.caller(transport));
+    @Test
+    void markRepoNotificationsAsReadWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().markRepoNotificationsAsRead("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubActivityNotificationsApiTest.class, fileName);
+    @Test
+    void markRepoNotificationsAsReadWithoutBody_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        final Optional<GitHubMarkRepoNotificationsAsReadResponse> result =
+                api().markRepoNotificationsAsRead("owner", "repo");
+
+        assertThat(result).isEmpty();
     }
 
-    private static String listJson(final String fileName) {
-        return "[" + json(fileName) + "]";
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void markRepoNotificationsAsReadWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubActivityNotificationsApi api = api();
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        final Throwable thrown = catchThrowable(() -> api.markRepoNotificationsAsRead(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

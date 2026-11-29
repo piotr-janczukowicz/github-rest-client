@@ -1,152 +1,157 @@
 package io.github.piotr_janczukowicz.github.api.pages;
 
-import io.github.piotr_janczukowicz.github.api.users.GitHubSimpleUser;
-import io.github.piotr_janczukowicz.github.api.users.UsersCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-final class PagesCatalogFixtures {
+public final class PagesCatalogFixtures {
 
     private PagesCatalogFixtures() {}
 
-    static GitHubCreatePagesDeploymentPayload createPagesDeploymentPayload() {
+    public static GitHubCreatePagesDeploymentPayload createPagesDeploymentPayload() {
         return GitHubCreatePagesDeploymentPayloadBuilder.builder()
-                .pagesBuildVersion("sha")
-                .oidcToken("token")
+                .artifactId(3_000_000_000L)
+                .artifactUrl("artifact_url")
+                .environment("environment")
+                .pagesBuildVersion("pages_build_version")
+                .oidcToken("oidc_token")
                 .build();
     }
 
-    static GitHubCreatePagesSitePayload createPagesSitePayload() {
+    public static GitHubCreatePagesSitePayload createPagesSitePayload() {
         return GitHubCreatePagesSitePayloadBuilder.builder()
-                .source(GitHubCreatePagesSiteSourceBuilder.builder()
-                        .branch("main")
-                        .build())
+                .source(createPagesSiteSource())
                 .build();
     }
 
-    static GitHubUpdatePagesSitePayload updatePagesSitePayload() {
-        return GitHubUpdatePagesSitePayloadBuilder.builder().httpsEnforced(true).build();
+    public static GitHubCreatePagesSiteSource createPagesSiteSource() {
+        return GitHubCreatePagesSiteSourceBuilder.builder()
+                .branch("branch")
+                .path(GitHubPagesSourcePath.ROOT)
+                .build();
     }
 
-    static GitHubPagesDeploymentStatusResponse pagesDeploymentStatusResponse() {
-        return new GitHubPagesDeploymentStatusResponse(GitHubPagesDeploymentStatus.SUCCEED);
+    public static GitHubPageBuild pageBuild() {
+        return GitHubPageBuildBuilder.builder()
+                .url("url")
+                .status("status")
+                .error(pageBuildError())
+                .pusher(CommonCatalogFixtures.simpleUser())
+                .commit("commit")
+                .duration(1)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
     }
 
-    static GitHubPagesHealthCheck pagesHealthCheck() {
-        return new GitHubPagesHealthCheck(healthCheckDomain(), altHealthCheckDomain());
+    public static GitHubPageBuildError pageBuildError() {
+        return GitHubPageBuildErrorBuilder.builder().message("message").build();
     }
 
-    static GitHubPagesSite pagesSite() {
-        return new GitHubPagesSite(
-                "https://api.github.com/repos/github/hello-world/pages",
-                GitHubPagesSiteStatus.BUILT,
-                "example.com",
-                GitHubPagesProtectedDomainState.PENDING,
-                Instant.parse("2026-09-01T12:00:00Z"),
-                false,
-                "https://example.com",
-                GitHubPagesBuildType.LEGACY,
-                new GitHubPagesSource("main", "/docs"),
-                true,
-                new GitHubPagesHttpsCertificate(
-                        GitHubPagesHttpsCertificateState.APPROVED,
-                        "Certificate is approved",
-                        List.of("example.com", "www.example.com"),
-                        LocalDate.parse("2026-12-31")),
-                true);
+    public static GitHubPageBuildStatus pageBuildStatus() {
+        return GitHubPageBuildStatusBuilder.builder()
+                .url("https://api.github.com/repos/github/hello-world/pages/builds/latest")
+                .status("queued")
+                .build();
     }
 
-    static GitHubPageBuild pageBuild() {
-        return new GitHubPageBuild(
-                "https://api.github.com/repos/github/hello-world/pages/builds/1",
-                "built",
-                new GitHubPageBuildError("Page build failed"),
-                pageBuildPusher(),
-                "a84d88e7554fc1fa21bcbc4efae3c782a70d2b9d",
-                2104L,
-                Instant.parse("2014-08-10T10:10:10Z"),
-                Instant.parse("2014-08-10T10:10:10Z"));
+    public static GitHubPagesDeployment pagesDeployment() {
+        return GitHubPagesDeploymentBuilder.builder()
+                .id(GitHubPagesDeploymentId.of(2L))
+                .statusUrl(
+                        "https://api.github.com/repos/github/hello-world/pages/deployments/4fd754f7e594640989b406850d0bc8f06a121251")
+                .pageUrl("github.github.io")
+                .previewUrl("monalisa-1231a2312sa32-23sda74.drafts.github.io")
+                .build();
     }
 
-    static GitHubPageBuildStatus pageBuildStatus() {
-        return new GitHubPageBuildStatus(
-                "https://api.github.com/repos/github/hello-world/pages/builds/latest", "queued");
+    public static GitHubPagesDeploymentStatusResponse pagesDeploymentStatusResponse() {
+        return GitHubPagesDeploymentStatusResponseBuilder.builder()
+                .status(GitHubPagesDeploymentStatus.DEPLOYMENT_IN_PROGRESS)
+                .build();
     }
 
-    static GitHubPagesHealthCheckDomain healthCheckDomain() {
-        return new GitHubPagesHealthCheckDomain(
-                "example.com",
-                "http://example.com/",
-                "default",
-                true,
-                false,
-                false,
-                false,
-                false,
-                true,
-                false,
-                false,
-                true,
-                true,
-                true,
-                false,
-                false,
-                false,
-                true,
-                false,
-                true,
-                true,
-                true,
-                "Domain is properly configured",
-                true,
-                true,
-                "Certificate is pending renewal",
-                true,
-                "CAA record does not allow letsencrypt.org");
+    public static GitHubPagesHealthCheck pagesHealthCheck() {
+        return GitHubPagesHealthCheckBuilder.builder()
+                .domain(pagesHealthCheckDomain())
+                .altDomain(pagesHealthCheckDomain())
+                .build();
     }
 
-    static GitHubPagesHealthCheckDomain altHealthCheckDomain() {
-        return new GitHubPagesHealthCheckDomain(
-                "www.example.com",
-                "http://www.example.com/",
-                "default",
-                true,
-                false,
-                false,
-                false,
-                false,
-                false,
-                true,
-                false,
-                true,
-                false,
-                false,
-                true,
-                false,
-                false,
-                false,
-                false,
-                false,
-                true,
-                true,
-                "Domain redirects to example.com",
-                true,
-                false,
-                "Certificate is not yet issued",
-                false,
-                "CAA record is missing");
+    public static GitHubPagesHealthCheckDomain pagesHealthCheckDomain() {
+        return GitHubPagesHealthCheckDomainBuilder.builder()
+                .host("host")
+                .uri("uri")
+                .nameservers("nameservers")
+                .dnsResolves(true)
+                .isProxied(true)
+                .isCloudflareIp(true)
+                .isFastlyIp(true)
+                .isOldIpAddress(true)
+                .isARecord(true)
+                .hasCnameRecord(true)
+                .hasMxRecordsPresent(true)
+                .isValidDomain(true)
+                .isApexDomain(true)
+                .shouldBeARecord(true)
+                .isCnameToGithubUserDomain(true)
+                .isCnameToPagesDotGithubDotCom(true)
+                .isCnameToFastly(true)
+                .isPointedToGithubPagesIp(true)
+                .isNonGithubPagesIpPresent(true)
+                .isPagesDomain(true)
+                .isServedByPages(true)
+                .isValid(true)
+                .reason("reason")
+                .respondsToHttps(true)
+                .enforcesHttps(true)
+                .httpsError("https_error")
+                .isHttpsEligible(true)
+                .caaError("caa_error")
+                .build();
     }
 
-    static GitHubSimpleUser pageBuildPusher() {
-        return UsersCatalogFixtures.octocat();
+    public static GitHubPagesHttpsCertificate pagesHttpsCertificate() {
+        return GitHubPagesHttpsCertificateBuilder.builder()
+                .state(GitHubPagesHttpsCertificateState.NEW)
+                .description("Certificate is approved")
+                .domains(List.of("domain"))
+                .expiresAt(LocalDate.parse("2026-01-01"))
+                .build();
     }
 
-    static GitHubPagesDeployment pagesDeployment() {
-        return new GitHubPagesDeployment(
-                "4fd754f7e594640989b406850d0bc8f06a121251",
-                "https://api.github.com/repos/github/hello-world/pages/deployments/4fd754f7e594640989b406850d0bc8f06a121251",
-                "hello-world.github.io",
-                "monalisa-1231a2312sa32-23sda74.drafts.github.io");
+    public static GitHubPagesSite pagesSite() {
+        return GitHubPagesSiteBuilder.builder()
+                .url("https://api.github.com/repos/github/hello-world/pages")
+                .status(GitHubPagesSiteStatus.BUILT)
+                .cname("example.com")
+                .protectedDomainState(GitHubPagesProtectedDomainState.PENDING)
+                .pendingDomainUnverifiedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .custom404(true)
+                .htmlUrl("https://example.com")
+                .buildType(GitHubPagesBuildType.LEGACY)
+                .source(pagesSource())
+                .sitePublic(true)
+                .httpsCertificate(pagesHttpsCertificate())
+                .httpsEnforced(true)
+                .build();
+    }
+
+    public static GitHubPagesSource pagesSource() {
+        return GitHubPagesSourceBuilder.builder().branch("branch").path("path").build();
+    }
+
+    public static GitHubPagesSourceBranchAndPath pagesSourceBranchAndPath() {
+        return GitHubPagesSourceBranchAndPathBuilder.builder()
+                .branch("branch")
+                .path(GitHubPagesSourcePath.ROOT)
+                .build();
+    }
+
+    public static GitHubUpdatePagesSitePayload updatePagesSitePayload() {
+        return GitHubUpdatePagesSitePayloadBuilder.builder()
+                .buildType(GitHubPagesBuildType.LEGACY)
+                .build();
     }
 }

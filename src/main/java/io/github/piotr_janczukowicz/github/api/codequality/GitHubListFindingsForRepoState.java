@@ -1,55 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.codequality;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** If specified, only code quality findings with this state will be returned. */
-@CatalogSchema("operations/code-quality/list-findings-for-repo/parameters/6")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubListFindingsForRepoState {
     OPEN("open"),
     DISMISSED("dismissed");
 
-    private static final EnumUtils.WireIndex<GitHubListFindingsForRepoState> WIRE_INDEX =
-            EnumUtils.index(GitHubListFindingsForRepoState.class, GitHubListFindingsForRepoState::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubListFindingsForRepoState> VALUE_INDEX =
+            EnumUtils.index(GitHubListFindingsForRepoState.class, GitHubListFindingsForRepoState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubListFindingsForRepoState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubListFindingsForRepoState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves list findings for repo state from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubListFindingsForRepoState
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known list findings for repo state
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubListFindingsForRepoState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub list findings for repo state: " + value));
+    public static GitHubListFindingsForRepoState of(final String value) {
+        return VALUE_INDEX.require(value, "list findings for repo state");
     }
 }

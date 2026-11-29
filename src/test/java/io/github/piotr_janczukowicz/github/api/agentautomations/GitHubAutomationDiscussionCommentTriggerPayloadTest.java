@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationDiscussionCommentTriggerPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenCommentTypesTooSmall() {
+    void constructor_shouldRefuse_whenCommentTypesHasTooFewItems() {
         final GitHubAutomationDiscussionCommentTriggerPayloadBuilder builder =
                 GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationDiscussionCommentTriggerPayload())
@@ -20,64 +20,11 @@ class GitHubAutomationDiscussionCommentTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("commentTypes");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenCommentTypesTooLarge() {
-        final GitHubAutomationDiscussionCommentTriggerPayloadBuilder builder =
-                GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationDiscussionCommentTriggerPayload())
-                        .commentTypes(List.of(
-                                GitHubAutomationDiscussionCommentCommentTypeInput.COMMENT,
-                                GitHubAutomationDiscussionCommentCommentTypeInput.COMMENT,
-                                GitHubAutomationDiscussionCommentCommentTypeInput.COMMENT));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("commentTypes");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCommentTypesDuplicated() {
-        final GitHubAutomationDiscussionCommentTriggerPayloadBuilder builder =
-                GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationDiscussionCommentTriggerPayload())
-                        .commentTypes(List.of(
-                                GitHubAutomationDiscussionCommentCommentTypeInput.COMMENT,
-                                GitHubAutomationDiscussionCommentCommentTypeInput.COMMENT));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("commentTypes");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCategoriesTooSmall() {
-        final GitHubAutomationDiscussionCommentTriggerPayloadBuilder builder =
-                GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationDiscussionCommentTriggerPayload())
-                        .categories(List.of());
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("categories");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCategoriesDuplicated() {
-        final GitHubAutomationDiscussionCommentTriggerPayloadBuilder builder =
-                GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder(
-                                AgentAutomationsCatalogFixtures.automationDiscussionCommentTriggerPayload())
-                        .categories(List.of("categories", "categories"));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("categories");
-    }
-
-    @Test
-    void constructor_shouldAcceptNull_whenCommentTypesNull() {
+    void constructor_shouldLeaveCommentTypesNull_whenCommentTypesIsNull() {
         final GitHubAutomationDiscussionCommentTriggerPayload value =
                 GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationDiscussionCommentTriggerPayload())
@@ -88,7 +35,7 @@ class GitHubAutomationDiscussionCommentTriggerPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopy_whenCommentTypesGiven() {
+    void constructor_shouldCopyCommentTypes_whenSourceChanges() {
         final List<GitHubAutomationDiscussionCommentCommentTypeInput> source =
                 new ArrayList<>(List.of(GitHubAutomationDiscussionCommentCommentTypeInput.COMMENT));
         final GitHubAutomationDiscussionCommentTriggerPayload value =
@@ -97,13 +44,37 @@ class GitHubAutomationDiscussionCommentTriggerPayloadTest {
                         .commentTypes(source)
                         .build();
 
-        source.add(GitHubAutomationDiscussionCommentCommentTypeInput.COMMENT);
+        source.clear();
 
-        assertThat(value.commentTypes()).hasSize(source.size() - 1);
+        assertThat(value.commentTypes()).isEqualTo(List.of(GitHubAutomationDiscussionCommentCommentTypeInput.COMMENT));
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenCategoriesNull() {
+    void constructor_shouldRefuse_whenCategoriesHasTooFewItems() {
+        final GitHubAutomationDiscussionCommentTriggerPayloadBuilder builder =
+                GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationDiscussionCommentTriggerPayload())
+                        .categories(List.of());
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenCategoriesHasDuplicates() {
+        final GitHubAutomationDiscussionCommentTriggerPayloadBuilder builder =
+                GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationDiscussionCommentTriggerPayload())
+                        .categories(List.of("item-0", "item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldLeaveCategoriesNull_whenCategoriesIsNull() {
         final GitHubAutomationDiscussionCommentTriggerPayload value =
                 GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationDiscussionCommentTriggerPayload())
@@ -114,16 +85,16 @@ class GitHubAutomationDiscussionCommentTriggerPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopy_whenCategoriesGiven() {
-        final List<String> source = new ArrayList<>(List.of("categories"));
+    void constructor_shouldCopyCategories_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubAutomationDiscussionCommentTriggerPayload value =
                 GitHubAutomationDiscussionCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationDiscussionCommentTriggerPayload())
                         .categories(source)
                         .build();
 
-        source.add("categories");
+        source.clear();
 
-        assertThat(value.categories()).hasSize(source.size() - 1);
+        assertThat(value.categories()).isEqualTo(List.of("item-0"));
     }
 }

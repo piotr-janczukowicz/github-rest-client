@@ -5,110 +5,178 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubPullsCopilotCodeReviewApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int PULL_NUMBER = 1347;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubPullsCopilotCodeReviewApi api() {
+        return new GitHubPullsCopilotCodeReviewApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubPullsCopilotCodeReviewApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void request_shouldReturnReviewRequest_whenResponseIsCreated() throws Exception {
+    void requestCopilotCodeReview_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubPullsCopilotCodeReviewApi otherFlavor =
+                new GitHubPullsCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.requestCopilotCodeReview(
+                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.requestCopilotCodeReviewPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void requestCopilotCodeReview_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubPullsCopilotCodeReviewApi otherFlavor =
+                new GitHubPullsCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.requestCopilotCodeReview(
+                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.requestCopilotCodeReviewPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void requestCopilotCodeReview_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("copilot-code-review-request.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCopilotCodeReviewRequest.class, "copilot-code-review-request.json")));
+
+        final GitHubCopilotCodeReviewRequest result = api().requestCopilotCodeReview(
+                        "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.requestCopilotCodeReviewPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.copilotCodeReviewRequest());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/pulls/3000000000/copilot-code-review");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"review_effort\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void requestCopilotCodeReview_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().requestCopilotCodeReview(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        PullrequestsCatalogFixtures.requestCopilotCodeReviewPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void requestCopilotCodeReview_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubPullsCopilotCodeReviewApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.requestCopilotCodeReview("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void requestCopilotCodeReview_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubPullsCopilotCodeReviewApi api = api();
         final GitHubRequestCopilotCodeReviewPayload payload =
                 PullrequestsCatalogFixtures.requestCopilotCodeReviewPayload();
 
-        final GitHubCopilotCodeReviewRequest reviewRequest = api().request(OWNER, REPO, PULL_NUMBER, payload);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(reviewRequest).isEqualTo(PullrequestsCatalogFixtures.copilotCodeReviewRequest());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/pulls/1347/copilot-code-review");
-        });
-    }
-
-    @Test
-    void request_shouldSendPost_whenPayloadNull() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("copilot-code-review-request.json")));
-
-        final GitHubCopilotCodeReviewRequest reviewRequest = api().request(OWNER, REPO, PULL_NUMBER, null);
-
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(reviewRequest).isEqualTo(PullrequestsCatalogFixtures.copilotCodeReviewRequest());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-        });
-    }
-
-    @Test
-    void request_shouldSendPost_whenOverloadWithoutPayloadUsed() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("copilot-code-review-request.json")));
-
-        final GitHubCopilotCodeReviewRequest reviewRequest = api().request(OWNER, REPO, PULL_NUMBER);
-
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(reviewRequest).isEqualTo(PullrequestsCatalogFixtures.copilotCodeReviewRequest());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-        });
-    }
-
-    @Test
-    void request_shouldThrowIllegalArgument_whenOwnerBlank() {
-        final GitHubPullsCopilotCodeReviewApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> api.request(" ", REPO, PULL_NUMBER));
+        final Throwable thrown =
+                catchThrowable(() -> api.requestCopilotCodeReview(value, "repo", 3_000_000_000L, payload));
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private GitHubPullsCopilotCodeReviewApi api() {
-        return new GitHubPullsCopilotCodeReviewApi(TestClients.caller(transport));
+    @Test
+    void requestCopilotCodeReviewWithoutBody_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubPullsCopilotCodeReviewApi otherFlavor =
+                new GitHubPullsCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.requestCopilotCodeReview("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubPullsCopilotCodeReviewApiTest.class, fileName);
+    @Test
+    void requestCopilotCodeReviewWithoutBody_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubPullsCopilotCodeReviewApi otherFlavor =
+                new GitHubPullsCopilotCodeReviewApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.requestCopilotCodeReview("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void requestCopilotCodeReviewWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCopilotCodeReviewRequest.class, "copilot-code-review-request.json")));
+
+        final GitHubCopilotCodeReviewRequest result = api().requestCopilotCodeReview("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.copilotCodeReviewRequest());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/pulls/3000000000/copilot-code-review");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void requestCopilotCodeReviewWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().requestCopilotCodeReview("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void requestCopilotCodeReviewWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubPullsCopilotCodeReviewApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.requestCopilotCodeReview(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

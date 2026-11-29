@@ -1,8 +1,8 @@
 {
-  "login": "octocat",
-  "rationale": "because",
+  "login": "login",
+  "rationale": "rationale",
   "suggest": true,
   "confidence": "low",
-  "ignored": false,
-  "ignored_reason": "issue_already_closed"
+  "ignored": true,
+  "ignored_reason": "already_applied"
 }

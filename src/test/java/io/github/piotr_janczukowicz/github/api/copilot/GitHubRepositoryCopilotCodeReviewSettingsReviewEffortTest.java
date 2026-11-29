@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubRepositoryCopilotCodeReviewSettingsReviewEffortTest {
 
     @Test
-    void constructor_shouldThrow_whenEffectiveNull() {
+    void constructor_shouldRefuseNull_whenEffectiveIsNull() {
         final GitHubRepositoryCopilotCodeReviewSettingsReviewEffortBuilder builder =
                 GitHubRepositoryCopilotCodeReviewSettingsReviewEffortBuilder.builder(
                                 CopilotCatalogFixtures.repositoryCopilotCodeReviewSettingsReviewEffort())

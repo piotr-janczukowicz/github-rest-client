@@ -4,19 +4,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubPageBuildTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Instant now = Instant.parse("2014-08-10T10:10:10Z");
+    private static GitHubPageBuildBuilder valid() {
+        return GitHubPageBuildBuilder.builder(PagesCatalogFixtures.pageBuild());
+    }
 
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubPageBuild(null, "built", new GitHubPageBuildError(null), null, "sha", 1L, now, now));
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("status", valid().status(null)),
+                Arguments.of("error", valid().error(null)),
+                Arguments.of("commit", valid().commit(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)));
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubPageBuildBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

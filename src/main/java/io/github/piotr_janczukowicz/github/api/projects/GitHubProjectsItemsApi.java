@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.projects;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -16,204 +17,214 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
-/** GitHub Projects item REST resource for API version {@code 2026-03-10}. */
 public final class GitHubProjectsItemsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ORG_PROJECT_ITEMS =
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REQUEST = "request";
+    private static final String PARAM_USERNAME = "username";
+    private static final PathTemplate LIST_ITEMS_FOR_ORG =
             PathTemplate.of("/orgs/{org}/projectsV2/{project_number}/items");
-    private static final PathTemplate ORG_PROJECT_ITEM =
+    private static final PathTemplate GET_ORG_ITEM =
             PathTemplate.of("/orgs/{org}/projectsV2/{project_number}/items/{item_id}");
-    private static final PathTemplate ORG_PROJECT_VIEW_ITEMS =
+    private static final PathTemplate LIST_VIEW_ITEMS_FOR_ORG =
             PathTemplate.of("/orgs/{org}/projectsV2/{project_number}/views/{view_number}/items");
-    private static final PathTemplate USERS_PROJECT_ITEMS =
+    private static final PathTemplate LIST_ITEMS_FOR_USER =
             PathTemplate.of("/users/{username}/projectsV2/{project_number}/items");
-    private static final PathTemplate USERS_PROJECT_ITEM =
+    private static final PathTemplate GET_USER_ITEM =
             PathTemplate.of("/users/{username}/projectsV2/{project_number}/items/{item_id}");
-    private static final PathTemplate USERS_PROJECT_VIEW_ITEMS =
+    private static final PathTemplate LIST_VIEW_ITEMS_FOR_USER =
             PathTemplate.of("/users/{username}/projectsV2/{project_number}/views/{view_number}/items");
+    private static final JsonType<List<GitHubProjectItem>> PROJECT_ITEM_LIST_TYPE =
+            JsonTypes.listOf(GitHubProjectItem.class);
+    private static final GitHubListSpec<GitHubProjectItem> PROJECT_ITEM_CURSOR_SPEC =
+            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, PROJECT_ITEM_LIST_TYPE);
 
-    private static final JsonType<List<GitHubProjectItem>> ITEMS_TYPE = JsonTypes.listOf(GitHubProjectItem.class);
-
-    /**
-     * Project item resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubProjectsItemsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List items in an organization project ({@code GET /orgs/{org}/projectsV2/{project_number}/items}).
+     * List items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/items}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @return first HTTP page of project items
+     * @param org the org
+     * @param projectNumber the project_number
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubProjectItem> listForOrg(final String org, final long projectNumber) throws IOException {
-        return listForOrg(org, projectNumber, GitHubListProjectItemsFilter.empty(), GitHubPageRequest.byCursor());
+    public GitHubPage<GitHubProjectItem> listItemsForOrg(final String org, final long projectNumber)
+            throws IOException {
+        return listItemsForOrg(org, projectNumber, GitHubListProjectItemsFilter.empty(), GitHubPageRequest.byCursor());
     }
 
     /**
-     * List items in an organization project ({@code GET /orgs/{org}/projectsV2/{project_number}/items}).
+     * List items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/items}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @param request pagination token
-     * @return first HTTP page of project items
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a page or since variant
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubProjectItem> listForOrg(
+    public GitHubPage<GitHubProjectItem> listItemsForOrg(
             final String org, final long projectNumber, final GitHubPageRequest request) throws IOException {
-        return listForOrg(org, projectNumber, GitHubListProjectItemsFilter.empty(), request);
+        return listItemsForOrg(org, projectNumber, GitHubListProjectItemsFilter.empty(), request);
     }
 
     /**
-     * List items in an organization project ({@code GET /orgs/{org}/projectsV2/{project_number}/items}).
+     * List items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/items}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of project items
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a page or since variant
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubProjectItem> listItemsForOrg(
+            final String org, final long projectNumber, final GitHubListProjectItemsFilter filter) throws IOException {
+        return listItemsForOrg(org, projectNumber, filter, GitHubPageRequest.byCursor());
+    }
+
+    /**
+     * List items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/items}).
+     *
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubProjectItem> listForOrg(
+    public GitHubPage<GitHubProjectItem> listItemsForOrg(
             final String org,
             final long projectNumber,
             final GitHubListProjectItemsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ORG_PROJECT_ITEMS,
-                filter.toQueryParameters(),
-                request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, ITEMS_TYPE),
-                org,
-                projectNumber);
+        return pageList(
+                LIST_ITEMS_FOR_ORG, filter.toQueryParameters(), request, PROJECT_ITEM_CURSOR_SPEC, org, projectNumber);
     }
 
     /**
-     * Add an item to an organization project ({@code POST /orgs/{org}/projectsV2/{project_number}/items}).
+     * Add item for org ({@code POST /orgs/{org}/projectsV2/{project_number}/items}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @param payload item to add
-     * @return created project item
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubProjectItemSimple addForOrg(
+    public GitHubProjectItemSimple addItemForOrg(
             final String org, final long projectNumber, final GitHubAddProjectItemPayload payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(ORG_PROJECT_ITEMS, org, projectNumber), payload), GitHubProjectItemSimple.class);
+                caller.json(post(LIST_ITEMS_FOR_ORG, org, projectNumber), payload), GitHubProjectItemSimple.class);
     }
 
     /**
-     * Get an item from an organization project ({@code GET /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
+     * Get org item ({@code GET /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @param itemId item id
-     * @return project item, or empty on HTTP 404
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param itemId the item_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<GitHubProjectItem> getForOrg(final String org, final long projectNumber, final long itemId)
+    public Optional<GitHubProjectItem> getOrgItem(final String org, final long projectNumber, final long itemId)
             throws IOException {
-        return getForOrg(org, projectNumber, itemId, GitHubListProjectViewItemsFilter.empty());
+        return getOrgItem(org, projectNumber, itemId, GitHubListProjectViewItemsFilter.empty());
     }
 
     /**
-     * Get an item from an organization project ({@code GET /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
+     * Get org item ({@code GET /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @param itemId item id
-     * @param filter field ids to include (`fields` query only)
-     * @return project item, or empty on HTTP 404
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param itemId the item_id
+     * @param filter the optional query parameters
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<GitHubProjectItem> getForOrg(
+    public Optional<GitHubProjectItem> getOrgItem(
             final String org,
             final long projectNumber,
             final long itemId,
             final GitHubListProjectViewItemsFilter filter)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
-
-        return caller.fetchOrEmpty(
-                get(ORG_PROJECT_ITEM, org, projectNumber, itemId).withQuery(filter.toQueryParameters()),
+        return caller.find(
+                get(GET_ORG_ITEM, org, projectNumber, itemId).withQuery(filter.toQueryParameters()),
                 GitHubProjectItem.class);
     }
 
     /**
-     * Update an item in an organization project ({@code PATCH
-     * /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
+     * Update item for org ({@code PATCH /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @param itemId item id
-     * @param payload field updates
-     * @return updated project item
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param itemId the item_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubProjectItem updateForOrg(
+    public GitHubProjectItem updateItemForOrg(
             final String org, final long projectNumber, final long itemId, final GitHubUpdateProjectItemPayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(ORG_PROJECT_ITEM, org, projectNumber, itemId), payload), GitHubProjectItem.class);
+                caller.json(patch(GET_ORG_ITEM, org, projectNumber, itemId), payload), GitHubProjectItem.class);
     }
 
     /**
-     * Delete an item from an organization project ({@code DELETE
-     * /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
+     * Delete item for org ({@code DELETE /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @param itemId item id
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param itemId the item_id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public void deleteForOrg(final String org, final long projectNumber, final long itemId) throws IOException {
-        caller.send(delete(ORG_PROJECT_ITEM, org, projectNumber, itemId));
+    public void deleteItemForOrg(final String org, final long projectNumber, final long itemId) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(GET_ORG_ITEM, org, projectNumber, itemId));
     }
 
     /**
-     * List items in an organization project view ({@code GET
-     * /orgs/{org}/projectsV2/{project_number}/views/{view_number}/items}).
+     * List view items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/views/{view_number}/items}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @param viewNumber view number
-     * @return first HTTP page of project items
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param viewNumber the view_number
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -225,15 +236,14 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
     }
 
     /**
-     * List items in an organization project view ({@code GET
-     * /orgs/{org}/projectsV2/{project_number}/views/{view_number}/items}).
+     * List view items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/views/{view_number}/items}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @param viewNumber view number
-     * @param request pagination token
-     * @return first HTTP page of project items
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a page or since variant
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param viewNumber the view_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -245,16 +255,37 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
     }
 
     /**
-     * List items in an organization project view ({@code GET
-     * /orgs/{org}/projectsV2/{project_number}/views/{view_number}/items}).
+     * List view items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/views/{view_number}/items}).
      *
-     * @param org organization login
-     * @param projectNumber project number
-     * @param viewNumber view number
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of project items
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a page or since variant
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param viewNumber the view_number
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubProjectItem> listViewItemsForOrg(
+            final String org,
+            final long projectNumber,
+            final long viewNumber,
+            final GitHubListProjectViewItemsFilter filter)
+            throws IOException {
+        return listViewItemsForOrg(org, projectNumber, viewNumber, filter, GitHubPageRequest.byCursor());
+    }
+
+    /**
+     * List view items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/views/{view_number}/items}).
+     *
+     * @param org the org
+     * @param projectNumber the project_number
+     * @param viewNumber the view_number
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -266,195 +297,213 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
             final GitHubListProjectViewItemsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ORG_PROJECT_VIEW_ITEMS,
+        return pageList(
+                LIST_VIEW_ITEMS_FOR_ORG,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, ITEMS_TYPE),
+                PROJECT_ITEM_CURSOR_SPEC,
                 org,
                 projectNumber,
                 viewNumber);
     }
 
     /**
-     * List items in a user project ({@code GET /users/{username}/projectsV2/{project_number}/items}).
+     * List items for user ({@code GET /users/{username}/projectsV2/{project_number}/items}).
      *
-     * @param username user login
-     * @param projectNumber project number
-     * @return first HTTP page of project items
+     * @param username the username
+     * @param projectNumber the project_number
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubProjectItem> listForUser(final String username, final long projectNumber)
+    public GitHubPage<GitHubProjectItem> listItemsForUser(final String username, final long projectNumber)
             throws IOException {
-        return listForUser(username, projectNumber, GitHubListProjectItemsFilter.empty(), GitHubPageRequest.byCursor());
+        return listItemsForUser(
+                username, projectNumber, GitHubListProjectItemsFilter.empty(), GitHubPageRequest.byCursor());
     }
 
     /**
-     * List items in a user project ({@code GET /users/{username}/projectsV2/{project_number}/items}).
+     * List items for user ({@code GET /users/{username}/projectsV2/{project_number}/items}).
      *
-     * @param username user login
-     * @param projectNumber project number
-     * @param request pagination token
-     * @return first HTTP page of project items
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is a page or since variant
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubProjectItem> listForUser(
+    public GitHubPage<GitHubProjectItem> listItemsForUser(
             final String username, final long projectNumber, final GitHubPageRequest request) throws IOException {
-        return listForUser(username, projectNumber, GitHubListProjectItemsFilter.empty(), request);
+        return listItemsForUser(username, projectNumber, GitHubListProjectItemsFilter.empty(), request);
     }
 
     /**
-     * List items in a user project ({@code GET /users/{username}/projectsV2/{project_number}/items}).
+     * List items for user ({@code GET /users/{username}/projectsV2/{project_number}/items}).
      *
-     * @param username user login
-     * @param projectNumber project number
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of project items
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is a page or since variant
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubProjectItem> listItemsForUser(
+            final String username, final long projectNumber, final GitHubListProjectItemsFilter filter)
+            throws IOException {
+        return listItemsForUser(username, projectNumber, filter, GitHubPageRequest.byCursor());
+    }
+
+    /**
+     * List items for user ({@code GET /users/{username}/projectsV2/{project_number}/items}).
+     *
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubProjectItem> listForUser(
+    public GitHubPage<GitHubProjectItem> listItemsForUser(
             final String username,
             final long projectNumber,
             final GitHubListProjectItemsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                USERS_PROJECT_ITEMS,
+        return pageList(
+                LIST_ITEMS_FOR_USER,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, ITEMS_TYPE),
+                PROJECT_ITEM_CURSOR_SPEC,
                 username,
                 projectNumber);
     }
 
     /**
-     * Add an item to a user project ({@code POST /users/{username}/projectsV2/{project_number}/items}).
+     * Add item for user ({@code POST /users/{username}/projectsV2/{project_number}/items}).
      *
-     * @param username user login
-     * @param projectNumber project number
-     * @param payload item to add
-     * @return created project item
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubProjectItemSimple addForUser(
+    public GitHubProjectItemSimple addItemForUser(
             final String username, final long projectNumber, final GitHubAddProjectItemPayload payload)
             throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(USERS_PROJECT_ITEMS, username, projectNumber), payload),
+                caller.json(post(LIST_ITEMS_FOR_USER, username, projectNumber), payload),
                 GitHubProjectItemSimple.class);
     }
 
     /**
-     * Get an item from a user project ({@code GET /users/{username}/projectsV2/{project_number}/items/{item_id}}).
+     * Get user item ({@code GET /users/{username}/projectsV2/{project_number}/items/{item_id}}).
      *
-     * @param username user login
-     * @param projectNumber project number
-     * @param itemId item id
-     * @return project item, or empty on HTTP 404
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param itemId the item_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<GitHubProjectItem> getForUser(final String username, final long projectNumber, final long itemId)
+    public Optional<GitHubProjectItem> getUserItem(final String username, final long projectNumber, final long itemId)
             throws IOException {
-        return getForUser(username, projectNumber, itemId, GitHubListProjectViewItemsFilter.empty());
+        return getUserItem(username, projectNumber, itemId, GitHubListProjectViewItemsFilter.empty());
     }
 
     /**
-     * Get an item from a user project ({@code GET /users/{username}/projectsV2/{project_number}/items/{item_id}}).
+     * Get user item ({@code GET /users/{username}/projectsV2/{project_number}/items/{item_id}}).
      *
-     * @param username user login
-     * @param projectNumber project number
-     * @param itemId item id
-     * @param filter field ids to include (`fields` query only)
-     * @return project item, or empty on HTTP 404
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param itemId the item_id
+     * @param filter the optional query parameters
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code filter} is {@code null}
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<GitHubProjectItem> getForUser(
+    public Optional<GitHubProjectItem> getUserItem(
             final String username,
             final long projectNumber,
             final long itemId,
             final GitHubListProjectViewItemsFilter filter)
             throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(filter, PARAM_FILTER);
-
-        return caller.fetchOrEmpty(
-                get(USERS_PROJECT_ITEM, username, projectNumber, itemId).withQuery(filter.toQueryParameters()),
+        return caller.find(
+                get(GET_USER_ITEM, username, projectNumber, itemId).withQuery(filter.toQueryParameters()),
                 GitHubProjectItem.class);
     }
 
     /**
-     * Update an item in a user project ({@code PATCH /users/{username}/projectsV2/{project_number}/items/{item_id}}).
+     * Update item for user ({@code PATCH /users/{username}/projectsV2/{project_number}/items/{item_id}}).
      *
-     * @param username user login
-     * @param projectNumber project number
-     * @param itemId item id
-     * @param payload field updates
-     * @return updated project item
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param itemId the item_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubProjectItem updateForUser(
+    public GitHubProjectItem updateItemForUser(
             final String username,
             final long projectNumber,
             final long itemId,
             final GitHubUpdateProjectItemPayload payload)
             throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(USERS_PROJECT_ITEM, username, projectNumber, itemId), payload),
-                GitHubProjectItem.class);
+                caller.json(patch(GET_USER_ITEM, username, projectNumber, itemId), payload), GitHubProjectItem.class);
     }
 
     /**
-     * Delete an item from a user project ({@code DELETE
-     * /users/{username}/projectsV2/{project_number}/items/{item_id}}).
+     * Delete item for user ({@code DELETE /users/{username}/projectsV2/{project_number}/items/{item_id}}).
      *
-     * @param username user login
-     * @param projectNumber project number
-     * @param itemId item id
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param itemId the item_id
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public void deleteForUser(final String username, final long projectNumber, final long itemId) throws IOException {
-        caller.send(delete(USERS_PROJECT_ITEM, username, projectNumber, itemId));
+    public void deleteItemForUser(final String username, final long projectNumber, final long itemId)
+            throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
+        caller.send(delete(GET_USER_ITEM, username, projectNumber, itemId));
     }
 
     /**
-     * List items in a user project view ({@code GET
-     * /users/{username}/projectsV2/{project_number}/views/{view_number}/items}).
+     * List view items for user ({@code GET /users/{username}/projectsV2/{project_number}/views/{view_number}/items}).
      *
-     * @param username user login
-     * @param projectNumber project number
-     * @param viewNumber view number
-     * @return first HTTP page of project items
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param viewNumber the view_number
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -470,15 +519,14 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
     }
 
     /**
-     * List items in a user project view ({@code GET
-     * /users/{username}/projectsV2/{project_number}/views/{view_number}/items}).
+     * List view items for user ({@code GET /users/{username}/projectsV2/{project_number}/views/{view_number}/items}).
      *
-     * @param username user login
-     * @param projectNumber project number
-     * @param viewNumber view number
-     * @param request pagination token
-     * @return first HTTP page of project items
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is a page or since variant
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param viewNumber the view_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -491,16 +539,37 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
     }
 
     /**
-     * List items in a user project view ({@code GET
-     * /users/{username}/projectsV2/{project_number}/views/{view_number}/items}).
+     * List view items for user ({@code GET /users/{username}/projectsV2/{project_number}/views/{view_number}/items}).
      *
-     * @param username user login
-     * @param projectNumber project number
-     * @param viewNumber view number
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of project items
-     * @throws IllegalArgumentException if {@code username} is blank, or {@code request} is a page or since variant
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param viewNumber the view_number
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubProjectItem> listViewItemsForUser(
+            final String username,
+            final long projectNumber,
+            final long viewNumber,
+            final GitHubListProjectViewItemsFilter filter)
+            throws IOException {
+        return listViewItemsForUser(username, projectNumber, viewNumber, filter, GitHubPageRequest.byCursor());
+    }
+
+    /**
+     * List view items for user ({@code GET /users/{username}/projectsV2/{project_number}/views/{view_number}/items}).
+     *
+     * @param username the username
+     * @param projectNumber the project_number
+     * @param viewNumber the view_number
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code username} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -512,14 +581,14 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
             final GitHubListProjectViewItemsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                USERS_PROJECT_VIEW_ITEMS,
+        return pageList(
+                LIST_VIEW_ITEMS_FOR_USER,
                 filter.toQueryParameters(),
                 request,
-                GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, ITEMS_TYPE),
+                PROJECT_ITEM_CURSOR_SPEC,
                 username,
                 projectNumber,
                 viewNumber);

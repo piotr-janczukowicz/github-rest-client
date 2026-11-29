@@ -4,41 +4,21 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.http.uri.QueryParameters;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Query filters for {@code GET /agents/automations}, excluding pagination.
- *
- * @param type Filter automations by type. {@code personal} returns automations owned by their creator, {@code shared}
- *     returns automations owned by the repository. Omit to return both.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("operations/agent-automations/list-automations/parameters")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+@RecordBuilder
 public record GitHubListAutomationsFilter(@Nullable GitHubAutomationListType type) {
-
-    /**
-     * Filter with all query parameters unset.
-     *
-     * @return empty filter
-     */
     public static GitHubListAutomationsFilter empty() {
         return GitHubListAutomationsFilterBuilder.builder().build();
     }
 
-    /**
-     * Non-null query parameters for this filter.
-     *
-     * @return query map
-     */
     public Map<String, String> toQueryParameters() {
-        if (type == null) {
-            return Map.of();
-        }
-
-        return Map.of("type", type.wireValue());
+        return QueryParameters.builder()
+                .value("type", type, GitHubAutomationListType::value)
+                .build();
     }
 }

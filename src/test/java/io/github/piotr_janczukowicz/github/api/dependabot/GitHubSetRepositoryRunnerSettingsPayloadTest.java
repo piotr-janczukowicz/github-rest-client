@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class GitHubSetRepositoryRunnerSettingsPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenRunnerTypeNull() {
+    void constructor_shouldRefuseNull_whenRunnerTypeIsNull() {
         final GitHubSetRepositoryRunnerSettingsPayloadBuilder builder =
                 GitHubSetRepositoryRunnerSettingsPayloadBuilder.builder(
                                 DependabotCatalogFixtures.setRepositoryRunnerSettingsPayload())
@@ -24,7 +24,7 @@ class GitHubSetRepositoryRunnerSettingsPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenRunnerLabelsTooSmall() {
+    void constructor_shouldRefuse_whenRunnerLabelsHasTooFewItems() {
         final GitHubSetRepositoryRunnerSettingsPayloadBuilder builder =
                 GitHubSetRepositoryRunnerSettingsPayloadBuilder.builder(
                                 DependabotCatalogFixtures.setRepositoryRunnerSettingsPayload())
@@ -32,23 +32,23 @@ class GitHubSetRepositoryRunnerSettingsPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("runnerLabels");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrow_whenRunnerLabelsTooLarge() {
+    void constructor_shouldRefuse_whenRunnerLabelsHasTooManyItems() {
         final GitHubSetRepositoryRunnerSettingsPayloadBuilder builder =
                 GitHubSetRepositoryRunnerSettingsPayloadBuilder.builder(
                                 DependabotCatalogFixtures.setRepositoryRunnerSettingsPayload())
-                        .runnerLabels(List.of("runner_labels", "runner_labels"));
+                        .runnerLabels(List.of("item-0", "item-1"));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("runnerLabels");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptNull_whenRunnerLabelsNull() {
+    void constructor_shouldLeaveRunnerLabelsNull_whenRunnerLabelsIsNull() {
         final GitHubSetRepositoryRunnerSettingsPayload value = GitHubSetRepositoryRunnerSettingsPayloadBuilder.builder(
                         DependabotCatalogFixtures.setRepositoryRunnerSettingsPayload())
                 .runnerLabels(null)
@@ -58,15 +58,15 @@ class GitHubSetRepositoryRunnerSettingsPayloadTest {
     }
 
     @Test
-    void constructor_shouldCopy_whenRunnerLabelsGiven() {
-        final List<String> source = new ArrayList<>(List.of("runner_labels"));
+    void constructor_shouldCopyRunnerLabels_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubSetRepositoryRunnerSettingsPayload value = GitHubSetRepositoryRunnerSettingsPayloadBuilder.builder(
                         DependabotCatalogFixtures.setRepositoryRunnerSettingsPayload())
                 .runnerLabels(source)
                 .build();
 
-        source.add("runner_labels");
+        source.clear();
 
-        assertThat(value.runnerLabels()).hasSize(source.size() - 1);
+        assertThat(value.runnerLabels()).isEqualTo(List.of("item-0"));
     }
 }

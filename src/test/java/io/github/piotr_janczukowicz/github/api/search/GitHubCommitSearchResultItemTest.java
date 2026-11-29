@@ -1,36 +1,39 @@
 package io.github.piotr_janczukowicz.github.api.search;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
-import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCommitSearchResultItemTest {
 
-    @Test
-    void compactConstructor_shouldCopyEmptyParents_whenParentsEmpty() {
-        final GitHubCommitSearchResultItem item = GitHubCommitSearchResultItemBuilder.builder()
-                .url("url")
-                .sha("sha")
-                .htmlUrl("html")
-                .commentsUrl("comments")
-                .commit(GitHubCommitSearchResultItemCommitBuilder.builder()
-                        .author(new GitHubCommitSearchResultItem.CommitAuthor(
-                                "name", "email", Instant.parse("2014-02-04T14:38:36-08:00")))
-                        .commentCount(0)
-                        .message("message")
-                        .tree(new GitHubCommitSearchResultItem.CommitTree("tree-sha", "tree-url"))
-                        .url("commit-url")
-                        .build())
-                .parents(List.of())
-                .repository(SearchCatalogFixtures.spoonKnifeMinimalRepository())
-                .score(1.0d)
-                .nodeId("node")
-                .build();
+    private static GitHubCommitSearchResultItemBuilder valid() {
+        return GitHubCommitSearchResultItemBuilder.builder(SearchCatalogFixtures.commitSearchResultItem());
+    }
 
-        assertThat(item.parents()).isEmpty();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("sha", valid().sha(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("commentsUrl", valid().commentsUrl(null)),
+                Arguments.of("commit", valid().commit(null)),
+                Arguments.of("parents", valid().parents(null)),
+                Arguments.of("repository", valid().repository(null)),
+                Arguments.of("nodeId", valid().nodeId(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCommitSearchResultItemBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

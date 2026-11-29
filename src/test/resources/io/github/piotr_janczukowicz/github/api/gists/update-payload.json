@@ -1,9 +1,9 @@
 {
-  "description": "An updated gist description",
+  "description": "Example Ruby script",
   "files": {
-    "hello.rb": {
-      "content": "blah",
-      "filename": "goodbye.rb"
+    "key": {
+      "content": "content",
+      "filename": "filename"
     }
   }
 }

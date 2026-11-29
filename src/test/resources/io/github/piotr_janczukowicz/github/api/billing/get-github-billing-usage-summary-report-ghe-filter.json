@@ -1,10 +1,10 @@
 {
-  "year": 2026,
-  "month": 8,
+  "year": 1,
+  "month": 1,
   "day": 1,
-  "organization": "octo-org",
-  "repository": "octo-org/octo-repo",
-  "product": "actions",
-  "sku": "actions_linux",
-  "cost_center_id": "cc-1a2b3c"
+  "organization": "organization",
+  "repository": "repository",
+  "product": "product",
+  "sku": "sku",
+  "cost_center_id": "cost_center_id"
 }

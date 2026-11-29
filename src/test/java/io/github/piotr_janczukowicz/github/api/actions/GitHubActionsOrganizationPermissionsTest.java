@@ -10,14 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsOrganizationPermissionsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenEnabledRepositoriesNull() {
-        final String selectedRepositoriesUrl = "https://api.github.com/example";
-        final GitHubAllowedActions allowedActions = GitHubAllowedActions.ALL;
-        final GitHubSelectedActionsUrl selectedActionsUrl = ActionsCatalogFixtures.selectedActionsUrl();
-        final GitHubShaPinningRequired shaPinningRequired = ActionsCatalogFixtures.shaPinningRequired();
+    void constructor_shouldRefuseNull_whenEnabledRepositoriesIsNull() {
+        final GitHubActionsOrganizationPermissionsBuilder builder = GitHubActionsOrganizationPermissionsBuilder.builder(
+                        ActionsCatalogFixtures.actionsOrganizationPermissions())
+                .enabledRepositories(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsOrganizationPermissions(
-                null, selectedRepositoriesUrl, allowedActions, selectedActionsUrl, shaPinningRequired));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("enabledRepositories");
     }

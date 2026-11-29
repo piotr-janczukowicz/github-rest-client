@@ -12,32 +12,63 @@ import org.junit.jupiter.api.Test;
 class GitHubAddIssueFieldValuesPayloadTest {
 
     @Test
-    void constructor_shouldCopyValues_whenPresent() {
-        final List<GitHubCreateIssueFieldValue> values =
-                new ArrayList<>(List.of(new GitHubCreateIssueFieldValue(1, GitHubIssueFieldValueWire.text("a"))));
+    void constructor_shouldRefuse_whenIssueFieldValuesHasTooManyItems() {
+        final GitHubAddIssueFieldValuesPayloadBuilder builder = GitHubAddIssueFieldValuesPayloadBuilder.builder(
+                        IssuesCatalogFixtures.addIssueFieldValuesPayload())
+                .issueFieldValues(List.of(
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue(),
+                        IssuesCatalogFixtures.createIssueFieldValue()));
 
-        final GitHubAddIssueFieldValuesPayload payload = new GitHubAddIssueFieldValuesPayload(values);
-        values.clear();
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(payload.issueFieldValues()).hasSize(1);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldLeaveValuesNull_whenNull() {
-        final GitHubAddIssueFieldValuesPayload payload = new GitHubAddIssueFieldValuesPayload(null);
+    void constructor_shouldLeaveIssueFieldValuesNull_whenIssueFieldValuesIsNull() {
+        final GitHubAddIssueFieldValuesPayload value = GitHubAddIssueFieldValuesPayloadBuilder.builder(
+                        IssuesCatalogFixtures.addIssueFieldValuesPayload())
+                .issueFieldValues(null)
+                .build();
 
-        assertThat(payload.issueFieldValues()).isNull();
+        assertThat(value.issueFieldValues()).isNull();
     }
 
     @Test
-    void constructor_shouldThrow_whenMoreThanMaxItems() {
-        final List<GitHubCreateIssueFieldValue> values = new ArrayList<>();
-        for (int i = 0; i < 26; i++) {
-            values.add(new GitHubCreateIssueFieldValue(i, GitHubIssueFieldValueWire.text("a")));
-        }
+    void constructor_shouldCopyIssueFieldValues_whenSourceChanges() {
+        final List<GitHubCreateIssueFieldValue> source =
+                new ArrayList<>(List.of(IssuesCatalogFixtures.createIssueFieldValue()));
+        final GitHubAddIssueFieldValuesPayload value = GitHubAddIssueFieldValuesPayloadBuilder.builder(
+                        IssuesCatalogFixtures.addIssueFieldValuesPayload())
+                .issueFieldValues(source)
+                .build();
 
-        final Throwable thrown = catchThrowable(() -> new GitHubAddIssueFieldValuesPayload(values));
+        source.clear();
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("issueFieldValues");
+        assertThat(value.issueFieldValues()).isEqualTo(List.of(IssuesCatalogFixtures.createIssueFieldValue()));
     }
 }

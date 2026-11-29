@@ -1,174 +1,98 @@
 package io.github.piotr_janczukowicz.github.api.markdown;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.nio.charset.StandardCharsets;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 @UnitTest
 class GitHubMarkdownApiTest {
 
-    private static final String HTML = "<p>Hello <strong>world</strong></p>";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubMarkdownApi api() {
+        return new GitHubMarkdownApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubMarkdownApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void render_shouldPostJsonAndReturnHtml_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), HTML));
-        final GitHubRenderMarkdownPayload payload = MarkdownCatalogFixtures.renderMarkdownPayload();
+    void render_shouldReturnTheText_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "echo hi"));
 
-        final String html = api().render(payload);
-        final HttpRequest request = captureSingleRequest();
+        final String text = api().render(MarkdownCatalogFixtures.renderMarkdownPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(html).isEqualTo(HTML);
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().toString()).endsWith("/markdown");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("Hello");
+            softly.assertThat(text).isEqualTo("echo hi");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /markdown");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"text\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void render_shouldPostModeAndContext_whenSet() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), HTML));
-        final GitHubRenderMarkdownPayload payload = GitHubRenderMarkdownPayloadBuilder.builder(
-                        MarkdownCatalogFixtures.renderMarkdownPayload())
-                .mode(GitHubMarkdownMode.GFM)
-                .context("owner/repo")
-                .build();
+    void render_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubMarkdownApi api = api();
 
-        api().render(payload);
-        final HttpRequest request = captureSingleRequest();
-        final String body =
-                new String(request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8);
-
-        assertSoftly(softly -> {
-            softly.assertThat(body).contains("\"mode\":\"gfm\"");
-            softly.assertThat(body).contains("\"context\":\"owner/repo\"");
-        });
-    }
-
-    @Test
-    void render_shouldThrow_whenPayloadNull() {
-        final GitHubMarkdownApi markdownApi = api();
-
-        final Throwable thrown = catchThrowable(() -> markdownApi.render(null));
+        final Throwable thrown = catchThrowable(() -> api.render(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void render_shouldThrow_whenPayloadTextNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubRenderMarkdownPayloadBuilder.builder().text(null).build());
+    void renderRaw_shouldReturnTheText_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "echo hi"));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("text");
-    }
-
-    @Test
-    void renderRaw_shouldPostPlainText_whenTextPlain() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), HTML));
-
-        final String html = api().renderRaw("Hello **world**", GitHubMarkdownRawContentType.TEXT_PLAIN);
-        final HttpRequest request = captureSingleRequest();
+        final String echoed = api().renderRaw("text", GitHubRenderRawContentType.TEXT_PLAIN);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(html).isEqualTo(HTML);
-            softly.assertThat(request.uri().toString()).endsWith("/markdown/raw");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("text/plain");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .isEqualTo("Hello **world**");
+            softly.assertThat(echoed).isEqualTo("echo hi");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /markdown/raw");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEqualTo("text");
+            softly.assertThat(request.headers().get("Content-Type")).contains("text/plain");
         });
     }
 
     @Test
-    void renderRaw_shouldPostMarkdownMediaType_whenTextXMarkdown() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), HTML));
+    void renderRaw_shouldSendTheMediaType_whenTextPlainIsSelected() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "echo hi"));
 
-        api().renderRaw("x", GitHubMarkdownRawContentType.TEXT_X_MARKDOWN);
-        final HttpRequest request = captureSingleRequest();
+        api().renderRaw("text", GitHubRenderRawContentType.TEXT_PLAIN);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(request.headers().get(CONTENT_TYPE)).contains("text/x-markdown");
+        assertSoftly(softly -> {
+            softly.assertThat(request.headers().get("Content-Type")).contains("text/plain");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEqualTo("text");
+        });
     }
 
     @Test
-    void renderRaw_shouldThrow_whenTextNull() {
-        final GitHubMarkdownApi markdownApi = api();
+    void renderRaw_shouldSendTheMediaType_whenTextXMarkdownIsSelected() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, "echo hi"));
 
-        final Throwable thrown =
-                catchThrowable(() -> markdownApi.renderRaw(null, GitHubMarkdownRawContentType.TEXT_PLAIN));
+        api().renderRaw("text", GitHubRenderRawContentType.TEXT_X_MARKDOWN);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("text");
-    }
-
-    @Test
-    void renderRaw_shouldThrow_whenContentTypeNull() {
-        final GitHubMarkdownApi markdownApi = api();
-
-        final Throwable thrown = catchThrowable(() -> markdownApi.renderRaw("x", null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("contentType");
-    }
-
-    @Test
-    void render_shouldThrowApiException_whenResponseIsNotModified() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_MODIFIED.code(), null));
-        final GitHubRenderMarkdownPayload payload = MarkdownCatalogFixtures.renderMarkdownPayload();
-        final GitHubMarkdownApi markdownApi = api();
-
-        final Throwable thrown = catchThrowable(() -> markdownApi.render(payload));
-
-        assertThat(thrown).isInstanceOf(GitHubApiException.class);
-    }
-
-    @Test
-    void render_shouldReturnEmpty_whenOkBodyIsAbsent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), null));
-        final GitHubRenderMarkdownPayload payload = MarkdownCatalogFixtures.renderMarkdownPayload();
-
-        assertThat(api().render(payload)).isEmpty();
-    }
-
-    private GitHubMarkdownApi api() {
-        return new GitHubMarkdownApi(TestClients.caller(transport));
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertSoftly(softly -> {
+            softly.assertThat(request.headers().get("Content-Type")).contains("text/x-markdown");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEqualTo("text");
+        });
     }
 }

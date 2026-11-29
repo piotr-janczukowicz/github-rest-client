@@ -2,75 +2,91 @@ package io.github.piotr_janczukowicz.github.api.pages;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.json.OptionalNull;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubUpdatePagesSitePayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenAllFieldsNull() {
-        final GitHubUpdatePagesSitePayloadBuilder builder = GitHubUpdatePagesSitePayloadBuilder.builder();
+    void constructor_shouldRefuse_whenNoRequiredSetIsGiven() {
+        final GitHubUpdatePagesSitePayloadBuilder builder = GitHubUpdatePagesSitePayloadBuilder.builder(
+                        PagesCatalogFixtures.updatePagesSitePayload())
+                .buildType(null)
+                .source(null)
+                .cname(null)
+                .sitePublic(null)
+                .httpsEnforced(null);
 
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("cname, httpsEnforced, buildType, source, or sitePublic");
+                .hasMessage("at least one of buildType, source, cname, sitePublic or httpsEnforced is required");
     }
 
-    @Test
-    void constructor_shouldAcceptHttpsEnforced_whenOnlyHttpsEnforcedSet() {
-        final GitHubUpdatePagesSitePayload payload = GitHubUpdatePagesSitePayloadBuilder.builder()
-                .httpsEnforced(true)
-                .build();
-
-        assertThat(payload.httpsEnforced()).isTrue();
+    private static GitHubUpdatePagesSitePayloadBuilder valid() {
+        return GitHubUpdatePagesSitePayloadBuilder.builder(PagesCatalogFixtures.updatePagesSitePayload());
     }
 
-    @Test
-    void constructor_shouldAcceptCname_whenOnlyOptionalNullCnameSet() {
-        final GitHubUpdatePagesSitePayload explicitNull = GitHubUpdatePagesSitePayloadBuilder.builder()
-                .cname(OptionalNull.ofNull())
-                .build();
-        final GitHubUpdatePagesSitePayload presentCname = GitHubUpdatePagesSitePayloadBuilder.builder()
-                .cname(OptionalNull.of("docs.example.com"))
-                .build();
-
-        assertSoftly(softly -> {
-            softly.assertThat(explicitNull.cname()).isNotNull();
-            softly.assertThat(explicitNull.cname().value()).isNull();
-            softly.assertThat(presentCname.cname()).isNotNull();
-            softly.assertThat(presentCname.cname().value()).isEqualTo("docs.example.com");
-        });
+    private static Stream<Arguments> metRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "only build type is given",
+                        valid().buildType(GitHubPagesBuildType.LEGACY)
+                                .source(null)
+                                .cname(null)
+                                .sitePublic(null)
+                                .httpsEnforced(null)),
+                Arguments.of(
+                        "only source is given",
+                        valid().buildType(null)
+                                .source(GitHubUpdatePagesSiteSource.of(GitHubPagesSourcePreset.GH_PAGES))
+                                .cname(null)
+                                .sitePublic(null)
+                                .httpsEnforced(null)),
+                Arguments.of(
+                        "only cname is given",
+                        valid().buildType(null)
+                                .source(null)
+                                .cname(OptionalNull.of("item"))
+                                .sitePublic(null)
+                                .httpsEnforced(null)),
+                Arguments.of(
+                        "only site public is given",
+                        valid().buildType(null)
+                                .source(null)
+                                .cname(null)
+                                .sitePublic(true)
+                                .httpsEnforced(null)),
+                Arguments.of(
+                        "only https enforced is given",
+                        valid().buildType(null)
+                                .source(null)
+                                .cname(null)
+                                .sitePublic(null)
+                                .httpsEnforced(true)),
+                Arguments.of(
+                        "cname is explicitly null",
+                        valid().buildType(null)
+                                .source(null)
+                                .cname(OptionalNull.ofNull())
+                                .sitePublic(null)
+                                .httpsEnforced(null)));
     }
 
-    @Test
-    void constructor_shouldAcceptBuildType_whenOnlyBuildTypeSet() {
-        final GitHubUpdatePagesSitePayload payload = GitHubUpdatePagesSitePayloadBuilder.builder()
-                .buildType(GitHubPagesBuildType.WORKFLOW)
-                .build();
+    @MethodSource("metRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldAccept_whenRequirementsAreMet(
+            final String name, final GitHubUpdatePagesSitePayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(payload.buildType()).isEqualTo(GitHubPagesBuildType.WORKFLOW);
-    }
-
-    @Test
-    void constructor_shouldAcceptSource_whenOnlySourceSet() {
-        final GitHubUpdatePagesSitePayload payload = GitHubUpdatePagesSitePayloadBuilder.builder()
-                .source(GitHubUpdatePagesSiteSource.preset(GitHubPagesSourcePreset.GH_PAGES))
-                .build();
-
-        assertThat(payload.source()).isEqualTo(GitHubUpdatePagesSiteSource.preset(GitHubPagesSourcePreset.GH_PAGES));
-    }
-
-    @Test
-    void constructor_shouldAcceptSitePublic_whenOnlySitePublicSet() {
-        final GitHubUpdatePagesSitePayload payload =
-                GitHubUpdatePagesSitePayloadBuilder.builder().sitePublic(true).build();
-
-        assertThat(payload.sitePublic()).isTrue();
+        assertThat(thrown).isNull();
     }
 }

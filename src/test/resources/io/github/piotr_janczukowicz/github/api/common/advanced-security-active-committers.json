@@ -1,0 +1,19 @@
+{
+  "total_advanced_security_committers": 1,
+  "total_count": 1,
+  "maximum_advanced_security_committers": 1,
+  "purchased_advanced_security_committers": 1,
+  "repositories": [
+    {
+      "name": "octocat/Hello-World",
+      "advanced_security_committers": 1,
+      "advanced_security_committers_breakdown": [
+        {
+          "user_login": "user_login",
+          "last_pushed_date": "2026-01-01",
+          "last_pushed_email": "monalisa@github.com"
+        }
+      ]
+    }
+  ]
+}

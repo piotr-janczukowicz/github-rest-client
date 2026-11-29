@@ -6,26 +6,11 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 
-/**
- * Pull request creation cap.
- *
- * @param enabled Whether the pull request creation cap is enabled
- * @param maxOpenPullRequests The maximum number of open pull requests a user can have at one time
- * @param includeDrafts Whether draft pull requests count toward the pull request creation cap
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@CatalogSchema({
-    "operations/interactions/get-pull-request-creation-cap-for-org/200",
-    "operations/interactions/update-pull-request-creation-cap-for-org/200",
-    "operations/interactions/get-pull-request-creation-cap-for-repo/200",
-    "operations/interactions/update-pull-request-creation-cap-for-repo/200"
-})
-@RecordBuilder
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+@RecordBuilder
 public record GitHubPullRequestCreationCap(boolean enabled, int maxOpenPullRequests, boolean includeDrafts) {
-
     public GitHubPullRequestCreationCap {
         requireBetween(maxOpenPullRequests, 1, 1000, "maxOpenPullRequests");
     }

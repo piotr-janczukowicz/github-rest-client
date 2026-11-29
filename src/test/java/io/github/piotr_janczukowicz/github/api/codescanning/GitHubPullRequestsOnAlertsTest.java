@@ -4,63 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubPullRequestsOnAlertsTest {
 
-    @Test
-    void constructor_shouldThrow_whenRepositoryNull() {
-        final GitHubPullRequestsOnAlertsBuilder builder = GitHubPullRequestsOnAlertsBuilder.builder(
-                        CodeScanningCatalogFixtures.pullRequestsOnAlerts())
-                .repository(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repository");
+    private static GitHubPullRequestsOnAlertsBuilder valid() {
+        return GitHubPullRequestsOnAlertsBuilder.builder(CodeScanningCatalogFixtures.pullRequestsOnAlerts());
     }
 
-    @Test
-    void constructor_shouldThrow_whenTitleNull() {
-        final GitHubPullRequestsOnAlertsBuilder builder = GitHubPullRequestsOnAlertsBuilder.builder(
-                        CodeScanningCatalogFixtures.pullRequestsOnAlerts())
-                .title(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("title");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("repository", valid().repository(null)),
+                Arguments.of("title", valid().title(null)),
+                Arguments.of("state", valid().state(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("url", valid().url(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final GitHubPullRequestsOnAlertsBuilder builder = GitHubPullRequestsOnAlertsBuilder.builder(
-                        CodeScanningCatalogFixtures.pullRequestsOnAlerts())
-                .state(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubPullRequestsOnAlertsBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenHtmlUrlNull() {
-        final GitHubPullRequestsOnAlertsBuilder builder = GitHubPullRequestsOnAlertsBuilder.builder(
-                        CodeScanningCatalogFixtures.pullRequestsOnAlerts())
-                .htmlUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("htmlUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubPullRequestsOnAlertsBuilder builder = GitHubPullRequestsOnAlertsBuilder.builder(
-                        CodeScanningCatalogFixtures.pullRequestsOnAlerts())
-                .url(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

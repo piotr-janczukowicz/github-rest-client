@@ -1,51 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.dependencygraph;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Whether the dependency is required for the primary build artifact (runtime) or is only used for development. */
-@CatalogSchema("components/schemas/dependency/properties/scope")
 public enum GitHubDependencyScope {
     RUNTIME("runtime"),
     DEVELOPMENT("development");
 
-    private static final EnumUtils.WireIndex<GitHubDependencyScope> WIRE_INDEX =
-            EnumUtils.index(GitHubDependencyScope.class, GitHubDependencyScope::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDependencyScope> VALUE_INDEX =
+            EnumUtils.index(GitHubDependencyScope.class, GitHubDependencyScope::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDependencyScope(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDependencyScope(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * dependency scope from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching dependency scope
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known dependency scope
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubDependencyScope fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub dependency scope: " + value));
+    public static GitHubDependencyScope of(final String value) {
+        return VALUE_INDEX.require(value, "dependency scope");
     }
 }

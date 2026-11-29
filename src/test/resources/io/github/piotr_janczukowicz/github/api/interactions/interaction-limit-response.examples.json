@@ -1,0 +1,28 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/interaction-limit-response/value",
+      "json": {
+        "limit": "collaborators_only",
+        "origin": "organization",
+        "expires_at": "2018-08-17T04:18:39Z"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/interaction-limit-2/value",
+      "json": {
+        "limit": "collaborators_only",
+        "origin": "repository",
+        "expires_at": "2018-08-17T04:18:39Z"
+      }
+    },
+    {
+      "from": "cloud#/components/examples/interaction-limit-user/value",
+      "json": {
+        "limit": "collaborators_only",
+        "origin": "user",
+        "expires_at": "2018-08-17T04:18:39Z"
+      }
+    }
+  ]
+}

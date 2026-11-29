@@ -1,32 +1,25 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 
-/**
- * Location-specific details for a secret scanning finding. The sibling {@code type} of the location selects the
- * implementing record (see {@code GitHubSecretScanningLocationDeserializer}); the {@code actions_log} shape is a subset
- * of the commit shapes, so the object shape alone cannot tell it apart.
- */
-@JsonTypeInfo(use = JsonTypeInfo.Id.DEDUCTION)
 @JsonSubTypes({
-    @JsonSubTypes.Type(GitHubSecretScanningLocationCommit.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationWikiCommit.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationIssueTitle.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationIssueBody.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationIssueComment.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationDiscussionTitle.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationDiscussionBody.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationDiscussionComment.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationPullRequestTitle.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationPullRequestBody.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationPullRequestComment.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationPullRequestReview.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationPullRequestReviewComment.class),
-    @JsonSubTypes.Type(GitHubSecretScanningLocationActionsLog.class)
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationCommit.class, name = "commit"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationWikiCommit.class, name = "wiki_commit"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationIssueTitle.class, name = "issue_title"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationIssueBody.class, name = "issue_body"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationIssueComment.class, name = "issue_comment"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationDiscussionTitle.class, name = "discussion_title"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationDiscussionBody.class, name = "discussion_body"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationDiscussionComment.class, name = "discussion_comment"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationPullRequestTitle.class, name = "pull_request_title"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationPullRequestBody.class, name = "pull_request_body"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationPullRequestComment.class, name = "pull_request_comment"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationPullRequestReview.class, name = "pull_request_review"),
+    @JsonSubTypes.Type(
+            value = GitHubSecretScanningLocationPullRequestReviewComment.class,
+            name = "pull_request_review_comment"),
+    @JsonSubTypes.Type(value = GitHubSecretScanningLocationActionsLog.class, name = "actions_log")
 })
-@CatalogSchema("components/schemas/secret-scanning-location/properties/details")
 public sealed interface GitHubSecretScanningLocationDetails
         permits GitHubSecretScanningLocationCommit,
                 GitHubSecretScanningLocationWikiCommit,
@@ -42,4 +35,4 @@ public sealed interface GitHubSecretScanningLocationDetails
                 GitHubSecretScanningLocationPullRequestReview,
                 GitHubSecretScanningLocationPullRequestReviewComment,
                 GitHubSecretScanningLocationActionsLog,
-                GitHubSecretScanningUnknownLocationDetails {}
+                GitHubSecretScanningLocationDetailsUnknown {}

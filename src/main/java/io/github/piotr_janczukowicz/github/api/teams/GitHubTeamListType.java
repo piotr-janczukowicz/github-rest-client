@@ -1,52 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.teams;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Team type. */
-@CatalogSchema("components/parameters/team-type/schema")
 public enum GitHubTeamListType {
     ALL("all"),
     ENTERPRISE("enterprise"),
     ORGANIZATION("organization");
 
-    private static final EnumUtils.WireIndex<GitHubTeamListType> WIRE_INDEX =
-            EnumUtils.index(GitHubTeamListType.class, GitHubTeamListType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubTeamListType> VALUE_INDEX =
+            EnumUtils.index(GitHubTeamListType.class, GitHubTeamListType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubTeamListType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubTeamListType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Team list type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching list type
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known list type
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubTeamListType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub team list type: " + value));
+    public static GitHubTeamListType of(final String value) {
+        return VALUE_INDEX.require(value, "team list type");
     }
 }

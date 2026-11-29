@@ -6,24 +6,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
+import io.github.piotr_janczukowicz.util.MapUtils;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Request to create a pre-receive hook.
- *
- * @param name The name of the hook
- * @param script The script that the hook runs
- * @param scriptRepository The GitHub repository where the script is kept; copied
- * @param environment The pre-receive environment where the script is executed; copied
- * @param enforcement The state of enforcement for this hook; GitHub defaults to {@code disabled}
- * @param allowDownstreamConfiguration Whether enforcement can be overridden at the organization or repository level
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("operations/enterprise-admin/create-pre-receive-hook/requestBody")
 @Flavors(GitHubFlavor.GHES)
+@RecordBuilder
 public record GitHubCreatePreReceiveHookPayload(
         String name,
         String script,
@@ -34,9 +23,7 @@ public record GitHubCreatePreReceiveHookPayload(
     public GitHubCreatePreReceiveHookPayload {
         requireNonNull(name, "name");
         requireNonNull(script, "script");
-        requireNonNull(scriptRepository, "scriptRepository");
-        requireNonNull(environment, "environment");
-        scriptRepository = Map.copyOf(scriptRepository);
-        environment = Map.copyOf(environment);
+        scriptRepository = MapUtils.copyWithNullValues(requireNonNull(scriptRepository, "scriptRepository"));
+        environment = MapUtils.copyWithNullValues(requireNonNull(environment, "environment"));
     }
 }

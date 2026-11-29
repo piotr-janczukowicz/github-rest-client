@@ -5,108 +5,276 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubDeploymentsEnvironmentsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String ENVIRONMENT = "staging";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubDeploymentsEnvironmentsApi api() {
+        return new GitHubDeploymentsEnvironmentsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubDeploymentsEnvironmentsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getAllEnvironments_shouldReturnEnvironments_whenResponseIsOk() throws Exception {
+    void getAllEnvironments_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(
-                        HttpStatus.OK.code(),
-                        "{\"total_count\":1,\"environments\":[" + json("environment.json") + "]}"));
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubEnvironmentsPage.class, "environments-page.json")));
 
-        final GitHubPage<GitHubEnvironment> page = api().getAllEnvironments(OWNER, REPO);
+        final GitHubPage<GitHubEnvironment> page = api().getAllEnvironments("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.totalCount()).isEqualTo(1);
-            softly.assertThat(page.items()).containsExactly(DeploymentsCatalogFixtures.environment());
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            DeploymentsCatalogFixtures.environmentsPage().environments());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/environments");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void getEnvironment_shouldReturnEnvironment_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("environment.json")));
+    void getAllEnvironments_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubEnvironmentsPage.class, "environments-page.json")));
 
-        final Optional<GitHubEnvironment> environment = api().getEnvironment(OWNER, REPO, ENVIRONMENT);
+        final GitHubPage<GitHubEnvironment> page =
+                api().getAllEnvironments("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(environment).contains(DeploymentsCatalogFixtures.environment());
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            DeploymentsCatalogFixtures.environmentsPage().environments());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/environments");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void createOrUpdateEnvironment_shouldPutPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("environment.json")));
-        final GitHubEnvironment environment = api().createOrUpdateEnvironment(
-                        OWNER, REPO, ENVIRONMENT, DeploymentsCatalogFixtures.createOrUpdateEnvironmentPayload());
+    void getAllEnvironments_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubDeploymentsEnvironmentsApi api = api();
 
-        assertThat(environment).isEqualTo(DeploymentsCatalogFixtures.environment());
+        final Throwable thrown = catchThrowable(() -> api.getAllEnvironments("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void createOrUpdateEnvironment_shouldPutWithoutBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("environment.json")));
+    void getAllEnvironments_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubDeploymentsEnvironmentsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-        api().createOrUpdateEnvironment(OWNER, REPO, ENVIRONMENT, null);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.getAllEnvironments("owner", "repo", request));
 
-        assertThat(request.method()).isEqualTo(HttpMethod.PUT);
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAllEnvironments_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeploymentsEnvironmentsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAllEnvironments(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteAnEnvironment_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void getEnvironment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubEnvironment.class, "environment.json")));
 
-        api().deleteAnEnvironment(OWNER, REPO, ENVIRONMENT);
-        final HttpRequest request = captureSingleRequest();
+        final Optional<GitHubEnvironment> result = api().getEnvironment("owner", "repo", "environment_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/Hello-World/environments/staging");
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(DeploymentsCatalogFixtures.environment());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/environments/environment_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    private GitHubDeploymentsEnvironmentsApi api() {
-        return new GitHubDeploymentsEnvironmentsApi(TestClients.caller(transport));
+    @Test
+    void getEnvironment_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubEnvironment> result = api().getEnvironment("owner", "repo", "environment_name");
+
+        assertThat(result).isEmpty();
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubDeploymentsEnvironmentsApiTest.class, fileName);
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getEnvironment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeploymentsEnvironmentsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getEnvironment(value, "repo", "environment_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void createOrUpdateEnvironment_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubEnvironment.class, "environment.json")));
+
+        final GitHubEnvironment result = api().createOrUpdateEnvironment(
+                        "owner",
+                        "repo",
+                        "environment_name",
+                        DeploymentsCatalogFixtures.createOrUpdateEnvironmentPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(DeploymentsCatalogFixtures.environment());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/environments/environment_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"wait_timer\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createOrUpdateEnvironment_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createOrUpdateEnvironment(
+                        "owner",
+                        "repo",
+                        "environment_name",
+                        DeploymentsCatalogFixtures.createOrUpdateEnvironmentPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createOrUpdateEnvironment_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubDeploymentsEnvironmentsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createOrUpdateEnvironment("owner", "repo", "environment_name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createOrUpdateEnvironment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeploymentsEnvironmentsApi api = api();
+        final GitHubCreateOrUpdateEnvironmentPayload payload =
+                DeploymentsCatalogFixtures.createOrUpdateEnvironmentPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.createOrUpdateEnvironment(value, "repo", "environment_name", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createOrUpdateEnvironmentWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubEnvironment.class, "environment.json")));
+
+        final GitHubEnvironment result = api().createOrUpdateEnvironment("owner", "repo", "environment_name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(DeploymentsCatalogFixtures.environment());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/environments/environment_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void createOrUpdateEnvironmentWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().createOrUpdateEnvironment("owner", "repo", "environment_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createOrUpdateEnvironmentWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubDeploymentsEnvironmentsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createOrUpdateEnvironment(value, "repo", "environment_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteAnEnvironment_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteAnEnvironment("owner", "repo", "environment_name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/environments/environment_name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void deleteAnEnvironment_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteAnEnvironment("owner", "repo", "environment_name"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteAnEnvironment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeploymentsEnvironmentsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteAnEnvironment(value, "repo", "environment_name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

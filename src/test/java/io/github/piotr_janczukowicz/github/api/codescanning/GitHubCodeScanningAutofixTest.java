@@ -10,21 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubCodeScanningAutofixTest {
 
     @Test
-    void constructor_shouldThrow_whenStatusNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAutofixBuilder.builder(CodeScanningCatalogFixtures.codeScanningAutofix())
-                        .status(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenStatusIsNull() {
+        final GitHubCodeScanningAutofixBuilder builder = GitHubCodeScanningAutofixBuilder.builder(
+                        CodeScanningCatalogFixtures.codeScanningAutofix())
+                .status(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("status");
     }
 
     @Test
-    void constructor_shouldThrow_whenStartedAtNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCodeScanningAutofixBuilder.builder(CodeScanningCatalogFixtures.codeScanningAutofix())
-                        .startedAt(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenStartedAtIsNull() {
+        final GitHubCodeScanningAutofixBuilder builder = GitHubCodeScanningAutofixBuilder.builder(
+                        CodeScanningCatalogFixtures.codeScanningAutofix())
+                .startedAt(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("startedAt");
     }

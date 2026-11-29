@@ -4,26 +4,37 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubUpdateOrganizationModelPoliciesPayloadTest {
 
     @Test
-    void accessors_shouldExposeComponents_whenBuiltFromFixture() {
-        final GitHubUpdateOrganizationModelPoliciesPayload value =
-                CopilotCatalogFixtures.updateOrganizationModelPoliciesPayload();
+    void constructor_shouldRefuse_whenModelsHasTooFewItems() {
+        final GitHubUpdateOrganizationModelPoliciesPayloadBuilder builder =
+                GitHubUpdateOrganizationModelPoliciesPayloadBuilder.builder(
+                                CopilotCatalogFixtures.updateOrganizationModelPoliciesPayload())
+                        .defaultAvailability(null)
+                        .models(List.of());
 
-        assertThat(value.defaultAvailability()).isNotNull();
-        assertThat(value.models()).isNotEmpty();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldLeaveModelsNull_whenNull() {
+    void constructor_shouldLeaveModelsNull_whenModelsIsNull() {
         final GitHubUpdateOrganizationModelPoliciesPayload value =
                 GitHubUpdateOrganizationModelPoliciesPayloadBuilder.builder(
                                 CopilotCatalogFixtures.updateOrganizationModelPoliciesPayload())
+                        .defaultAvailability(
+                                CopilotCatalogFixtures.updateOrganizationModelPoliciesDefaultAvailability())
                         .models(null)
                         .build();
 
@@ -31,25 +42,60 @@ class GitHubUpdateOrganizationModelPoliciesPayloadTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenNoComponentSet() {
-        final Throwable thrown = catchThrowable(() -> new GitHubUpdateOrganizationModelPoliciesPayload(null, null));
+    void constructor_shouldCopyModels_whenSourceChanges() {
+        final List<GitHubUpdateOrganizationModelPoliciesModel> source =
+                new ArrayList<>(List.of(CopilotCatalogFixtures.updateOrganizationModelPoliciesModel()));
+        final GitHubUpdateOrganizationModelPoliciesPayload value =
+                GitHubUpdateOrganizationModelPoliciesPayloadBuilder.builder(
+                                CopilotCatalogFixtures.updateOrganizationModelPoliciesPayload())
+                        .defaultAvailability(null)
+                        .models(source)
+                        .build();
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("at least one");
+        source.clear();
+
+        assertThat(value.models()).isEqualTo(List.of(CopilotCatalogFixtures.updateOrganizationModelPoliciesModel()));
     }
 
     @Test
-    void constructor_shouldAccept_whenOnlyDefaultAvailabilityIsSet() {
-        final GitHubUpdateOrganizationModelPoliciesPayload value = new GitHubUpdateOrganizationModelPoliciesPayload(
-                CopilotCatalogFixtures.updateOrganizationModelPoliciesDefaultAvailability(), null);
+    void constructor_shouldRefuse_whenNoRequiredSetIsGiven() {
+        final GitHubUpdateOrganizationModelPoliciesPayloadBuilder builder =
+                GitHubUpdateOrganizationModelPoliciesPayloadBuilder.builder(
+                                CopilotCatalogFixtures.updateOrganizationModelPoliciesPayload())
+                        .defaultAvailability(null)
+                        .models(null);
 
-        assertThat(value.models()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("at least one of defaultAvailability or models is required");
     }
 
-    @Test
-    void constructor_shouldAccept_whenOnlyModelsIsSet() {
-        final GitHubUpdateOrganizationModelPoliciesPayload value = new GitHubUpdateOrganizationModelPoliciesPayload(
-                null, List.of(CopilotCatalogFixtures.updateOrganizationModelPoliciesModel()));
+    private static GitHubUpdateOrganizationModelPoliciesPayloadBuilder valid() {
+        return GitHubUpdateOrganizationModelPoliciesPayloadBuilder.builder(
+                CopilotCatalogFixtures.updateOrganizationModelPoliciesPayload());
+    }
 
-        assertThat(value.defaultAvailability()).isNull();
+    private static Stream<Arguments> metRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "only default availability is given",
+                        valid().defaultAvailability(
+                                        CopilotCatalogFixtures.updateOrganizationModelPoliciesDefaultAvailability())
+                                .models(null)),
+                Arguments.of(
+                        "only models is given",
+                        valid().defaultAvailability(null)
+                                .models(List.of(CopilotCatalogFixtures.updateOrganizationModelPoliciesModel()))));
+    }
+
+    @MethodSource("metRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldAccept_whenRequirementsAreMet(
+            final String name, final GitHubUpdateOrganizationModelPoliciesPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

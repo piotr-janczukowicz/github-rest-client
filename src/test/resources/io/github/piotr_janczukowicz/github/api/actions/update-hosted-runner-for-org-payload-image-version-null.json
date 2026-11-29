@@ -1,0 +1,11 @@
+{
+  "name": "name",
+  "runner_group_id": 3000000000,
+  "maximum_runners": 1,
+  "enable_static_ip": true,
+  "size": "size",
+  "image_source": "github",
+  "image_id": "image_id",
+  "image_version": null,
+  "image_gen": true
+}

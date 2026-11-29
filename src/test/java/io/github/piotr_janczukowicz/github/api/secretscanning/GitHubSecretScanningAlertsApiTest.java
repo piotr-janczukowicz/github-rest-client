@@ -1,439 +1,1089 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.github.api.GitHubDirection;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubSecretScanningAlertsApiTest {
 
-    private static final String ORG = "octo-org";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final int ALERT_NUMBER = 42;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubSecretScanningAlertsApi api() {
+        return new GitHubSecretScanningAlertsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubSecretScanningAlertsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void createPushProtectionBypass_shouldPostPayload_whenResponseIsOk() throws Exception {
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("secret-scanning-push-protection-bypass.json")));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrganizationSecretScanningAlert.class,
+                                        "organization-secret-scanning-alert.json")
+                                + "]"));
 
-        final GitHubSecretScanningPushProtectionBypass bypass = new GitHubSecretScanningAlertsApi(
-                        TestClients.caller(transport))
-                .createPushProtectionBypass(
-                        OWNER, REPO, SecretScanningCatalogFixtures.createPushProtectionBypassPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(bypass).isEqualTo(SecretScanningCatalogFixtures.secretScanningPushProtectionBypass());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString(
-                            "https://api.github.com/repos/octocat/hello-world/secret-scanning/push-protection-bypasses");
-        });
-    }
-
-    @Test
-    void listOrgAlerts_shouldReturnAlerts_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.OK.code(), "[" + json("organization-secret-scanning-alert.json") + "]"));
-
-        final GitHubPage<GitHubOrganizationSecretScanningAlert> page =
-                new GitHubSecretScanningAlertsApi(TestClients.caller(transport)).listOrgAlerts(ORG);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubOrganizationSecretScanningAlert> page = api().listAlertsForOrg("org");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactly(SecretScanningCatalogFixtures.organizationSecretScanningAlert());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octo-org/secret-scanning/alerts?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void listOrgAlerts_shouldSendFilterQuery_whenFilterProvided() throws Exception {
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.OK.code(), "[" + json("organization-secret-scanning-alert.json") + "]"));
-        final GitHubListSecretScanningAlertsFilter filter = GitHubListSecretScanningAlertsFilterBuilder.builder()
-                .state(GitHubSecretScanningAlertState.OPEN)
-                .secretType("mailchimp_api_key")
-                .sort(GitHubSecretScanningAlertSort.UPDATED)
-                .direction(GitHubDirection.DESC)
-                .build();
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrganizationSecretScanningAlert.class,
+                                        "organization-secret-scanning-alert.json")
+                                + "]"));
 
-        new GitHubSecretScanningAlertsApi(TestClients.caller(transport)).listOrgAlerts(ORG, filter);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubOrganizationSecretScanningAlert> page =
+                api().listAlertsForOrg("org", SecretScanningCatalogFixtures.listSecretScanningAlertsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(requestUri).hasParameter("state", "open");
-            softly.assertThat(requestUri).hasParameter("secret_type", "mailchimp_api_key");
-            softly.assertThat(requestUri).hasParameter("sort", "updated");
-            softly.assertThat(requestUri).hasParameter("direction", "desc");
+            softly.assertThat(page.items())
+                    .containsExactly(SecretScanningCatalogFixtures.organizationSecretScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("state", "open");
         });
     }
 
     @Test
-    void listOrgAlerts_shouldAcceptPageRequest_whenDualPaginationUsed() throws Exception {
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.OK.code(), "[" + json("organization-secret-scanning-alert.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrganizationSecretScanningAlert.class,
+                                        "organization-secret-scanning-alert.json")
+                                + "]"));
 
-        new GitHubSecretScanningAlertsApi(TestClients.caller(transport))
-                .listOrgAlerts(ORG, GitHubListSecretScanningAlertsFilter.empty(), GitHubPageNumberRequest.of(2, 30));
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubOrganizationSecretScanningAlert> page =
+                api().listAlertsForOrg("org", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri).hasParameter("page", "2");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(SecretScanningCatalogFixtures.organizationSecretScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
     }
 
     @Test
-    void listRepoAlerts_shouldReturnAlerts_whenResponseIsOk() throws Exception {
+    void listAlertsForOrg_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("secret-scanning-alert.json") + "]"));
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrganizationSecretScanningAlert.class,
+                                        "organization-secret-scanning-alert.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrganizationSecretScanningAlert> page = api().listAlertsForOrg(
+                        "org",
+                        SecretScanningCatalogFixtures.listSecretScanningAlertsFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(SecretScanningCatalogFixtures.organizationSecretScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /orgs/org/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("state", "open");
+        });
+    }
+
+    @Test
+    void listAlertsForOrg_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAlertsForOrg("org", (GitHubListSecretScanningAlertsFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForOrg_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForOrg("org", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForOrg_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForOrg("org", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAlertsForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForOrg(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubSecretScanningAlert.class, "secret-scanning-alert.json")
+                                + "]"));
+
+        final GitHubPage<GitHubSecretScanningAlert> page = api().listAlertsForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.secretScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubSecretScanningAlert.class, "secret-scanning-alert.json")
+                                + "]"));
+
+        final GitHubPage<GitHubSecretScanningAlert> page = api().listAlertsForRepo(
+                        "owner", "repo", SecretScanningCatalogFixtures.listSecretScanningAlertsFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.secretScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("state", "open");
+        });
+    }
+
+    @Test
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubSecretScanningAlert.class, "secret-scanning-alert.json")
+                                + "]"));
 
         final GitHubPage<GitHubSecretScanningAlert> page =
-                new GitHubSecretScanningAlertsApi(TestClients.caller(transport)).listRepoAlerts(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+                api().listAlertsForRepo("owner", "repo", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.repoSecretScanningAlert());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/secret-scanning/alerts?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.secretScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
         });
     }
 
     @Test
-    void listRepoAlerts_shouldSendFilterQuery_whenFilterProvided() throws Exception {
+    void listAlertsForRepo_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("secret-scanning-alert.json") + "]"));
-        final GitHubListSecretScanningAlertsFilter filter = GitHubListSecretScanningAlertsFilterBuilder.builder()
-                .state(GitHubSecretScanningAlertState.OPEN)
-                .build();
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubSecretScanningAlert.class, "secret-scanning-alert.json")
+                                + "]"));
 
-        new GitHubSecretScanningAlertsApi(TestClients.caller(transport)).listRepoAlerts(OWNER, REPO, filter);
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("state", "open");
-    }
-
-    @Test
-    void listRepoAlerts_shouldAcceptPageRequest_whenDualPaginationUsed() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("secret-scanning-alert.json") + "]"));
-
-        new GitHubSecretScanningAlertsApi(TestClients.caller(transport))
-                .listRepoAlerts(
-                        OWNER, REPO, GitHubListSecretScanningAlertsFilter.empty(), GitHubPageNumberRequest.of(2, 30));
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("page", "2");
-    }
-
-    @Test
-    void listOrgAlerts_shouldUseDefaultPagination_whenFilterOnlyOverloadUsed() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.OK.code(), "[" + json("organization-secret-scanning-alert.json") + "]"));
-
-        new GitHubSecretScanningAlertsApi(TestClients.caller(transport))
-                .listOrgAlerts(ORG, GitHubListSecretScanningAlertsFilter.empty());
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertThat(requestUri).hasParameter("page", "1").hasParameter("per_page", "100");
-    }
-
-    @Test
-    void listAlertLocations_shouldReturnLocations_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("secret-scanning-location-commit.json") + "]"));
-
-        final GitHubPage<GitHubSecretScanningLocation> page = new GitHubSecretScanningAlertsApi(
-                        TestClients.caller(transport))
-                .listAlertLocations(OWNER, REPO, ALERT_NUMBER);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubSecretScanningAlert> page = api().listAlertsForRepo(
+                        "owner",
+                        "repo",
+                        SecretScanningCatalogFixtures.listSecretScanningAlertsFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.commitLocation());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString(
-                            "https://api.github.com/repos/octocat/hello-world/secret-scanning/alerts/42/locations?page=1&"
-                                    + TestClients.perPageQuery());
+            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.secretScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("state", "open");
         });
     }
 
     @Test
-    void listAlertLocations_shouldAcceptPageRequest_whenPagePaginationUsed() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), "[" + json("secret-scanning-location-commit.json") + "]"));
+    void listAlertsForRepo_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
 
-        new GitHubSecretScanningAlertsApi(TestClients.caller(transport))
-                .listAlertLocations(OWNER, REPO, ALERT_NUMBER, GitHubPageNumberRequest.of(2, 30));
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(
+                () -> api.listAlertsForRepo("owner", "repo", (GitHubListSecretScanningAlertsFilter) null));
 
-        assertThat(requestUri).hasParameter("page", "2");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getAlert_shouldReturnAlert_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("secret-scanning-alert-resolved.json")));
-        final GitHubSecretScanningAlertWithMetadata expected =
-                SecretScanningCatalogFixtures.secretScanningAlertWithMetadata();
+    void listAlertsForRepo_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
 
-        final GitHubSecretScanningAlertWithMetadata alert = new GitHubSecretScanningAlertsApi(
-                        TestClients.caller(transport))
-                .getAlert(OWNER, REPO, ALERT_NUMBER)
-                .orElseThrow();
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForRepo("owner", "repo", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForRepo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForRepo("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAlertsForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getAlert_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubSecretScanningAlertWithMetadata.class,
+                                "secret-scanning-alert-with-metadata.json")));
+
+        final Optional<GitHubSecretScanningAlertWithMetadata> result = api().getAlert("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(alert).isEqualTo(expected);
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/secret-scanning/alerts/42");
+            softly.assertThat(result).contains(SecretScanningCatalogFixtures.secretScanningAlertWithMetadata());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/secret-scanning/alerts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getAlert_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubSecretScanningAlertWithMetadata> alert =
-                new GitHubSecretScanningAlertsApi(TestClients.caller(transport)).getAlert(OWNER, REPO, ALERT_NUMBER);
+        final Optional<GitHubSecretScanningAlertWithMetadata> result = api().getAlert("owner", "repo", 3_000_000_000L);
 
-        assertThat(alert).isEmpty();
+        assertThat(result).isEmpty();
     }
 
     @Test
-    void getAlert_shouldSendHideSecretQuery_whenRequested() throws Exception {
+    void getAlert_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("secret-scanning-alert-open.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubSecretScanningAlertWithMetadata.class,
+                                "secret-scanning-alert-with-metadata.json")));
 
-        new GitHubSecretScanningAlertsApi(TestClients.caller(transport))
-                .getAlert(
-                        OWNER,
-                        REPO,
-                        ALERT_NUMBER,
-                        GitHubGetSecretScanningAlertFilterBuilder.builder()
-                                .hideSecret(true)
-                                .build());
-        final URI requestUri = captureSingleRequest().uri();
+        api().getAlert("owner", "repo", 3_000_000_000L, SecretScanningCatalogFixtures.getSecretScanningAlertFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(requestUri).hasParameter("hide_secret", "true");
+        assertThat(request.uri()).hasParameter("hide_secret", "true");
     }
 
     @Test
-    void updateAlert_shouldPatchPayload_whenResponseIsOk() throws Exception {
+    void getAlert_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAlert("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAlert_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAlert(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateAlert_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("secret-scanning-alert-resolved.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubSecretScanningAlertWithMetadata.class,
+                                "secret-scanning-alert-with-metadata.json")));
+
+        final GitHubSecretScanningAlertWithMetadata result = api().updateAlert(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        SecretScanningCatalogFixtures.updateSecretScanningAlertPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(SecretScanningCatalogFixtures.secretScanningAlertWithMetadata());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /repos/owner/repo/secret-scanning/alerts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"state\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateAlert_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateAlert(
+                        "owner",
+                        "repo",
+                        3_000_000_000L,
+                        SecretScanningCatalogFixtures.updateSecretScanningAlertPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateAlert_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateAlert("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateAlert_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
         final GitHubUpdateSecretScanningAlertPayload payload =
                 SecretScanningCatalogFixtures.updateSecretScanningAlertPayload();
 
-        final GitHubSecretScanningAlertWithMetadata alert = new GitHubSecretScanningAlertsApi(
-                        TestClients.caller(transport))
-                .updateAlert(OWNER, REPO, ALERT_NUMBER, payload);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.updateAlert(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listLocationsForAlert_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubSecretScanningLocation.class, "secret-scanning-location.json")
+                                + "]"));
+
+        final GitHubPage<GitHubSecretScanningLocation> page =
+                api().listLocationsForAlert("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(alert).isEqualTo(SecretScanningCatalogFixtures.secretScanningAlertWithMetadata());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/secret-scanning/alerts/42");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.secretScanningLocation());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/secret-scanning/alerts/3000000000/locations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void getScanHistory_shouldReturnHistory_whenResponseIsOk() throws Exception {
+    void listLocationsForAlert_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("secret-scanning-scan-history.json")));
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubSecretScanningLocation.class, "secret-scanning-location.json")
+                                + "]"));
 
-        final GitHubSecretScanningScanHistory history =
-                new GitHubSecretScanningAlertsApi(TestClients.caller(transport)).getScanHistory(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubSecretScanningLocation> page =
+                api().listLocationsForAlert("owner", "repo", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(history).isEqualTo(SecretScanningCatalogFixtures.secretScanningScanHistory());
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/hello-world/secret-scanning/scan-history");
+            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.secretScanningLocation());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/secret-scanning/alerts/3000000000/locations");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
-    @ParameterizedTest
-    @MethodSource("nullRequestCalls")
-    void validation_shouldThrow_whenRequestNull(final AlertsCall call) {
-        final GitHubSecretScanningAlertsApi api = new GitHubSecretScanningAlertsApi(TestClients.caller(transport));
+    @Test
+    void listLocationsForAlert_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api.listLocationsForAlert("owner", "repo", 3_000_000_000L, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listLocationsForAlert_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listLocationsForAlert("owner", "repo", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
-    @MethodSource("nullFilterCalls")
-    void validation_shouldThrow_whenFilterNull(final AlertsCall call) {
-        final GitHubSecretScanningAlertsApi api = new GitHubSecretScanningAlertsApi(TestClients.caller(transport));
+    @ValueSource(strings = {"", " "})
+    void listLocationsForAlert_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api.listLocationsForAlert(value, "repo", 3_000_000_000L));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @ParameterizedTest
-    @MethodSource({"blankArgCalls", "unsupportedPaginationRequests"})
-    void call_shouldThrowIllegalArgument_whenInvalid(final AlertsCall call, final String messageFragment) {
-        final GitHubSecretScanningAlertsApi api = new GitHubSecretScanningAlertsApi(TestClients.caller(transport));
+    @Test
+    void createPushProtectionBypass_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubSecretScanningPushProtectionBypass.class,
+                                "secret-scanning-push-protection-bypass.json")));
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final GitHubSecretScanningPushProtectionBypass result = api().createPushProtectionBypass(
+                        "owner", "repo", SecretScanningCatalogFixtures.createPushProtectionBypassPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(SecretScanningCatalogFixtures.secretScanningPushProtectionBypass());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/secret-scanning/push-protection-bypasses");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"reason\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
     }
 
-    @ParameterizedTest
-    @MethodSource("nullPayloadCalls")
-    void validation_shouldThrow_whenPayloadNull(final AlertsCall call) {
-        final GitHubSecretScanningAlertsApi api = new GitHubSecretScanningAlertsApi(TestClients.caller(transport));
+    @Test
+    void createPushProtectionBypass_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api().createPushProtectionBypass(
+                        "owner", "repo", SecretScanningCatalogFixtures.createPushProtectionBypassPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createPushProtectionBypass_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createPushProtectionBypass("owner", "repo", null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubSecretScanningAlertsApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
-    }
-
-    private static Stream<AlertsCall> nullRequestCalls() {
-        return Stream.of(api -> api.listAlertLocations(OWNER, REPO, ALERT_NUMBER, null));
-    }
-
-    private static Stream<AlertsCall> nullFilterCalls() {
-        return Stream.of(
-                api -> api.listOrgAlerts(ORG, null),
-                api -> api.listOrgAlerts(ORG, null, GitHubPageRequest.byCursor()),
-                api -> api.listRepoAlerts(OWNER, REPO, null),
-                api -> api.listRepoAlerts(OWNER, REPO, null, GitHubPageRequest.byCursor()),
-                api -> api.getAlert(OWNER, REPO, ALERT_NUMBER, null));
-    }
-
-    private static Stream<Arguments> nullPayloadCalls() {
-        return Stream.of(
-                Arguments.of((AlertsCall) api -> api.updateAlert(OWNER, REPO, ALERT_NUMBER, null)),
-                Arguments.of((AlertsCall) api -> api.createPushProtectionBypass(OWNER, REPO, null)));
-    }
-
-    private static Stream<Arguments> blankArgCalls() {
-        final GitHubListSecretScanningAlertsFilter alertsFilter = GitHubListSecretScanningAlertsFilter.empty();
-        final GitHubUpdateSecretScanningAlertPayload alertPayload =
-                SecretScanningCatalogFixtures.updateSecretScanningAlertPayload();
-        final GitHubCreatePushProtectionBypassPayload bypassPayload =
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createPushProtectionBypass_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+        final GitHubCreatePushProtectionBypassPayload payload =
                 SecretScanningCatalogFixtures.createPushProtectionBypassPayload();
-        return Stream.of(
-                Arguments.of((AlertsCall) api -> api.listOrgAlerts(" "), "org"),
-                Arguments.of((AlertsCall) api -> api.listOrgAlerts(" ", alertsFilter), "org"),
-                Arguments.of(
-                        (AlertsCall) api -> api.listOrgAlerts(" ", alertsFilter, GitHubPageRequest.byCursor()), "org"),
-                Arguments.of((AlertsCall) api -> api.listRepoAlerts(" ", REPO), "owner"),
-                Arguments.of((AlertsCall) api -> api.listRepoAlerts(" ", REPO, alertsFilter), "owner"),
-                Arguments.of(
-                        (AlertsCall) api -> api.listRepoAlerts(" ", REPO, alertsFilter, GitHubPageRequest.byCursor()),
-                        "owner"),
-                Arguments.of((AlertsCall) api -> api.listRepoAlerts(OWNER, " "), "repo"),
-                Arguments.of((AlertsCall) api -> api.listRepoAlerts(OWNER, " ", alertsFilter), "repo"),
-                Arguments.of(
-                        (AlertsCall) api -> api.listRepoAlerts(OWNER, " ", alertsFilter, GitHubPageRequest.byCursor()),
-                        "repo"),
-                Arguments.of((AlertsCall) api -> api.getAlert(" ", REPO, ALERT_NUMBER), "owner"),
-                Arguments.of((AlertsCall) api -> api.getAlert(OWNER, " ", ALERT_NUMBER), "repo"),
-                Arguments.of((AlertsCall) api -> api.listAlertLocations(" ", REPO, ALERT_NUMBER), "owner"),
-                Arguments.of((AlertsCall) api -> api.listAlertLocations(OWNER, " ", ALERT_NUMBER), "repo"),
-                Arguments.of(
-                        (AlertsCall) api -> api.listAlertLocations(" ", REPO, ALERT_NUMBER, GitHubPageRequest.byPage()),
-                        "owner"),
-                Arguments.of(
-                        (AlertsCall)
-                                api -> api.listAlertLocations(OWNER, " ", ALERT_NUMBER, GitHubPageRequest.byPage()),
-                        "repo"),
-                Arguments.of((AlertsCall) api -> api.updateAlert(" ", REPO, ALERT_NUMBER, alertPayload), "owner"),
-                Arguments.of((AlertsCall) api -> api.updateAlert(OWNER, " ", ALERT_NUMBER, alertPayload), "repo"),
-                Arguments.of((AlertsCall) api -> api.getScanHistory(" ", REPO), "owner"),
-                Arguments.of((AlertsCall) api -> api.getScanHistory(OWNER, " "), "repo"),
-                Arguments.of((AlertsCall) api -> api.createPushProtectionBypass(" ", REPO, bypassPayload), "owner"),
-                Arguments.of((AlertsCall) api -> api.createPushProtectionBypass(OWNER, " ", bypassPayload), "repo"));
+
+        final Throwable thrown = catchThrowable(() -> api.createPushProtectionBypass(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private static Stream<Arguments> unsupportedPaginationRequests() {
-        final GitHubListSecretScanningAlertsFilter alertsFilter = GitHubListSecretScanningAlertsFilter.empty();
-        final GitHubPageRequest unsupportedSince = GitHubPageRequest.bySince();
-        return Stream.of(
-                Arguments.of(
-                        (AlertsCall) api -> api.listOrgAlerts(ORG, alertsFilter, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (AlertsCall) api -> api.listRepoAlerts(OWNER, REPO, alertsFilter, unsupportedSince),
-                        "unsupported pagination request: since"),
-                Arguments.of(
-                        (AlertsCall)
-                                api -> api.listAlertLocations(OWNER, REPO, ALERT_NUMBER, GitHubPageRequest.byCursor()),
-                        "unsupported pagination request: cursor"),
-                Arguments.of(
-                        (AlertsCall) api -> api.listAlertLocations(OWNER, REPO, ALERT_NUMBER, unsupportedSince),
-                        "unsupported pagination request: since"));
+    @Test
+    void getScanHistory_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubSecretScanningScanHistory.class, "secret-scanning-scan-history.json")));
+
+        final GitHubSecretScanningScanHistory result = api().getScanHistory("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(SecretScanningCatalogFixtures.secretScanningScanHistory());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/secret-scanning/scan-history");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
-    @FunctionalInterface
-    interface AlertsCall {
-        void execute(GitHubSecretScanningAlertsApi api) throws Exception;
+    @Test
+    void getScanHistory_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getScanHistory("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getScanHistory_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getScanHistory(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningAlertsApi otherFlavor =
+                new GitHubSecretScanningAlertsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAlertsForEnterprise("enterprise"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningAlertsApi otherFlavor =
+                new GitHubSecretScanningAlertsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listAlertsForEnterprise("enterprise"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrganizationSecretScanningAlert.class,
+                                        "organization-secret-scanning-alert.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrganizationSecretScanningAlert> page = api().listAlertsForEnterprise("enterprise");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(SecretScanningCatalogFixtures.organizationSecretScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrganizationSecretScanningAlert.class,
+                                        "organization-secret-scanning-alert.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrganizationSecretScanningAlert> page = api().listAlertsForEnterprise(
+                        "enterprise", SecretScanningCatalogFixtures.listAlertsForEnterpriseFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(SecretScanningCatalogFixtures.organizationSecretScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("state", "open");
+        });
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrganizationSecretScanningAlert.class,
+                                        "organization-secret-scanning-alert.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrganizationSecretScanningAlert> page =
+                api().listAlertsForEnterprise("enterprise", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(SecretScanningCatalogFixtures.organizationSecretScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "["
+                                + FileUtils.readString(
+                                        GitHubOrganizationSecretScanningAlert.class,
+                                        "organization-secret-scanning-alert.json")
+                                + "]"));
+
+        final GitHubPage<GitHubOrganizationSecretScanningAlert> page = api().listAlertsForEnterprise(
+                        "enterprise",
+                        SecretScanningCatalogFixtures.listAlertsForEnterpriseFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactly(SecretScanningCatalogFixtures.organizationSecretScanningAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/secret-scanning/alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("state", "open");
+        });
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listAlertsForEnterprise("enterprise", (GitHubListAlertsForEnterpriseFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listAlertsForEnterprise("enterprise", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listAlertsForEnterprise_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForEnterprise("enterprise", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAlertsForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAlertsForEnterprise(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listPublicMonitoringAlertsForEnterprise_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningAlertsApi otherFlavor =
+                new GitHubSecretScanningAlertsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.listPublicMonitoringAlertsForEnterprise("enterprise"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listPublicMonitoringAlertsForEnterprise_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubSecretScanningAlertsApi otherFlavor =
+                new GitHubSecretScanningAlertsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.listPublicMonitoringAlertsForEnterprise("enterprise"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listPublicMonitoringAlertsForEnterprise_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubPublicMonitoringAlert.class, "public-monitoring-alert.json")
+                                + "]"));
+
+        final GitHubPage<GitHubPublicMonitoringAlert> page =
+                api().listPublicMonitoringAlertsForEnterprise("enterprise");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.publicMonitoringAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/secret-scanning/public-monitoring-alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listPublicMonitoringAlertsForEnterprise_shouldReturnTheFirstPage_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubPublicMonitoringAlert.class, "public-monitoring-alert.json")
+                                + "]"));
+
+        final GitHubPage<GitHubPublicMonitoringAlert> page = api().listPublicMonitoringAlertsForEnterprise(
+                        "enterprise", SecretScanningCatalogFixtures.listPublicMonitoringAlertsForEnterpriseFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.publicMonitoringAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/secret-scanning/public-monitoring-alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("direction", "asc");
+        });
+    }
+
+    @Test
+    void listPublicMonitoringAlertsForEnterprise_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubPublicMonitoringAlert.class, "public-monitoring-alert.json")
+                                + "]"));
+
+        final GitHubPage<GitHubPublicMonitoringAlert> page =
+                api().listPublicMonitoringAlertsForEnterprise("enterprise", GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.publicMonitoringAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/secret-scanning/public-monitoring-alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+        });
+    }
+
+    @Test
+    void listPublicMonitoringAlertsForEnterprise_shouldReturnTheFirstPage_whenAFilterAndAPageRequestAreGiven()
+            throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        "[" + FileUtils.readString(GitHubPublicMonitoringAlert.class, "public-monitoring-alert.json")
+                                + "]"));
+
+        final GitHubPage<GitHubPublicMonitoringAlert> page = api().listPublicMonitoringAlertsForEnterprise(
+                        "enterprise",
+                        SecretScanningCatalogFixtures.listPublicMonitoringAlertsForEnterpriseFilter(),
+                        GitHubCursorRequest.after("c"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(SecretScanningCatalogFixtures.publicMonitoringAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/secret-scanning/public-monitoring-alerts");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("direction", "asc");
+        });
+    }
+
+    @Test
+    void listPublicMonitoringAlertsForEnterprise_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listPublicMonitoringAlertsForEnterprise(
+                "enterprise", (GitHubListPublicMonitoringAlertsForEnterpriseFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listPublicMonitoringAlertsForEnterprise_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(
+                () -> api.listPublicMonitoringAlertsForEnterprise("enterprise", (GitHubPageRequest) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listPublicMonitoringAlertsForEnterprise_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byPage();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listPublicMonitoringAlertsForEnterprise("enterprise", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listPublicMonitoringAlertsForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listPublicMonitoringAlertsForEnterprise(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getPublicMonitoringAlertForEnterprise_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningAlertsApi otherFlavor =
+                new GitHubSecretScanningAlertsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getPublicMonitoringAlertForEnterprise("enterprise", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getPublicMonitoringAlertForEnterprise_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningAlertsApi otherFlavor =
+                new GitHubSecretScanningAlertsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getPublicMonitoringAlertForEnterprise("enterprise", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getPublicMonitoringAlertForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubPublicMonitoringAlert.class, "public-monitoring-alert.json")));
+
+        final Optional<GitHubPublicMonitoringAlert> result =
+                api().getPublicMonitoringAlertForEnterprise("enterprise", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(SecretScanningCatalogFixtures.publicMonitoringAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/secret-scanning/public-monitoring-alerts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getPublicMonitoringAlertForEnterprise_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubPublicMonitoringAlert> result =
+                api().getPublicMonitoringAlertForEnterprise("enterprise", 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getPublicMonitoringAlertForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getPublicMonitoringAlertForEnterprise(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updatePublicMonitoringAlertForEnterprise_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningAlertsApi otherFlavor =
+                new GitHubSecretScanningAlertsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updatePublicMonitoringAlertForEnterprise(
+                "enterprise",
+                3_000_000_000L,
+                SecretScanningCatalogFixtures.updatePublicMonitoringAlertForEnterprisePayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updatePublicMonitoringAlertForEnterprise_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubSecretScanningAlertsApi otherFlavor =
+                new GitHubSecretScanningAlertsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updatePublicMonitoringAlertForEnterprise(
+                "enterprise",
+                3_000_000_000L,
+                SecretScanningCatalogFixtures.updatePublicMonitoringAlertForEnterprisePayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updatePublicMonitoringAlertForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200, FileUtils.readString(GitHubPublicMonitoringAlert.class, "public-monitoring-alert.json")));
+
+        final GitHubPublicMonitoringAlert result = api().updatePublicMonitoringAlertForEnterprise(
+                        "enterprise",
+                        3_000_000_000L,
+                        SecretScanningCatalogFixtures.updatePublicMonitoringAlertForEnterprisePayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(SecretScanningCatalogFixtures.publicMonitoringAlert());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /enterprises/enterprise/secret-scanning/public-monitoring-alerts/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"state\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updatePublicMonitoringAlertForEnterprise_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updatePublicMonitoringAlertForEnterprise(
+                        "enterprise",
+                        3_000_000_000L,
+                        SecretScanningCatalogFixtures.updatePublicMonitoringAlertForEnterprisePayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updatePublicMonitoringAlertForEnterprise_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.updatePublicMonitoringAlertForEnterprise("enterprise", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updatePublicMonitoringAlertForEnterprise_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubSecretScanningAlertsApi api = api();
+        final GitHubUpdatePublicMonitoringAlertForEnterprisePayload payload =
+                SecretScanningCatalogFixtures.updatePublicMonitoringAlertForEnterprisePayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.updatePublicMonitoringAlertForEnterprise(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

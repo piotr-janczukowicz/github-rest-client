@@ -4,52 +4,38 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubLicenseTest {
 
-    @Test
-    void constructor_shouldThrow_whenKeyNull() {
-        final GitHubLicense valid = LicensesCatalogFixtures.license();
-
-        final Throwable thrown = catchThrowable(() -> new GitHubLicense(
-                null,
-                valid.name(),
-                valid.url(),
-                valid.spdxId(),
-                valid.nodeId(),
-                valid.htmlUrl(),
-                valid.description(),
-                valid.implementation(),
-                valid.permissions(),
-                valid.conditions(),
-                valid.limitations(),
-                valid.body(),
-                valid.featured()));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("key");
+    private static GitHubLicenseBuilder valid() {
+        return GitHubLicenseBuilder.builder(LicensesCatalogFixtures.license());
     }
 
-    @Test
-    void constructor_shouldThrow_whenPermissionsNull() {
-        final GitHubLicense valid = LicensesCatalogFixtures.license();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("key", valid().key(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("description", valid().description(null)),
+                Arguments.of("implementation", valid().implementation(null)),
+                Arguments.of("permissions", valid().permissions(null)),
+                Arguments.of("conditions", valid().conditions(null)),
+                Arguments.of("limitations", valid().limitations(null)),
+                Arguments.of("body", valid().body(null)));
+    }
 
-        final Throwable thrown = catchThrowable(() -> new GitHubLicense(
-                valid.key(),
-                valid.name(),
-                valid.url(),
-                valid.spdxId(),
-                valid.nodeId(),
-                valid.htmlUrl(),
-                valid.description(),
-                valid.implementation(),
-                null,
-                valid.conditions(),
-                valid.limitations(),
-                valid.body(),
-                valid.featured()));
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubLicenseBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("permissions");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1user~1gpg_keys/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Octocat's GPG Key",
+        "armored_public_key": "-----BEGIN PGP PUBLIC KEY BLOCK-----\nVersion: GnuPG v1\n\nmQINBFnZ2ZIBEADQ2Z7Z7\n-----END PGP PUBLIC KEY BLOCK-----"
+      }
+    }
+  ]
+}

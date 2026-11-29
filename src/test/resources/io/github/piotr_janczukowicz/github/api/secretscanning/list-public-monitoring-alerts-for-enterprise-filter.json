@@ -1,8 +1,8 @@
 {
   "direction": "asc",
-  "repository": "octo-org/hello",
-  "secret_author": "octocat",
-  "secret_type": "github_personal_access_token",
+  "repository": "repository",
+  "secret_author": "secret_author",
+  "secret_type": "secret_type",
   "attribution": "member_activity",
-  "validity": "active"
+  "validity": "validity"
 }

@@ -2,52 +2,34 @@ package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCreatePushProtectionBypassPayloadTest {
 
     @Test
-    void constructor_shouldAcceptRequiredFields_whenPresent() {
-        final GitHubCreatePushProtectionBypassPayload payload = new GitHubCreatePushProtectionBypassPayload(
-                GitHubSecretScanningPushProtectionBypassReason.FALSE_POSITIVE, "placeholder");
+    void constructor_shouldRefuseNull_whenReasonIsNull() {
+        final GitHubCreatePushProtectionBypassPayloadBuilder builder =
+                GitHubCreatePushProtectionBypassPayloadBuilder.builder(
+                                SecretScanningCatalogFixtures.createPushProtectionBypassPayload())
+                        .reason(null);
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload).hasNoNullFieldsOrProperties();
-            softly.assertThat(payload.reason())
-                    .isEqualTo(GitHubSecretScanningPushProtectionBypassReason.FALSE_POSITIVE);
-            softly.assertThat(payload.placeholderId()).isEqualTo("placeholder");
-        });
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("reason");
     }
 
-    @ParameterizedTest
-    @MethodSource("nullConstructors")
-    void constructor_shouldThrow_whenRequiredArgNull(final ConstructorCall call, final String message) {
-        final Throwable thrown = catchThrowable(call::run);
+    @Test
+    void constructor_shouldRefuseNull_whenPlaceholderIdIsNull() {
+        final GitHubCreatePushProtectionBypassPayloadBuilder builder =
+                GitHubCreatePushProtectionBypassPayloadBuilder.builder(
+                                SecretScanningCatalogFixtures.createPushProtectionBypassPayload())
+                        .placeholderId(null);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(message);
-    }
+        final Throwable thrown = catchThrowable(builder::build);
 
-    private static Stream<Arguments> nullConstructors() {
-        return Stream.of(
-                Arguments.of(
-                        (ConstructorCall) () -> new GitHubCreatePushProtectionBypassPayload(null, "placeholder"),
-                        "reason"),
-                Arguments.of(
-                        (ConstructorCall) () -> new GitHubCreatePushProtectionBypassPayload(
-                                GitHubSecretScanningPushProtectionBypassReason.FALSE_POSITIVE, null),
-                        "placeholderId"));
-    }
-
-    @FunctionalInterface
-    interface ConstructorCall {
-        void run();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("placeholderId");
     }
 }

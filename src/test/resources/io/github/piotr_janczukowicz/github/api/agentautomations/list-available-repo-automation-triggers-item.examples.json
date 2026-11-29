@@ -1,0 +1,37 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations~1available-triggers/get/responses/200/content/application~1json/examples/default/value[0]",
+      "json": {
+        "id": "issue_opened",
+        "title": "Issue opened",
+        "description": "Runs when an issue is opened.",
+        "fields": [
+          {
+            "id": "query",
+            "label": "Issue query",
+            "required": false,
+            "description": "Only run for issues matching this query, using [issue search syntax](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/filtering-and-searching-issues-and-pull-requests).",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "id": "write_scope",
+            "label": "Write scope",
+            "required": false,
+            "description": "Sets the write scope for this trigger's runs. Omit to inherit the automation's effective scope (default `trigger`). Organization or repository policy may restrict the effective scope to `trigger`. Explicitly setting `repository` on create or edit returns 422 when policy validation is enabled and that policy applies.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "trigger",
+                "repository"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

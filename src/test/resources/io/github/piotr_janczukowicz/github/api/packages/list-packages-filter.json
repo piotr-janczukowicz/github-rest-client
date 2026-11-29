@@ -1,4 +1,4 @@
 {
-  "package_type": "container",
-  "visibility": "private"
+  "package_type": "npm",
+  "visibility": "public"
 }

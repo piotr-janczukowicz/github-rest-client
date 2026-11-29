@@ -1,16 +1,16 @@
 {
-  "id": 1,
+  "id": 3000000000,
   "name": "name",
   "enforcement": "enforcement",
   "script": "script",
   "script_repository": {
-    "id": 1,
+    "id": 3000000000,
     "full_name": "full_name",
     "url": "url",
     "html_url": "html_url"
   },
   "environment": {
-    "id": 1,
+    "id": 3000000000,
     "name": "name",
     "image_url": "image_url",
     "url": "url",
@@ -21,7 +21,7 @@
     "download": {
       "url": "url",
       "state": "state",
-      "downloaded_at": "downloaded_at",
+      "downloaded_at": "2026-01-01T00:00:00Z",
       "message": "message"
     }
   },

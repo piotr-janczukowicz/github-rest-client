@@ -1,37 +1,53 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubListOrgBypassRequestsFilterTest {
 
     @Test
-    void accessors_shouldReturnComponents_whenBuilt() {
-        final GitHubListOrgBypassRequestsFilter sut = SecretScanningCatalogFixtures.listOrgBypassRequestsFilter();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListOrgBypassRequestsFilter filter = GitHubListOrgBypassRequestsFilterBuilder.builder()
+                .repositoryName("repository_name")
+                .reviewer("reviewer")
+                .requester("requester")
+                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .requestStatus(GitHubListOrgBypassRequestsRequestStatus.COMPLETED)
+                .build();
 
-        assertSoftly(softly -> {
-            softly.assertThat(sut.repositoryName()).isNotNull();
-            softly.assertThat(sut.reviewer()).isNotNull();
-            softly.assertThat(sut.requester()).isNotNull();
-            softly.assertThat(sut.timePeriod()).isNotNull();
-            softly.assertThat(sut.requestStatus()).isNotNull();
-        });
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("repository_name", "repository_name"),
+                        Map.entry("reviewer", "reviewer"),
+                        Map.entry("requester", "requester"),
+                        Map.entry("time_period", "hour"),
+                        Map.entry("request_status", "completed"));
     }
 
     @Test
-    void empty_shouldReturnEmptyQuery_whenCalled() {
-        assertThat(GitHubListOrgBypassRequestsFilter.empty().toQueryParameters())
-                .isEmpty();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListOrgBypassRequestsFilter filter = GitHubListOrgBypassRequestsFilterBuilder.builder()
+                .repositoryName("repository_name")
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("repository_name", "repository_name"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeAllSetFields_whenCalled() {
-        assertThat(SecretScanningCatalogFixtures.listOrgBypassRequestsFilter().toQueryParameters())
-                .hasSize(5)
-                .containsEntry("reviewer", "octocat");
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListOrgBypassRequestsFilter filter = GitHubListOrgBypassRequestsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

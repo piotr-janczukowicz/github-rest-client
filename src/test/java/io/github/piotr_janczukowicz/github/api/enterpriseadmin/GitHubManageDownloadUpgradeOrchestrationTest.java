@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubManageDownloadUpgradeOrchestrationTest {
 
     @Test
-    void constructor_shouldThrow_whenMessageNull() {
+    void constructor_shouldRefuseNull_whenMessageIsNull() {
         final GitHubManageDownloadUpgradeOrchestrationBuilder builder =
                 GitHubManageDownloadUpgradeOrchestrationBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.manageDownloadUpgradeOrchestration())
@@ -22,7 +22,7 @@ class GitHubManageDownloadUpgradeOrchestrationTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenDownloadIdNull() {
+    void constructor_shouldRefuseNull_whenDownloadIdIsNull() {
         final GitHubManageDownloadUpgradeOrchestrationBuilder builder =
                 GitHubManageDownloadUpgradeOrchestrationBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.manageDownloadUpgradeOrchestration())

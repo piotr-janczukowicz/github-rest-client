@@ -1,10 +1,10 @@
 {
-  "package" : {
-    "ecosystem" : "pip",
-    "name" : "django"
+  "package": {
+    "ecosystem": "ecosystem",
+    "name": "name"
   },
-  "manifest_path" : "path/to/requirements.txt",
-  "version_requirement" : "2.31.0",
-  "scope" : "runtime",
-  "relationship" : "direct"
+  "manifest_path": "manifest_path",
+  "version_requirement": "version_requirement",
+  "scope": "development",
+  "relationship": "unknown"
 }

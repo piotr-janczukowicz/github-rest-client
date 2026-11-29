@@ -1,55 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The execution scope of the vulnerable dependency. */
-@CatalogSchema({
-    "components/schemas/dependabot-alert/properties/dependency/properties/scope",
-    "components/schemas/dependabot-alert-with-repository/properties/dependency/properties/scope"
-})
 public enum GitHubDependabotAlertDependencyScope {
     DEVELOPMENT("development"),
-    RUNTIME("runtime");
+    RUNTIME("runtime"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubDependabotAlertDependencyScope> WIRE_INDEX = EnumUtils.index(
-            GitHubDependabotAlertDependencyScope.class, GitHubDependabotAlertDependencyScope::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDependabotAlertDependencyScope> VALUE_INDEX =
+            EnumUtils.index(GitHubDependabotAlertDependencyScope.class, GitHubDependabotAlertDependencyScope::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDependabotAlertDependencyScope(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDependabotAlertDependencyScope(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves Dependabot alert dependency scope from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubDependabotAlertDependencyScope
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known Dependabot alert dependency scope
      */
     @JsonCreator
-    public static GitHubDependabotAlertDependencyScope fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Unknown GitHub Dependabot alert dependency scope: " + value));
+    public static GitHubDependabotAlertDependencyScope of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

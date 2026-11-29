@@ -1,51 +1,36 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Update action for organization programmatic access grants. */
-@CatalogSchema("operations/orgs/update-pat-accesses/requestBody/properties/action")
 public enum GitHubOrganizationPatAccessUpdateAction {
     REVOKE("revoke");
 
-    private static final EnumUtils.WireIndex<GitHubOrganizationPatAccessUpdateAction> WIRE_INDEX = EnumUtils.index(
-            GitHubOrganizationPatAccessUpdateAction.class, GitHubOrganizationPatAccessUpdateAction::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubOrganizationPatAccessUpdateAction> VALUE_INDEX = EnumUtils.index(
+            GitHubOrganizationPatAccessUpdateAction.class, GitHubOrganizationPatAccessUpdateAction::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrganizationPatAccessUpdateAction(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrganizationPatAccessUpdateAction(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Update action from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching update action
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known update action
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrganizationPatAccessUpdateAction fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Unknown GitHub organization PAT access update action: " + value));
+    public static GitHubOrganizationPatAccessUpdateAction of(final String value) {
+        return VALUE_INDEX.require(value, "organization pat access update action");
     }
 }

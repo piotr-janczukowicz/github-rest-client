@@ -4,38 +4,12 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/**
- * GitHubManageSettingsLdap
- *
- * @param host host
- * @param port port
- * @param base base
- * @param uid uid
- * @param bindDn bind dn
- * @param password password
- * @param method method
- * @param searchStrategy search strategy
- * @param userGroups user groups
- * @param adminGroup admin group
- * @param virtualAttributeEnabled virtual attribute enabled
- * @param recursiveGroupSearch recursive group search
- * @param posixSupport posix support
- * @param userSyncEmails user sync emails
- * @param userSyncKeys user sync keys
- * @param userSyncInterval user sync interval
- * @param teamSyncInterval team sync interval
- * @param syncEnabled sync enabled
- * @param reconciliation reconciliation
- * @param profile profile
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("components/schemas/ghes-get-settings/properties/ldap")
 @Flavors(GitHubFlavor.GHES)
+@RecordBuilder
 public record GitHubManageSettingsLdap(
         @Nullable String host,
         @Nullable Integer port,
@@ -64,8 +38,8 @@ public record GitHubManageSettingsLdap(
      */
     @Override
     public String toString() {
-        return "GitHubManageSettingsLdap[" + "host=" + host + ", port=" + port + ", base=" + base + ", uid=" + uid
-                + ", bindDn=" + bindDn + ", password=<redacted>" + ", method=" + method + ", searchStrategy="
+        return "GitHubManageSettingsLdap[host=" + host + ", port=" + port + ", base=" + base + ", uid=" + uid
+                + ", bindDn=" + bindDn + ", password=<redacted>, method=" + method + ", searchStrategy="
                 + searchStrategy + ", userGroups=" + userGroups + ", adminGroup=" + adminGroup
                 + ", virtualAttributeEnabled=" + virtualAttributeEnabled + ", recursiveGroupSearch="
                 + recursiveGroupSearch + ", posixSupport=" + posixSupport + ", userSyncEmails=" + userSyncEmails

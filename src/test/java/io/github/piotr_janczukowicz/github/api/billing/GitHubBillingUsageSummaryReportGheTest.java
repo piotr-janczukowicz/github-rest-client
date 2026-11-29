@@ -1,15 +1,34 @@
 package io.github.piotr_janczukowicz.github.api.billing;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubBillingUsageSummaryReportGheTest {
 
-    @Test
-    void fixture_shouldBuildRecord_whenFixtureUsed() {
-        assertThat(BillingCatalogFixtures.billingUsageSummaryReportGhe()).isNotNull();
+    private static GitHubBillingUsageSummaryReportGheBuilder valid() {
+        return GitHubBillingUsageSummaryReportGheBuilder.builder(BillingCatalogFixtures.billingUsageSummaryReportGhe());
+    }
+
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("timePeriod", valid().timePeriod(null)),
+                Arguments.of("enterprise", valid().enterprise(null)),
+                Arguments.of("usageItems", valid().usageItems(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubBillingUsageSummaryReportGheBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

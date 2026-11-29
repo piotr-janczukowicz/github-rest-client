@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.billing;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -11,29 +12,22 @@ import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Optional;
 
-/** GitHub Enterprise Cloud billing usage report exports REST resource for API version {@code 2026-03-10}. */
 public final class GitHubBillingUsageReportsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ENTERPRISE_REPORTS =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final PathTemplate LIST_USAGE_REPORT_EXPORTS =
             PathTemplate.of("/enterprises/{enterprise}/settings/billing/reports");
-    private static final PathTemplate ENTERPRISE_REPORT =
+    private static final PathTemplate GET_USAGE_REPORT_EXPORT =
             PathTemplate.of("/enterprises/{enterprise}/settings/billing/reports/{report_id}");
 
-    /**
-     * Billing usage report exports resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubBillingUsageReportsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List usage report exports for an enterprise ({@code GET /enterprises/{enterprise}/settings/billing/reports}).
+     * List usage report exports ({@code GET /enterprises/{enterprise}/settings/billing/reports}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @return usage report exports
+     * @param enterprise the enterprise
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -42,16 +36,16 @@ public final class GitHubBillingUsageReportsApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubUsageReportExportList listUsageReportExports(final String enterprise) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        return caller.fetch(get(ENTERPRISE_REPORTS, enterprise), GitHubUsageReportExportList.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(get(LIST_USAGE_REPORT_EXPORTS, enterprise), GitHubUsageReportExportList.class);
     }
 
     /**
-     * Request a usage report export for an enterprise ({@code POST
-     * /enterprises/{enterprise}/settings/billing/reports}).
+     * Create usage report export ({@code POST /enterprises/{enterprise}/settings/billing/reports}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload report export to request
-     * @return accepted usage report export
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -62,18 +56,18 @@ public final class GitHubBillingUsageReportsApi extends GitHubResourceApi {
     public GitHubUsageReportExport createUsageReportExport(
             final String enterprise, final GitHubCreateUsageReportExportPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(ENTERPRISE_REPORTS, enterprise), payload), GitHubUsageReportExport.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(payload, "payload");
+        return caller.fetch(
+                caller.json(post(LIST_USAGE_REPORT_EXPORTS, enterprise), payload), GitHubUsageReportExport.class);
     }
 
     /**
-     * Get a usage report export for an enterprise ({@code GET
-     * /enterprises/{enterprise}/settings/billing/reports/{report_id}}).
+     * Get usage report export ({@code GET /enterprises/{enterprise}/settings/billing/reports/{report_id}}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param reportId usage report export ID (UUID)
-     * @return usage report export, or empty on HTTP 404
+     * @param enterprise the enterprise
+     * @param reportId the report_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code reportId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -83,6 +77,8 @@ public final class GitHubBillingUsageReportsApi extends GitHubResourceApi {
     public Optional<GitHubUsageReportExport> getUsageReportExport(final String enterprise, final String reportId)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(get(ENTERPRISE_REPORT, enterprise, reportId), GitHubUsageReportExport.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(reportId, "reportId");
+        return caller.find(get(GET_USAGE_REPORT_EXPORT, enterprise, reportId), GitHubUsageReportExport.class);
     }
 }

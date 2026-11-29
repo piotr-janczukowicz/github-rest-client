@@ -1,0 +1,21 @@
+{
+  "ghsa_id": "ghsa_id",
+  "type": "reviewed",
+  "cve_id": "cve_id",
+  "ecosystem": "rubygems",
+  "severity": "unknown",
+  "cwes": [
+    "text"
+  ],
+  "is_withdrawn": true,
+  "affects": [
+    "text"
+  ],
+  "published": "published",
+  "updated": "updated",
+  "modified": "modified",
+  "epss_percentage": "epss_percentage",
+  "epss_percentile": "epss_percentile",
+  "direction": "asc",
+  "sort": "updated"
+}

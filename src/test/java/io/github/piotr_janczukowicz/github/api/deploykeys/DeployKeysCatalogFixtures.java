@@ -2,30 +2,30 @@ package io.github.piotr_janczukowicz.github.api.deploykeys;
 
 import java.time.Instant;
 
-final class DeployKeysCatalogFixtures {
+public final class DeployKeysCatalogFixtures {
 
     private DeployKeysCatalogFixtures() {}
 
-    static GitHubDeployKey deployKey() {
-        return GitHubDeployKeyBuilder.builder()
-                .id(1)
-                .key("ssh-rsa AAA...")
-                .url("https://api.github.com/repos/octocat/Hello-World/keys/1")
-                .title("octocat@octomac")
-                .verified(true)
-                .createdAt(Instant.parse("2014-12-10T15:53:42Z"))
+    public static GitHubCreateDeployKeyPayload createDeployKeyPayload() {
+        return GitHubCreateDeployKeyPayloadBuilder.builder()
+                .title("title")
+                .key("key")
                 .readOnly(true)
-                .addedBy("octocat")
-                .lastUsed(Instant.parse("2022-01-10T15:53:42Z"))
-                .enabled(true)
                 .build();
     }
 
-    static GitHubCreateDeployKeyPayload createDeployKeyPayload() {
-        return GitHubCreateDeployKeyPayloadBuilder.builder()
-                .title("octocat@octomac")
-                .key("ssh-rsa AAA...")
+    public static GitHubDeployKey deployKey() {
+        return GitHubDeployKeyBuilder.builder()
+                .id(3_000_000_000L)
+                .key("key")
+                .url("url")
+                .title("title")
+                .verified(true)
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .readOnly(true)
+                .addedBy("added_by")
+                .lastUsed(Instant.parse("2026-01-01T00:00:00Z"))
+                .enabled(true)
                 .build();
     }
 }

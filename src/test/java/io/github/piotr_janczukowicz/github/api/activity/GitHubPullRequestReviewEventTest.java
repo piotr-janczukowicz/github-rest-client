@@ -4,41 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubPullRequestReviewEventTest {
 
-    @Test
-    void constructor_shouldThrow_whenActionNull() {
-        final GitHubPullRequestReviewEventBuilder builder = GitHubPullRequestReviewEventBuilder.builder(
-                        ActivityCatalogFixtures.pullRequestReviewEvent())
-                .action(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("action");
+    private static GitHubPullRequestReviewEventBuilder valid() {
+        return GitHubPullRequestReviewEventBuilder.builder(ActivityCatalogFixtures.pullRequestReviewEvent());
     }
 
-    @Test
-    void constructor_shouldThrow_whenReviewNull() {
-        final GitHubPullRequestReviewEventBuilder builder = GitHubPullRequestReviewEventBuilder.builder(
-                        ActivityCatalogFixtures.pullRequestReviewEvent())
-                .review(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("review");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("action", valid().action(null)),
+                Arguments.of("review", valid().review(null)),
+                Arguments.of("pullRequest", valid().pullRequest(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenPullRequestNull() {
-        final GitHubPullRequestReviewEventBuilder builder = GitHubPullRequestReviewEventBuilder.builder(
-                        ActivityCatalogFixtures.pullRequestReviewEvent())
-                .pullRequest(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubPullRequestReviewEventBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("pullRequest");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

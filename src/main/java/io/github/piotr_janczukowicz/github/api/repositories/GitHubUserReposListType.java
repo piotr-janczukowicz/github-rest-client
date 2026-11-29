@@ -1,52 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** User repository list type filter for {@code GET /users/{username}/repos}. */
-@CatalogSchema("operations/repos/list-for-user/parameters/1")
 public enum GitHubUserReposListType {
     ALL("all"),
     OWNER("owner"),
     MEMBER("member");
 
-    private static final EnumUtils.WireIndex<GitHubUserReposListType> WIRE_INDEX =
-            EnumUtils.index(GitHubUserReposListType.class, GitHubUserReposListType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubUserReposListType> VALUE_INDEX =
+            EnumUtils.index(GitHubUserReposListType.class, GitHubUserReposListType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubUserReposListType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubUserReposListType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * User repository list type filter for {@code GET /users/{username}/repos} from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubUserReposListType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub user repos list type: " + value));
+    public static GitHubUserReposListType of(final String value) {
+        return VALUE_INDEX.require(value, "user repos list type");
     }
 }

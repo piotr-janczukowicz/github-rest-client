@@ -1,7 +1,6 @@
-{
-  "build_type": "legacy",
-  "source": {
-    "branch": "main",
-    "path": "/docs"
-  }
-}
+{
+  "source": {
+    "branch": "branch",
+    "path": "/"
+  }
+}

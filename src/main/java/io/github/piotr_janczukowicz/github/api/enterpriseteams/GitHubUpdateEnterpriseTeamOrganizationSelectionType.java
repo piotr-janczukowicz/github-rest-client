@@ -1,61 +1,43 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseteams;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Specifies which organizations in the enterprise should have access to this team. */
-@CatalogSchema("operations/enterprise-teams/update/requestBody/properties/organization_selection_type")
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
 public enum GitHubUpdateEnterpriseTeamOrganizationSelectionType {
-    /** The team is not assigned to any organizations. This is the default when you create a new team. */
     DISABLED("disabled"),
-    /** The team is assigned to specific organizations. */
     SELECTED("selected"),
-    /** The team is assigned to all current and future organizations in the enterprise. */
     ALL("all");
 
-    private static final EnumUtils.WireIndex<GitHubUpdateEnterpriseTeamOrganizationSelectionType> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubUpdateEnterpriseTeamOrganizationSelectionType> VALUE_INDEX =
             EnumUtils.index(
                     GitHubUpdateEnterpriseTeamOrganizationSelectionType.class,
-                    GitHubUpdateEnterpriseTeamOrganizationSelectionType::wireValue);
+                    GitHubUpdateEnterpriseTeamOrganizationSelectionType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubUpdateEnterpriseTeamOrganizationSelectionType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubUpdateEnterpriseTeamOrganizationSelectionType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Organization selection type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching selection type
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known selection type
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubUpdateEnterpriseTeamOrganizationSelectionType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub update enterprise team organization selection type: " + value));
+    public static GitHubUpdateEnterpriseTeamOrganizationSelectionType of(final String value) {
+        return VALUE_INDEX.require(value, "update enterprise team organization selection type");
     }
 }

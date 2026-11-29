@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubGetAllBudgetsTest {
 
     @Test
-    void constructor_shouldThrow_whenBudgetsNull() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubGetAllBudgetsBuilder.builder(BillingCatalogFixtures.getAllBudgets())
-                        .budgets(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenBudgetsIsNull() {
+        final GitHubGetAllBudgetsBuilder builder = GitHubGetAllBudgetsBuilder.builder(
+                        BillingCatalogFixtures.getAllBudgets())
+                .budgets(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("budgets");
     }

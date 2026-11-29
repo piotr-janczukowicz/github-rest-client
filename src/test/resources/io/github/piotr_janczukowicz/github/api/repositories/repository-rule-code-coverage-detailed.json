@@ -1,0 +1,10 @@
+{
+  "type": "code_coverage",
+  "parameters": {
+    "max_coverage_drop": 1.5,
+    "minimum_coverage": 1.5
+  },
+  "ruleset_source_type": "Repository",
+  "ruleset_source": "ruleset_source",
+  "ruleset_id": 3000000000
+}

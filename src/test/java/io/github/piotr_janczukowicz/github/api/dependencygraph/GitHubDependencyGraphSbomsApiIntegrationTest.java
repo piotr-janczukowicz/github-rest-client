@@ -1,21 +1,18 @@
 package io.github.piotr_janczukowicz.github.api.dependencygraph;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
-import static io.github.piotr_janczukowicz.http.HttpStatus.FOUND;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.accepted;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.dependencyGraphApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.forbidden;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.client.exception.GitHubForbiddenException;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.net.URI;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -24,98 +21,86 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubDependencyGraphSbomsApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String SBOM_UUID = "3d9b6c3e-5b1e-4c7a-9f7e-0a1b2c3d4e5f";
-    private static final URI REPORT_LOCATION = URI.create("https://sbom.example.com/reports/3d9b6c3e.json");
-    private static final String SBOM_PATH = "/repos/octocat/Hello-World/dependency-graph/sbom";
-    private static final String FETCH_REPORT_PATH = SBOM_PATH + "/fetch-report/" + SBOM_UUID;
-    private static final String GENERATE_REPORT_PATH = SBOM_PATH + "/generate-report";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    @SuppressWarnings("deprecation")
-    void exportSbom_shouldReturnSbom_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                SBOM_PATH,
-                okJson(jsonBytes(
-                        GitHubDependencyGraphSbomsApiIntegrationTest.class, "dependency-graph-spdx-sbom.json")));
-
-        final GitHubDependencyGraphSpdxSbom sbom;
-        try (final GitHubApiWireMockSupport.DependencyGraphApiClient api = dependencyGraphApi(HTTP)) {
-            sbom = api.api().sboms().exportSbom(OWNER, REPO);
+    private static <R> R call(final IoFunction<GitHubDependencyGraphSbomsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubDependencyGraphSbomsApi(GitHubCaller.of(client)));
         }
-
-        final GitHubDependencyGraphSpdxSbom expected = CODEC.decode(
-                jsonBytes(GitHubDependencyGraphSbomsApiIntegrationTest.class, "dependency-graph-spdx-sbom.json"),
-                GitHubDependencyGraphSpdxSbom.class);
-
-        assertThat(sbom).isEqualTo(expected);
-        HTTP.verifyRequested(GET, SBOM_PATH);
     }
 
     @Test
-    void fetchSbomReport_shouldReturnLocation_whenResponseIsFound() throws Exception {
-        HTTP.stubRedirect(FETCH_REPORT_PATH, REPORT_LOCATION.toString(), FOUND.code());
+    void exportSbom_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/dependency-graph/sbom",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubDependencyGraphSpdxSbom.class, "dependency-graph-spdx-sbom.json")));
 
-        final Optional<URI> location;
-        try (final GitHubApiWireMockSupport.DependencyGraphApiClient api = dependencyGraphApi(HTTP)) {
-            location = api.api().sboms().fetchSbomReport(OWNER, REPO, SBOM_UUID);
-        }
+        final GitHubDependencyGraphSpdxSbom result = call(api -> api.exportSbom("owner", "repo"));
 
-        assertThat(location).contains(REPORT_LOCATION);
-        HTTP.verifyRequested(GET, FETCH_REPORT_PATH);
+        assertThat(result).isEqualTo(DependencyGraphCatalogFixtures.dependencyGraphSpdxSbom());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependency-graph/sbom");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/dependency-graph/sbom");
+    }
+
+    @Test
+    void exportSbom_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/dependency-graph/sbom", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubDependencyGraphSbomsApi, Object> request = api -> api.exportSbom("owner", "repo");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependency-graph/sbom");
+    }
+
+    @Test
+    void fetchSbomReport_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
+        HTTP.stubRedirect(
+                "/repos/owner/repo/dependency-graph/sbom/fetch-report/sbom_uuid",
+                "https://github.example.test/files/1",
+                302);
+
+        final Optional<URI> location = call(api -> api.fetchSbomReport("owner", "repo", "sbom_uuid"));
+
+        assertThat(location.map(URI::toString)).contains("https://github.example.test/files/1");
     }
 
     @Test
     void fetchSbomReport_shouldReturnEmpty_whenResponseIsAccepted() throws Exception {
-        HTTP.stub(GET, FETCH_REPORT_PATH, accepted());
+        HTTP.stub(GET, "/repos/owner/repo/dependency-graph/sbom/fetch-report/sbom_uuid", StubHttpServer.status(202));
 
-        final Optional<URI> location;
-        try (final GitHubApiWireMockSupport.DependencyGraphApiClient api = dependencyGraphApi(HTTP)) {
-            location = api.api().sboms().fetchSbomReport(OWNER, REPO, SBOM_UUID);
-        }
+        final Optional<URI> location = call(api -> api.fetchSbomReport("owner", "repo", "sbom_uuid"));
 
         assertThat(location).isEmpty();
-        HTTP.verifyRequested(GET, FETCH_REPORT_PATH);
     }
 
     @Test
-    void fetchSbomReport_shouldThrow_whenResponseIsForbidden() throws Exception {
-        HTTP.stub(GET, FETCH_REPORT_PATH, forbidden());
-
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.DependencyGraphApiClient api = dependencyGraphApi(HTTP)) {
-            final GitHubDependencyGraphSbomsApi sboms = api.api().sboms();
-
-            thrown = catchThrowable(() -> sboms.fetchSbomReport(OWNER, REPO, SBOM_UUID));
-        }
-
-        assertThat(thrown).isInstanceOf(GitHubForbiddenException.class);
-        HTTP.verifyRequested(GET, FETCH_REPORT_PATH);
-    }
-
-    @Test
-    void generateSbomReport_shouldReturnResponse_whenResponseIsCreated() throws Exception {
+    void generateSbomReport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                GENERATE_REPORT_PATH,
-                createdJson(jsonBytes(
-                        GitHubDependencyGraphSbomsApiIntegrationTest.class, "generate-sbom-report-response.json")));
+                "/repos/owner/repo/dependency-graph/sbom/generate-report",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubGenerateSbomReportResponse.class, "generate-sbom-report-response.json")));
 
-        final GitHubGenerateSbomReportResponse response;
-        try (final GitHubApiWireMockSupport.DependencyGraphApiClient api = dependencyGraphApi(HTTP)) {
-            response = api.api().sboms().generateSbomReport(OWNER, REPO);
-        }
+        final GitHubGenerateSbomReportResponse result = call(api -> api.generateSbomReport("owner", "repo"));
 
-        final GitHubGenerateSbomReportResponse expected = CODEC.decode(
-                jsonBytes(GitHubDependencyGraphSbomsApiIntegrationTest.class, "generate-sbom-report-response.json"),
-                GitHubGenerateSbomReportResponse.class);
+        assertThat(result).isEqualTo(DependencyGraphCatalogFixtures.generateSbomReportResponse());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependency-graph/sbom/generate-report");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/dependency-graph/sbom/generate-report");
+    }
 
-        assertThat(response).isEqualTo(expected);
-        HTTP.verifyRequested(GET, GENERATE_REPORT_PATH);
+    @Test
+    void generateSbomReport_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/dependency-graph/sbom/generate-report", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubDependencyGraphSbomsApi, Object> request =
+                api -> api.generateSbomReport("owner", "repo");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/dependency-graph/sbom/generate-report");
     }
 }

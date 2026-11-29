@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1authorizations~1{authorization_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "add_scopes": [
+          "public_repo"
+        ],
+        "remove_scopes": [
+          "user"
+        ],
+        "note": "optional note"
+      }
+    }
+  ]
+}

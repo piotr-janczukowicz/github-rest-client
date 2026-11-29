@@ -10,16 +10,21 @@ import org.junit.jupiter.api.Test;
 class GitHubBranchShortTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubBranchShort(null, new GitHubBranchShortCommit("sha", "https://example.com"), false));
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubBranchShortBuilder builder = GitHubBranchShortBuilder.builder(CommitsCatalogFixtures.branchShort())
+                .name(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrow_whenCommitNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubBranchShort("main", null, false));
+    void constructor_shouldRefuseNull_whenCommitIsNull() {
+        final GitHubBranchShortBuilder builder = GitHubBranchShortBuilder.builder(CommitsCatalogFixtures.branchShort())
+                .commit(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("commit");
     }

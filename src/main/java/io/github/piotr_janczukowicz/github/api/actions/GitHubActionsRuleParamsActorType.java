@@ -1,16 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The type of the actor. */
-@CatalogSchema("components/schemas/actions-rule-params-actor/properties/type")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubActionsRuleParamsActorType {
     USER("User"),
@@ -20,42 +15,32 @@ public enum GitHubActionsRuleParamsActorType {
     ENTERPRISE_TEAM("EnterpriseTeam"),
     INTEGRATION_INSTALLATION("IntegrationInstallation"),
     APP("App"),
-    REPOSITORY_ROLE("RepositoryRole");
+    REPOSITORY_ROLE("RepositoryRole"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubActionsRuleParamsActorType> WIRE_INDEX =
-            EnumUtils.index(GitHubActionsRuleParamsActorType.class, GitHubActionsRuleParamsActorType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubActionsRuleParamsActorType> VALUE_INDEX =
+            EnumUtils.index(GitHubActionsRuleParamsActorType.class, GitHubActionsRuleParamsActorType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubActionsRuleParamsActorType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubActionsRuleParamsActorType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Actor type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
      */
     @JsonCreator
-    public static GitHubActionsRuleParamsActorType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHubActionsRuleParamsActorType value: " + value));
+    public static GitHubActionsRuleParamsActorType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

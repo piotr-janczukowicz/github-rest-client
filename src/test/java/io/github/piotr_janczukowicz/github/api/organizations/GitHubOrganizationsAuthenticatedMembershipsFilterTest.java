@@ -3,26 +3,31 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubOrganizationsAuthenticatedMembershipsFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithNoQueryParameters_whenCalled() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubOrganizationsAuthenticatedMembershipsFilter filter =
-                GitHubOrganizationsAuthenticatedMembershipsFilter.empty();
+                GitHubOrganizationsAuthenticatedMembershipsFilterBuilder.builder()
+                        .state(GitHubOrgMembershipState.ACTIVE)
+                        .build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("state", "active"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeState_whenSet() {
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
         final GitHubOrganizationsAuthenticatedMembershipsFilter filter =
-                GitHubOrganizationsAuthenticatedMembershipsFilterBuilder.builder()
-                        .state(GitHubOrgMembershipState.PENDING)
-                        .build();
+                GitHubOrganizationsAuthenticatedMembershipsFilter.empty();
 
-        assertThat(filter.toQueryParameters()).containsEntry("state", "pending");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

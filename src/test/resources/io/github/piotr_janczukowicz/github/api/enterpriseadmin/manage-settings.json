@@ -9,7 +9,7 @@
   "auth_mode": "auth_mode",
   "expire_sessions": true,
   "admin_password": "admin_password",
-  "configuration_id": 1,
+  "configuration_id": 3000000000,
   "configuration_run_count": 1,
   "avatar": {
     "enabled": true,
@@ -49,7 +49,7 @@
     "method": "method",
     "search_strategy": "search_strategy",
     "user_groups": [
-      "user_groups"
+      "user_group"
     ],
     "admin_group": "admin_group",
     "virtual_attribute_enabled": true,

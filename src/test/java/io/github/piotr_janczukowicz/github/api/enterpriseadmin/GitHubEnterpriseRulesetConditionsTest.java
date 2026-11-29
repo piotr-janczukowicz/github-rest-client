@@ -3,85 +3,124 @@ package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubEnterpriseRulesetConditionsTest {
 
-    @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubEnterpriseRulesetConditions value = EnterpriseAdminCatalogFixtures.enterpriseRulesetConditions();
-
-        assertThat(value.organizationName()).isNotNull();
-        assertThat(value.organizationId()).isNull();
-        assertThat(value.organizationProperty()).isNull();
-        assertThat(value.repositoryName()).isNotNull();
-        assertThat(value.repositoryProperty()).isNull();
-        assertThat(value.refName()).isNotNull();
+    private static GitHubEnterpriseRulesetConditionsBuilder valid() {
+        return GitHubEnterpriseRulesetConditionsBuilder.builder(
+                EnterpriseAdminCatalogFixtures.enterpriseRulesetConditions());
     }
 
-    @Test
-    void constructor_shouldAcceptOrganizationId_whenOnlyOrganizationIdSet() {
-        final GitHubEnterpriseRulesetConditions value =
-                EnterpriseAdminCatalogFixtures.enterpriseRulesetConditionsOrganizationIdAndRepositoryProperty();
-
-        assertThat(value.organizationId()).isNotNull();
-        assertThat(value.repositoryProperty()).isNotNull();
+    private static Stream<Arguments> unmetRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "no required set is given in organization name group",
+                        valid().organizationName(null).organizationId(null).organizationProperty(null),
+                        "exactly one of organizationName, organizationId or organizationProperty is required"),
+                Arguments.of(
+                        "organization name and organization id are given in organization name group",
+                        valid().organizationName(
+                                        CommonCatalogFixtures
+                                                .enterpriseRulesetConditionsOrganizationNameTargetOrganizationName())
+                                .organizationId(
+                                        CommonCatalogFixtures
+                                                .enterpriseRulesetConditionsOrganizationIdTargetOrganizationId())
+                                .organizationProperty(null),
+                        "exactly one of organizationName, organizationId or organizationProperty is required"),
+                Arguments.of(
+                        "organization name and organization property are given in organization name group",
+                        valid().organizationName(
+                                        CommonCatalogFixtures
+                                                .enterpriseRulesetConditionsOrganizationNameTargetOrganizationName())
+                                .organizationId(null)
+                                .organizationProperty(
+                                        CommonCatalogFixtures
+                                                .enterpriseRulesetConditionsOrganizationPropertyTargetOrganizationProperty()),
+                        "exactly one of organizationName, organizationId or organizationProperty is required"),
+                Arguments.of(
+                        "organization id and organization property are given in organization name group",
+                        valid().organizationName(null)
+                                .organizationId(
+                                        CommonCatalogFixtures
+                                                .enterpriseRulesetConditionsOrganizationIdTargetOrganizationId())
+                                .organizationProperty(
+                                        CommonCatalogFixtures
+                                                .enterpriseRulesetConditionsOrganizationPropertyTargetOrganizationProperty()),
+                        "exactly one of organizationName, organizationId or organizationProperty is required"),
+                Arguments.of(
+                        "no required set is given in repository name group",
+                        valid().repositoryName(null).repositoryProperty(null),
+                        "exactly one of repositoryName or repositoryProperty is required"),
+                Arguments.of(
+                        "repository name and repository property are given in repository name group",
+                        valid().repositoryName(
+                                        CommonCatalogFixtures
+                                                .repositoryRulesetConditionsRepositoryNameTargetRepositoryName())
+                                .repositoryProperty(
+                                        CommonCatalogFixtures
+                                                .repositoryRulesetConditionsRepositoryPropertyTargetRepositoryProperty()),
+                        "exactly one of repositoryName or repositoryProperty is required"));
     }
 
-    @Test
-    void constructor_shouldAcceptOrganizationProperty_whenOnlyOrganizationPropertySet() {
-        final GitHubEnterpriseRulesetConditions value =
-                EnterpriseAdminCatalogFixtures.enterpriseRulesetConditionsOrganizationPropertyAndRepositoryName();
+    @MethodSource("unmetRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuse_whenARequirementIsNotMet(
+            final String name, final GitHubEnterpriseRulesetConditionsBuilder builder, final String message) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(value.organizationProperty()).isNotNull();
-        assertThat(value.repositoryName()).isNotNull();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessage(message);
     }
 
-    @Test
-    void constructor_shouldRejectMissingOrganizationTarget_whenNoneSet() {
-        final Throwable thrown = catchThrowable(() -> GitHubEnterpriseRulesetConditionsBuilder.builder()
-                .repositoryName(RepositoriesCatalogFixtures.repositoryNameConditions())
-                .build());
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    private static Stream<Arguments> metRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "only organization name is given in organization name group",
+                        valid().organizationName(
+                                        CommonCatalogFixtures
+                                                .enterpriseRulesetConditionsOrganizationNameTargetOrganizationName())
+                                .organizationId(null)
+                                .organizationProperty(null)),
+                Arguments.of(
+                        "only organization id is given in organization name group",
+                        valid().organizationName(null)
+                                .organizationId(
+                                        CommonCatalogFixtures
+                                                .enterpriseRulesetConditionsOrganizationIdTargetOrganizationId())
+                                .organizationProperty(null)),
+                Arguments.of(
+                        "only organization property is given in organization name group",
+                        valid().organizationName(null)
+                                .organizationId(null)
+                                .organizationProperty(
+                                        CommonCatalogFixtures
+                                                .enterpriseRulesetConditionsOrganizationPropertyTargetOrganizationProperty())),
+                Arguments.of(
+                        "only repository name is given in repository name group",
+                        valid().repositoryName(
+                                        CommonCatalogFixtures
+                                                .repositoryRulesetConditionsRepositoryNameTargetRepositoryName())
+                                .repositoryProperty(null)),
+                Arguments.of(
+                        "only repository property is given in repository name group",
+                        valid().repositoryName(null)
+                                .repositoryProperty(
+                                        CommonCatalogFixtures
+                                                .repositoryRulesetConditionsRepositoryPropertyTargetRepositoryProperty())));
     }
 
-    @Test
-    void constructor_shouldRejectTwoOrganizationTargets_whenNameAndIdSet() {
-        final Throwable thrown = catchThrowable(() -> GitHubEnterpriseRulesetConditionsBuilder.builder()
-                .organizationName(EnterpriseAdminCatalogFixtures.enterpriseRulesetConditions()
-                        .organizationName())
-                .organizationId(
-                        EnterpriseAdminCatalogFixtures.enterpriseRulesetConditionsOrganizationIdAndRepositoryName()
-                                .organizationId())
-                .repositoryName(RepositoriesCatalogFixtures.repositoryNameConditions())
-                .build());
+    @MethodSource("metRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldAccept_whenRequirementsAreMet(
+            final String name, final GitHubEnterpriseRulesetConditionsBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void constructor_shouldRejectMissingRepositoryTarget_whenNoneSet() {
-        final Throwable thrown = catchThrowable(() -> GitHubEnterpriseRulesetConditionsBuilder.builder()
-                .organizationName(EnterpriseAdminCatalogFixtures.enterpriseRulesetConditions()
-                        .organizationName())
-                .build());
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void constructor_shouldRejectTwoRepositoryTargets_whenNameAndPropertySet() {
-        final Throwable thrown = catchThrowable(() -> GitHubEnterpriseRulesetConditionsBuilder.builder()
-                .organizationName(EnterpriseAdminCatalogFixtures.enterpriseRulesetConditions()
-                        .organizationName())
-                .repositoryName(RepositoriesCatalogFixtures.repositoryNameConditions())
-                .repositoryProperty(RepositoriesCatalogFixtures.repositoryPropertyTargetProperty())
-                .build());
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+        assertThat(thrown).isNull();
     }
 }

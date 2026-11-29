@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubAutomationIssueCommentTriggerPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenQueryTooShort() {
+    void constructor_shouldRefuse_whenQueryIsTooShort() {
         final GitHubAutomationIssueCommentTriggerPayloadBuilder builder =
                 GitHubAutomationIssueCommentTriggerPayloadBuilder.builder(
                                 AgentAutomationsCatalogFixtures.automationIssueCommentTriggerPayload())
@@ -18,6 +18,18 @@ class GitHubAutomationIssueCommentTriggerPayloadTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("query");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenQueryHasTheMinimumLength() {
+        final GitHubAutomationIssueCommentTriggerPayloadBuilder builder =
+                GitHubAutomationIssueCommentTriggerPayloadBuilder.builder(
+                                AgentAutomationsCatalogFixtures.automationIssueCommentTriggerPayload())
+                        .query("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

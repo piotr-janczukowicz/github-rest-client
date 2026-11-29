@@ -1,6 +1,6 @@
 {
-  "value": "bug",
-  "rationale": "because",
+  "value": "Epic",
+  "rationale": "rationale",
   "suggest": true,
-  "confidence": "high"
+  "confidence": "low"
 }

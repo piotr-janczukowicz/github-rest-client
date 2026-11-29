@@ -1,0 +1,39 @@
+{
+  "id": "id",
+  "type": "GollumEvent",
+  "actor": {
+    "id": 3000000000,
+    "login": "login",
+    "display_login": "display_login",
+    "gravatar_id": "gravatar_id",
+    "url": "url",
+    "avatar_url": "avatar_url"
+  },
+  "repo": {
+    "id": 3000000000,
+    "name": "name",
+    "url": "url"
+  },
+  "org": {
+    "id": 3000000000,
+    "login": "login",
+    "display_login": "display_login",
+    "gravatar_id": "gravatar_id",
+    "url": "url",
+    "avatar_url": "avatar_url"
+  },
+  "payload": {
+    "pages": [
+      {
+        "page_name": "page_name",
+        "title": "title",
+        "summary": "summary",
+        "action": "action",
+        "sha": "sha",
+        "html_url": "html_url"
+      }
+    ]
+  },
+  "public": true,
+  "created_at": "2026-01-01T00:00:00Z"
+}

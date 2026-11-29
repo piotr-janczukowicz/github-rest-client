@@ -1,17 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.reactions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The reaction type to add to the release. */
-@CatalogSchema({
-    "operations/reactions/create-for-release/requestBody/properties/content",
-    "operations/reactions/list-for-release/parameters/3"
-})
 public enum GitHubReleaseReactionContent {
     PLUS_ONE("+1"),
     LAUGH("laugh"),
@@ -20,39 +12,30 @@ public enum GitHubReleaseReactionContent {
     ROCKET("rocket"),
     EYES("eyes");
 
-    private static final EnumUtils.WireIndex<GitHubReleaseReactionContent> WIRE_INDEX =
-            EnumUtils.index(GitHubReleaseReactionContent.class, GitHubReleaseReactionContent::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubReleaseReactionContent> VALUE_INDEX =
+            EnumUtils.index(GitHubReleaseReactionContent.class, GitHubReleaseReactionContent::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubReleaseReactionContent(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubReleaseReactionContent(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON and query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Release reaction content for GitHub's {@code content} string.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON or query value
-     * @return matching content
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known release content
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubReleaseReactionContent fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub release reaction content: " + value));
+    public static GitHubReleaseReactionContent of(final String value) {
+        return VALUE_INDEX.require(value, "release reaction content");
     }
 }

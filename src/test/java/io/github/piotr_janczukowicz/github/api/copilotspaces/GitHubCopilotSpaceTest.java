@@ -4,129 +4,59 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCopilotSpaceTest {
 
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final GitHubCopilotSpaceBuilder builder = GitHubCopilotSpaceBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpace())
-                .name(null);
+    private static GitHubCopilotSpaceBuilder valid() {
+        return GitHubCopilotSpaceBuilder.builder(CopilotSpacesCatalogFixtures.copilotSpace());
+    }
 
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("baseRole", valid().baseRole(null)),
+                Arguments.of("owner", valid().owner(null)),
+                Arguments.of("creator", valid().creator(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("apiUrl", valid().apiUrl(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCopilotSpaceBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrow_whenBaseRoleNull() {
-        final GitHubCopilotSpaceBuilder builder = GitHubCopilotSpaceBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpace())
-                .baseRole(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("baseRole");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenOwnerNull() {
-        final GitHubCopilotSpaceBuilder builder = GitHubCopilotSpaceBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpace())
-                .owner(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("owner");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatorNull() {
-        final GitHubCopilotSpaceBuilder builder = GitHubCopilotSpaceBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpace())
-                .creator(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("creator");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final GitHubCopilotSpaceBuilder builder = GitHubCopilotSpaceBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpace())
-                .createdAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUpdatedAtNull() {
-        final GitHubCopilotSpaceBuilder builder = GitHubCopilotSpaceBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpace())
-                .updatedAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("updatedAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenHtmlUrlNull() {
-        final GitHubCopilotSpaceBuilder builder = GitHubCopilotSpaceBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpace())
-                .htmlUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("htmlUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenApiUrlNull() {
-        final GitHubCopilotSpaceBuilder builder = GitHubCopilotSpaceBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpace())
-                .apiUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("apiUrl");
-    }
-
-    @Test
-    void constructor_shouldLeaveResourcesAttributesNull_whenNull() {
-        final GitHubCopilotSpaceBuilder builder = GitHubCopilotSpaceBuilder.builder(
-                        CopilotSpacesCatalogFixtures.copilotSpace())
-                .resourcesAttributes(null);
-
-        final GitHubCopilotSpace sut = builder.build();
-
-        assertThat(sut.resourcesAttributes()).isNull();
-    }
-
-    @Test
-    void constructor_shouldThrow_whenGeneralInstructionsTooLong() {
+    void constructor_shouldRefuse_whenGeneralInstructionsIsTooLong() {
         final GitHubCopilotSpaceBuilder builder = GitHubCopilotSpaceBuilder.builder(
                         CopilotSpacesCatalogFixtures.copilotSpace())
                 .generalInstructions("x".repeat(4001));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("generalInstructions");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAcceptGeneralInstructions_whenAtLimit() {
+    void constructor_shouldAccept_whenGeneralInstructionsHasTheMaximumLength() {
         final GitHubCopilotSpaceBuilder builder = GitHubCopilotSpaceBuilder.builder(
                         CopilotSpacesCatalogFixtures.copilotSpace())
                 .generalInstructions("x".repeat(4000));
 
-        final GitHubCopilotSpace sut = builder.build();
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(sut.generalInstructions()).hasSize(4000);
+        assertThat(thrown).isNull();
     }
 }

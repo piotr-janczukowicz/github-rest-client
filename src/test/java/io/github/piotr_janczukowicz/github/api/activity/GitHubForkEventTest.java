@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubForkEventTest {
 
     @Test
-    void constructor_shouldThrow_whenForkeeNull() {
+    void constructor_shouldRefuseNull_whenForkeeIsNull() {
         final GitHubForkEventBuilder builder = GitHubForkEventBuilder.builder(ActivityCatalogFixtures.forkEvent())
                 .forkee(null);
 

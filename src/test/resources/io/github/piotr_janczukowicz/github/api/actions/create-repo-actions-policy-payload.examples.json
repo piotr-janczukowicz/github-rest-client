@@ -1,0 +1,24 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1actions~1policies/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Require approved actors",
+        "enforcement": "active",
+        "rules": [
+          {
+            "type": "restrict_actions_actors",
+            "parameters": {
+              "allowed_actors": [
+                {
+                  "id": 1234,
+                  "type": "Team"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

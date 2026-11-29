@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubLiveMigrationDetailsTargetStateTerminalFailureTest {
 
     @Test
-    void constructor_shouldThrow_whenCodeNull() {
+    void constructor_shouldRefuseNull_whenCodeIsNull() {
         final GitHubLiveMigrationDetailsTargetStateTerminalFailureBuilder builder =
                 GitHubLiveMigrationDetailsTargetStateTerminalFailureBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateTerminalFailure())
@@ -22,7 +22,7 @@ class GitHubLiveMigrationDetailsTargetStateTerminalFailureTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenSummaryNull() {
+    void constructor_shouldRefuseNull_whenSummaryIsNull() {
         final GitHubLiveMigrationDetailsTargetStateTerminalFailureBuilder builder =
                 GitHubLiveMigrationDetailsTargetStateTerminalFailureBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateTerminalFailure())

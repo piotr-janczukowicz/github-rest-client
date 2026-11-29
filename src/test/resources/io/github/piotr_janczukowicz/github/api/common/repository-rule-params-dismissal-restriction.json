@@ -1,0 +1,9 @@
+{
+  "allowed_actors": [
+    {
+      "id": 3000000000,
+      "type": "User"
+    }
+  ],
+  "enabled": true
+}

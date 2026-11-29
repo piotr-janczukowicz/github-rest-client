@@ -1,0 +1,21 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1agent-merge/put/requestBody/content/application~1json/examples/fix_ci/value",
+      "json": {
+        "allowed_actions": [
+          "fix_ci"
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1agent-merge/put/requestBody/content/application~1json/examples/multiple_actions/value",
+      "json": {
+        "allowed_actions": [
+          "fix_ci",
+          "resolve_merge_conflicts"
+        ]
+      }
+    }
+  ]
+}

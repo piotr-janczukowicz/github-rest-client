@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1check-suites~1preferences/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "auto_trigger_checks": [
+          {
+            "app_id": 4,
+            "setting": false
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,77 +1,52 @@
 package io.github.piotr_janczukowicz.github.api.dependencygraph;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The package manager of a package rule. */
-@CatalogSchema("components/schemas/enterprise-license-policy-item/properties/packages/items/properties/package_manager")
 @Flavors(GitHubFlavor.GHEC)
 public enum GitHubEnterpriseLicensePolicyItemPackageManager {
-    /** unknown. */
     UNKNOWN("unknown"),
-    /** rubygems. */
     RUBYGEMS("rubygems"),
-    /** npm. */
     NPM("npm"),
-    /** pip. */
     PIP("pip"),
-    /** maven. */
     MAVEN("maven"),
-    /** nuget. */
     NUGET("nuget"),
-    /** composer. */
     COMPOSER("composer"),
-    /** gomod. */
     GOMOD("gomod"),
-    /** rust. */
     RUST("rust"),
-    /** actions. */
     ACTIONS("actions"),
-    /** pub. */
     PUB("pub"),
-    /** swift. */
     SWIFT("swift"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubEnterpriseLicensePolicyItemPackageManager> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubEnterpriseLicensePolicyItemPackageManager> VALUE_INDEX =
             EnumUtils.index(
                     GitHubEnterpriseLicensePolicyItemPackageManager.class,
-                    GitHubEnterpriseLicensePolicyItemPackageManager::wireValue);
+                    GitHubEnterpriseLicensePolicyItemPackageManager::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubEnterpriseLicensePolicyItemPackageManager(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubEnterpriseLicensePolicyItemPackageManager(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the package manager of a package rule from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching constant, or {@link #UNRECOGNIZED} when the value is not known
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubEnterpriseLicensePolicyItemPackageManager fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubEnterpriseLicensePolicyItemPackageManager of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

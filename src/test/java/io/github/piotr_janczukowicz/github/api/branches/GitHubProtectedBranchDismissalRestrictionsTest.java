@@ -1,37 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.branches;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubProtectedBranchDismissalRestrictionsTest {
 
-    @Test
-    void constructor_shouldLeaveAppsNull_whenAppsNull() {
-        final GitHubProtectedBranchDismissalRestrictions restrictions = new GitHubProtectedBranchDismissalRestrictions(
-                List.of(),
-                List.of(),
-                null,
-                "https://api.github.com/repos/o/r/branches/b/protection/dismissal_restrictions",
-                "https://api.github.com/repos/o/r/branches/b/protection/dismissal_restrictions/users",
-                "https://api.github.com/repos/o/r/branches/b/protection/dismissal_restrictions/teams");
-
-        assertThat(restrictions.apps()).isNull();
+    private static GitHubProtectedBranchDismissalRestrictionsBuilder valid() {
+        return GitHubProtectedBranchDismissalRestrictionsBuilder.builder(
+                BranchesCatalogFixtures.protectedBranchDismissalRestrictions());
     }
 
-    @Test
-    void constructor_shouldCopyApps_whenAppsProvided() {
-        final GitHubProtectedBranchDismissalRestrictions restrictions = new GitHubProtectedBranchDismissalRestrictions(
-                List.of(),
-                List.of(),
-                List.of(BranchesCatalogFixtures.integration()),
-                "https://api.github.com/repos/o/r/branches/b/protection/dismissal_restrictions",
-                "https://api.github.com/repos/o/r/branches/b/protection/dismissal_restrictions/users",
-                "https://api.github.com/repos/o/r/branches/b/protection/dismissal_restrictions/teams");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("usersUrl", valid().usersUrl(null)),
+                Arguments.of("teamsUrl", valid().teamsUrl(null)),
+                Arguments.of("users", valid().users(null)),
+                Arguments.of("teams", valid().teams(null)));
+    }
 
-        assertThat(restrictions.apps()).hasSize(1);
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubProtectedBranchDismissalRestrictionsBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

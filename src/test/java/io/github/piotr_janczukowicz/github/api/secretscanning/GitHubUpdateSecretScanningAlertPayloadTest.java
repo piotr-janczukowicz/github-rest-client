@@ -2,12 +2,10 @@ package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.json.OptionalNull;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -15,82 +13,78 @@ import org.junit.jupiter.params.provider.MethodSource;
 @UnitTest
 class GitHubUpdateSecretScanningAlertPayloadTest {
 
-    @Test
-    void constructor_shouldThrow_whenAllOfStateAssigneeAndValidityNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubUpdateSecretScanningAlertPayload(null, null, null, null, null));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("state, assignee or validity must have at least one value present");
+    private static GitHubUpdateSecretScanningAlertPayloadBuilder valid() {
+        return GitHubUpdateSecretScanningAlertPayloadBuilder.builder(
+                SecretScanningCatalogFixtures.updateSecretScanningAlertPayload());
     }
 
-    @Test
-    void constructor_shouldAcceptPayload_whenOnlyStatePresent() {
-        final GitHubUpdateSecretScanningAlertPayload payload =
-                new GitHubUpdateSecretScanningAlertPayload(GitHubSecretScanningAlertState.OPEN, null, null, null, null);
-
-        assertThat(payload.state()).isEqualTo(GitHubSecretScanningAlertState.OPEN);
+    private static Stream<Arguments> unmetRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "no required set is given",
+                        valid().state(null).assignee(null).validity(null),
+                        "at least one of state, assignee or validity is required"),
+                Arguments.of(
+                        "resolution is missing and state is resolved",
+                        valid().state(GitHubSecretScanningAlertState.RESOLVED).resolution(null),
+                        "resolution is required when state is resolved"),
+                Arguments.of(
+                        "resolution is explicitly null and state is resolved",
+                        valid().state(GitHubSecretScanningAlertState.RESOLVED).resolution(OptionalNull.ofNull()),
+                        "resolution is required when state is resolved"));
     }
 
-    @Test
-    void constructor_shouldAcceptPayload_whenOnlyAssigneePresent() {
-        final GitHubUpdateSecretScanningAlertPayload payload =
-                new GitHubUpdateSecretScanningAlertPayload(null, null, null, OptionalNull.of("hubot"), null);
-
-        assertThat(payload.assignee().value()).isEqualTo("hubot");
-    }
-
-    @Test
-    void constructor_shouldAcceptPayload_whenOnlyValidityPresent() {
-        final GitHubUpdateSecretScanningAlertPayload payload = new GitHubUpdateSecretScanningAlertPayload(
-                null, null, null, null, OptionalNull.of(GitHubSecretScanningAlertUpdateValidity.ACTIVE));
-
-        assertThat(payload.validity().value()).isEqualTo(GitHubSecretScanningAlertUpdateValidity.ACTIVE);
-    }
-
-    @Test
-    void constructor_shouldAcceptPayload_whenResolvedWithResolution() {
-        final GitHubUpdateSecretScanningAlertPayload payload = new GitHubUpdateSecretScanningAlertPayload(
-                GitHubSecretScanningAlertState.RESOLVED,
-                GitHubSecretScanningAlertResolution.FALSE_POSITIVE,
-                null,
-                null,
-                null);
-
-        assertSoftly(softly -> {
-            softly.assertThat(payload.state()).isEqualTo(GitHubSecretScanningAlertState.RESOLVED);
-            softly.assertThat(payload.resolution()).isEqualTo(GitHubSecretScanningAlertResolution.FALSE_POSITIVE);
-        });
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNoAnyOfField() {
-        final GitHubUpdateSecretScanningAlertPayloadBuilder builder =
-                GitHubUpdateSecretScanningAlertPayloadBuilder.builder();
-
+    @MethodSource("unmetRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuse_whenARequirementIsNotMet(
+            final String name, final GitHubUpdateSecretScanningAlertPayloadBuilder builder, final String message) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("state, assignee or validity must have at least one value present");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessage(message);
     }
 
-    @ParameterizedTest
-    @MethodSource("invalidConstructors")
-    void constructor_shouldThrow_whenResolvedWithoutResolution(final ConstructorCall call) {
-        final Throwable thrown = catchThrowable(call::run);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("resolution is required");
+    private static Stream<Arguments> metRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "only state is given",
+                        valid().state(GitHubSecretScanningAlertState.OPEN)
+                                .assignee(null)
+                                .validity(null)),
+                Arguments.of(
+                        "only assignee is given",
+                        valid().state(null).assignee(OptionalNull.of("item")).validity(null)),
+                Arguments.of(
+                        "only validity is given",
+                        valid().state(null)
+                                .assignee(null)
+                                .validity(OptionalNull.of(GitHubSecretScanningAlertUpdateValidity.ACTIVE))),
+                Arguments.of(
+                        "assignee is explicitly null",
+                        valid().state(null).assignee(OptionalNull.ofNull()).validity(null)),
+                Arguments.of(
+                        "validity is explicitly null",
+                        valid().state(null).assignee(null).validity(OptionalNull.ofNull())),
+                Arguments.of(
+                        "resolution is given and state is resolved",
+                        valid().state(GitHubSecretScanningAlertState.RESOLVED)
+                                .resolution(OptionalNull.of(GitHubSecretScanningAlertResolution.FALSE_POSITIVE))),
+                Arguments.of(
+                        "resolution is missing and state is another value",
+                        valid().state(GitHubSecretScanningAlertState.OPEN).resolution(null)),
+                Arguments.of(
+                        "resolution is missing and state is null",
+                        valid().assignee(OptionalNull.of("item"))
+                                .validity(null)
+                                .state(null)
+                                .resolution(null)));
     }
 
-    private static Stream<Arguments> invalidConstructors() {
-        return Stream.of(Arguments.of((ConstructorCall) () -> new GitHubUpdateSecretScanningAlertPayload(
-                GitHubSecretScanningAlertState.RESOLVED, null, null, null, null)));
-    }
+    @MethodSource("metRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldAccept_whenRequirementsAreMet(
+            final String name, final GitHubUpdateSecretScanningAlertPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-    @FunctionalInterface
-    interface ConstructorCall {
-        void run();
+        assertThat(thrown).isNull();
     }
 }

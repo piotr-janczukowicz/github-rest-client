@@ -1,52 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The desired state of code scanning default setup. */
-@CatalogSchema("components/schemas/code-scanning-default-setup-update/properties/state")
 public enum GitHubCodeScanningDefaultSetupUpdateState {
     CONFIGURED("configured"),
     NOT_CONFIGURED("not-configured");
 
-    private static final EnumUtils.WireIndex<GitHubCodeScanningDefaultSetupUpdateState> WIRE_INDEX = EnumUtils.index(
-            GitHubCodeScanningDefaultSetupUpdateState.class, GitHubCodeScanningDefaultSetupUpdateState::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCodeScanningDefaultSetupUpdateState> VALUE_INDEX = EnumUtils.index(
+            GitHubCodeScanningDefaultSetupUpdateState.class, GitHubCodeScanningDefaultSetupUpdateState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeScanningDefaultSetupUpdateState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeScanningDefaultSetupUpdateState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves code scanning default setup update state from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodeScanningDefaultSetupUpdateState
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known code scanning default setup update state
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCodeScanningDefaultSetupUpdateState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub code scanning default setup update state: " + value));
+    public static GitHubCodeScanningDefaultSetupUpdateState of(final String value) {
+        return VALUE_INDEX.require(value, "code scanning default setup update state");
     }
 }

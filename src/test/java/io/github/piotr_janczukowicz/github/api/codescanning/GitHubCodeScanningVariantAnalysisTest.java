@@ -4,68 +4,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCodeScanningVariantAnalysisTest {
 
-    @Test
-    void constructor_shouldThrow_whenControllerRepoNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningVariantAnalysisBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningVariantAnalysis())
-                .controllerRepo(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("controllerRepo");
+    private static GitHubCodeScanningVariantAnalysisBuilder valid() {
+        return GitHubCodeScanningVariantAnalysisBuilder.builder(
+                CodeScanningCatalogFixtures.codeScanningVariantAnalysis());
     }
 
-    @Test
-    void constructor_shouldThrow_whenActorNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningVariantAnalysisBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningVariantAnalysis())
-                .actor(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("actor");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("controllerRepo", valid().controllerRepo(null)),
+                Arguments.of("actor", valid().actor(null)),
+                Arguments.of("queryLanguage", valid().queryLanguage(null)),
+                Arguments.of("queryPackUrl", valid().queryPackUrl(null)),
+                Arguments.of("status", valid().status(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenQueryLanguageNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningVariantAnalysisBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningVariantAnalysis())
-                .queryLanguage(null)
-                .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCodeScanningVariantAnalysisBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("queryLanguage");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenQueryPackUrlNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningVariantAnalysisBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningVariantAnalysis())
-                .queryPackUrl(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("queryPackUrl");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenStatusNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningVariantAnalysisBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningVariantAnalysis())
-                .status(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("status");
-    }
-
-    @Test
-    void constructor_shouldLeaveScannedRepositoriesNull_whenNull() {
-        final GitHubCodeScanningVariantAnalysis built = GitHubCodeScanningVariantAnalysisBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningVariantAnalysis())
-                .scannedRepositories(null)
-                .build();
-
-        assertThat(built.scannedRepositories()).isNull();
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

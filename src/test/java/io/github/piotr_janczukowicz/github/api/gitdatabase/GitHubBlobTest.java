@@ -4,53 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubBlobTest {
 
-    @Test
-    void constructor_shouldThrow_whenContentNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBlobBuilder.builder(GitDatabaseCatalogFixtures.blob())
-                .content(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("content");
+    private static GitHubBlobBuilder valid() {
+        return GitHubBlobBuilder.builder(GitDatabaseCatalogFixtures.blob());
     }
 
-    @Test
-    void constructor_shouldThrow_whenEncodingNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBlobBuilder.builder(GitDatabaseCatalogFixtures.blob())
-                .encoding(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("encoding");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("content", valid().content(null)),
+                Arguments.of("encoding", valid().encoding(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("sha", valid().sha(null)),
+                Arguments.of("nodeId", valid().nodeId(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBlobBuilder.builder(GitDatabaseCatalogFixtures.blob())
-                .url(null)
-                .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubBlobBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenShaNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBlobBuilder.builder(GitDatabaseCatalogFixtures.blob())
-                .sha(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("sha");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubBlobBuilder.builder(GitDatabaseCatalogFixtures.blob())
-                .nodeId(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("nodeId");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

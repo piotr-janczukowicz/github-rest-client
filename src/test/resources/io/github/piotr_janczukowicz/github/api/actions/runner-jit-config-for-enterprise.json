@@ -1,0 +1,20 @@
+{
+  "runner": {
+    "id": 3000000000,
+    "runner_group_id": 3000000000,
+    "name": "iMac",
+    "os": "macos",
+    "status": "online",
+    "busy": true,
+    "labels": [
+      {
+        "id": 3000000000,
+        "name": "name",
+        "type": "read-only"
+      }
+    ],
+    "ephemeral": true,
+    "version": "2.323.0"
+  },
+  "encoded_jit_config": "encoded_jit_config"
+}

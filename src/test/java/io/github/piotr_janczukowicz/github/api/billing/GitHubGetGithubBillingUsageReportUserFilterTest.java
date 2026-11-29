@@ -10,16 +10,37 @@ import org.junit.jupiter.api.Test;
 class GitHubGetGithubBillingUsageReportUserFilterTest {
 
     @Test
-    void empty_shouldReturnNoQueryParameters() {
-        assertThat(GitHubGetGithubBillingUsageReportUserFilter.empty().toQueryParameters())
-                .isEmpty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetGithubBillingUsageReportUserFilter filter =
+                GitHubGetGithubBillingUsageReportUserFilterBuilder.builder()
+                        .year(1)
+                        .month(1)
+                        .day(1)
+                        .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("year", "1"), Map.entry("month", "1"), Map.entry("day", "1"));
     }
 
     @Test
-    void toQueryParameters_shouldEncodeEveryField() {
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
         final GitHubGetGithubBillingUsageReportUserFilter filter =
-                BillingCatalogFixtures.getGithubBillingUsageReportUserFilter();
+                GitHubGetGithubBillingUsageReportUserFilterBuilder.builder()
+                        .year(1)
+                        .build();
 
-        assertThat(filter.toQueryParameters()).isEqualTo(Map.of("year", "2026", "month", "8", "day", "1"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("year", "1"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetGithubBillingUsageReportUserFilter filter = GitHubGetGithubBillingUsageReportUserFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

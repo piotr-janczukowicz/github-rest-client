@@ -3,72 +3,119 @@ package io.github.piotr_janczukowicz.github.api.announcementbanners;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.announcementBannersEnterprisesApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubAnnouncementBannersEnterprisesApiIntegrationTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final String PATH = "/enterprises/octo-enterprise/announcement";
-    private static final String BANNER_JSON = "announcement-banner.json";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubAnnouncementBannersEnterprisesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubAnnouncementBannersEnterprisesApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubAnnouncementBannersEnterprisesApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubAnnouncementBannersEnterprisesApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void getAnnouncementBannerForEnterprise_shouldReturnBanner_whenResponseIsOk() throws Exception {
+    void getAnnouncementBannerForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                PATH,
-                okJson(jsonBytes(GitHubAnnouncementBannersEnterprisesApiIntegrationTest.class, BANNER_JSON)));
+                "/enterprises/enterprise/announcement",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubAnnouncementBanner.class, "announcement-banner.json")));
 
-        final GitHubAnnouncementBanner banner;
-        try (final GitHubApiWireMockSupport.AnnouncementBannersEnterprisesApiClient api =
-                announcementBannersEnterprisesApi(HTTP)) {
-            banner = api.api().getAnnouncementBannerForEnterprise(ENTERPRISE);
-        }
+        final GitHubAnnouncementBanner result = call(api -> api.getAnnouncementBannerForEnterprise("enterprise"));
 
-        assertThat(banner).isEqualTo(AnnouncementBannersCatalogFixtures.announcementBanner());
-        HTTP.verifyRequested(GET, PATH);
+        assertThat(result).isEqualTo(AnnouncementBannersCatalogFixtures.announcementBanner());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/announcement");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/announcement");
     }
 
     @Test
-    void setAnnouncementBannerForEnterprise_shouldReturnBanner_whenResponseIsOk() throws Exception {
+    void getAnnouncementBannerForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/announcement", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAnnouncementBannersEnterprisesApi, Object> request =
+                api -> api.getAnnouncementBannerForEnterprise("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/announcement");
+    }
+
+    @Test
+    void setAnnouncementBannerForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PATCH,
-                PATH,
-                okJson(jsonBytes(GitHubAnnouncementBannersEnterprisesApiIntegrationTest.class, BANNER_JSON)));
-        final GitHubAnnouncement payload = AnnouncementBannersCatalogFixtures.announcement();
+                "/enterprises/enterprise/announcement",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubAnnouncementBanner.class, "announcement-banner.json")));
 
-        final GitHubAnnouncementBanner banner;
-        try (final GitHubApiWireMockSupport.AnnouncementBannersEnterprisesApiClient api =
-                announcementBannersEnterprisesApi(HTTP)) {
-            banner = api.api().setAnnouncementBannerForEnterprise(ENTERPRISE, payload);
-        }
+        final GitHubAnnouncementBanner result =
+                call(api -> api.setAnnouncementBannerForEnterprise("enterprise", CommonCatalogFixtures.announcement()));
 
-        assertThat(banner).isEqualTo(AnnouncementBannersCatalogFixtures.announcementBanner());
-        HTTP.verifyRequested(PATCH, PATH);
+        assertThat(result).isEqualTo(AnnouncementBannersCatalogFixtures.announcementBanner());
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/announcement");
+        HTTP.verifyBody(
+                PATCH,
+                "/enterprises/enterprise/announcement",
+                GitHubApiStubSupport.json(CommonCatalogFixtures.announcement()));
+        HTTP.verifyHeader(PATCH, "/enterprises/enterprise/announcement", "Content-Type", "application/json");
     }
 
     @Test
-    void removeAnnouncementBannerForEnterprise_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, PATH, noContent());
+    void setAnnouncementBannerForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/enterprises/enterprise/announcement", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAnnouncementBannersEnterprisesApi, Object> request =
+                api -> api.setAnnouncementBannerForEnterprise("enterprise", CommonCatalogFixtures.announcement());
 
-        try (final GitHubApiWireMockSupport.AnnouncementBannersEnterprisesApiClient api =
-                announcementBannersEnterprisesApi(HTTP)) {
-            api.api().removeAnnouncementBannerForEnterprise(ENTERPRISE);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/enterprises/enterprise/announcement");
+    }
+
+    @Test
+    void removeAnnouncementBannerForEnterprise_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/enterprises/enterprise/announcement", GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeAnnouncementBannerForEnterprise("enterprise"));
+
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/announcement");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/announcement");
+    }
+
+    @Test
+    void removeAnnouncementBannerForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/enterprises/enterprise/announcement", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAnnouncementBannersEnterprisesApi> request =
+                api -> api.removeAnnouncementBannerForEnterprise("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/announcement");
     }
 }

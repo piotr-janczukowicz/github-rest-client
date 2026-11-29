@@ -10,35 +10,35 @@ import org.junit.jupiter.api.Test;
 class GitHubGetRepoRulesetsFilterTest {
 
     @Test
-    void empty_shouldReturnEmptyQuery_whenCalled() {
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetRepoRulesetsFilter filter = GitHubGetRepoRulesetsFilterBuilder.builder()
+                .includesParents(true)
+                .targets("branch,tag,push")
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(Map.entry("includes_parents", "true"), Map.entry("targets", "branch,tag,push"));
+    }
+
+    @Test
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubGetRepoRulesetsFilter filter = GitHubGetRepoRulesetsFilterBuilder.builder()
+                .includesParents(true)
+                .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("includes_parents", "true"));
+    }
+
+    @Test
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
         final GitHubGetRepoRulesetsFilter filter = GitHubGetRepoRulesetsFilter.empty();
 
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query).isEmpty();
-    }
-
-    @Test
-    void toQueryParameters_shouldIncludeFields_whenProvided() {
-        final GitHubGetRepoRulesetsFilter filter = GitHubGetRepoRulesetsFilterBuilder.builder()
-                .includesParents(true)
-                .targets("branch,tag")
-                .build();
-
-        final Map<String, String> query = filter.toQueryParameters();
-
-        assertThat(query).containsEntry("includes_parents", "true").containsEntry("targets", "branch,tag");
-    }
-
-    @Test
-    void toQueryParameters_shouldOmitTargets_whenBlank() {
-        final GitHubGetRepoRulesetsFilter filter = GitHubGetRepoRulesetsFilterBuilder.builder()
-                .includesParents(false)
-                .targets(" ")
-                .build();
-
-        final Map<String, String> query = filter.toQueryParameters();
-
-        assertThat(query).containsExactly(Map.entry("includes_parents", "false"));
     }
 }

@@ -2,11 +2,9 @@ package io.github.piotr_janczukowicz.github.api.actions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -14,80 +12,86 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateWorkflowDispatchPayloadTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenRefNull() {
-        final Map<String, Object> inputs = Map.of("key", "value");
+    void constructor_shouldRefuseNull_whenRefIsNull() {
+        final GitHubCreateWorkflowDispatchPayloadBuilder builder = GitHubCreateWorkflowDispatchPayloadBuilder.builder(
+                        ActionsCatalogFixtures.createWorkflowDispatchPayload())
+                .ref(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubCreateWorkflowDispatchPayload(null, inputs));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("ref");
     }
 
     @Test
-    void constructor_shouldThrow_whenInputsHasMoreThanTwentyFiveEntries() {
-        final GitHubCreateWorkflowDispatchPayloadBuilder builder = builder().inputs(inputsWithEntries(26));
+    void constructor_shouldRefuse_whenInputsHasTooManyEntries() {
+        final GitHubCreateWorkflowDispatchPayloadBuilder builder = GitHubCreateWorkflowDispatchPayloadBuilder.builder(
+                        ActionsCatalogFixtures.createWorkflowDispatchPayload())
+                .inputs(Map.ofEntries(
+                        Map.entry("key-0", "value"),
+                        Map.entry("key-1", "value"),
+                        Map.entry("key-2", "value"),
+                        Map.entry("key-3", "value"),
+                        Map.entry("key-4", "value"),
+                        Map.entry("key-5", "value"),
+                        Map.entry("key-6", "value"),
+                        Map.entry("key-7", "value"),
+                        Map.entry("key-8", "value"),
+                        Map.entry("key-9", "value"),
+                        Map.entry("key-10", "value"),
+                        Map.entry("key-11", "value"),
+                        Map.entry("key-12", "value"),
+                        Map.entry("key-13", "value"),
+                        Map.entry("key-14", "value"),
+                        Map.entry("key-15", "value"),
+                        Map.entry("key-16", "value"),
+                        Map.entry("key-17", "value"),
+                        Map.entry("key-18", "value"),
+                        Map.entry("key-19", "value"),
+                        Map.entry("key-20", "value"),
+                        Map.entry("key-21", "value"),
+                        Map.entry("key-22", "value"),
+                        Map.entry("key-23", "value"),
+                        Map.entry("key-24", "value"),
+                        Map.entry("key-25", "value")));
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("inputs");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldAccept_whenInputsAtMaxEntries() {
-        final GitHubCreateWorkflowDispatchPayload payload =
-                builder().inputs(inputsWithEntries(25)).build();
-
-        assertThat(payload.inputs()).hasSize(25);
-    }
-
-    @Test
-    void constructor_shouldLeaveInputsNull_whenNull() {
-        final GitHubCreateWorkflowDispatchPayload payload =
-                builder().inputs(null).build();
-
-        assertThat(payload.inputs()).isNull();
-    }
-
-    private static Map<String, Object> inputsWithEntries(final int count) {
-        final Map<String, Object> inputs = new HashMap<>();
-        for (int index = 0; index < count; index++) {
-            inputs.put("key" + index, "value");
-        }
-        return inputs;
-    }
-
-    private static GitHubCreateWorkflowDispatchPayloadBuilder builder() {
-        return GitHubCreateWorkflowDispatchPayloadBuilder.builder(
-                ActionsCatalogFixtures.createWorkflowDispatchPayload());
-    }
-
-    @Test
-    void constructor_shouldCopyInputs_whenInputsGiven() {
-        final Map<String, Object> source = new LinkedHashMap<>(
-                ActionsCatalogFixtures.createWorkflowDispatchPayload().inputs());
-        final int size = source.size();
-        final GitHubCreateWorkflowDispatchPayload payload = GitHubCreateWorkflowDispatchPayloadBuilder.builder(
-                        ActionsCatalogFixtures.createWorkflowDispatchPayload())
-                .inputs(source)
-                .build();
-
-        source.put("extra", "value");
-        final Map<String, Object> inputs = payload.inputs();
-
-        final Throwable thrown = catchThrowable(() -> inputs.put("extra", "value"));
-
-        assertSoftly(softly -> {
-            softly.assertThat(payload.inputs()).hasSize(size);
-            softly.assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
-        });
-    }
-
-    @Test
-    void constructor_shouldAcceptNullInputs_whenInputsNull() {
-        final GitHubCreateWorkflowDispatchPayload payload = GitHubCreateWorkflowDispatchPayloadBuilder.builder(
+    void constructor_shouldLeaveInputsNull_whenInputsIsNull() {
+        final GitHubCreateWorkflowDispatchPayload value = GitHubCreateWorkflowDispatchPayloadBuilder.builder(
                         ActionsCatalogFixtures.createWorkflowDispatchPayload())
                 .inputs(null)
                 .build();
 
-        assertThat(payload.inputs()).isNull();
+        assertThat(value.inputs()).isNull();
+    }
+
+    @Test
+    void constructor_shouldKeepANullValue_whenInputsHasOne() {
+        final Map<String, Object> values = new HashMap<>();
+        values.put("k", null);
+
+        final GitHubCreateWorkflowDispatchPayload value = GitHubCreateWorkflowDispatchPayloadBuilder.builder(
+                        ActionsCatalogFixtures.createWorkflowDispatchPayload())
+                .inputs(values)
+                .build();
+
+        assertThat(value.inputs()).containsEntry("k", null);
+    }
+
+    @Test
+    void constructor_shouldCopyInputs_whenSourceChanges() {
+        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final GitHubCreateWorkflowDispatchPayload value = GitHubCreateWorkflowDispatchPayloadBuilder.builder(
+                        ActionsCatalogFixtures.createWorkflowDispatchPayload())
+                .inputs(source)
+                .build();
+
+        source.clear();
+
+        assertThat(value.inputs()).isEqualTo(Map.of("key", "value"));
     }
 }

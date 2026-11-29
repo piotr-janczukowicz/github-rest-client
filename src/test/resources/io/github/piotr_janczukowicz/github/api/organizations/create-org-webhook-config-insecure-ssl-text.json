@@ -1,0 +1,8 @@
+{
+  "url": "https://example.com/webhook",
+  "content_type": "\"json\"",
+  "secret": "\"********\"",
+  "insecure_ssl": "text",
+  "username": "\"kdaigle\"",
+  "password": "\"password\""
+}

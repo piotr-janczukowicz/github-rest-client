@@ -1,8 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.branches;
 
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -10,30 +11,44 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateBranchProtectionBypassPullRequestAllowancesTest {
 
     @Test
-    void constructor_shouldLeaveListsNull_whenListsNull() {
-        final GitHubUpdateBranchProtectionBypassPullRequestAllowances payload =
-                new GitHubUpdateBranchProtectionBypassPullRequestAllowances(null, null, null);
+    void constructor_shouldCopyUsers_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubUpdateBranchProtectionBypassPullRequestAllowances value =
+                GitHubUpdateBranchProtectionBypassPullRequestAllowancesBuilder.builder(
+                                BranchesCatalogFixtures.updateBranchProtectionBypassPullRequestAllowances())
+                        .users(source)
+                        .build();
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.users()).isNull();
-            softly.assertThat(payload.teams()).isNull();
-            softly.assertThat(payload.apps()).isNull();
-        });
+        source.clear();
+
+        assertThat(value.users()).isEqualTo(List.of("item-0"));
     }
 
     @Test
-    void constructor_shouldCopyLists_whenListsProvided() {
-        final GitHubUpdateBranchProtectionBypassPullRequestAllowances payload =
-                GitHubUpdateBranchProtectionBypassPullRequestAllowancesBuilder.builder()
-                        .users(List.of("octocat"))
-                        .teams(List.of("justice-league"))
-                        .apps(List.of("octoapp"))
+    void constructor_shouldCopyTeams_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubUpdateBranchProtectionBypassPullRequestAllowances value =
+                GitHubUpdateBranchProtectionBypassPullRequestAllowancesBuilder.builder(
+                                BranchesCatalogFixtures.updateBranchProtectionBypassPullRequestAllowances())
+                        .teams(source)
                         .build();
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.users()).containsExactly("octocat");
-            softly.assertThat(payload.teams()).containsExactly("justice-league");
-            softly.assertThat(payload.apps()).containsExactly("octoapp");
-        });
+        source.clear();
+
+        assertThat(value.teams()).isEqualTo(List.of("item-0"));
+    }
+
+    @Test
+    void constructor_shouldCopyApps_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubUpdateBranchProtectionBypassPullRequestAllowances value =
+                GitHubUpdateBranchProtectionBypassPullRequestAllowancesBuilder.builder(
+                                BranchesCatalogFixtures.updateBranchProtectionBypassPullRequestAllowances())
+                        .apps(source)
+                        .build();
+
+        source.clear();
+
+        assertThat(value.apps()).isEqualTo(List.of("item-0"));
     }
 }

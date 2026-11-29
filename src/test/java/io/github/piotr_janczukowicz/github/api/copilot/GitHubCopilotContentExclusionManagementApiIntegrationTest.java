@@ -1,107 +1,146 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.copilotApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiSamples;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubCopilotContentExclusionManagementApiIntegrationTest {
 
-    private static final String CONTENT_EXCLUSION = "/orgs/octo-org/copilot/content_exclusion";
-
-    private static final String ENTERPRISE_CONTENT_EXCLUSION = "/enterprises/octo-enterprise/copilot/content_exclusion";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void getForOrganization_shouldReturnDetails_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                CONTENT_EXCLUSION,
-                okJson(jsonBytes(
-                        GitHubCopilotContentExclusionManagementApiIntegrationTest.class,
-                        "copilot-organization-content-exclusion-details.json")));
-
-        final GitHubCopilotOrganizationContentExclusionDetails details;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            details = copilot.api().contentExclusionManagement().getForOrganization("octo-org");
+    private static <R> R call(final IoFunction<GitHubCopilotContentExclusionManagementApi, R> request)
+            throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubCopilotContentExclusionManagementApi(GitHubCaller.of(client)));
         }
-
-        assertThat(details).isEqualTo(CopilotCatalogFixtures.copilotOrganizationContentExclusionDetails());
-        HTTP.verifyRequested(GET, CONTENT_EXCLUSION);
     }
 
     @Test
-    void updateForOrganization_shouldSendPayload_whenResponseIsOk() throws Exception {
+    void copilotContentExclusionForOrganization_shouldReturnTheValuesByName_whenResponseIsOk() throws Exception {
+        HTTP.stub(GET, "/orgs/org/copilot/content_exclusion", GitHubApiStubSupport.okJson("{\"alpha\":[\"x\"]}"));
+
+        final Map<String, List<String>> result = call(api -> api.copilotContentExclusionForOrganization("org"));
+
+        assertThat(result).isEqualTo(Map.of("alpha", List.of("x")));
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/content_exclusion");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/copilot/content_exclusion");
+    }
+
+    @Test
+    void copilotContentExclusionForOrganization_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/copilot/content_exclusion", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotContentExclusionManagementApi, Object> request =
+                api -> api.copilotContentExclusionForOrganization("org");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/copilot/content_exclusion");
+    }
+
+    @Test
+    void setCopilotContentExclusionForOrganization_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                CONTENT_EXCLUSION,
-                okJson(jsonBytes(
-                        GitHubCopilotContentExclusionManagementApiIntegrationTest.class,
+                "/orgs/org/copilot/content_exclusion",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubSetCopilotContentExclusionForOrganizationResponse.class,
                         "set-copilot-content-exclusion-for-organization-response.json")));
-        final GitHubSetCopilotContentExclusionForOrganizationPayload payload =
-                CopilotCatalogFixtures.setCopilotContentExclusionForOrganizationPayload();
 
-        final GitHubSetCopilotContentExclusionForOrganizationResponse response;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            response = copilot.api().contentExclusionManagement().updateForOrganization("octo-org", payload);
-        }
+        final GitHubSetCopilotContentExclusionForOrganizationResponse result =
+                call(api -> api.setCopilotContentExclusionForOrganization(
+                        "org", Map.of("alpha", List.of(GitHubApiSamples.gitHubCopilotContentExclusionRule()))));
 
-        assertThat(response).isEqualTo(CopilotCatalogFixtures.setCopilotContentExclusionForOrganizationResponse());
-        HTTP.verifyRequested(PUT, CONTENT_EXCLUSION);
-        HTTP.verifyHeader(PUT, CONTENT_EXCLUSION, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, CONTENT_EXCLUSION, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CopilotCatalogFixtures.setCopilotContentExclusionForOrganizationResponse());
+        HTTP.verifyRequested(PUT, "/orgs/org/copilot/content_exclusion");
     }
 
     @Test
-    void getForEnterprise_shouldReturnRules_whenResponseIsOk() throws Exception {
+    void setCopilotContentExclusionForOrganization_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/copilot/content_exclusion", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotContentExclusionManagementApi, Object> request =
+                api -> api.setCopilotContentExclusionForOrganization(
+                        "org", Map.of("alpha", List.of(GitHubApiSamples.gitHubCopilotContentExclusionRule())));
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/copilot/content_exclusion");
+    }
+
+    @Test
+    void copilotContentExclusionForEnterprise_shouldReturnTheValuesByName_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ENTERPRISE_CONTENT_EXCLUSION,
-                okJson(jsonBytes(
-                        GitHubCopilotContentExclusionManagementApiIntegrationTest.class,
-                        "copilot-enterprise-content-exclusion-details.json")));
+                "/enterprises/enterprise/copilot/content_exclusion",
+                GitHubApiStubSupport.okJson("{\"alpha\":[\"x\"]}"));
 
-        final GitHubCopilotEnterpriseContentExclusionDetails details;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            details = copilot.api().contentExclusionManagement().getForEnterprise("octo-enterprise");
-        }
+        final Map<String, List<String>> result = call(api -> api.copilotContentExclusionForEnterprise("enterprise"));
 
-        assertThat(details).isEqualTo(CopilotCatalogFixtures.copilotEnterpriseContentExclusionDetails());
-        HTTP.verifyRequested(GET, ENTERPRISE_CONTENT_EXCLUSION);
+        assertThat(result).isEqualTo(Map.of("alpha", List.of("x")));
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/content_exclusion");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/copilot/content_exclusion");
     }
 
     @Test
-    void updateForEnterprise_shouldPutPayload_whenResponseIsOk() throws Exception {
+    void copilotContentExclusionForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/copilot/content_exclusion", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotContentExclusionManagementApi, Object> request =
+                api -> api.copilotContentExclusionForEnterprise("enterprise");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/copilot/content_exclusion");
+    }
+
+    @Test
+    void setCopilotContentExclusionForEnterprise_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 PUT,
-                ENTERPRISE_CONTENT_EXCLUSION,
-                okJson(jsonBytes(
-                        GitHubCopilotContentExclusionManagementApiIntegrationTest.class,
+                "/enterprises/enterprise/copilot/content_exclusion",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubSetCopilotContentExclusionForEnterpriseResponse.class,
                         "set-copilot-content-exclusion-for-enterprise-response.json")));
-        final GitHubSetCopilotContentExclusionForEnterprisePayload payload =
-                CopilotCatalogFixtures.setCopilotContentExclusionForEnterprisePayload();
 
-        final GitHubSetCopilotContentExclusionForEnterpriseResponse response;
-        try (final GitHubApiWireMockSupport.CopilotApiClient copilot = copilotApi(HTTP)) {
-            response = copilot.api().contentExclusionManagement().updateForEnterprise("octo-enterprise", payload);
-        }
+        final GitHubSetCopilotContentExclusionForEnterpriseResponse result =
+                call(api -> api.setCopilotContentExclusionForEnterprise(
+                        "enterprise",
+                        Map.of("alpha", List.of(GitHubApiSamples.gitHubCopilotEnterpriseContentExclusionRule()))));
 
-        assertThat(response).isEqualTo(CopilotCatalogFixtures.setCopilotContentExclusionForEnterpriseResponse());
-        HTTP.verifyRequested(PUT, ENTERPRISE_CONTENT_EXCLUSION);
-        HTTP.verifyBody(PUT, ENTERPRISE_CONTENT_EXCLUSION, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(CopilotCatalogFixtures.setCopilotContentExclusionForEnterpriseResponse());
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/copilot/content_exclusion");
+    }
+
+    @Test
+    void setCopilotContentExclusionForEnterprise_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/enterprises/enterprise/copilot/content_exclusion", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCopilotContentExclusionManagementApi, Object> request =
+                api -> api.setCopilotContentExclusionForEnterprise(
+                        "enterprise",
+                        Map.of("alpha", List.of(GitHubApiSamples.gitHubCopilotEnterpriseContentExclusionRule())));
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/copilot/content_exclusion");
     }
 }

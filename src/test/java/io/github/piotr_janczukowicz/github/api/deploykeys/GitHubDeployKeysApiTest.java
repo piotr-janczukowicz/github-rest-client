@@ -5,131 +5,219 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubDeployKeysApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int KEY_ID = 1;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubDeployKeysApi api() {
+        return new GitHubDeployKeysApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubDeployKeysApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listDeployKeys_shouldReturnDeployKeys_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("deploy-key.json") + "]"));
+    void listDeployKeys_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubDeployKey.class, "deploy-key.json") + "]"));
 
-        final GitHubPage<GitHubDeployKey> page = api().listDeployKeys(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final GitHubPage<GitHubDeployKey> page = api().listDeployKeys("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(DeployKeysCatalogFixtures.deployKey());
-            softly.assertThat(page.totalCount()).isNull();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/keys?page=1&"
-                            + TestClients.perPageQuery());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/keys");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void createDeployKey_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("deploy-key.json")));
-        final GitHubDeployKey deployKey =
-                api().createDeployKey(OWNER, REPO, DeployKeysCatalogFixtures.createDeployKeyPayload());
-        final HttpRequest request = captureSingleRequest();
+    void listDeployKeys_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubDeployKey.class, "deploy-key.json") + "]"));
+
+        final GitHubPage<GitHubDeployKey> page = api().listDeployKeys("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(deployKey).isEqualTo(DeployKeysCatalogFixtures.deployKey());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/Hello-World/keys");
+            softly.assertThat(page.items()).containsExactly(DeployKeysCatalogFixtures.deployKey());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/keys");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
     @Test
-    void getDeployKey_shouldReturnDeployKey_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("deploy-key.json")));
+    void listDeployKeys_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubDeployKeysApi api = api();
 
-        final Optional<GitHubDeployKey> deployKey = api().getDeployKey(OWNER, REPO, KEY_ID);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api.listDeployKeys("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listDeployKeys_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubDeployKeysApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listDeployKeys("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listDeployKeys_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeployKeysApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listDeployKeys(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createDeployKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubDeployKey.class, "deploy-key.json")));
+
+        final GitHubDeployKey result =
+                api().createDeployKey("owner", "repo", DeployKeysCatalogFixtures.createDeployKeyPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(deployKey).contains(DeployKeysCatalogFixtures.deployKey());
-            softly.assertThat(requestUri).hasToString("https://api.github.com/repos/octocat/Hello-World/keys/1");
+            softly.assertThat(result).isEqualTo(DeployKeysCatalogFixtures.deployKey());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /repos/owner/repo/keys");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"title\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createDeployKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().createDeployKey("owner", "repo", DeployKeysCatalogFixtures.createDeployKeyPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createDeployKey_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubDeployKeysApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createDeployKey("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createDeployKey_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeployKeysApi api = api();
+        final GitHubCreateDeployKeyPayload payload = DeployKeysCatalogFixtures.createDeployKeyPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createDeployKey(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getDeployKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubDeployKey.class, "deploy-key.json")));
+
+        final Optional<GitHubDeployKey> result = api().getDeployKey("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(DeployKeysCatalogFixtures.deployKey());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/keys/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getDeployKey_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubDeployKey> deployKey = api().getDeployKey(OWNER, REPO, KEY_ID);
+        final Optional<GitHubDeployKey> result = api().getDeployKey("owner", "repo", 3_000_000_000L);
 
-        assertThat(deployKey).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getDeployKey_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeployKeysApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getDeployKey(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteDeployKey_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteDeployKey_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().deleteDeployKey(OWNER, REPO, KEY_ID);
-        final HttpRequest request = captureSingleRequest();
+        api().deleteDeployKey("owner", "repo", 3_000_000_000L);
 
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/Hello-World/keys/1");
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /repos/owner/repo/keys/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void getDeployKey_shouldPutLongIdInPath_whenIdExceedsIntRange() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("deploy-key.json")));
+    void deleteDeployKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().getDeployKey(OWNER, REPO, 3_000_000_000L);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().deleteDeployKey("owner", "repo", 3_000_000_000L));
 
-        assertThat(requestUri).hasToString("https://api.github.com/repos/octocat/Hello-World/keys/3000000000");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private GitHubDeployKeysApi api() {
-        return new GitHubDeployKeysApi(TestClients.caller(transport));
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteDeployKey_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDeployKeysApi api = api();
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubDeployKeysApiTest.class, fileName);
-    }
+        final Throwable thrown = catchThrowable(() -> api.deleteDeployKey(value, "repo", 3_000_000_000L));
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

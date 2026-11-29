@@ -3,35 +3,33 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubCustomPropertyValue;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubOrgRepoCustomPropertyValuesTest {
 
-    @Test
-    void constructor_shouldThrow_whenRepositoryNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubOrgRepoCustomPropertyValues(
-                1L, null, "octocat/Hello-World", List.of(GitHubCustomPropertyValue.of("team", "core"))));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repositoryName");
+    private static GitHubOrgRepoCustomPropertyValuesBuilder valid() {
+        return GitHubOrgRepoCustomPropertyValuesBuilder.builder(
+                OrganizationsCatalogFixtures.orgRepoCustomPropertyValues());
     }
 
-    @Test
-    void constructor_shouldThrow_whenRepositoryFullNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubOrgRepoCustomPropertyValues(
-                1L, "Hello-World", null, List.of(GitHubCustomPropertyValue.of("team", "core"))));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repositoryFullName");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("repositoryName", valid().repositoryName(null)),
+                Arguments.of("repositoryFullName", valid().repositoryFullName(null)),
+                Arguments.of("properties", valid().properties(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenPropertiesNull() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubOrgRepoCustomPropertyValues(1L, "Hello-World", "octocat/Hello-World", null));
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubOrgRepoCustomPropertyValuesBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("properties");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

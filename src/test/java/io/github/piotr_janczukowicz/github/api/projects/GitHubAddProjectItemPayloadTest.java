@@ -2,107 +2,103 @@ package io.github.piotr_janczukowicz.github.api.projects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubAddProjectItemPayloadTest {
 
     @Test
-    void byId_shouldCreatePayload_whenCalled() {
-        final GitHubAddProjectItemPayload payload =
-                GitHubAddProjectItemPayload.byId(GitHubProjectItemContentType.ISSUE, 3L);
+    void constructor_shouldRefuseNull_whenTypeIsNull() {
+        final GitHubAddProjectItemPayloadBuilder builder = GitHubAddProjectItemPayloadBuilder.builder(
+                        ProjectsCatalogFixtures.addProjectItemPayload())
+                .type(null);
 
-        assertSoftly(softly -> {
-            softly.assertThat(payload.type()).isEqualTo(GitHubProjectItemContentType.ISSUE);
-            softly.assertThat(payload.id()).isEqualTo(3L);
-            softly.assertThat(payload.owner()).isNull();
-        });
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
     }
 
-    @Test
-    void byRepository_shouldCreatePayload_whenCalled() {
-        final GitHubAddProjectItemPayload payload = GitHubAddProjectItemPayload.byRepository(
-                GitHubProjectItemContentType.PULL_REQUEST, "octocat", "hello-world", 123);
-
-        assertSoftly(softly -> {
-            softly.assertThat(payload.owner()).isEqualTo("octocat");
-            softly.assertThat(payload.repo()).isEqualTo("hello-world");
-            softly.assertThat(payload.number()).isEqualTo(123);
-        });
+    private static GitHubAddProjectItemPayloadBuilder valid() {
+        return GitHubAddProjectItemPayloadBuilder.builder(ProjectsCatalogFixtures.addProjectItemPayload());
     }
 
-    @Test
-    void constructor_shouldThrow_whenTypeAndIdAndRepositoryBothSet() {
-        final Throwable thrown = catchThrowable(() ->
-                new GitHubAddProjectItemPayload(GitHubProjectItemContentType.ISSUE, 3L, "octocat", "hello-world", 42));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("exactly one");
+    private static Stream<Arguments> unmetRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "no required set is given",
+                        valid().id(null).owner(null).repo(null).number(null),
+                        "exactly one of id or (owner and repo and number) is required"),
+                Arguments.of(
+                        "repo is missing from owner and repo and number",
+                        valid().id(null).owner("item").repo(null).number(null),
+                        "exactly one of id or (owner and repo and number) is required"),
+                Arguments.of(
+                        "repo is missing from owner and repo and number and id is given",
+                        valid().id(3_000_000_000L).owner("item").repo(null).number(null),
+                        "owner, repo and number must all be given or all be null"),
+                Arguments.of(
+                        "number is missing from owner and repo and number",
+                        valid().id(null).owner("item").repo("item").number(null),
+                        "exactly one of id or (owner and repo and number) is required"),
+                Arguments.of(
+                        "number is missing from owner and repo and number and id is given",
+                        valid().id(3_000_000_000L).owner("item").repo("item").number(null),
+                        "owner, repo and number must all be given or all be null"),
+                Arguments.of(
+                        "id and owner and repo and number are given",
+                        valid().id(3_000_000_000L).owner("item").repo("item").number(1),
+                        "exactly one of id or (owner and repo and number) is required"),
+                Arguments.of(
+                        "owner is missing from owner repo number",
+                        valid().id(3_000_000_000L).owner(null).repo("item").number(1),
+                        "owner, repo and number must all be given or all be null"),
+                Arguments.of(
+                        "repo is missing from owner repo number",
+                        valid().id(3_000_000_000L).owner("item").repo(null).number(1),
+                        "owner, repo and number must all be given or all be null"),
+                Arguments.of(
+                        "number is missing from owner repo number",
+                        valid().id(3_000_000_000L).owner("item").repo("item").number(null),
+                        "owner, repo and number must all be given or all be null"));
     }
 
-    @Test
-    void constructor_shouldThrow_whenTypeIsUnknown() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubAddProjectItemPayload.byId(GitHubProjectItemContentType.UNRECOGNIZED, 1L));
+    @MethodSource("unmetRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuse_whenARequirementIsNotMet(
+            final String name, final GitHubAddProjectItemPayloadBuilder builder, final String message) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("type");
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessage(message);
     }
 
-    @Test
-    void constructor_shouldThrow_whenTypeIsDraftIssue() {
-        final Throwable thrown =
-                catchThrowable(() -> GitHubAddProjectItemPayload.byId(GitHubProjectItemContentType.DRAFT_ISSUE, 1L));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("type");
+    private static Stream<Arguments> metRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "only id is given",
+                        valid().id(3_000_000_000L).owner(null).repo(null).number(null)),
+                Arguments.of(
+                        "only owner and repo and number are given",
+                        valid().id(null).owner("item").repo("item").number(1)),
+                Arguments.of(
+                        "none of owner repo number is given",
+                        valid().id(3_000_000_000L).owner(null).repo(null).number(null)),
+                Arguments.of(
+                        "owner repo number are given",
+                        valid().id(null).owner("item").repo("item").number(1)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenNeitherIdNorRepositorySet() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubAddProjectItemPayload(GitHubProjectItemContentType.ISSUE, null, null, null, null));
+    @MethodSource("metRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldAccept_whenRequirementsAreMet(
+            final String name, final GitHubAddProjectItemPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("exactly one");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenRepositoryOwnerNull() {
-        final Throwable thrown = catchThrowable(() ->
-                new GitHubAddProjectItemPayload(GitHubProjectItemContentType.ISSUE, null, null, "hello-world", 1));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("owner");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenRepositoryRepoNull() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubAddProjectItemPayload(GitHubProjectItemContentType.ISSUE, null, "octocat", null, 1));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("repo");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenRepositoryNumberNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubAddProjectItemPayload(
-                GitHubProjectItemContentType.ISSUE, null, "octocat", "hello-world", null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("number");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenOnlyNumberSet() {
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubAddProjectItemPayload(GitHubProjectItemContentType.ISSUE, null, null, null, 1));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("owner");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenOnlyRepoSet() {
-        final Throwable thrown = catchThrowable(() ->
-                new GitHubAddProjectItemPayload(GitHubProjectItemContentType.ISSUE, null, null, "hello-world", null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("owner");
+        assertThat(thrown).isNull();
     }
 }

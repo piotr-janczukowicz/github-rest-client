@@ -1,4 +1,4 @@
 {
-  "ref": "main",
-  "devcontainer_path": ".devcontainer/devcontainer.json"
+  "ref": "master",
+  "devcontainer_path": ".devcontainer/example/devcontainer.json"
 }

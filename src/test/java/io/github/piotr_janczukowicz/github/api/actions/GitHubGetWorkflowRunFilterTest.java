@@ -10,20 +10,22 @@ import org.junit.jupiter.api.Test;
 class GitHubGetWorkflowRunFilterTest {
 
     @Test
-    void empty_shouldReturnFilterWithoutQueryParameters() {
-        final GitHubGetWorkflowRunFilter sut = GitHubGetWorkflowRunFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetWorkflowRunFilter filter = GitHubGetWorkflowRunFilterBuilder.builder()
+                .excludePullRequests(true)
+                .build();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).isEmpty();
+        assertThat(query).containsExactly(Map.entry("exclude_pull_requests", "true"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeExcludePullRequests_whenSet() {
-        final GitHubGetWorkflowRunFilter sut = new GitHubGetWorkflowRunFilter(true);
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetWorkflowRunFilter filter = GitHubGetWorkflowRunFilter.empty();
 
-        final Map<String, String> query = sut.toQueryParameters();
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(query).containsExactlyEntriesOf(Map.of("exclude_pull_requests", "true"));
+        assertThat(query).isEmpty();
     }
 }

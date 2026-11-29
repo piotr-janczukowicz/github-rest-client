@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/hovercard/value",
+      "json": {
+        "contexts": [
+          {
+            "message": "Owns this repository",
+            "octicon": "repo"
+          }
+        ]
+      }
+    }
+  ]
+}

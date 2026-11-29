@@ -1,20 +1,34 @@
 package io.github.piotr_janczukowicz.github.api.teams;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubExternalGroupMemberTest {
 
-    @Test
-    void externalGroupMember_shouldExposeComponents_whenBuiltFromFixture() {
-        final GitHubExternalGroupMember value = TeamCatalogFixtures.externalGroupMember();
+    private static GitHubExternalGroupMemberBuilder valid() {
+        return GitHubExternalGroupMemberBuilder.builder(TeamsCatalogFixtures.externalGroupMember());
+    }
 
-        assertThat(value.memberId()).isEqualTo(1L);
-        assertThat(value.memberLogin()).isEqualTo("mona-lisa_eocsaxrs");
-        assertThat(value.memberName()).isEqualTo("Mona Lisa");
-        assertThat(value.memberEmail()).isEqualTo("mona_lisa@github.com");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("memberLogin", valid().memberLogin(null)),
+                Arguments.of("memberName", valid().memberName(null)),
+                Arguments.of("memberEmail", valid().memberEmail(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubExternalGroupMemberBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

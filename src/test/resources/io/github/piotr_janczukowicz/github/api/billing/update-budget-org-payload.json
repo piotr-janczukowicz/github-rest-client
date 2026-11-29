@@ -1,11 +1,11 @@
 {
-  "budget_amount": 500,
+  "budget_amount": 1,
   "prevent_further_usage": true,
   "budget_alerting": {
-    "will_alert": false,
+    "will_alert": true,
     "alert_recipients": [
-      "octocat"
+      "alert_recipient"
     ]
   },
-  "expires_at": "2027-12-31"
+  "expires_at": "2026-01-01"
 }

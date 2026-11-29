@@ -1,16 +1,16 @@
 {
   "seat_breakdown": {
-    "total": 10,
-    "added_this_cycle": 2,
+    "total": 1,
+    "added_this_cycle": 1,
     "pending_cancellation": 1,
-    "pending_invitation": 3,
-    "active_this_cycle": 6,
-    "inactive_this_cycle": 4
+    "pending_invitation": 1,
+    "active_this_cycle": 1,
+    "inactive_this_cycle": 1
   },
   "public_code_suggestions": "allow",
   "ide_chat": "enabled",
   "platform_chat": "enabled",
-  "cli": "disabled",
-  "seat_management_setting": "assign_selected",
+  "cli": "enabled",
+  "seat_management_setting": "assign_all",
   "plan_type": "business"
 }

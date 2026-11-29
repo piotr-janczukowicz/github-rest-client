@@ -10,9 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateMilestonePayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenTitleNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateMilestonePayloadBuilder.builder().title(null).build());
+    void constructor_shouldRefuseNull_whenTitleIsNull() {
+        final GitHubCreateMilestonePayloadBuilder builder = GitHubCreateMilestonePayloadBuilder.builder(
+                        IssuesCatalogFixtures.createMilestonePayload())
+                .title(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("title");
     }

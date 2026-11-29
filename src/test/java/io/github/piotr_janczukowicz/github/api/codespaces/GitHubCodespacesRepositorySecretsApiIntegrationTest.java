@@ -1,129 +1,186 @@
 package io.github.piotr_janczukowicz.github.api.codespaces;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.codespacesApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
+import io.github.piotr_janczukowicz.http.HttpUpsertOutcome;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubCodespacesRepositorySecretsApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "hello-world";
-    private static final String SECRET = "NPM_TOKEN";
-
-    private static final String REPO_SECRETS_PATH = "/repos/octocat/hello-world/codespaces/secrets";
-    private static final String REPO_SECRET_PATH = REPO_SECRETS_PATH + "/NPM_TOKEN";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubCodespacesRepositorySecretsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubCodespacesRepositorySecretsApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubCodespacesRepositorySecretsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubCodespacesRepositorySecretsApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listRepoSecrets_shouldReturnSecrets_whenResponseIsOk() throws Exception {
+    void listRepoSecrets_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                REPO_SECRETS_PATH,
-                okJson(jsonBytes(
-                        GitHubCodespacesRepositorySecretsApiIntegrationTest.class,
-                        "repo-codespaces-secrets-page.json")));
+                "/repos/owner/repo/codespaces/secrets",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubRepoCodespacesSecretsPage.class, "repo-codespaces-secrets-page.json"))
+                        .header("Link", "<" + base + "/repos/owner/repo/codespaces/secrets?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubRepoCodespacesSecretsPage.class, "repo-codespaces-secrets-page.json")));
 
-        final GitHubPage<GitHubRepoCodespacesSecret> page;
-        try (final GitHubApiWireMockSupport.CodespacesApiClient codespaces = codespacesApi(HTTP)) {
-            page = codespaces.api().repositorySecrets().listRepoSecrets(OWNER, REPO);
-        }
+        final List<GitHubRepoCodespacesSecret> items =
+                call(api -> api.listRepoSecrets("owner", "repo").all());
 
-        assertThat(page.items())
+        final List<GitHubRepoCodespacesSecret> once =
+                CodespacesCatalogFixtures.repoCodespacesSecretsPage().secrets();
+        assertThat(items)
                 .containsExactlyElementsOf(
-                        CodespacesCatalogFixtures.repoCodespacesSecretsPage().secrets());
-        HTTP.verifyRequested(GET, REPO_SECRETS_PATH);
-        HTTP.verifyQueryParam(GET, REPO_SECRETS_PATH, "page", "1");
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/codespaces/secrets", 2);
     }
 
     @Test
-    void getRepoPublicKey_shouldReturnKey_whenResponseIsOk() throws Exception {
+    void getRepoPublicKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                REPO_SECRETS_PATH + "/public-key",
-                okJson(jsonBytes(
-                        GitHubCodespacesRepositorySecretsApiIntegrationTest.class, "codespaces-public-key.json")));
+                "/repos/owner/repo/codespaces/secrets/public-key",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubCodespacesPublicKey.class, "codespaces-public-key.json")));
 
-        final GitHubCodespacesPublicKey key;
-        try (final GitHubApiWireMockSupport.CodespacesApiClient codespaces = codespacesApi(HTTP)) {
-            key = codespaces.api().repositorySecrets().getRepoPublicKey(OWNER, REPO);
-        }
+        final GitHubCodespacesPublicKey result = call(api -> api.getRepoPublicKey("owner", "repo"));
 
-        assertThat(key).isEqualTo(CodespacesCatalogFixtures.codespacesPublicKey());
+        assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespacesPublicKey());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/codespaces/secrets/public-key");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/codespaces/secrets/public-key");
     }
 
     @Test
-    void getRepoPublicKey_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, REPO_SECRETS_PATH + "/public-key", notFound());
+    void getRepoPublicKey_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/codespaces/secrets/public-key", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCodespacesRepositorySecretsApi, Object> request =
+                api -> api.getRepoPublicKey("owner", "repo");
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.CodespacesApiClient codespaces = codespacesApi(HTTP)) {
-            final GitHubCodespacesRepositorySecretsApi repositorySecrets =
-                    codespaces.api().repositorySecrets();
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-            thrown = catchThrowable(() -> repositorySecrets.getRepoPublicKey(OWNER, REPO));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/codespaces/secrets/public-key");
     }
 
     @Test
-    void getRepoSecret_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, REPO_SECRET_PATH, notFound());
+    void getRepoSecret_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/codespaces/secrets/secret_name",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubRepoCodespacesSecret.class, "repo-codespaces-secret.json")));
 
-        final Optional<GitHubRepoCodespacesSecret> secret;
-        try (final GitHubApiWireMockSupport.CodespacesApiClient codespaces = codespacesApi(HTTP)) {
-            secret = codespaces.api().repositorySecrets().getRepoSecret(OWNER, REPO, SECRET);
-        }
+        final Optional<GitHubRepoCodespacesSecret> result =
+                call(api -> api.getRepoSecret("owner", "repo", "secret_name"));
 
-        assertThat(secret).isEmpty();
+        assertThat(result).contains(CodespacesCatalogFixtures.repoCodespacesSecret());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/codespaces/secrets/secret_name");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/codespaces/secrets/secret_name");
     }
 
     @Test
-    void createOrUpdateRepoSecret_shouldSendPayload_whenResponseIsCreated() throws Exception {
-        HTTP.stub(PUT, REPO_SECRET_PATH, createdJson("{}".getBytes(StandardCharsets.UTF_8)));
-        final GitHubCreateOrUpdateRepoSecretPayload payload =
-                CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload();
+    void getRepoSecret_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/codespaces/secrets/secret_name", GitHubApiStubSupport.notFound());
 
-        try (final GitHubApiWireMockSupport.CodespacesApiClient codespaces = codespacesApi(HTTP)) {
-            codespaces.api().repositorySecrets().createOrUpdateRepoSecret(OWNER, REPO, SECRET, payload);
-        }
+        final Optional<GitHubRepoCodespacesSecret> result =
+                call(api -> api.getRepoSecret("owner", "repo", "secret_name"));
 
-        HTTP.verifyRequested(PUT, REPO_SECRET_PATH);
-        HTTP.verifyHeader(PUT, REPO_SECRET_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(PUT, REPO_SECRET_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/codespaces/secrets/secret_name");
     }
 
     @Test
-    void deleteRepoSecret_shouldDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, REPO_SECRET_PATH, noContent());
+    void createOrUpdateRepoSecret_shouldReturnCreated_whenResponseIsCreated() throws Exception {
+        HTTP.stub(PUT, "/repos/owner/repo/codespaces/secrets/secret_name", StubHttpServer.status(201));
 
-        try (final GitHubApiWireMockSupport.CodespacesApiClient codespaces = codespacesApi(HTTP)) {
-            codespaces.api().repositorySecrets().deleteRepoSecret(OWNER, REPO, SECRET);
-        }
+        final HttpUpsertOutcome outcome = call(api -> api.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload()));
 
-        HTTP.verifyRequested(DELETE, REPO_SECRET_PATH);
+        assertThat(outcome).isEqualTo(HttpUpsertOutcome.CREATED);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/codespaces/secrets/secret_name");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/codespaces/secrets/secret_name",
+                GitHubApiStubSupport.json(CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/codespaces/secrets/secret_name", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createOrUpdateRepoSecret_shouldReturnUpdated_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/repos/owner/repo/codespaces/secrets/secret_name", GitHubApiStubSupport.noContent());
+
+        final HttpUpsertOutcome outcome = call(api -> api.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload()));
+
+        assertThat(outcome).isEqualTo(HttpUpsertOutcome.UPDATED);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/codespaces/secrets/secret_name");
+        HTTP.verifyBody(
+                PUT,
+                "/repos/owner/repo/codespaces/secrets/secret_name",
+                GitHubApiStubSupport.json(CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload()));
+        HTTP.verifyHeader(PUT, "/repos/owner/repo/codespaces/secrets/secret_name", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createOrUpdateRepoSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/repos/owner/repo/codespaces/secrets/secret_name", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubCodespacesRepositorySecretsApi, Object> request = api -> api.createOrUpdateRepoSecret(
+                "owner", "repo", "secret_name", CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/repos/owner/repo/codespaces/secrets/secret_name");
+    }
+
+    @Test
+    void deleteRepoSecret_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/codespaces/secrets/secret_name", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteRepoSecret("owner", "repo", "secret_name"));
+
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/codespaces/secrets/secret_name");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/codespaces/secrets/secret_name");
+    }
+
+    @Test
+    void deleteRepoSecret_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/codespaces/secrets/secret_name", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCodespacesRepositorySecretsApi> request =
+                api -> api.deleteRepoSecret("owner", "repo", "secret_name");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/codespaces/secrets/secret_name");
     }
 }

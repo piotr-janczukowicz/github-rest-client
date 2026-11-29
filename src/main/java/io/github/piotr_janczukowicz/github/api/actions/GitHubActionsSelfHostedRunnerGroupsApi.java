@@ -1,10 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubOrganizationSimple;
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
+import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationSimple;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
@@ -18,105 +19,102 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub Actions self-hosted runner groups REST resource for API version {@code 2026-03-10}. */
 public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResourceApi {
-
-    private static final PathTemplate ORG_RUNNER_GROUPS = PathTemplate.of("/orgs/{org}/actions/runner-groups");
-    private static final PathTemplate ORG_RUNNER_GROUP =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST_SELF_HOSTED_RUNNER_GROUPS_FOR_ORG =
+            PathTemplate.of("/orgs/{org}/actions/runner-groups");
+    private static final PathTemplate GET_SELF_HOSTED_RUNNER_GROUP_FOR_ORG =
             PathTemplate.of("/orgs/{org}/actions/runner-groups/{runner_group_id}");
-    private static final PathTemplate ORG_RUNNER_GROUP_HOSTED_RUNNERS =
+    private static final PathTemplate LIST_GITHUB_HOSTED_RUNNERS_IN_GROUP_FOR =
             PathTemplate.of("/orgs/{org}/actions/runner-groups/{runner_group_id}/hosted-runners");
-    private static final PathTemplate ORG_RUNNER_GROUP_REPOSITORIES =
+    private static final PathTemplate LIST_REPO_ACCESS_TO_SELF_HOSTED_RUNNER_G =
             PathTemplate.of("/orgs/{org}/actions/runner-groups/{runner_group_id}/repositories");
-    private static final PathTemplate ORG_RUNNER_GROUP_REPOSITORY =
+    private static final PathTemplate ADD_REPO_ACCESS_TO_SELF_HOSTED_RUNNER_GR =
             PathTemplate.of("/orgs/{org}/actions/runner-groups/{runner_group_id}/repositories/{repository_id}");
-    private static final PathTemplate ORG_RUNNER_GROUP_RUNNERS =
+    private static final PathTemplate LIST_SELF_HOSTED_RUNNERS_IN_GROUP_FOR_OR =
             PathTemplate.of("/orgs/{org}/actions/runner-groups/{runner_group_id}/runners");
-    private static final PathTemplate ORG_RUNNER_GROUP_RUNNER =
+    private static final PathTemplate ADD_SELF_HOSTED_RUNNER_TO_GROUP_FOR_ORG =
             PathTemplate.of("/orgs/{org}/actions/runner-groups/{runner_group_id}/runners/{runner_id}");
-    private static final PathTemplate ENTERPRISE_RUNNER_GROUPS =
+    private static final PathTemplate LIST_SELF_HOSTED_RUNNER_GROUPS_FOR_ENTER =
             PathTemplate.of("/enterprises/{enterprise}/actions/runner-groups");
-    private static final PathTemplate ENTERPRISE_RUNNER_GROUP =
+    private static final PathTemplate GET_SELF_HOSTED_RUNNER_GROUP_FOR_ENTERPR =
             PathTemplate.of("/enterprises/{enterprise}/actions/runner-groups/{runner_group_id}");
-    private static final PathTemplate ENTERPRISE_RUNNER_GROUP_ORGANIZATIONS =
+    private static final PathTemplate LIST_ORG_ACCESS_TO_SELF_HOSTED_RUNNER_GR =
             PathTemplate.of("/enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/organizations");
-    private static final PathTemplate ENTERPRISE_RUNNER_GROUP_ORGANIZATION =
+    private static final PathTemplate ADD_ORG_ACCESS_TO_SELF_HOSTED_RUNNER_GRO =
             PathTemplate.of("/enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/organizations/{org_id}");
-    private static final PathTemplate ENTERPRISE_RUNNER_GROUP_RUNNERS =
+    private static final PathTemplate LIST_SELF_HOSTED_RUNNERS_IN_GROUP_FOR_EN =
             PathTemplate.of("/enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/runners");
-    private static final PathTemplate ENTERPRISE_RUNNER_GROUP_RUNNER =
+    private static final PathTemplate ADD_SELF_HOSTED_RUNNER_TO_GROUP_FOR_ENTE =
             PathTemplate.of("/enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/runners/{runner_id}");
-
-    private static final GitHubListSpec<GitHubRunnerGroupsOrg> RUNNER_GROUPS_SPEC = GitHubListSpec.wrapper(
+    private static final GitHubListSpec<GitHubRunnerGroupsOrg> RUNNER_GROUPS_SPEC = GitHubListSpec.wrapped(
             GitHubPageRequestKindValidators.PAGE,
             GitHubRunnerGroups.class,
             GitHubRunnerGroups::runnerGroups,
             GitHubRunnerGroups::totalCount);
-    private static final GitHubListSpec<GitHubActionsHostedRunner> HOSTED_RUNNERS_SPEC = GitHubListSpec.wrapper(
-            GitHubPageRequestKindValidators.PAGE,
-            GitHubRunnerGroupHostedRunners.class,
-            GitHubRunnerGroupHostedRunners::runners,
-            GitHubRunnerGroupHostedRunners::totalCount);
-    private static final GitHubListSpec<GitHubMinimalRepository> REPOSITORIES_SPEC = GitHubListSpec.wrapper(
-            GitHubPageRequestKindValidators.PAGE,
-            GitHubRunnerGroupRepositories.class,
-            GitHubRunnerGroupRepositories::repositories,
-            GitHubRunnerGroupRepositories::totalCount);
-    private static final GitHubListSpec<GitHubRunner> RUNNERS_SPEC = GitHubListSpec.wrapper(
+    private static final GitHubListSpec<GitHubActionsHostedRunner> RUNNER_GROUP_HOSTED_RUNNERS_SPEC =
+            GitHubListSpec.wrapped(
+                    GitHubPageRequestKindValidators.PAGE,
+                    GitHubRunnerGroupHostedRunners.class,
+                    GitHubRunnerGroupHostedRunners::runners,
+                    GitHubRunnerGroupHostedRunners::totalCount);
+    private static final GitHubListSpec<GitHubMinimalRepository> RUNNER_GROUP_REPOSITORIES_SPEC =
+            GitHubListSpec.wrapped(
+                    GitHubPageRequestKindValidators.PAGE,
+                    GitHubRunnerGroupRepositories.class,
+                    GitHubRunnerGroupRepositories::repositories,
+                    GitHubRunnerGroupRepositories::totalCount);
+    private static final GitHubListSpec<GitHubRunner> RUNNER_GROUP_RUNNERS_SPEC = GitHubListSpec.wrapped(
             GitHubPageRequestKindValidators.PAGE,
             GitHubRunnerGroupRunners.class,
             GitHubRunnerGroupRunners::runners,
             GitHubRunnerGroupRunners::totalCount);
-    private static final GitHubListSpec<GitHubRunnerGroupsEnterprise> ENTERPRISE_RUNNER_GROUPS_SPEC =
-            GitHubListSpec.wrapper(
+    private static final GitHubListSpec<GitHubRunnerGroupsEnterprise> RUNNER_GROUPS_FOR_ENTERPRISE_SPEC =
+            GitHubListSpec.wrapped(
                     GitHubPageRequestKindValidators.PAGE,
                     GitHubRunnerGroupsForEnterprise.class,
                     GitHubRunnerGroupsForEnterprise::runnerGroups,
                     GitHubRunnerGroupsForEnterprise::totalCount);
-    private static final GitHubListSpec<GitHubOrganizationSimple> ENTERPRISE_ORGANIZATIONS_SPEC =
-            GitHubListSpec.wrapper(
+    private static final GitHubListSpec<GitHubOrganizationSimple> RUNNER_GROUP_ORGANIZATIONS_FOR_ENTERPRISE_SPEC =
+            GitHubListSpec.wrapped(
                     GitHubPageRequestKindValidators.PAGE,
                     GitHubRunnerGroupOrganizationsForEnterprise.class,
                     GitHubRunnerGroupOrganizationsForEnterprise::organizations,
                     GitHubRunnerGroupOrganizationsForEnterprise::totalCount);
-    private static final GitHubListSpec<GitHubRunner> ENTERPRISE_RUNNERS_SPEC = GitHubListSpec.wrapper(
+    private static final GitHubListSpec<GitHubRunner> RUNNER_GROUP_RUNNERS_FOR_ENTERPRISE_SPEC = GitHubListSpec.wrapped(
             GitHubPageRequestKindValidators.PAGE,
             GitHubRunnerGroupRunnersForEnterprise.class,
             GitHubRunnerGroupRunnersForEnterprise::runners,
             GitHubRunnerGroupRunnersForEnterprise::totalCount);
 
-    /**
-     * Self-hosted runner groups resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubActionsSelfHostedRunnerGroupsApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List self-hosted runner groups of an organization ({@code GET /orgs/{org}/actions/runner-groups}).
+     * List self hosted runner groups for org ({@code GET /orgs/{org}/actions/runner-groups}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()} and an empty filter.
-     *
-     * @param org organization name
-     * @return first HTTP page of runner groups
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubRunnerGroupsOrg> listSelfHostedRunnerGroupsForOrg(final String org) throws IOException {
-        return listSelfHostedRunnerGroupsForOrg(org, GitHubPageRequest.byPage());
+        return listSelfHostedRunnerGroupsForOrg(
+                org, GitHubListSelfHostedRunnerGroupsForOrgFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
-     * List self-hosted runner groups of an organization ({@code GET /orgs/{org}/actions/runner-groups}).
+     * List self hosted runner groups for org ({@code GET /orgs/{org}/actions/runner-groups}).
      *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of runner groups
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -127,13 +125,29 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     }
 
     /**
-     * List self-hosted runner groups of an organization ({@code GET /orgs/{org}/actions/runner-groups}).
+     * List self hosted runner groups for org ({@code GET /orgs/{org}/actions/runner-groups}).
      *
-     * @param org organization name
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of runner groups
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubRunnerGroupsOrg> listSelfHostedRunnerGroupsForOrg(
+            final String org, final GitHubListSelfHostedRunnerGroupsForOrgFilter filter) throws IOException {
+        return listSelfHostedRunnerGroupsForOrg(org, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List self hosted runner groups for org ({@code GET /orgs/{org}/actions/runner-groups}).
+     *
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -143,18 +157,19 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
             final GitHubListSelfHostedRunnerGroupsForOrgFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(ORG_RUNNER_GROUPS, filter.toQueryParameters(), request, RUNNER_GROUPS_SPEC, org);
+        return pageList(
+                LIST_SELF_HOSTED_RUNNER_GROUPS_FOR_ORG, filter.toQueryParameters(), request, RUNNER_GROUPS_SPEC, org);
     }
 
     /**
-     * Create a self-hosted runner group for an organization ({@code POST /orgs/{org}/actions/runner-groups}).
+     * Create self hosted runner group for org ({@code POST /orgs/{org}/actions/runner-groups}).
      *
-     * @param org organization name
-     * @param payload group settings
-     * @return created runner group
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -162,35 +177,35 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
      */
     public GitHubRunnerGroupsOrg createSelfHostedRunnerGroupForOrg(
             final String org, final GitHubCreateSelfHostedRunnerGroupForOrgPayload payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(ORG_RUNNER_GROUPS, org), payload), GitHubRunnerGroupsOrg.class);
+        return caller.fetch(
+                caller.json(post(LIST_SELF_HOSTED_RUNNER_GROUPS_FOR_ORG, org), payload), GitHubRunnerGroupsOrg.class);
     }
 
     /**
-     * Get a self-hosted runner group for an organization ({@code GET
-     * /orgs/{org}/actions/runner-groups/{runner_group_id}}).
+     * Get self hosted runner group for org ({@code GET /orgs/{org}/actions/runner-groups/{runner_group_id}}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @return runner group, or empty on HTTP 404
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubRunnerGroupsOrg> getSelfHostedRunnerGroupForOrg(final String org, final long runnerGroupId)
             throws IOException {
-        return caller.fetchOrEmpty(get(ORG_RUNNER_GROUP, org, runnerGroupId), GitHubRunnerGroupsOrg.class);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.find(get(GET_SELF_HOSTED_RUNNER_GROUP_FOR_ORG, org, runnerGroupId), GitHubRunnerGroupsOrg.class);
     }
 
     /**
-     * Update a self-hosted runner group for an organization ({@code PATCH
-     * /orgs/{org}/actions/runner-groups/{runner_group_id}}).
+     * Update self hosted runner group for org ({@code PATCH /orgs/{org}/actions/runner-groups/{runner_group_id}}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @param payload changed settings
-     * @return updated runner group
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -199,35 +214,34 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     public GitHubRunnerGroupsOrg updateSelfHostedRunnerGroupForOrg(
             final String org, final long runnerGroupId, final GitHubUpdateSelfHostedRunnerGroupForOrgPayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(ORG_RUNNER_GROUP, org, runnerGroupId), payload), GitHubRunnerGroupsOrg.class);
+                caller.json(patch(GET_SELF_HOSTED_RUNNER_GROUP_FOR_ORG, org, runnerGroupId), payload),
+                GitHubRunnerGroupsOrg.class);
     }
 
     /**
-     * Delete a self-hosted runner group from an organization ({@code DELETE
-     * /orgs/{org}/actions/runner-groups/{runner_group_id}}).
+     * Delete self hosted runner group from org ({@code DELETE /orgs/{org}/actions/runner-groups/{runner_group_id}}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void deleteSelfHostedRunnerGroupFromOrg(final String org, final long runnerGroupId) throws IOException {
-        caller.send(delete(ORG_RUNNER_GROUP, org, runnerGroupId));
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(GET_SELF_HOSTED_RUNNER_GROUP_FOR_ORG, org, runnerGroupId));
     }
 
     /**
-     * List GitHub-hosted runners in a runner group ({@code GET
+     * List github hosted runners in group for org ({@code GET
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/hosted-runners}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @return first HTTP page of hosted runners
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -235,20 +249,20 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubActionsHostedRunner> listGitHubHostedRunnersInGroupForOrg(
+    public GitHubPage<GitHubActionsHostedRunner> listGithubHostedRunnersInGroupForOrg(
             final String org, final long runnerGroupId) throws IOException {
-        return listGitHubHostedRunnersInGroupForOrg(org, runnerGroupId, GitHubPageRequest.byPage());
+        return listGithubHostedRunnersInGroupForOrg(org, runnerGroupId, GitHubPageRequest.byPage());
     }
 
     /**
-     * List GitHub-hosted runners in a runner group ({@code GET
+     * List github hosted runners in group for org ({@code GET
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/hosted-runners}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @param request pagination token
-     * @return first HTTP page of hosted runners
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -256,23 +270,27 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubActionsHostedRunner> listGitHubHostedRunnersInGroupForOrg(
+    public GitHubPage<GitHubActionsHostedRunner> listGithubHostedRunnersInGroupForOrg(
             final String org, final long runnerGroupId, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(ORG_RUNNER_GROUP_HOSTED_RUNNERS, Map.of(), request, HOSTED_RUNNERS_SPEC, org, runnerGroupId);
+        return pageList(
+                LIST_GITHUB_HOSTED_RUNNERS_IN_GROUP_FOR,
+                Map.of(),
+                request,
+                RUNNER_GROUP_HOSTED_RUNNERS_SPEC,
+                org,
+                runnerGroupId);
     }
 
     /**
-     * List repositories with access to a self-hosted runner group ({@code GET
+     * List repo access to self hosted runner group in org ({@code GET
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @return first HTTP page of repositories
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -283,32 +301,38 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     }
 
     /**
-     * List repositories with access to a self-hosted runner group ({@code GET
+     * List repo access to self hosted runner group in org ({@code GET
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @param request pagination token
-     * @return first HTTP page of repositories
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMinimalRepository> listRepoAccessToSelfHostedRunnerGroupInOrg(
             final String org, final long runnerGroupId, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(ORG_RUNNER_GROUP_REPOSITORIES, Map.of(), request, REPOSITORIES_SPEC, org, runnerGroupId);
+        return pageList(
+                LIST_REPO_ACCESS_TO_SELF_HOSTED_RUNNER_G,
+                Map.of(),
+                request,
+                RUNNER_GROUP_REPOSITORIES_SPEC,
+                org,
+                runnerGroupId);
     }
 
     /**
-     * Set repositories with access to a self-hosted runner group ({@code PUT
+     * Set repo access to self hosted runner group in org ({@code PUT
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @param payload repository IDs
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -319,52 +343,52 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
             final long runnerGroupId,
             final GitHubSetRepoAccessToSelfHostedRunnerGroupInOrgPayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_RUNNER_GROUP_REPOSITORIES, org, runnerGroupId), payload));
+        caller.send(caller.json(put(LIST_REPO_ACCESS_TO_SELF_HOSTED_RUNNER_G, org, runnerGroupId), payload));
     }
 
     /**
-     * Add a repository to a self-hosted runner group ({@code PUT
+     * Add repo access to self hosted runner group in org ({@code PUT
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories/{repository_id}}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @param repositoryId repository ID
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @param repositoryId the repository_id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void addRepoAccessToSelfHostedRunnerGroupInOrg(
             final String org, final long runnerGroupId, final long repositoryId) throws IOException {
-        caller.send(put(ORG_RUNNER_GROUP_REPOSITORY, org, runnerGroupId, repositoryId));
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(put(ADD_REPO_ACCESS_TO_SELF_HOSTED_RUNNER_GR, org, runnerGroupId, repositoryId));
     }
 
     /**
-     * Remove a repository from a self-hosted runner group ({@code DELETE
+     * Remove repo access to self hosted runner group in org ({@code DELETE
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/repositories/{repository_id}}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @param repositoryId repository ID
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @param repositoryId the repository_id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void removeRepoAccessToSelfHostedRunnerGroupInOrg(
             final String org, final long runnerGroupId, final long repositoryId) throws IOException {
-        caller.send(delete(ORG_RUNNER_GROUP_REPOSITORY, org, runnerGroupId, repositoryId));
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(ADD_REPO_ACCESS_TO_SELF_HOSTED_RUNNER_GR, org, runnerGroupId, repositoryId));
     }
 
     /**
-     * List self-hosted runners in a runner group ({@code GET
+     * List self hosted runners in group for org ({@code GET
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/runners}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @return first HTTP page of runners
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -375,32 +399,38 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     }
 
     /**
-     * List self-hosted runners in a runner group ({@code GET
+     * List self hosted runners in group for org ({@code GET
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/runners}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @param request pagination token
-     * @return first HTTP page of runners
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubRunner> listSelfHostedRunnersInGroupForOrg(
             final String org, final long runnerGroupId, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(ORG_RUNNER_GROUP_RUNNERS, Map.of(), request, RUNNERS_SPEC, org, runnerGroupId);
+        return pageList(
+                LIST_SELF_HOSTED_RUNNERS_IN_GROUP_FOR_OR,
+                Map.of(),
+                request,
+                RUNNER_GROUP_RUNNERS_SPEC,
+                org,
+                runnerGroupId);
     }
 
     /**
-     * Set self-hosted runners in a runner group ({@code PUT
+     * Set self hosted runners in group for org ({@code PUT
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/runners}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @param payload runner IDs
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -409,50 +439,50 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     public void setSelfHostedRunnersInGroupForOrg(
             final String org, final long runnerGroupId, final GitHubSetSelfHostedRunnersInGroupForOrgPayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_RUNNER_GROUP_RUNNERS, org, runnerGroupId), payload));
+        caller.send(caller.json(put(LIST_SELF_HOSTED_RUNNERS_IN_GROUP_FOR_OR, org, runnerGroupId), payload));
     }
 
     /**
-     * Add a self-hosted runner to a runner group ({@code PUT
+     * Add self hosted runner to group for org ({@code PUT
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/runners/{runner_id}}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @param runnerId runner ID
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @param runnerId the runner_id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void addSelfHostedRunnerToGroupForOrg(final String org, final long runnerGroupId, final long runnerId)
             throws IOException {
-        caller.send(put(ORG_RUNNER_GROUP_RUNNER, org, runnerGroupId, runnerId));
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(put(ADD_SELF_HOSTED_RUNNER_TO_GROUP_FOR_ORG, org, runnerGroupId, runnerId));
     }
 
     /**
-     * Remove a self-hosted runner from a runner group ({@code DELETE
+     * Remove self hosted runner from group for org ({@code DELETE
      * /orgs/{org}/actions/runner-groups/{runner_group_id}/runners/{runner_id}}).
      *
-     * @param org organization name
-     * @param runnerGroupId runner group ID
-     * @param runnerId runner ID
+     * @param org the org
+     * @param runnerGroupId the runner_group_id
+     * @param runnerId the runner_id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public void removeSelfHostedRunnerFromGroupForOrg(final String org, final long runnerGroupId, final long runnerId)
             throws IOException {
-        caller.send(delete(ORG_RUNNER_GROUP_RUNNER, org, runnerGroupId, runnerId));
+        requireNotBlank(org, PARAM_ORG);
+        caller.send(delete(ADD_SELF_HOSTED_RUNNER_TO_GROUP_FOR_ORG, org, runnerGroupId, runnerId));
     }
 
     /**
-     * List self-hosted runner groups of an enterprise ({@code GET /enterprises/{enterprise}/actions/runner-groups}).
+     * List self hosted runner groups for enterprise ({@code GET /enterprises/{enterprise}/actions/runner-groups}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()} and an empty filter.
-     *
-     * @param enterprise enterprise slug
-     * @return first HTTP page of runner groups
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -462,16 +492,17 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubPage<GitHubRunnerGroupsEnterprise> listSelfHostedRunnerGroupsForEnterprise(final String enterprise)
             throws IOException {
-        return listSelfHostedRunnerGroupsForEnterprise(enterprise, GitHubPageRequest.byPage());
+        return listSelfHostedRunnerGroupsForEnterprise(
+                enterprise, GitHubListSelfHostedRunnerGroupsForEnterpriseFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
-     * List self-hosted runner groups of an enterprise ({@code GET /enterprises/{enterprise}/actions/runner-groups}).
+     * List self hosted runner groups for enterprise ({@code GET /enterprises/{enterprise}/actions/runner-groups}).
      *
-     * @param enterprise enterprise slug
-     * @param request pagination token
-     * @return first HTTP page of runner groups
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is invalid
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -486,13 +517,33 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     }
 
     /**
-     * List self-hosted runner groups of an enterprise ({@code GET /enterprises/{enterprise}/actions/runner-groups}).
+     * List self hosted runner groups for enterprise ({@code GET /enterprises/{enterprise}/actions/runner-groups}).
      *
-     * @param enterprise enterprise slug
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of runner groups
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is invalid
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubPage<GitHubRunnerGroupsEnterprise> listSelfHostedRunnerGroupsForEnterprise(
+            final String enterprise, final GitHubListSelfHostedRunnerGroupsForEnterpriseFilter filter)
+            throws IOException {
+        return listSelfHostedRunnerGroupsForEnterprise(enterprise, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List self hosted runner groups for enterprise ({@code GET /enterprises/{enterprise}/actions/runner-groups}).
+     *
+     * @param enterprise the enterprise
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -506,24 +557,23 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireNonNull(filter, PARAM_FILTER);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ENTERPRISE_RUNNER_GROUPS,
+        return pageList(
+                LIST_SELF_HOSTED_RUNNER_GROUPS_FOR_ENTER,
                 filter.toQueryParameters(),
                 request,
-                ENTERPRISE_RUNNER_GROUPS_SPEC,
+                RUNNER_GROUPS_FOR_ENTERPRISE_SPEC,
                 enterprise);
     }
 
     /**
-     * Create a self-hosted runner group for an enterprise ({@code POST
-     * /enterprises/{enterprise}/actions/runner-groups}).
+     * Create self hosted runner group for enterprise ({@code POST /enterprises/{enterprise}/actions/runner-groups}).
      *
-     * @param enterprise enterprise slug
-     * @param payload group settings
-     * @return created runner group
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -536,19 +586,20 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
             final String enterprise, final GitHubCreateSelfHostedRunnerGroupForEnterprisePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(ENTERPRISE_RUNNER_GROUPS, enterprise), payload), GitHubRunnerGroupsEnterprise.class);
+                caller.json(post(LIST_SELF_HOSTED_RUNNER_GROUPS_FOR_ENTER, enterprise), payload),
+                GitHubRunnerGroupsEnterprise.class);
     }
 
     /**
-     * Get a self-hosted runner group for an enterprise ({@code GET
+     * Get self hosted runner group for enterprise ({@code GET
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}}).
      *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @return runner group, or empty on HTTP 404
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -559,18 +610,20 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     public Optional<GitHubRunnerGroupsEnterprise> getSelfHostedRunnerGroupForEnterprise(
             final String enterprise, final long runnerGroupId) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        return caller.fetchOrEmpty(
-                get(ENTERPRISE_RUNNER_GROUP, enterprise, runnerGroupId), GitHubRunnerGroupsEnterprise.class);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.find(
+                get(GET_SELF_HOSTED_RUNNER_GROUP_FOR_ENTERPR, enterprise, runnerGroupId),
+                GitHubRunnerGroupsEnterprise.class);
     }
 
     /**
-     * Update a self-hosted runner group for an enterprise ({@code PATCH
+     * Update self hosted runner group for enterprise ({@code PATCH
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}}).
      *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @param payload changed settings
-     * @return updated runner group
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -585,19 +638,42 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
             final GitHubUpdateSelfHostedRunnerGroupForEnterprisePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(patch(ENTERPRISE_RUNNER_GROUP, enterprise, runnerGroupId), payload),
+                caller.json(patch(GET_SELF_HOSTED_RUNNER_GROUP_FOR_ENTERPR, enterprise, runnerGroupId), payload),
                 GitHubRunnerGroupsEnterprise.class);
     }
 
     /**
-     * Delete a self-hosted runner group from an enterprise ({@code DELETE
+     * Update self hosted runner group for enterprise ({@code PATCH
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}}).
      *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
+     *     {@code GHES}
+     */
+    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    public GitHubRunnerGroupsEnterprise updateSelfHostedRunnerGroupForEnterprise(
+            final String enterprise, final long runnerGroupId) throws IOException {
+        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(
+                patch(GET_SELF_HOSTED_RUNNER_GROUP_FOR_ENTERPR, enterprise, runnerGroupId),
+                GitHubRunnerGroupsEnterprise.class);
+    }
+
+    /**
+     * Delete self hosted runner group from enterprise ({@code DELETE
+     * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}}).
+     *
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -608,18 +684,17 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     public void deleteSelfHostedRunnerGroupFromEnterprise(final String enterprise, final long runnerGroupId)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(delete(ENTERPRISE_RUNNER_GROUP, enterprise, runnerGroupId));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        caller.send(delete(GET_SELF_HOSTED_RUNNER_GROUP_FOR_ENTERPR, enterprise, runnerGroupId));
     }
 
     /**
-     * List organizations with access to a self-hosted runner group of an enterprise ({@code GET
+     * List org access to self hosted runner group in enterprise ({@code GET
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/organizations}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @return first HTTP page of organizations
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -633,14 +708,14 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     }
 
     /**
-     * List organizations with access to a self-hosted runner group of an enterprise ({@code GET
+     * List org access to self hosted runner group in enterprise ({@code GET
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/organizations}).
      *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @param request pagination token
-     * @return first HTTP page of organizations
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is invalid
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -651,24 +726,24 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     public GitHubPage<GitHubOrganizationSimple> listOrgAccessToSelfHostedRunnerGroupInEnterprise(
             final String enterprise, final long runnerGroupId, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ENTERPRISE_RUNNER_GROUP_ORGANIZATIONS,
+        return pageList(
+                LIST_ORG_ACCESS_TO_SELF_HOSTED_RUNNER_GR,
                 Map.of(),
                 request,
-                ENTERPRISE_ORGANIZATIONS_SPEC,
+                RUNNER_GROUP_ORGANIZATIONS_FOR_ENTERPRISE_SPEC,
                 enterprise,
                 runnerGroupId);
     }
 
     /**
-     * Set organizations with access to a self-hosted runner group of an enterprise ({@code PUT
+     * Set org access to self hosted runner group in enterprise ({@code PUT
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/organizations}).
      *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @param payload organization IDs
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -683,18 +758,18 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
             final GitHubSetOrgAccessToSelfHostedRunnerGroupInEnterprisePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_RUNNER_GROUP_ORGANIZATIONS, enterprise, runnerGroupId), payload));
+        caller.send(caller.json(put(LIST_ORG_ACCESS_TO_SELF_HOSTED_RUNNER_GR, enterprise, runnerGroupId), payload));
     }
 
     /**
-     * Add an organization to a self-hosted runner group of an enterprise ({@code PUT
+     * Add org access to self hosted runner group in enterprise ({@code PUT
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/organizations/{org_id}}).
      *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @param orgId organization ID
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @param orgId the org_id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -705,16 +780,17 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     public void addOrgAccessToSelfHostedRunnerGroupInEnterprise(
             final String enterprise, final long runnerGroupId, final long orgId) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(put(ENTERPRISE_RUNNER_GROUP_ORGANIZATION, enterprise, runnerGroupId, orgId));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        caller.send(put(ADD_ORG_ACCESS_TO_SELF_HOSTED_RUNNER_GRO, enterprise, runnerGroupId, orgId));
     }
 
     /**
-     * Remove an organization from a self-hosted runner group of an enterprise ({@code DELETE
+     * Remove org access to self hosted runner group in enterprise ({@code DELETE
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/organizations/{org_id}}).
      *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @param orgId organization ID
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @param orgId the org_id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -725,18 +801,17 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     public void removeOrgAccessToSelfHostedRunnerGroupInEnterprise(
             final String enterprise, final long runnerGroupId, final long orgId) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(delete(ENTERPRISE_RUNNER_GROUP_ORGANIZATION, enterprise, runnerGroupId, orgId));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        caller.send(delete(ADD_ORG_ACCESS_TO_SELF_HOSTED_RUNNER_GRO, enterprise, runnerGroupId, orgId));
     }
 
     /**
-     * List self-hosted runners in a runner group of an enterprise ({@code GET
+     * List self hosted runners in group for enterprise ({@code GET
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/runners}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}.
-     *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @return first HTTP page of runners
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -750,14 +825,14 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     }
 
     /**
-     * List self-hosted runners in a runner group of an enterprise ({@code GET
+     * List self hosted runners in group for enterprise ({@code GET
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/runners}).
      *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @param request pagination token
-     * @return first HTTP page of runners
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is invalid
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -768,19 +843,24 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     public GitHubPage<GitHubRunner> listSelfHostedRunnersInGroupForEnterprise(
             final String enterprise, final long runnerGroupId, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ENTERPRISE_RUNNER_GROUP_RUNNERS, Map.of(), request, ENTERPRISE_RUNNERS_SPEC, enterprise, runnerGroupId);
+        return pageList(
+                LIST_SELF_HOSTED_RUNNERS_IN_GROUP_FOR_EN,
+                Map.of(),
+                request,
+                RUNNER_GROUP_RUNNERS_FOR_ENTERPRISE_SPEC,
+                enterprise,
+                runnerGroupId);
     }
 
     /**
-     * Set self-hosted runners in a runner group of an enterprise ({@code PUT
+     * Set self hosted runners in group for enterprise ({@code PUT
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/runners}).
      *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @param payload runner IDs
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -795,18 +875,18 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
             final GitHubSetSelfHostedRunnersInGroupForEnterprisePayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_RUNNER_GROUP_RUNNERS, enterprise, runnerGroupId), payload));
+        caller.send(caller.json(put(LIST_SELF_HOSTED_RUNNERS_IN_GROUP_FOR_EN, enterprise, runnerGroupId), payload));
     }
 
     /**
-     * Add a self-hosted runner to a runner group of an enterprise ({@code PUT
+     * Add self hosted runner to group for enterprise ({@code PUT
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/runners/{runner_id}}).
      *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @param runnerId runner ID
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @param runnerId the runner_id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -817,16 +897,17 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     public void addSelfHostedRunnerToGroupForEnterprise(
             final String enterprise, final long runnerGroupId, final long runnerId) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(put(ENTERPRISE_RUNNER_GROUP_RUNNER, enterprise, runnerGroupId, runnerId));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        caller.send(put(ADD_SELF_HOSTED_RUNNER_TO_GROUP_FOR_ENTE, enterprise, runnerGroupId, runnerId));
     }
 
     /**
-     * Remove a self-hosted runner from a runner group of an enterprise ({@code DELETE
+     * Remove self hosted runner from group for enterprise ({@code DELETE
      * /enterprises/{enterprise}/actions/runner-groups/{runner_group_id}/runners/{runner_id}}).
      *
-     * @param enterprise enterprise slug
-     * @param runnerGroupId runner group ID
-     * @param runnerId runner ID
+     * @param enterprise the enterprise
+     * @param runnerGroupId the runner_group_id
+     * @param runnerId the runner_id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -837,6 +918,7 @@ public final class GitHubActionsSelfHostedRunnerGroupsApi extends GitHubResource
     public void removeSelfHostedRunnerFromGroupForEnterprise(
             final String enterprise, final long runnerGroupId, final long runnerId) throws IOException {
         requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        caller.send(delete(ENTERPRISE_RUNNER_GROUP_RUNNER, enterprise, runnerGroupId, runnerId));
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        caller.send(delete(ADD_SELF_HOSTED_RUNNER_TO_GROUP_FOR_ENTE, enterprise, runnerGroupId, runnerId));
     }
 }

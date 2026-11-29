@@ -4,38 +4,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubEnterpriseOrganizationInstallationTest {
 
-    @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubEnterpriseOrganizationInstallation value =
-                EnterpriseAdminCatalogFixtures.enterpriseOrganizationInstallation();
-
-        assertThat(GitHubEnterpriseOrganizationInstallationBuilder.builder(value)
-                        .build())
-                .isEqualTo(value);
+    private static GitHubEnterpriseOrganizationInstallationBuilder valid() {
+        return GitHubEnterpriseOrganizationInstallationBuilder.builder(
+                EnterpriseAdminCatalogFixtures.enterpriseOrganizationInstallation());
     }
 
-    @Test
-    void constructor_shouldLeaveEventsNull_whenNull() {
-        final GitHubEnterpriseOrganizationInstallation value = GitHubEnterpriseOrganizationInstallationBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.enterpriseOrganizationInstallation())
-                .events(null)
-                .build();
-
-        assertThat(value.events()).isNull();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("clientId", valid().clientId(null)),
+                Arguments.of("repositorySelection", valid().repositorySelection(null)),
+                Arguments.of("repositoriesUrl", valid().repositoriesUrl(null)),
+                Arguments.of("permissions", valid().permissions(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)));
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenClientIdNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubEnterpriseOrganizationInstallationBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.enterpriseOrganizationInstallation())
-                .clientId(null)
-                .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubEnterpriseOrganizationInstallationBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

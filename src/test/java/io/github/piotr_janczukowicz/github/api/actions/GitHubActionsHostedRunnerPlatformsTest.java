@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsHostedRunnerPlatformsTest {
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenPlatformsNull() {
-        final int totalCount = 1;
+    void constructor_shouldRefuseNull_whenPlatformsIsNull() {
+        final GitHubActionsHostedRunnerPlatformsBuilder builder = GitHubActionsHostedRunnerPlatformsBuilder.builder(
+                        ActionsCatalogFixtures.actionsHostedRunnerPlatforms())
+                .platforms(null);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubActionsHostedRunnerPlatforms(totalCount, null));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("platforms");
     }

@@ -1,12 +1,12 @@
 {
-  "name": "Check Commits",
-  "script": "scripts/commit_check.sh",
+  "name": "name",
+  "script": "script",
   "script_repository": {
-    "full_name": "DevIns/hooks-repo"
+    "key": "value"
   },
   "environment": {
-    "id": 2
+    "key": "value"
   },
-  "enforcement": "disabled",
-  "allow_downstream_configuration": false
+  "enforcement": "enforcement",
+  "allow_downstream_configuration": true
 }

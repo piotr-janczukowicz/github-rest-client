@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1copilot~1content_exclusion/put/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "message": "Content exclusion rules updated successfully."
+      }
+    }
+  ]
+}

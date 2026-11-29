@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCopilotCodeReviewRequestTest {
 
     @Test
-    void constructor_shouldThrow_whenNodeIdNull() {
+    void constructor_shouldRefuseNull_whenNodeIdIsNull() {
         final GitHubCopilotCodeReviewRequestBuilder builder = GitHubCopilotCodeReviewRequestBuilder.builder(
                         PullrequestsCatalogFixtures.copilotCodeReviewRequest())
                 .nodeId(null);
@@ -21,7 +21,7 @@ class GitHubCopilotCodeReviewRequestTest {
     }
 
     @Test
-    void constructor_shouldThrow_whenStateNull() {
+    void constructor_shouldRefuseNull_whenStateIsNull() {
         final GitHubCopilotCodeReviewRequestBuilder builder = GitHubCopilotCodeReviewRequestBuilder.builder(
                         PullrequestsCatalogFixtures.copilotCodeReviewRequest())
                 .state(null);

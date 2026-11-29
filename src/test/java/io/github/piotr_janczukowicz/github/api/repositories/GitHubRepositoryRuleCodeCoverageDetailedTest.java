@@ -10,9 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubRepositoryRuleCodeCoverageDetailedTest {
 
     @Test
-    void constructor_shouldThrow_whenTypeNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubRepositoryRuleCodeCoverageDetailed(null, null, null, null, null));
+    void constructor_shouldRefuseNull_whenTypeIsNull() {
+        final GitHubRepositoryRuleCodeCoverageDetailedBuilder builder =
+                GitHubRepositoryRuleCodeCoverageDetailedBuilder.builder(
+                                RepositoriesCatalogFixtures.repositoryRuleCodeCoverageDetailed())
+                        .type(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
     }

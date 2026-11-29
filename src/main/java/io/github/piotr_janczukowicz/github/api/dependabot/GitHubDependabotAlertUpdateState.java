@@ -1,52 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The state of the Dependabot alert. */
-@CatalogSchema("operations/dependabot/update-alert/requestBody/properties/state")
 public enum GitHubDependabotAlertUpdateState {
     DISMISSED("dismissed"),
     OPEN("open");
 
-    private static final EnumUtils.WireIndex<GitHubDependabotAlertUpdateState> WIRE_INDEX =
-            EnumUtils.index(GitHubDependabotAlertUpdateState.class, GitHubDependabotAlertUpdateState::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDependabotAlertUpdateState> VALUE_INDEX =
+            EnumUtils.index(GitHubDependabotAlertUpdateState.class, GitHubDependabotAlertUpdateState::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDependabotAlertUpdateState(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDependabotAlertUpdateState(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves Dependabot alert update state from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubDependabotAlertUpdateState
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known Dependabot alert update state
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubDependabotAlertUpdateState fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub Dependabot alert update state: " + value));
+    public static GitHubDependabotAlertUpdateState of(final String value) {
+        return VALUE_INDEX.require(value, "dependabot alert update state");
     }
 }

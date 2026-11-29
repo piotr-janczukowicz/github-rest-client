@@ -1,359 +1,646 @@
 package io.github.piotr_janczukowicz.github.api.copilotspaces;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.Optional;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubCopilotSpacesCollaboratorsApiTest {
 
-    private static final String ORG = "octo-org";
-    private static final String USERNAME = "octocat";
-    private static final long SPACE_NUMBER = 1L;
-    private static final String ACTOR = "octocat";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubCopilotSpacesCollaboratorsApi api() {
+        return new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubCopilotSpacesCollaboratorsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listCollaboratorsForOrg_shouldReturnCollaborators_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("copilot-space-collaborators-page.json")));
+    void listCollaboratorsForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final GitHubCopilotSpaceCollaboratorsPage page = api().listCollaboratorsForOrg(ORG, SPACE_NUMBER);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listCollaboratorsForOrg("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listCollaboratorsForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listCollaboratorsForOrg("org", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listCollaboratorsForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCopilotSpaceCollaboratorsPage.class, "copilot-space-collaborators-page.json")));
+
+        final GitHubCopilotSpaceCollaboratorsPage result = api().listCollaboratorsForOrg("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpaceCollaboratorsPage());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/copilot-spaces/1/collaborators");
+            softly.assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpaceCollaboratorsPage());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/copilot-spaces/3000000000/collaborators");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void addCollaboratorForOrg_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("copilot-space-user-collaborator.json")));
+    void listCollaboratorsForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final GitHubCopilotSpaceCollaborator collaborator = api().addCollaboratorForOrg(
-                        ORG, SPACE_NUMBER, CopilotSpacesCatalogFixtures.addCollaboratorForOrgPayload());
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().listCollaboratorsForOrg("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listCollaboratorsForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listCollaboratorsForOrg(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addCollaboratorForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.addCollaboratorForOrg(
+                "org", 3_000_000_000L, CopilotSpacesCatalogFixtures.addCollaboratorForOrgPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void addCollaboratorForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.addCollaboratorForOrg(
+                "org", 3_000_000_000L, CopilotSpacesCatalogFixtures.addCollaboratorForOrgPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void addCollaboratorForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCopilotSpaceCollaborator.class, "copilot-space-user-collaborator.json")));
+
+        final GitHubCopilotSpaceCollaborator result = api().addCollaboratorForOrg(
+                        "org", 3_000_000_000L, CopilotSpacesCatalogFixtures.addCollaboratorForOrgPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(collaborator).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/copilot-spaces/1/collaborators");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/copilot-spaces/3000000000/collaborators");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"actor_type\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void updateCollaboratorForOrg_shouldPutPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("copilot-space-team-collaborator.json")));
+    void addCollaboratorForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubCopilotSpaceCollaborator> collaborator = api().updateCollaboratorForOrg(
-                        ORG,
-                        SPACE_NUMBER,
+        final Throwable thrown = catchThrowable(() -> api().addCollaboratorForOrg(
+                        "org", 3_000_000_000L, CopilotSpacesCatalogFixtures.addCollaboratorForOrgPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void addCollaboratorForOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.addCollaboratorForOrg("org", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addCollaboratorForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi api = api();
+        final GitHubAddCollaboratorForOrgPayload payload = CopilotSpacesCatalogFixtures.addCollaboratorForOrgPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.addCollaboratorForOrg(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateCollaboratorForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateCollaboratorForOrg(
+                "org",
+                3_000_000_000L,
+                GitHubCopilotSpaceActorType.USER,
+                "actor_identifier",
+                CopilotSpacesCatalogFixtures.updateCollaboratorPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateCollaboratorForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateCollaboratorForOrg(
+                "org",
+                3_000_000_000L,
+                GitHubCopilotSpaceActorType.USER,
+                "actor_identifier",
+                CopilotSpacesCatalogFixtures.updateCollaboratorPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateCollaboratorForOrg_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCopilotSpaceCollaborator.class, "copilot-space-user-collaborator.json")));
+
+        final Optional<GitHubCopilotSpaceCollaborator> result = api().updateCollaboratorForOrg(
+                        "org",
+                        3_000_000_000L,
                         GitHubCopilotSpaceActorType.USER,
-                        ACTOR,
+                        "actor_identifier",
                         CopilotSpacesCatalogFixtures.updateCollaboratorPayload());
-        final HttpRequest request = captureSingleRequest();
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(collaborator).contains(CopilotSpacesCatalogFixtures.copilotSpaceTeamCollaborator());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/copilot-spaces/1/collaborators/User/octocat");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(result).contains(CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /orgs/org/copilot-spaces/3000000000/collaborators/User/actor_identifier");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"role\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
+    }
+
+    @Test
+    void updateCollaboratorForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateCollaboratorForOrg(
+                        "org",
+                        3_000_000_000L,
+                        GitHubCopilotSpaceActorType.USER,
+                        "actor_identifier",
+                        CopilotSpacesCatalogFixtures.updateCollaboratorPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
     void updateCollaboratorForOrg_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final Optional<GitHubCopilotSpaceCollaborator> collaborator = api().updateCollaboratorForOrg(
-                        ORG,
-                        SPACE_NUMBER,
-                        GitHubCopilotSpaceActorType.TEAM,
-                        ACTOR,
-                        CopilotSpacesCatalogFixtures.updateCollaboratorPayload());
-        final URI requestUri = captureSingleRequest().uri();
-
-        assertSoftly(softly -> {
-            softly.assertThat(collaborator).isEmpty();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/orgs/octo-org/copilot-spaces/1/collaborators/Team/octocat");
-        });
-    }
-
-    @Test
-    void removeCollaboratorForOrg_shouldDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
-
-        api().removeCollaboratorForOrg(ORG, SPACE_NUMBER, GitHubCopilotSpaceActorType.USER, ACTOR);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/orgs/octo-org/copilot-spaces/1/collaborators/User/octocat");
-        });
-    }
-
-    @Test
-    void listCollaboratorsForUser_shouldReturnCollaborators_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("copilot-space-collaborators-page.json")));
-
-        final GitHubCopilotSpaceCollaboratorsPage page = api().listCollaboratorsForUser(USERNAME, SPACE_NUMBER);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(page).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpaceCollaboratorsPage());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/users/octocat/copilot-spaces/1/collaborators");
-        });
-    }
-
-    @Test
-    void addCollaboratorForUser_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("copilot-space-user-collaborator.json")));
-
-        final GitHubCopilotSpaceCollaborator collaborator = api().addCollaboratorForUser(
-                        USERNAME, SPACE_NUMBER, CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload());
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(collaborator).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/users/octocat/copilot-spaces/1/collaborators");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
-        });
-    }
-
-    @Test
-    void updateCollaboratorForUser_shouldPutPayload_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("copilot-space-team-collaborator.json")));
-
-        final Optional<GitHubCopilotSpaceCollaborator> collaborator = api().updateCollaboratorForUser(
-                        USERNAME,
-                        SPACE_NUMBER,
+        final Optional<GitHubCopilotSpaceCollaborator> result = api().updateCollaboratorForOrg(
+                        "org",
+                        3_000_000_000L,
                         GitHubCopilotSpaceActorType.USER,
-                        ACTOR,
+                        "actor_identifier",
                         CopilotSpacesCatalogFixtures.updateCollaboratorPayload());
-        final HttpRequest request = captureSingleRequest();
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void updateCollaboratorForOrg_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateCollaboratorForOrg(
+                "org", 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateCollaboratorForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi api = api();
+        final GitHubUpdateCollaboratorPayload payload = CopilotSpacesCatalogFixtures.updateCollaboratorPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateCollaboratorForOrg(
+                value, 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeCollaboratorForOrg_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removeCollaboratorForOrg(
+                "org", 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void removeCollaboratorForOrg_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removeCollaboratorForOrg(
+                "org", 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void removeCollaboratorForOrg_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeCollaboratorForOrg("org", 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/copilot-spaces/3000000000/collaborators/User/actor_identifier");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void removeCollaboratorForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().removeCollaboratorForOrg(
+                        "org", 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeCollaboratorForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.removeCollaboratorForOrg(
+                value, 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listCollaboratorsForUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listCollaboratorsForUser("username", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listCollaboratorsForUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listCollaboratorsForUser("username", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listCollaboratorsForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCopilotSpaceCollaboratorsPage.class, "copilot-space-collaborators-page.json")));
+
+        final GitHubCopilotSpaceCollaboratorsPage result = api().listCollaboratorsForUser("username", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(collaborator).contains(CopilotSpacesCatalogFixtures.copilotSpaceTeamCollaborator());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/users/octocat/copilot-spaces/1/collaborators/User/octocat");
-            softly.assertThat(request.headers().get(CONTENT_TYPE)).contains("application/json");
+            softly.assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpaceCollaboratorsPage());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /users/username/copilot-spaces/3000000000/collaborators");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
+    }
+
+    @Test
+    void listCollaboratorsForUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().listCollaboratorsForUser("username", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listCollaboratorsForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listCollaboratorsForUser(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addCollaboratorForUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.addCollaboratorForUser(
+                "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void addCollaboratorForUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.addCollaboratorForUser(
+                "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void addCollaboratorForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCopilotSpaceCollaborator.class, "copilot-space-user-collaborator.json")));
+
+        final GitHubCopilotSpaceCollaborator result = api().addCollaboratorForUser(
+                        "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /users/username/copilot-spaces/3000000000/collaborators");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"actor_type\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void addCollaboratorForUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().addCollaboratorForUser(
+                        "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void addCollaboratorForUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.addCollaboratorForUser("username", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addCollaboratorForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi api = api();
+        final GitHubAddCollaboratorForUserPayload payload =
+                CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.addCollaboratorForUser(value, 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateCollaboratorForUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateCollaboratorForUser(
+                "username",
+                3_000_000_000L,
+                GitHubCopilotSpaceActorType.USER,
+                "actor_identifier",
+                CopilotSpacesCatalogFixtures.updateCollaboratorPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateCollaboratorForUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateCollaboratorForUser(
+                "username",
+                3_000_000_000L,
+                GitHubCopilotSpaceActorType.USER,
+                "actor_identifier",
+                CopilotSpacesCatalogFixtures.updateCollaboratorPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateCollaboratorForUser_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCopilotSpaceCollaborator.class, "copilot-space-user-collaborator.json")));
+
+        final Optional<GitHubCopilotSpaceCollaborator> result = api().updateCollaboratorForUser(
+                        "username",
+                        3_000_000_000L,
+                        GitHubCopilotSpaceActorType.USER,
+                        "actor_identifier",
+                        CopilotSpacesCatalogFixtures.updateCollaboratorPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /users/username/copilot-spaces/3000000000/collaborators/User/actor_identifier");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"role\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateCollaboratorForUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateCollaboratorForUser(
+                        "username",
+                        3_000_000_000L,
+                        GitHubCopilotSpaceActorType.USER,
+                        "actor_identifier",
+                        CopilotSpacesCatalogFixtures.updateCollaboratorPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
     void updateCollaboratorForUser_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        final Optional<GitHubCopilotSpaceCollaborator> collaborator = api().updateCollaboratorForUser(
-                        USERNAME,
-                        SPACE_NUMBER,
-                        GitHubCopilotSpaceActorType.TEAM,
-                        ACTOR,
+        final Optional<GitHubCopilotSpaceCollaborator> result = api().updateCollaboratorForUser(
+                        "username",
+                        3_000_000_000L,
+                        GitHubCopilotSpaceActorType.USER,
+                        "actor_identifier",
                         CopilotSpacesCatalogFixtures.updateCollaboratorPayload());
-        final URI requestUri = captureSingleRequest().uri();
 
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void updateCollaboratorForUser_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateCollaboratorForUser(
+                "username", 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateCollaboratorForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi api = api();
+        final GitHubUpdateCollaboratorPayload payload = CopilotSpacesCatalogFixtures.updateCollaboratorPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateCollaboratorForUser(
+                value, 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeCollaboratorForUser_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removeCollaboratorForUser(
+                "username", 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void removeCollaboratorForUser_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotSpacesCollaboratorsApi otherFlavor =
+                new GitHubCopilotSpacesCollaboratorsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.removeCollaboratorForUser(
+                "username", 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void removeCollaboratorForUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeCollaboratorForUser(
+                        "username", 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(collaborator).isEmpty();
-            softly.assertThat(requestUri)
-                    .hasToString("https://api.github.com/users/octocat/copilot-spaces/1/collaborators/Team/octocat");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /users/username/copilot-spaces/3000000000/collaborators/User/actor_identifier");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void removeCollaboratorForUser_shouldDelete_whenResponseIsNoContent() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void removeCollaboratorForUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().removeCollaboratorForUser(USERNAME, SPACE_NUMBER, GitHubCopilotSpaceActorType.USER, ACTOR);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().removeCollaboratorForUser(
+                        "username", 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier"));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/users/octocat/copilot-spaces/1/collaborators/User/octocat");
-        });
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @ParameterizedTest
-    @MethodSource("nullActorTypeCalls")
-    void validation_shouldThrow_whenActorTypeNull(final ApiCall call) {
+    @ValueSource(strings = {"", " "})
+    void removeCollaboratorForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubCopilotSpacesCollaboratorsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
+        final Throwable thrown = catchThrowable(() -> api.removeCollaboratorForUser(
+                value, 3_000_000_000L, GitHubCopilotSpaceActorType.USER, "actor_identifier"));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("actor_type");
-    }
-
-    @ParameterizedTest
-    @MethodSource("nullPayloadCalls")
-    void validation_shouldThrow_whenPayloadNull(final ApiCall call) {
-        final GitHubCopilotSpacesCollaboratorsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
-    }
-
-    @ParameterizedTest
-    @MethodSource("invalidCalls")
-    void call_shouldThrowIllegalArgument_whenInvalid(final ApiCall call, final String messageFragment) {
-        final GitHubCopilotSpacesCollaboratorsApi api = api();
-
-        final Throwable thrown = catchThrowable(() -> call.execute(api));
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(messageFragment);
-    }
-
-    private GitHubCopilotSpacesCollaboratorsApi api() {
-        return new GitHubCopilotSpacesCollaboratorsApi(TestClients.caller(transport));
-    }
-
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubCopilotSpacesCollaboratorsApiTest.class, fileName);
-    }
-
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
-    }
-
-    private static Stream<ApiCall> nullActorTypeCalls() {
-        return Stream.of(
-                api -> api.updateCollaboratorForOrg(
-                        ORG, SPACE_NUMBER, null, ACTOR, CopilotSpacesCatalogFixtures.updateCollaboratorPayload()),
-                api -> api.removeCollaboratorForOrg(ORG, SPACE_NUMBER, null, ACTOR),
-                api -> api.updateCollaboratorForUser(
-                        USERNAME, SPACE_NUMBER, null, ACTOR, CopilotSpacesCatalogFixtures.updateCollaboratorPayload()),
-                api -> api.removeCollaboratorForUser(USERNAME, SPACE_NUMBER, null, ACTOR));
-    }
-
-    private static Stream<ApiCall> nullPayloadCalls() {
-        return Stream.of(
-                api -> api.addCollaboratorForOrg(ORG, SPACE_NUMBER, null),
-                api -> api.updateCollaboratorForOrg(ORG, SPACE_NUMBER, GitHubCopilotSpaceActorType.USER, ACTOR, null),
-                api -> api.addCollaboratorForUser(USERNAME, SPACE_NUMBER, null),
-                api -> api.updateCollaboratorForUser(
-                        USERNAME, SPACE_NUMBER, GitHubCopilotSpaceActorType.USER, ACTOR, null));
-    }
-
-    private static Stream<Arguments> invalidCalls() {
-        return Stream.of(
-                Arguments.of((ApiCall) api -> api.listCollaboratorsForOrg(" ", SPACE_NUMBER), "org"),
-                Arguments.of(
-                        (ApiCall) api -> api.addCollaboratorForOrg(
-                                " ", SPACE_NUMBER, CopilotSpacesCatalogFixtures.addCollaboratorForOrgPayload()),
-                        "org"),
-                Arguments.of(
-                        (ApiCall) api -> api.updateCollaboratorForOrg(
-                                " ",
-                                SPACE_NUMBER,
-                                GitHubCopilotSpaceActorType.USER,
-                                ACTOR,
-                                CopilotSpacesCatalogFixtures.updateCollaboratorPayload()),
-                        "org"),
-                Arguments.of(
-                        (ApiCall) api -> api.updateCollaboratorForOrg(
-                                ORG,
-                                SPACE_NUMBER,
-                                GitHubCopilotSpaceActorType.USER,
-                                " ",
-                                CopilotSpacesCatalogFixtures.updateCollaboratorPayload()),
-                        "actor_identifier"),
-                Arguments.of(
-                        (ApiCall) api -> api.removeCollaboratorForOrg(
-                                " ", SPACE_NUMBER, GitHubCopilotSpaceActorType.USER, ACTOR),
-                        "org"),
-                Arguments.of(
-                        (ApiCall) api ->
-                                api.removeCollaboratorForOrg(ORG, SPACE_NUMBER, GitHubCopilotSpaceActorType.USER, " "),
-                        "actor_identifier"),
-                Arguments.of((ApiCall) api -> api.listCollaboratorsForUser(" ", SPACE_NUMBER), "username"),
-                Arguments.of(
-                        (ApiCall) api -> api.addCollaboratorForUser(
-                                " ", SPACE_NUMBER, CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload()),
-                        "username"),
-                Arguments.of(
-                        (ApiCall) api -> api.updateCollaboratorForUser(
-                                " ",
-                                SPACE_NUMBER,
-                                GitHubCopilotSpaceActorType.USER,
-                                ACTOR,
-                                CopilotSpacesCatalogFixtures.updateCollaboratorPayload()),
-                        "username"),
-                Arguments.of(
-                        (ApiCall) api -> api.updateCollaboratorForUser(
-                                USERNAME,
-                                SPACE_NUMBER,
-                                GitHubCopilotSpaceActorType.USER,
-                                " ",
-                                CopilotSpacesCatalogFixtures.updateCollaboratorPayload()),
-                        "actor_identifier"),
-                Arguments.of(
-                        (ApiCall) api -> api.removeCollaboratorForUser(
-                                " ", SPACE_NUMBER, GitHubCopilotSpaceActorType.USER, ACTOR),
-                        "username"),
-                Arguments.of(
-                        (ApiCall) api -> api.removeCollaboratorForUser(
-                                USERNAME, SPACE_NUMBER, GitHubCopilotSpaceActorType.USER, " "),
-                        "actor_identifier"));
-    }
-
-    @FunctionalInterface
-    interface ApiCall {
-        void execute(GitHubCopilotSpacesCollaboratorsApi api) throws Exception;
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("username");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

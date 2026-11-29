@@ -1,0 +1,9 @@
+{
+  "id": 3000000000,
+  "name": "name",
+  "description": "description",
+  "color": "color",
+  "rationale": "rationale",
+  "suggest": true,
+  "confidence": "low"
+}

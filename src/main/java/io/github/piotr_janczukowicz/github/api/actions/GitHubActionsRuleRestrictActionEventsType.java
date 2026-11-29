@@ -1,54 +1,39 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** restrict_action_events rule type. */
-@CatalogSchema("components/schemas/actions-rule-restrict-action-events/properties/type")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubActionsRuleRestrictActionEventsType {
-    RESTRICT_ACTION_EVENTS("restrict_action_events");
+    RESTRICT_ACTION_EVENTS("restrict_action_events"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubActionsRuleRestrictActionEventsType> WIRE_INDEX = EnumUtils.index(
-            GitHubActionsRuleRestrictActionEventsType.class, GitHubActionsRuleRestrictActionEventsType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubActionsRuleRestrictActionEventsType> VALUE_INDEX = EnumUtils.index(
+            GitHubActionsRuleRestrictActionEventsType.class, GitHubActionsRuleRestrictActionEventsType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubActionsRuleRestrictActionEventsType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubActionsRuleRestrictActionEventsType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * restrict_action_events type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
      */
     @JsonCreator
-    public static GitHubActionsRuleRestrictActionEventsType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHubActionsRuleRestrictActionEventsType value: " + value));
+    public static GitHubActionsRuleRestrictActionEventsType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

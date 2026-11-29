@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubLiveMigrationDetailsTargetStateRepositoryProgressTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoryNwoNull() {
+    void constructor_shouldRefuseNull_whenRepositoryNwoIsNull() {
         final GitHubLiveMigrationDetailsTargetStateRepositoryProgressBuilder builder =
                 GitHubLiveMigrationDetailsTargetStateRepositoryProgressBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateRepositoryProgress())

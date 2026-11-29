@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1code_security_and_analysis/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "advanced_security_enabled_for_new_repositories": true,
+        "advanced_security_enabled_new_user_namespace_repos": true,
+        "dependabot_alerts_enabled_for_new_repositories": true,
+        "secret_scanning_enabled_for_new_repositories": true,
+        "secret_scanning_push_protection_enabled_for_new_repositories": true,
+        "secret_scanning_push_protection_custom_link": "https://github.com/test-org/test-repo/blob/main/README.md",
+        "secret_scanning_non_provider_patterns_enabled_for_new_repositories": true
+      }
+    }
+  ]
+}

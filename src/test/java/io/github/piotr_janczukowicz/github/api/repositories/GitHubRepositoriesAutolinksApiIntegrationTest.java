@@ -1,25 +1,21 @@
 package io.github.piotr_janczukowicz.github.api.repositories;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.createdJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.reposAutolinksApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -28,98 +24,109 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubRepositoriesAutolinksApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int AUTOLINK_ID = 3;
-    private static final String COLLECTION_PATH = "/repos/octocat/Hello-World/autolinks";
-    private static final String ITEM_PATH = "/repos/octocat/Hello-World/autolinks/3";
-
-    private static final JsonType<List<GitHubAutolink>> AUTOLINKS_TYPE = JsonTypes.listOf(GitHubAutolink.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listAutolinks_shouldReturnAutolinks_whenResponseIsOk() throws Exception {
-        HTTP.stub(
-                GET,
-                COLLECTION_PATH,
-                okJson(listJsonBytes(GitHubRepositoriesAutolinksApiIntegrationTest.class, "autolink.json")));
-
-        final List<GitHubAutolink> autolinks;
-        try (final GitHubApiWireMockSupport.ReposAutolinksApiClient api = reposAutolinksApi(HTTP)) {
-            autolinks = api.api().listAutolinks(OWNER, REPO);
+    private static <R> R call(final IoFunction<GitHubRepositoriesAutolinksApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubRepositoriesAutolinksApi(GitHubCaller.of(client)));
         }
+    }
 
-        final List<GitHubAutolink> expected = CODEC.decode(
-                listJsonBytes(GitHubRepositoriesAutolinksApiIntegrationTest.class, "autolink.json"), AUTOLINKS_TYPE);
-
-        assertThat(autolinks).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, COLLECTION_PATH);
+    private static void run(final IoConsumer<GitHubRepositoriesAutolinksApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubRepositoriesAutolinksApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void createAutolink_shouldReturnAutolink_whenResponseIsCreated() throws Exception {
+    void listAutolinks_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/autolinks",
+                GitHubApiStubSupport.okJson("[" + FileUtils.readString(GitHubAutolink.class, "autolink.json") + "]"));
+
+        final List<GitHubAutolink> result = call(api -> api.listAutolinks("owner", "repo"));
+
+        assertThat(result).containsExactly(RepositoriesCatalogFixtures.autolink());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/autolinks");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/autolinks");
+    }
+
+    @Test
+    void createAutolink_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 POST,
-                COLLECTION_PATH,
-                createdJson(jsonBytes(GitHubRepositoriesAutolinksApiIntegrationTest.class, "autolink.json")));
-        final GitHubCreateAutolinkPayload payload = RepositoriesCatalogFixtures.createAutolinkPayload();
+                "/repos/owner/repo/autolinks",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubAutolink.class, "autolink.json")));
 
-        final GitHubAutolink autolink;
-        try (final GitHubApiWireMockSupport.ReposAutolinksApiClient api = reposAutolinksApi(HTTP)) {
-            autolink = api.api().createAutolink(OWNER, REPO, payload);
-        }
+        final GitHubAutolink result =
+                call(api -> api.createAutolink("owner", "repo", RepositoriesCatalogFixtures.createAutolinkPayload()));
 
-        final GitHubAutolink expected = CODEC.decode(
-                jsonBytes(GitHubRepositoriesAutolinksApiIntegrationTest.class, "autolink.json"), GitHubAutolink.class);
-
-        assertThat(autolink).isEqualTo(expected);
-        HTTP.verifyRequested(POST, COLLECTION_PATH);
-        HTTP.verifyHeader(POST, COLLECTION_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, COLLECTION_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+        assertThat(result).isEqualTo(RepositoriesCatalogFixtures.autolink());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/autolinks");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/autolinks",
+                GitHubApiStubSupport.json(RepositoriesCatalogFixtures.createAutolinkPayload()));
+        HTTP.verifyHeader(POST, "/repos/owner/repo/autolinks", "Content-Type", "application/json");
     }
 
     @Test
-    void getAutolink_shouldReturnAutolink_whenResponseIsOk() throws Exception {
+    void createAutolink_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/autolinks", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubRepositoriesAutolinksApi, Object> request =
+                api -> api.createAutolink("owner", "repo", RepositoriesCatalogFixtures.createAutolinkPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/autolinks");
+    }
+
+    @Test
+    void getAutolink_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ITEM_PATH,
-                okJson(jsonBytes(GitHubRepositoriesAutolinksApiIntegrationTest.class, "autolink.json")));
+                "/repos/owner/repo/autolinks/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubAutolink.class, "autolink.json")));
 
-        final Optional<GitHubAutolink> autolink;
-        try (final GitHubApiWireMockSupport.ReposAutolinksApiClient api = reposAutolinksApi(HTTP)) {
-            autolink = api.api().getAutolink(OWNER, REPO, AUTOLINK_ID);
-        }
+        final Optional<GitHubAutolink> result = call(api -> api.getAutolink("owner", "repo", 3_000_000_000L));
 
-        final GitHubAutolink expected = CODEC.decode(
-                jsonBytes(GitHubRepositoriesAutolinksApiIntegrationTest.class, "autolink.json"), GitHubAutolink.class);
-
-        assertThat(autolink).contains(expected);
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(result).contains(RepositoriesCatalogFixtures.autolink());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/autolinks/3000000000");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/autolinks/3000000000");
     }
 
     @Test
-    void getAutolink_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ITEM_PATH, notFound());
+    void getAutolink_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/autolinks/3000000000", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubAutolink> autolink;
-        try (final GitHubApiWireMockSupport.ReposAutolinksApiClient api = reposAutolinksApi(HTTP)) {
-            autolink = api.api().getAutolink(OWNER, REPO, AUTOLINK_ID);
-        }
+        final Optional<GitHubAutolink> result = call(api -> api.getAutolink("owner", "repo", 3_000_000_000L));
 
-        assertThat(autolink).isEmpty();
-        HTTP.verifyRequested(GET, ITEM_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/autolinks/3000000000");
     }
 
     @Test
-    void deleteAutolink_shouldComplete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, ITEM_PATH, noContent());
+    void deleteAutolink_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/repos/owner/repo/autolinks/3000000000", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.ReposAutolinksApiClient api = reposAutolinksApi(HTTP)) {
-            api.api().deleteAutolink(OWNER, REPO, AUTOLINK_ID);
-        }
+        run(api -> api.deleteAutolink("owner", "repo", 3_000_000_000L));
 
-        HTTP.verifyRequested(DELETE, ITEM_PATH);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/autolinks/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/autolinks/3000000000");
+    }
+
+    @Test
+    void deleteAutolink_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/repos/owner/repo/autolinks/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubRepositoriesAutolinksApi> request =
+                api -> api.deleteAutolink("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/autolinks/3000000000");
     }
 }

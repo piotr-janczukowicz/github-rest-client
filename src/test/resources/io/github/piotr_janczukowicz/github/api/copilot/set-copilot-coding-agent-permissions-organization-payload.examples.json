@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1copilot~1coding-agent~1permissions/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "enabled_repositories": "selected"
+      }
+    }
+  ]
+}

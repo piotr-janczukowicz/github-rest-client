@@ -1,25 +1,25 @@
 {
-  "title": "Updated title",
-  "body": "Updated body",
+  "title": "text",
+  "body": "body",
   "state": "open",
   "status": "In progress",
-  "state_reason": "reopened",
-  "duplicate_issue_id": 99,
-  "milestone": 1,
+  "state_reason": "completed",
+  "duplicate_issue_id": 3000000000,
+  "milestone": "text",
   "labels": [
-    "bug"
+    "text"
   ],
   "assignees": [
-    "octocat"
+    "text"
   ],
   "issue_field_values": [
     {
-      "field_id": 1,
-      "value": "value",
-      "rationale": "because",
+      "field_id": 3000000000,
+      "value": "text",
+      "rationale": "rationale",
       "suggest": true,
-      "confidence": "high"
+      "confidence": "low"
     }
   ],
-  "type": "bug"
+  "type": "text"
 }

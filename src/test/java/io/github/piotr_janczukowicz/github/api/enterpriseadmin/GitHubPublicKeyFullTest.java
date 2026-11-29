@@ -4,52 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubPublicKeyFullTest {
 
-    @Test
-    void constructor_shouldThrow_whenKeyNull() {
-        final GitHubPublicKeyFullBuilder builder = GitHubPublicKeyFullBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.publicKeyFull())
-                .key(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("key");
+    private static GitHubPublicKeyFullBuilder valid() {
+        return GitHubPublicKeyFullBuilder.builder(EnterpriseAdminCatalogFixtures.publicKeyFull());
     }
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubPublicKeyFullBuilder builder = GitHubPublicKeyFullBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.publicKeyFull())
-                .url(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("key", valid().key(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("title", valid().title(null)),
+                Arguments.of("createdAt", valid().createdAt(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenTitleNull() {
-        final GitHubPublicKeyFullBuilder builder = GitHubPublicKeyFullBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.publicKeyFull())
-                .title(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubPublicKeyFullBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("title");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final GitHubPublicKeyFullBuilder builder = GitHubPublicKeyFullBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.publicKeyFull())
-                .createdAt(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

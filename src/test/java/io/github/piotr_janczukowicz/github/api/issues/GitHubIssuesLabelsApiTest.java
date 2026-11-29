@@ -5,250 +5,629 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubLabel;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubIssuesLabelsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String NAME = "bug";
-    private static final int ISSUE_NUMBER = 1309;
-    private static final int MILESTONE_NUMBER = 1;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubIssuesLabelsApi api() {
+        return new GitHubIssuesLabelsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubIssuesLabelsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listLabelsOnIssue_shouldGetPath_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + labelJson() + "]"));
+    void listLabelsOnIssue_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubLabel.class, "label.json") + "]"));
 
-        final GitHubPage<GitHubLabel> page = api().listLabelsOnIssue(OWNER, REPO, ISSUE_NUMBER);
+        final GitHubPage<GitHubLabel> page = api().listLabelsOnIssue("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(page.items()).containsExactly(IssuesCatalogFixtures.label());
-            softly.assertThat(page.totalCount()).isNull();
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/labels");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void addLabels_shouldPostPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + labelJson() + "]"));
+    void listLabelsOnIssue_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubLabel.class, "label.json") + "]"));
+
+        final GitHubPage<GitHubLabel> page =
+                api().listLabelsOnIssue("owner", "repo", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/issues/3000000000/labels");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listLabelsOnIssue_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listLabelsOnIssue("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listLabelsOnIssue_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listLabelsOnIssue("owner", "repo", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listLabelsOnIssue_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listLabelsOnIssue(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addLabels_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubLabel.class, "label.json") + "]"));
+
+        final List<GitHubLabel> result =
+                api().addLabels("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.addLabelsPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/issues/3000000000/labels");
+        });
+    }
+
+    @Test
+    void addLabels_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.addLabels("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addLabels_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
         final GitHubAddLabelsPayload payload = IssuesCatalogFixtures.addLabelsPayload();
 
-        api().addLabels(OWNER, REPO, ISSUE_NUMBER, payload);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.addLabels(value, "repo", 3_000_000_000L, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addLabelsWithoutBody_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubLabel.class, "label.json") + "]"));
+
+        final List<GitHubLabel> result = api().addLabels("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri().getPath()).isEqualTo("/repos/octocat/Hello-World/issues/1309/labels");
-            softly.assertThat(new String(
-                            request.body().mapBytes(bytes -> bytes, () -> new byte[0]), StandardCharsets.UTF_8))
-                    .contains("bug");
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/issues/3000000000/labels");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addLabelsWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.addLabels(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void setLabels_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubLabel.class, "label.json") + "]"));
+
+        final List<GitHubLabel> result =
+                api().setLabels("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.setLabelsPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/issues/3000000000/labels");
         });
     }
 
     @Test
-    void addLabels_shouldPostWithoutBody_whenNoPayloadOverloadCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + labelJson() + "]"));
+    void setLabels_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubIssuesLabelsApi api = api();
 
-        api().addLabels(OWNER, REPO, ISSUE_NUMBER);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.setLabels("owner", "repo", 3_000_000_000L, null));
 
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.body().isAbsent()).isTrue();
-        });
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    @Test
-    void addLabels_shouldPostWithoutBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + labelJson() + "]"));
-
-        api().addLabels(OWNER, REPO, ISSUE_NUMBER, null);
-        final HttpRequest request = captureSingleRequest();
-
-        assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.body().isAbsent()).isTrue();
-        });
-    }
-
-    @Test
-    void setLabels_shouldPutPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + labelJson() + "]"));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setLabels_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
         final GitHubSetLabelsPayload payload = IssuesCatalogFixtures.setLabelsPayload();
 
-        api().setLabels(OWNER, REPO, ISSUE_NUMBER, payload);
+        final Throwable thrown = catchThrowable(() -> api.setLabels(value, "repo", 3_000_000_000L, payload));
 
-        assertThat(captureSingleRequest().method()).isEqualTo(HttpMethod.PUT);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void setLabels_shouldPutWithoutBody_whenNoPayloadOverloadCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + labelJson() + "]"));
+    void setLabelsWithoutBody_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubLabel.class, "label.json") + "]"));
 
-        api().setLabels(OWNER, REPO, ISSUE_NUMBER);
-        final HttpRequest request = captureSingleRequest();
+        final List<GitHubLabel> result = api().setLabels("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.body().isAbsent()).isTrue();
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /repos/owner/repo/issues/3000000000/labels");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setLabelsWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setLabels(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeAllLabels_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeAllLabels("owner", "repo", 3_000_000_000L);
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/issues/3000000000/labels");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void setLabels_shouldPutWithoutBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + labelJson() + "]"));
+    void removeAllLabels_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().setLabels(OWNER, REPO, ISSUE_NUMBER, null);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().removeAllLabels("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeAllLabels_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.removeAllLabels(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeLabel_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubLabel.class, "label.json") + "]"));
+
+        final List<GitHubLabel> result = api().removeLabel("owner", "repo", 3_000_000_000L, "name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(request.body().isAbsent()).isTrue();
+            softly.assertThat(result).containsExactly(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/issues/3000000000/labels/name");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeLabel_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.removeLabel(value, "repo", 3_000_000_000L, "name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listLabelsForRepo_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubLabel.class, "label.json") + "]"));
+
+        final GitHubPage<GitHubLabel> page = api().listLabelsForRepo("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/labels");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void removeAllLabels_shouldDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void listLabelsForRepo_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubLabel.class, "label.json") + "]"));
 
-        api().removeAllLabels(OWNER, REPO, ISSUE_NUMBER);
+        final GitHubPage<GitHubLabel> page = api().listLabelsForRepo("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(captureSingleRequest().method()).isEqualTo(HttpMethod.DELETE);
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/labels");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test
-    void removeLabel_shouldDeleteName_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + labelJson() + "]"));
+    void listLabelsForRepo_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubIssuesLabelsApi api = api();
 
-        api().removeLabel(OWNER, REPO, ISSUE_NUMBER, NAME);
+        final Throwable thrown = catchThrowable(() -> api.listLabelsForRepo("owner", "repo", null));
 
-        assertThat(captureSingleRequest().uri().getPath())
-                .isEqualTo("/repos/octocat/Hello-World/issues/1309/labels/bug");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listLabelsForRepo_shouldGetPath_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + labelJson() + "]"));
+    void listLabelsForRepo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
-        api().listLabelsForRepo(OWNER, REPO);
+        final Throwable thrown = catchThrowable(() -> api.listLabelsForRepo("owner", "repo", request));
 
-        assertThat(captureSingleRequest().uri().getPath()).isEqualTo("/repos/octocat/Hello-World/labels");
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listLabelsForRepo_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listLabelsForRepo(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void createLabel_shouldPostPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), labelJson()));
+    void createLabel_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, FileUtils.readString(GitHubLabel.class, "label.json")));
+
+        final GitHubLabel result = api().createLabel("owner", "repo", IssuesCatalogFixtures.createLabelPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /repos/owner/repo/labels");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createLabel_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().createLabel("owner", "repo", IssuesCatalogFixtures.createLabelPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createLabel_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createLabel("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createLabel_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
         final GitHubCreateLabelPayload payload = IssuesCatalogFixtures.createLabelPayload();
 
-        api().createLabel(OWNER, REPO, payload);
+        final Throwable thrown = catchThrowable(() -> api.createLabel(value, "repo", payload));
 
-        assertThat(captureSingleRequest().method()).isEqualTo(HttpMethod.POST);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getLabel_shouldReturnLabel_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), labelJson()));
+    void getLabel_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, FileUtils.readString(GitHubLabel.class, "label.json")));
 
-        final Optional<GitHubLabel> label = api().getLabel(OWNER, REPO, NAME);
+        final Optional<GitHubLabel> result = api().getLabel("owner", "repo", "name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(label).contains(IssuesCatalogFixtures.label());
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/labels/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
     }
 
     @Test
-    void updateLabel_shouldPatchPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), labelJson()));
+    void getLabel_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubLabel> result = api().getLabel("owner", "repo", "name");
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getLabel_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getLabel(value, "repo", "name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateLabel_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, FileUtils.readString(GitHubLabel.class, "label.json")));
+
+        final GitHubLabel result =
+                api().updateLabel("owner", "repo", "name", IssuesCatalogFixtures.updateLabelPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /repos/owner/repo/labels/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"new_name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateLabel_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().updateLabel("owner", "repo", "name", IssuesCatalogFixtures.updateLabelPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateLabel_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateLabel("owner", "repo", "name", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateLabel_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
         final GitHubUpdateLabelPayload payload = IssuesCatalogFixtures.updateLabelPayload();
 
-        api().updateLabel(OWNER, REPO, NAME, payload);
+        final Throwable thrown = catchThrowable(() -> api.updateLabel(value, "repo", "name", payload));
 
-        assertThat(captureSingleRequest().method()).isEqualTo(HttpMethod.PATCH);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void updateLabel_shouldPatchWithoutBody_whenNoPayloadOverloadCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), labelJson()));
+    void updateLabelWithoutBody_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any())).thenReturn(response(200, FileUtils.readString(GitHubLabel.class, "label.json")));
 
-        api().updateLabel(OWNER, REPO, NAME);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubLabel result = api().updateLabel("owner", "repo", "name");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.body().isAbsent()).isTrue();
+            softly.assertThat(result).isEqualTo(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /repos/owner/repo/labels/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void updateLabel_shouldPatchWithoutBody_whenPayloadNull() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), labelJson()));
+    void updateLabelWithoutBody_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().updateLabel(OWNER, REPO, NAME, null);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api().updateLabel("owner", "repo", "name"));
 
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateLabelWithoutBody_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateLabel(value, "repo", "name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteLabel_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteLabel("owner", "repo", "name");
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.PATCH);
-            softly.assertThat(request.body().isAbsent()).isTrue();
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("DELETE /repos/owner/repo/labels/name");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void deleteLabel_shouldDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteLabel_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().deleteLabel(OWNER, REPO, NAME);
+        final Throwable thrown = catchThrowable(() -> api().deleteLabel("owner", "repo", "name"));
 
-        assertThat(captureSingleRequest().uri().getPath()).isEqualTo("/repos/octocat/Hello-World/labels/bug");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteLabel_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteLabel(value, "repo", "name"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void listLabelsForMilestone_shouldGetPath_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + labelJson() + "]"));
+    void listLabelsForMilestone_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubLabel.class, "label.json") + "]"));
 
-        api().listLabelsForMilestone(OWNER, REPO, MILESTONE_NUMBER);
+        final GitHubPage<GitHubLabel> page = api().listLabelsForMilestone("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(captureSingleRequest().uri().getPath()).isEqualTo("/repos/octocat/Hello-World/milestones/1/labels");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/milestones/3000000000/labels");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
     }
 
-    private GitHubIssuesLabelsApi api() {
-        return new GitHubIssuesLabelsApi(TestClients.caller(transport));
+    @Test
+    void listLabelsForMilestone_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubLabel.class, "label.json") + "]"));
+
+        final GitHubPage<GitHubLabel> page =
+                api().listLabelsForMilestone("owner", "repo", 3_000_000_000L, GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.label());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/milestones/3000000000/labels");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
-    private static String labelJson() {
-        return FileUtils.readString(GitHubIssuesLabelsApiTest.class, "label.json");
+    @Test
+    void listLabelsForMilestone_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listLabelsForMilestone("owner", "repo", 3_000_000_000L, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+    @Test
+    void listLabelsForMilestone_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.listLabelsForMilestone("owner", "repo", 3_000_000_000L, request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unsupported pagination request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listLabelsForMilestone_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubIssuesLabelsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listLabelsForMilestone(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

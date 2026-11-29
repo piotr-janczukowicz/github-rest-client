@@ -1,5 +1,5 @@
 {
-  "actor_type": "Team",
-  "actor_identifier": "justice-league",
-  "role": "writer"
+  "actor_type": "User",
+  "actor_identifier": "actor_identifier",
+  "role": "reader"
 }

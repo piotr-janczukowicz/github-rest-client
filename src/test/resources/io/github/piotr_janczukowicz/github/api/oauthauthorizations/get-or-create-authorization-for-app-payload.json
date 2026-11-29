@@ -1,7 +1,7 @@
 {
   "client_secret": "client_secret",
   "scopes": [
-    "scopes"
+    "scope"
   ],
   "note": "Update all gems",
   "note_url": "note_url",

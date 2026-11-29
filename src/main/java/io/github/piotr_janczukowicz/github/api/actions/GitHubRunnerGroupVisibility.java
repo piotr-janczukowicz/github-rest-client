@@ -1,55 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Visibility of a runner group. */
-@CatalogSchema({
-    "operations/actions/create-self-hosted-runner-group-for-org/requestBody/properties/visibility",
-    "operations/actions/update-self-hosted-runner-group-for-org/requestBody/properties/visibility"
-})
 public enum GitHubRunnerGroupVisibility {
     SELECTED("selected"),
     ALL("all"),
     PRIVATE("private");
 
-    private static final EnumUtils.WireIndex<GitHubRunnerGroupVisibility> WIRE_INDEX =
-            EnumUtils.index(GitHubRunnerGroupVisibility.class, GitHubRunnerGroupVisibility::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubRunnerGroupVisibility> VALUE_INDEX =
+            EnumUtils.index(GitHubRunnerGroupVisibility.class, GitHubRunnerGroupVisibility::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubRunnerGroupVisibility(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubRunnerGroupVisibility(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubRunnerGroupVisibility fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHubRunnerGroupVisibility value: " + value));
+    public static GitHubRunnerGroupVisibility of(final String value) {
+        return VALUE_INDEX.require(value, "runner group visibility");
     }
 }

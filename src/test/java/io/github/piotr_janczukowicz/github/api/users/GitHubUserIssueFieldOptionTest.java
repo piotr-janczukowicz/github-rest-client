@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubUserIssueFieldOptionTest {
 
     @Test
-    void constructor_shouldThrow_whenNameNull() {
+    void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubUserIssueFieldOptionBuilder builder = GitHubUserIssueFieldOptionBuilder.builder(
                         UsersCatalogFixtures.userIssueFieldOption())
                 .name(null);

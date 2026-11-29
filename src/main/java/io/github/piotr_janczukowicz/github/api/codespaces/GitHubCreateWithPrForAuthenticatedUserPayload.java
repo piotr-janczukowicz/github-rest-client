@@ -1,30 +1,16 @@
 package io.github.piotr_janczukowicz.github.api.codespaces;
 
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireBetween;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Create a codespace owned by the authenticated user for a pull request.
- *
- * @param location The requested location for a new codespace. Best efforts are made to respect this preference.
- * @param geo The geographic area for this codespace. If not specified, the value is assigned by IP.
- * @param clientIp IP for location auto-detection when proxying a request.
- * @param machine Machine type to use for this codespace.
- * @param devcontainerPath Path to devcontainer.json config to use for this codespace.
- * @param multiRepoPermissionsOptOut Whether to authorize requested permissions from devcontainer.json.
- * @param workingDirectory Working directory for this codespace.
- * @param idleTimeoutMinutes Time in minutes before codespace stops from inactivity.
- * @param displayName Display name for this codespace.
- * @param retentionPeriodMinutes Duration in minutes after codespace has gone idle in which it will be deleted.
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("operations/codespaces/create-with-pr-for-authenticated-user/requestBody")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+@RecordBuilder
 public record GitHubCreateWithPrForAuthenticatedUserPayload(
         @Nullable String location,
         @Nullable GitHubCodespaceGeo geo,
@@ -35,4 +21,8 @@ public record GitHubCreateWithPrForAuthenticatedUserPayload(
         @Nullable String workingDirectory,
         @Nullable Integer idleTimeoutMinutes,
         @Nullable String displayName,
-        @Nullable Integer retentionPeriodMinutes) {}
+        @Nullable Integer retentionPeriodMinutes) {
+    public GitHubCreateWithPrForAuthenticatedUserPayload {
+        requireBetween(retentionPeriodMinutes, 0, 43_200, "retentionPeriodMinutes");
+    }
+}

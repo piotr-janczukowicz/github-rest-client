@@ -1,17 +1,17 @@
 {
-  "id": "2066deda-923f-43f9-88d2-62395a28c0cd",
+  "id": "id",
   "budget_scope": "enterprise",
-  "budget_entity_name": "octo-org",
+  "budget_entity_name": "octocat/hello-world",
   "user": "octocat",
-  "budget_amount": 500,
+  "budget_amount": 1,
   "prevent_further_usage": true,
-  "budget_product_sku": "actions",
+  "budget_product_sku": "actions_linux",
   "budget_type": "ProductPricing",
   "budget_alerting": {
-    "will_alert": false,
+    "will_alert": true,
     "alert_recipients": [
-      "octocat"
+      "alert_recipient"
     ]
   },
-  "consumed_amount": 12.5
+  "consumed_amount": 1.5
 }

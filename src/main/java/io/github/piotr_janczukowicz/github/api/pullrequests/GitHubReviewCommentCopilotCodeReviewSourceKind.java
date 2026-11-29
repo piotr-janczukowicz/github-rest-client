@@ -1,53 +1,40 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The kind of contributing source. */
-@CatalogSchema("components/schemas/review-comment/properties/copilot_code_review_sources/items/properties/kind")
 public enum GitHubReviewCommentCopilotCodeReviewSourceKind {
     SKILL("SKILL"),
     MCP("MCP"),
     CUSTOM_INSTRUCTIONS("CUSTOM_INSTRUCTIONS"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubReviewCommentCopilotCodeReviewSourceKind> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubReviewCommentCopilotCodeReviewSourceKind> VALUE_INDEX =
             EnumUtils.index(
                     GitHubReviewCommentCopilotCodeReviewSourceKind.class,
-                    GitHubReviewCommentCopilotCodeReviewSourceKind::wireValue);
+                    GitHubReviewCommentCopilotCodeReviewSourceKind::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubReviewCommentCopilotCodeReviewSourceKind(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubReviewCommentCopilotCodeReviewSourceKind(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the constant from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching constant, or {@link #UNRECOGNIZED} when the value is not known
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubReviewCommentCopilotCodeReviewSourceKind fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubReviewCommentCopilotCodeReviewSourceKind of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

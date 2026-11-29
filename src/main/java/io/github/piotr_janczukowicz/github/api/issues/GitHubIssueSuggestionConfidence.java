@@ -1,54 +1,38 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Confidence level for an issue suggestion. */
-@CatalogSchema({
-    "components/schemas/issue-suggestion/properties/confidence",
-    "components/schemas/issue-event-intent/properties/confidence"
-})
 public enum GitHubIssueSuggestionConfidence {
     LOW("LOW"),
     MEDIUM("MEDIUM"),
     HIGH("HIGH"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubIssueSuggestionConfidence> WIRE_INDEX =
-            EnumUtils.index(GitHubIssueSuggestionConfidence.class, GitHubIssueSuggestionConfidence::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubIssueSuggestionConfidence> VALUE_INDEX =
+            EnumUtils.index(GitHubIssueSuggestionConfidence.class, GitHubIssueSuggestionConfidence::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubIssueSuggestionConfidence(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubIssueSuggestionConfidence(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Suggestion confidence from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching confidence
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubIssueSuggestionConfidence fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubIssueSuggestionConfidence of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

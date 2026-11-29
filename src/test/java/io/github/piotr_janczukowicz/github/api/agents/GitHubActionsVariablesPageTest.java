@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubActionsVariablesPageTest {
 
     @Test
-    void constructor_shouldThrow_whenVariablesNull() {
+    void constructor_shouldRefuseNull_whenVariablesIsNull() {
         final GitHubActionsVariablesPageBuilder builder = GitHubActionsVariablesPageBuilder.builder(
                         AgentsCatalogFixtures.actionsVariablesPage())
                 .variables(null);

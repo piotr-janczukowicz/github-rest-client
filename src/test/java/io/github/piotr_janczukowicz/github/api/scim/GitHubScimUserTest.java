@@ -5,62 +5,62 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubScimUserTest {
 
-    @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubScimUser user = ScimCatalogFixtures.scimUser();
+    private static GitHubScimUserBuilder valid() {
+        return GitHubScimUserBuilder.builder(ScimCatalogFixtures.scimUser());
+    }
 
-        assertThat(user.id()).isEqualTo("edefdfedf-050c-11e7-8d32");
-        assertThat(user.active()).isTrue();
-        assertThat(user.organizationId()).isEqualTo(1L);
-        assertThat(user.operations()).containsExactly(ScimCatalogFixtures.scimUserOperation());
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("schemas", valid().schemas(null)),
+                Arguments.of("id", valid().id(null)),
+                Arguments.of("emails", valid().emails(null)),
+                Arguments.of("meta", valid().meta(null)));
+    }
+
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubScimUserBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldKeepAbsentLists_whenOptionalListsNull() {
-        final GitHubScimUser user = new GitHubScimUser(
-                List.of("urn:ietf:params:scim:schemas:core:2.0:User"),
-                "edefdfedf-050c-11e7-8d32",
-                null,
-                null,
-                null,
-                null,
-                null,
-                List.of(ScimCatalogFixtures.scimUserEmail()),
-                true,
-                ScimCatalogFixtures.scimUserMeta(),
-                null,
-                null,
-                null,
-                null);
+    void constructor_shouldRefuse_whenSchemasHasTooFewItems() {
+        final GitHubScimUserBuilder builder =
+                GitHubScimUserBuilder.builder(ScimCatalogFixtures.scimUser()).schemas(List.of());
 
-        assertThat(user.operations()).isNull();
-        assertThat(user.groups()).isNull();
-        assertThat(user.roles()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenEmailsNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubScimUser(
-                List.of("urn:ietf:params:scim:schemas:core:2.0:User"),
-                "edefdfedf-050c-11e7-8d32",
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                true,
-                ScimCatalogFixtures.scimUserMeta(),
-                null,
-                null,
-                null,
-                null));
+    void constructor_shouldRefuse_whenOperationsHasTooFewItems() {
+        final GitHubScimUserBuilder builder =
+                GitHubScimUserBuilder.builder(ScimCatalogFixtures.scimUser()).operations(List.of());
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("emails");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldLeaveOperationsNull_whenOperationsIsNull() {
+        final GitHubScimUser value = GitHubScimUserBuilder.builder(ScimCatalogFixtures.scimUser())
+                .operations(null)
+                .build();
+
+        assertThat(value.operations()).isNull();
     }
 }

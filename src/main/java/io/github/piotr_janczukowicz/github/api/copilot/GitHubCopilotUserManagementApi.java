@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -17,40 +18,48 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
-/** GitHub Copilot user management REST resource for API version {@code 2026-03-10}. */
 public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
-
-    private static final PathTemplate ORG_BILLING = PathTemplate.of("/orgs/{org}/copilot/billing");
-    private static final PathTemplate ORG_BILLING_SEATS = PathTemplate.of("/orgs/{org}/copilot/billing/seats");
-    private static final PathTemplate ORG_BILLING_SELECTED_TEAMS =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final PathTemplate GET_COPILOT_ORGANIZATION_DETAILS = PathTemplate.of("/orgs/{org}/copilot/billing");
+    private static final PathTemplate LIST_COPILOT_SEATS = PathTemplate.of("/orgs/{org}/copilot/billing/seats");
+    private static final PathTemplate ADD_COPILOT_SEATS_FOR_TEAMS =
             PathTemplate.of("/orgs/{org}/copilot/billing/selected_teams");
-    private static final PathTemplate ORG_BILLING_SELECTED_USERS =
+    private static final PathTemplate ADD_COPILOT_SEATS_FOR_USERS =
             PathTemplate.of("/orgs/{org}/copilot/billing/selected_users");
-    private static final PathTemplate ORG_MEMBER_COPILOT = PathTemplate.of("/orgs/{org}/members/{username}/copilot");
-    private static final PathTemplate ENTERPRISE_BILLING_SEATS =
+    private static final PathTemplate GET_COPILOT_SEAT_DETAILS_FOR_USER =
+            PathTemplate.of("/orgs/{org}/members/{username}/copilot");
+    private static final PathTemplate LIST_COPILOT_SEATS_FOR_ENTERPRISE =
             PathTemplate.of("/enterprises/{enterprise}/copilot/billing/seats");
-    private static final PathTemplate ENTERPRISE_BILLING_SELECTED_TEAMS =
+    private static final PathTemplate ADD_COPILOT_SEATS_FOR_ENTERPRISE_TEAMS =
             PathTemplate.of("/enterprises/{enterprise}/copilot/billing/selected_enterprise_teams");
-    private static final PathTemplate ENTERPRISE_BILLING_SELECTED_USERS =
+    private static final PathTemplate ADD_COPILOT_SEATS_FOR_ENTERPRISE_USERS =
             PathTemplate.of("/enterprises/{enterprise}/copilot/billing/selected_users");
-    private static final PathTemplate ENTERPRISE_MEMBER_COPILOT =
+    private static final PathTemplate GET_COPILOT_SEAT_DETAILS_FOR_ENTERPRISE =
             PathTemplate.of("/enterprises/{enterprise}/members/{username}/copilot");
+    private static final GitHubListSpec<GitHubCopilotSeatDetails> LIST_COPILOT_SEATS_RESPONSE_SPEC =
+            GitHubListSpec.wrapped(
+                    GitHubPageRequestKindValidators.PAGE,
+                    GitHubListCopilotSeatsResponse.class,
+                    GitHubListCopilotSeatsResponse::seats,
+                    GitHubListCopilotSeatsResponse::totalSeats);
+    private static final GitHubListSpec<GitHubCopilotSeatDetails> LIST_COPILOT_SEATS_FOR_ENTERPRISE_RESPONSE_SPEC =
+            GitHubListSpec.wrapped(
+                    GitHubPageRequestKindValidators.PAGE,
+                    GitHubListCopilotSeatsForEnterpriseResponse.class,
+                    GitHubListCopilotSeatsForEnterpriseResponse::seats,
+                    GitHubListCopilotSeatsForEnterpriseResponse::totalSeats);
 
-    /**
-     * Copilot user management resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubCopilotUserManagementApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Get Copilot billing details for an organization ({@code GET /orgs/{org}/copilot/billing}).
+     * Get copilot organization details ({@code GET /orgs/{org}/copilot/billing}).
      *
-     * @param org organization name
-     * @return organization Copilot details
+     * @param org the org
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -58,18 +67,17 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCopilotOrganizationDetails getOrganizationDetails(final String org) throws IOException {
+    public GitHubCopilotOrganizationDetails getCopilotOrganizationDetails(final String org) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(ORG_BILLING, org), GitHubCopilotOrganizationDetails.class);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(get(GET_COPILOT_ORGANIZATION_DETAILS, org), GitHubCopilotOrganizationDetails.class);
     }
 
     /**
-     * List Copilot seat assignments for an organization ({@code GET /orgs/{org}/copilot/billing/seats}).
+     * List copilot seats ({@code GET /orgs/{org}/copilot/billing/seats}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listSeats(String, GitHubPageRequest)}.
-     *
-     * @param org organization name
-     * @return first HTTP page of seats
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -77,20 +85,17 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubCopilotSeatDetails> listSeats(final String org) throws IOException {
-        return listSeats(org, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubCopilotSeatDetails> listCopilotSeats(final String org) throws IOException {
+        return listCopilotSeats(org, GitHubPageRequest.byPage());
     }
 
     /**
-     * List Copilot seat assignments for an organization ({@code GET /orgs/{org}/copilot/billing/seats}).
+     * List copilot seats ({@code GET /orgs/{org}/copilot/billing/seats}).
      *
-     * <p>The response's {@code total_seats} is carried by {@link GitHubPage#totalCount()}, which is {@code null} when
-     * absent.
-     *
-     * @param org organization name
-     * @param request pagination token
-     * @return first HTTP page of seats
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is a since or cursor variant
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -98,29 +103,20 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubCopilotSeatDetails> listSeats(final String org, final GitHubPageRequest request)
+    public GitHubPage<GitHubCopilotSeatDetails> listCopilotSeats(final String org, final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ORG_BILLING_SEATS,
-                Map.of(),
-                request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubListCopilotSeatsResponse.class,
-                        GitHubListCopilotSeatsResponse::seats,
-                        GitHubListCopilotSeatsResponse::totalSeats),
-                org);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, "request");
+        return pageList(LIST_COPILOT_SEATS, Map.of(), request, LIST_COPILOT_SEATS_RESPONSE_SPEC, org);
     }
 
     /**
-     * Add Copilot seats for teams ({@code POST /orgs/{org}/copilot/billing/selected_teams}).
+     * Add copilot seats for teams ({@code POST /orgs/{org}/copilot/billing/selected_teams}).
      *
-     * @param org organization name
-     * @param payload teams to assign
-     * @return number of seats created
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -129,22 +125,22 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubAddCopilotSeatsForTeamsResponse addSeatsForTeams(
+    public GitHubAddCopilotSeatsForTeamsResponse addCopilotSeatsForTeams(
             final String org, final GitHubAddCopilotSeatsForTeamsPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(ORG_BILLING_SELECTED_TEAMS, org), payload),
+                caller.json(post(ADD_COPILOT_SEATS_FOR_TEAMS, org), payload),
                 GitHubAddCopilotSeatsForTeamsResponse.class);
     }
 
     /**
-     * Cancel Copilot seat assignments for teams ({@code DELETE /orgs/{org}/copilot/billing/selected_teams}).
+     * Cancel copilot seat assignment for teams ({@code DELETE /orgs/{org}/copilot/billing/selected_teams}).
      *
-     * @param org organization name
-     * @param payload teams to unassign
-     * @return number of seats cancelled
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -153,22 +149,22 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCancelCopilotSeatAssignmentForTeamsResponse cancelSeatAssignmentForTeams(
+    public GitHubCancelCopilotSeatAssignmentForTeamsResponse cancelCopilotSeatAssignmentForTeams(
             final String org, final GitHubCancelCopilotSeatAssignmentForTeamsPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(delete(ORG_BILLING_SELECTED_TEAMS, org), payload),
+                caller.json(delete(ADD_COPILOT_SEATS_FOR_TEAMS, org), payload),
                 GitHubCancelCopilotSeatAssignmentForTeamsResponse.class);
     }
 
     /**
-     * Add Copilot seats for users ({@code POST /orgs/{org}/copilot/billing/selected_users}).
+     * Add copilot seats for users ({@code POST /orgs/{org}/copilot/billing/selected_users}).
      *
-     * @param org organization name
-     * @param payload users to assign
-     * @return number of seats created
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -177,22 +173,22 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubAddCopilotSeatsForUsersResponse addSeatsForUsers(
+    public GitHubAddCopilotSeatsForUsersResponse addCopilotSeatsForUsers(
             final String org, final GitHubAddCopilotSeatsForUsersPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(ORG_BILLING_SELECTED_USERS, org), payload),
+                caller.json(post(ADD_COPILOT_SEATS_FOR_USERS, org), payload),
                 GitHubAddCopilotSeatsForUsersResponse.class);
     }
 
     /**
-     * Cancel Copilot seat assignments for users ({@code DELETE /orgs/{org}/copilot/billing/selected_users}).
+     * Cancel copilot seat assignment for users ({@code DELETE /orgs/{org}/copilot/billing/selected_users}).
      *
-     * @param org organization name
-     * @param payload users to unassign
-     * @return number of seats cancelled
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -201,22 +197,22 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCancelCopilotSeatAssignmentForUsersResponse cancelSeatAssignmentForUsers(
+    public GitHubCancelCopilotSeatAssignmentForUsersResponse cancelCopilotSeatAssignmentForUsers(
             final String org, final GitHubCancelCopilotSeatAssignmentForUsersPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(delete(ORG_BILLING_SELECTED_USERS, org), payload),
+                caller.json(delete(ADD_COPILOT_SEATS_FOR_USERS, org), payload),
                 GitHubCancelCopilotSeatAssignmentForUsersResponse.class);
     }
 
     /**
-     * Get Copilot seat details for a user ({@code GET /orgs/{org}/members/{username}/copilot}).
+     * Get copilot seat details for user ({@code GET /orgs/{org}/members/{username}/copilot}).
      *
-     * @param org organization name
-     * @param username user login
-     * @return seat details, or empty on HTTP 404
+     * @param org the org
+     * @param username the username
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -224,69 +220,63 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public Optional<GitHubCopilotSeatDetails> getSeatDetailsForUser(final String org, final String username)
+    public Optional<GitHubCopilotSeatDetails> getCopilotSeatDetailsForUser(final String org, final String username)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(get(ORG_MEMBER_COPILOT, org, username), GitHubCopilotSeatDetails.class);
+        requireNotBlank(org, PARAM_ORG);
+        requireNotBlank(username, "username");
+        return caller.find(get(GET_COPILOT_SEAT_DETAILS_FOR_USER, org, username), GitHubCopilotSeatDetails.class);
     }
 
     /**
-     * List Copilot seat assignments for an enterprise ({@code GET /enterprises/{enterprise}/copilot/billing/seats}).
+     * List copilot seats for enterprise ({@code GET /enterprises/{enterprise}/copilot/billing/seats}).
      *
-     * <p>Uses {@link GitHubPageRequest#byPage()}. See {@link #listSeatsForEnterprise(String, GitHubPageRequest)}.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @return first HTTP page of seats
+     * @param enterprise the enterprise
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
     @Flavors(GitHubFlavor.GHEC)
-    public GitHubPage<GitHubCopilotSeatDetails> listSeatsForEnterprise(final String enterprise) throws IOException {
-        return listSeatsForEnterprise(enterprise, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubCopilotSeatDetails> listCopilotSeatsForEnterprise(final String enterprise)
+            throws IOException {
+        return listCopilotSeatsForEnterprise(enterprise, GitHubPageRequest.byPage());
     }
 
     /**
-     * List Copilot seat assignments for an enterprise ({@code GET /enterprises/{enterprise}/copilot/billing/seats}).
+     * List copilot seats for enterprise ({@code GET /enterprises/{enterprise}/copilot/billing/seats}).
      *
-     * <p>The response's {@code total_seats} is carried by {@link GitHubPage#totalCount()}, which is {@code null} when
-     * absent.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param request pagination token
-     * @return requested page of seats
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is a since or cursor variant
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
     @Flavors(GitHubFlavor.GHEC)
-    public GitHubPage<GitHubCopilotSeatDetails> listSeatsForEnterprise(
+    public GitHubPage<GitHubCopilotSeatDetails> listCopilotSeatsForEnterprise(
             final String enterprise, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return list(
-                ENTERPRISE_BILLING_SEATS,
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(request, "request");
+        return pageList(
+                LIST_COPILOT_SEATS_FOR_ENTERPRISE,
                 Map.of(),
                 request,
-                GitHubListSpec.wrapper(
-                        GitHubPageRequestKindValidators.PAGE,
-                        GitHubListCopilotSeatsForEnterpriseResponse.class,
-                        GitHubListCopilotSeatsForEnterpriseResponse::seats,
-                        GitHubListCopilotSeatsForEnterpriseResponse::totalSeats),
+                LIST_COPILOT_SEATS_FOR_ENTERPRISE_RESPONSE_SPEC,
                 enterprise);
     }
 
     /**
-     * Add Copilot seats for enterprise teams ({@code POST
+     * Add copilot seats for enterprise teams ({@code POST
      * /enterprises/{enterprise}/copilot/billing/selected_enterprise_teams}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload enterprise teams to assign
-     * @return number of seats created
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -294,26 +284,23 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
     @Flavors(GitHubFlavor.GHEC)
-    public GitHubAddCopilotSeatsForEnterpriseTeamsResponse addSeatsForEnterpriseTeams(
+    public GitHubAddCopilotSeatsForEnterpriseTeamsResponse addCopilotSeatsForEnterpriseTeams(
             final String enterprise, final GitHubAddCopilotSeatsForEnterpriseTeamsPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(ENTERPRISE_BILLING_SELECTED_TEAMS, enterprise), payload),
+                caller.json(post(ADD_COPILOT_SEATS_FOR_ENTERPRISE_TEAMS, enterprise), payload),
                 GitHubAddCopilotSeatsForEnterpriseTeamsResponse.class);
     }
 
     /**
-     * Cancel Copilot seat assignments for enterprise teams ({@code DELETE
+     * Cancel copilot seats for enterprise teams ({@code DELETE
      * /enterprises/{enterprise}/copilot/billing/selected_enterprise_teams}).
      *
-     * <p>HTTP 200 carries the seats cancelled; HTTP 202 means the cancellation was accepted for asynchronous
-     * processing.
-     *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload enterprise teams to unassign
-     * @return cancelled result, or accepted result on HTTP 202
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the answer, one record per success status
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -321,28 +308,28 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
     @Flavors(GitHubFlavor.GHEC)
-    public GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult cancelSeatAssignmentForEnterpriseTeams(
+    public GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult cancelCopilotSeatsForEnterpriseTeams(
             final String enterprise, final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetchByStatus(
-                caller.json(delete(ENTERPRISE_BILLING_SELECTED_TEAMS, enterprise), payload),
-                body -> GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.ofCancelled(
-                        body.as(GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResponse.class)),
+        return caller.<GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult>fetchByStatus(
+                caller.json(delete(ADD_COPILOT_SEATS_FOR_ENTERPRISE_TEAMS, enterprise), payload),
+                answer -> new GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.Ok(
+                        answer.as(GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResponse.class)),
                 Map.of(
                         HttpStatus.ACCEPTED,
-                        body -> GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.ofAccepted(
-                                body.as(GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse.class))));
+                        answer -> new GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.Accepted(
+                                answer.as(GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse.class))));
     }
 
     /**
-     * Add Copilot seats for enterprise users ({@code POST /enterprises/{enterprise}/copilot/billing/selected_users}).
+     * Add copilot seats for enterprise users ({@code POST /enterprises/{enterprise}/copilot/billing/selected_users}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload enterprise users to assign
-     * @return number of seats created
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -350,23 +337,23 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
     @Flavors(GitHubFlavor.GHEC)
-    public GitHubAddCopilotSeatsForEnterpriseUsersResponse addSeatsForEnterpriseUsers(
+    public GitHubAddCopilotSeatsForEnterpriseUsersResponse addCopilotSeatsForEnterpriseUsers(
             final String enterprise, final GitHubAddCopilotSeatsForEnterpriseUsersPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(post(ENTERPRISE_BILLING_SELECTED_USERS, enterprise), payload),
+                caller.json(post(ADD_COPILOT_SEATS_FOR_ENTERPRISE_USERS, enterprise), payload),
                 GitHubAddCopilotSeatsForEnterpriseUsersResponse.class);
     }
 
     /**
-     * Cancel Copilot seat assignments for enterprise users ({@code DELETE
+     * Cancel copilot seats for enterprise users ({@code DELETE
      * /enterprises/{enterprise}/copilot/billing/selected_users}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param payload enterprise users to unassign
-     * @return number of seats cancelled
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -374,35 +361,36 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
     @Flavors(GitHubFlavor.GHEC)
-    public GitHubCancelCopilotSeatAssignmentForEnterpriseUsersResponse cancelSeatAssignmentForEnterpriseUsers(
+    public GitHubCancelCopilotSeatAssignmentForEnterpriseUsersResponse cancelCopilotSeatsForEnterpriseUsers(
             final String enterprise, final GitHubCancelCopilotSeatAssignmentForEnterpriseUsersPayload payload)
             throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
         return caller.fetch(
-                caller.json(delete(ENTERPRISE_BILLING_SELECTED_USERS, enterprise), payload),
+                caller.json(delete(ADD_COPILOT_SEATS_FOR_ENTERPRISE_USERS, enterprise), payload),
                 GitHubCancelCopilotSeatAssignmentForEnterpriseUsersResponse.class);
     }
 
     /**
-     * Get Copilot seat details for an enterprise user ({@code GET
-     * /enterprises/{enterprise}/members/{username}/copilot}).
+     * Get copilot seat details for enterprise user ({@code GET /enterprises/{enterprise}/members/{username}/copilot}).
      *
-     * @param enterprise the slug version of the enterprise name
-     * @param username user login
-     * @return seat details, or empty on HTTP 404
+     * @param enterprise the enterprise
+     * @param username the username
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
     @Flavors(GitHubFlavor.GHEC)
-    public Optional<GitHubGetCopilotSeatDetailsForEnterpriseUserResponse> getSeatDetailsForEnterpriseUser(
+    public Optional<GitHubGetCopilotSeatDetailsForEnterpriseUserResponse> getCopilotSeatDetailsForEnterpriseUser(
             final String enterprise, final String username) throws IOException {
         requireFlavor(GitHubFlavor.GHEC);
-        return caller.fetchOrEmpty(
-                get(ENTERPRISE_MEMBER_COPILOT, enterprise, username),
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNotBlank(username, "username");
+        return caller.find(
+                get(GET_COPILOT_SEAT_DETAILS_FOR_ENTERPRISE, enterprise, username),
                 GitHubGetCopilotSeatDetailsForEnterpriseUserResponse.class);
     }
 }

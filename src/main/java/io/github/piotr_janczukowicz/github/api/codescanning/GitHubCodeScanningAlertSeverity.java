@@ -1,14 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Severity of a code scanning alert. */
-@CatalogSchema("components/schemas/code-scanning-alert-severity")
 public enum GitHubCodeScanningAlertSeverity {
     CRITICAL("critical"),
     HIGH("high"),
@@ -18,40 +13,30 @@ public enum GitHubCodeScanningAlertSeverity {
     NOTE("note"),
     ERROR("error");
 
-    private static final EnumUtils.WireIndex<GitHubCodeScanningAlertSeverity> WIRE_INDEX =
-            EnumUtils.index(GitHubCodeScanningAlertSeverity.class, GitHubCodeScanningAlertSeverity::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCodeScanningAlertSeverity> VALUE_INDEX =
+            EnumUtils.index(GitHubCodeScanningAlertSeverity.class, GitHubCodeScanningAlertSeverity::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeScanningAlertSeverity(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeScanningAlertSeverity(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves code scanning alert severity from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodeScanningAlertSeverity
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known code scanning alert severity
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubCodeScanningAlertSeverity fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub code scanning alert severity: " + value));
+    public static GitHubCodeScanningAlertSeverity of(final String value) {
+        return VALUE_INDEX.require(value, "code scanning alert severity");
     }
 }

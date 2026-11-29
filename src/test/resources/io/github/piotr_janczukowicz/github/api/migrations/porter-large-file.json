@@ -1,6 +1,6 @@
 {
-  "ref_name": "refs/heads/master",
-  "path": "foo/bar/1",
-  "oid": "d3d9446802a44259755d38e6d163e820",
-  "size": 10485760
+  "ref_name": "ref_name",
+  "path": "path",
+  "oid": "oid",
+  "size": 3000000000
 }

@@ -10,18 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubCommunityProfileTest {
 
     @Test
-    void constructor_shouldThrow_whenFilesNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubCommunityProfile(100, null, null, null, null, false));
+    void constructor_shouldRefuseNull_whenFilesIsNull() {
+        final GitHubCommunityProfileBuilder builder = GitHubCommunityProfileBuilder.builder(
+                        MetricsCatalogFixtures.communityProfile())
+                .files(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("files");
-    }
-
-    @Test
-    void constructor_shouldAcceptNullableFields_whenFilesPresent() {
-        final GitHubCommunityProfileFiles files = MetricsCatalogFixtures.communityProfileFiles();
-
-        final GitHubCommunityProfile profile = new GitHubCommunityProfile(100, null, null, files, null, false);
-
-        assertThat(profile.files()).isSameAs(files);
     }
 }

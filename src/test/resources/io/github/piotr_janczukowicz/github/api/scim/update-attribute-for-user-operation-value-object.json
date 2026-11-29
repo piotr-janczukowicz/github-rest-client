@@ -1,0 +1,11 @@
+{
+  "op": "add",
+  "path": "path",
+  "value": {
+    "active": true,
+    "userName": "userName",
+    "externalId": "externalId",
+    "givenName": "givenName",
+    "familyName": "familyName"
+  }
+}

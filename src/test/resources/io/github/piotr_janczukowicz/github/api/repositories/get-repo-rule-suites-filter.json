@@ -1,0 +1,7 @@
+{
+  "ref": "ref",
+  "time_period": "hour",
+  "actor_name": "actor_name",
+  "rule_suite_result": "pass",
+  "evaluate_status": "all"
+}

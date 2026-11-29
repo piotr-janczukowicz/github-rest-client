@@ -3,19 +3,22 @@ package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.enterpriseAdminEnterpriseRolesApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.teams.GitHubEnterpriseTeam;
-import io.github.piotr_janczukowicz.github.api.teams.TeamCatalogFixtures;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubEnterpriseTeam;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -23,162 +26,278 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubEnterpriseAdminEnterpriseRolesApiIntegrationTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final Class<?> RESOURCES = GitHubEnterpriseAdminEnterpriseRolesApiIntegrationTest.class;
-    private static final String ROLES_PATH = "/enterprises/octo-enterprise/enterprise-roles";
-    private static final String ROLE_PATH = ROLES_PATH + "/1";
-    private static final String ROLE_TEAMS_PATH = ROLE_PATH + "/teams";
-    private static final String ROLE_USERS_PATH = ROLE_PATH + "/users";
-    private static final String TEAM_ROLES_PATH = ROLES_PATH + "/teams/justice-league";
-    private static final String TEAM_ROLE_PATH = TEAM_ROLES_PATH + "/1";
-    private static final String USER_ROLES_PATH = ROLES_PATH + "/users/monalisa";
-    private static final String USER_ROLE_PATH = USER_ROLES_PATH + "/1";
-    private static final String ROLE_JSON = "enterprise-role.json";
-    private static final String ROLE_LIST_JSON = "enterprise-role-list.json";
-    private static final String TEAM_LIST_JSON = "enterprise-team-list.json";
-    private static final String USER_ROLE_LIST_JSON = "enterprise-user-role-assignment-list.json";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void listEnterpriseRoles_shouldReturnRoleList_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ROLES_PATH, okJson(jsonBytes(RESOURCES, ROLE_LIST_JSON)));
-
-        final GitHubEnterpriseRoleList roles;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminEnterpriseRolesApiClient api =
-                enterpriseAdminEnterpriseRolesApi(HTTP)) {
-            roles = api.api().listEnterpriseRoles(ENTERPRISE);
+    private static <R> R call(final IoFunction<GitHubEnterpriseAdminEnterpriseRolesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubEnterpriseAdminEnterpriseRolesApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(roles).isEqualTo(EnterpriseAdminCatalogFixtures.enterpriseRoleList());
-        HTTP.verifyRequested(GET, ROLES_PATH);
+    private static void run(final IoConsumer<GitHubEnterpriseAdminEnterpriseRolesApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubEnterpriseAdminEnterpriseRolesApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void getEnterpriseRole_shouldReturnRole_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ROLE_PATH, okJson(jsonBytes(RESOURCES, ROLE_JSON)));
+    void listEnterpriseRoles_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/enterprise-roles",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubEnterpriseRoleList.class, "enterprise-role-list.json")));
 
-        final Optional<GitHubEnterpriseRole> role;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminEnterpriseRolesApiClient api =
-                enterpriseAdminEnterpriseRolesApi(HTTP)) {
-            role = api.api().getEnterpriseRole(ENTERPRISE, 1L);
-        }
+        final GitHubEnterpriseRoleList result = call(api -> api.listEnterpriseRoles("enterprise"));
 
-        assertThat(role).contains(EnterpriseAdminCatalogFixtures.enterpriseRole());
-        HTTP.verifyRequested(GET, ROLE_PATH);
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.enterpriseRoleList());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/enterprise-roles");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/enterprise-roles");
     }
 
     @Test
-    void getEnterpriseRole_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ROLE_PATH, notFound());
+    void listEnterpriseRoles_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/enterprise-roles", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminEnterpriseRolesApi, Object> request =
+                api -> api.listEnterpriseRoles("enterprise");
 
-        final Optional<GitHubEnterpriseRole> role;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminEnterpriseRolesApiClient api =
-                enterpriseAdminEnterpriseRolesApi(HTTP)) {
-            role = api.api().getEnterpriseRole(ENTERPRISE, 1L);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(role).isEmpty();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/enterprise-roles");
     }
 
     @Test
-    void listEnterpriseRoleTeams_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ROLE_TEAMS_PATH, okJson(jsonBytes(RESOURCES, TEAM_LIST_JSON)));
+    void revokeAllEnterpriseRolesTeam_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/enterprises/enterprise/enterprise-roles/teams/team_slug", GitHubApiStubSupport.noContent());
 
-        final GitHubPage<GitHubEnterpriseTeam> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminEnterpriseRolesApiClient api =
-                enterpriseAdminEnterpriseRolesApi(HTTP)) {
-            page = api.api().listEnterpriseRoleTeams(ENTERPRISE, 1L);
-        }
+        run(api -> api.revokeAllEnterpriseRolesTeam("enterprise", "team_slug"));
 
-        assertThat(page.items()).containsExactly(TeamCatalogFixtures.enterpriseTeam());
-        HTTP.verifyRequested(GET, ROLE_TEAMS_PATH);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/enterprise-roles/teams/team_slug");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/enterprise-roles/teams/team_slug");
     }
 
     @Test
-    void listEnterpriseRoleUsers_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, ROLE_USERS_PATH, okJson(jsonBytes(RESOURCES, USER_ROLE_LIST_JSON)));
+    void revokeAllEnterpriseRolesTeam_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/enterprises/enterprise/enterprise-roles/teams/team_slug", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminEnterpriseRolesApi> request =
+                api -> api.revokeAllEnterpriseRolesTeam("enterprise", "team_slug");
 
-        final GitHubPage<GitHubEnterpriseUserRoleAssignment> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminEnterpriseRolesApiClient api =
-                enterpriseAdminEnterpriseRolesApi(HTTP)) {
-            page = api.api().listEnterpriseRoleUsers(ENTERPRISE, 1L);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        assertThat(page.items()).containsExactly(EnterpriseAdminCatalogFixtures.enterpriseUserRoleAssignment());
-        HTTP.verifyRequested(GET, ROLE_USERS_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/enterprise-roles/teams/team_slug");
     }
 
     @Test
-    void assignTeamToEnterpriseRole_shouldSendPut_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, TEAM_ROLE_PATH, noContent());
+    void assignTeamToEnterpriseRole_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/enterprise-roles/teams/team_slug/3000000000",
+                GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminEnterpriseRolesApiClient api =
-                enterpriseAdminEnterpriseRolesApi(HTTP)) {
-            api.api().assignTeamToEnterpriseRole(ENTERPRISE, "justice-league", 1L);
-        }
+        run(api -> api.assignTeamToEnterpriseRole("enterprise", "team_slug", 3_000_000_000L));
 
-        HTTP.verifyRequested(PUT, TEAM_ROLE_PATH);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/enterprise-roles/teams/team_slug/3000000000");
+        HTTP.verifyAbsentBody(PUT, "/enterprises/enterprise/enterprise-roles/teams/team_slug/3000000000");
     }
 
     @Test
-    void revokeEnterpriseRoleTeam_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, TEAM_ROLE_PATH, noContent());
+    void assignTeamToEnterpriseRole_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/enterprise-roles/teams/team_slug/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminEnterpriseRolesApi> request =
+                api -> api.assignTeamToEnterpriseRole("enterprise", "team_slug", 3_000_000_000L);
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminEnterpriseRolesApiClient api =
-                enterpriseAdminEnterpriseRolesApi(HTTP)) {
-            api.api().revokeEnterpriseRoleTeam(ENTERPRISE, "justice-league", 1L);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(DELETE, TEAM_ROLE_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/enterprise-roles/teams/team_slug/3000000000");
     }
 
     @Test
-    void revokeAllEnterpriseRolesTeam_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, TEAM_ROLES_PATH, noContent());
+    void revokeEnterpriseRoleTeam_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/enterprise-roles/teams/team_slug/3000000000",
+                GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminEnterpriseRolesApiClient api =
-                enterpriseAdminEnterpriseRolesApi(HTTP)) {
-            api.api().revokeAllEnterpriseRolesTeam(ENTERPRISE, "justice-league");
-        }
+        run(api -> api.revokeEnterpriseRoleTeam("enterprise", "team_slug", 3_000_000_000L));
 
-        HTTP.verifyRequested(DELETE, TEAM_ROLES_PATH);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/enterprise-roles/teams/team_slug/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/enterprise-roles/teams/team_slug/3000000000");
     }
 
     @Test
-    void assignEnterpriseRoleToUser_shouldSendPut_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, USER_ROLE_PATH, noContent());
+    void revokeEnterpriseRoleTeam_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/enterprise-roles/teams/team_slug/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminEnterpriseRolesApi> request =
+                api -> api.revokeEnterpriseRoleTeam("enterprise", "team_slug", 3_000_000_000L);
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminEnterpriseRolesApiClient api =
-                enterpriseAdminEnterpriseRolesApi(HTTP)) {
-            api.api().assignEnterpriseRoleToUser(ENTERPRISE, "monalisa", 1L);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(PUT, USER_ROLE_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/enterprise-roles/teams/team_slug/3000000000");
     }
 
     @Test
-    void removeEnterpriseUserRoleAssignment_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, USER_ROLE_PATH, noContent());
+    void removeAllEnterpriseRolesFromUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/enterprises/enterprise/enterprise-roles/users/username", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminEnterpriseRolesApiClient api =
-                enterpriseAdminEnterpriseRolesApi(HTTP)) {
-            api.api().removeEnterpriseUserRoleAssignment(ENTERPRISE, "monalisa", 1L);
-        }
+        run(api -> api.removeAllEnterpriseRolesFromUser("enterprise", "username"));
 
-        HTTP.verifyRequested(DELETE, USER_ROLE_PATH);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/enterprise-roles/users/username");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/enterprise-roles/users/username");
     }
 
     @Test
-    void removeAllEnterpriseRolesFromUser_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, USER_ROLES_PATH, noContent());
+    void removeAllEnterpriseRolesFromUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/enterprises/enterprise/enterprise-roles/users/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminEnterpriseRolesApi> request =
+                api -> api.removeAllEnterpriseRolesFromUser("enterprise", "username");
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminEnterpriseRolesApiClient api =
-                enterpriseAdminEnterpriseRolesApi(HTTP)) {
-            api.api().removeAllEnterpriseRolesFromUser(ENTERPRISE, "monalisa");
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(DELETE, USER_ROLES_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/enterprise-roles/users/username");
+    }
+
+    @Test
+    void assignEnterpriseRoleToUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/enterprise-roles/users/username/3000000000",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.assignEnterpriseRoleToUser("enterprise", "username", 3_000_000_000L));
+
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/enterprise-roles/users/username/3000000000");
+        HTTP.verifyAbsentBody(PUT, "/enterprises/enterprise/enterprise-roles/users/username/3000000000");
+    }
+
+    @Test
+    void assignEnterpriseRoleToUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/enterprise-roles/users/username/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminEnterpriseRolesApi> request =
+                api -> api.assignEnterpriseRoleToUser("enterprise", "username", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/enterprise-roles/users/username/3000000000");
+    }
+
+    @Test
+    void removeEnterpriseUserRoleAssignment_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/enterprise-roles/users/username/3000000000",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeEnterpriseUserRoleAssignment("enterprise", "username", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/enterprise-roles/users/username/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/enterprise-roles/users/username/3000000000");
+    }
+
+    @Test
+    void removeEnterpriseUserRoleAssignment_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/enterprise-roles/users/username/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminEnterpriseRolesApi> request =
+                api -> api.removeEnterpriseUserRoleAssignment("enterprise", "username", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/enterprise-roles/users/username/3000000000");
+    }
+
+    @Test
+    void getEnterpriseRole_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/enterprise-roles/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubEnterpriseRole.class, "enterprise-role.json")));
+
+        final Optional<GitHubEnterpriseRole> result = call(api -> api.getEnterpriseRole("enterprise", 3_000_000_000L));
+
+        assertThat(result).contains(EnterpriseAdminCatalogFixtures.enterpriseRole());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/enterprise-roles/3000000000");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/enterprise-roles/3000000000");
+    }
+
+    @Test
+    void getEnterpriseRole_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/enterprises/enterprise/enterprise-roles/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubEnterpriseRole> result = call(api -> api.getEnterpriseRole("enterprise", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/enterprise-roles/3000000000");
+    }
+
+    @Test
+    void listEnterpriseRoleTeams_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/enterprise-roles/3000000000/teams",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubEnterpriseTeam.class, "enterprise-team.json") + "]")
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/enterprises/enterprise/enterprise-roles/3000000000/teams?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubEnterpriseTeam.class, "enterprise-team.json") + "]"));
+
+        final List<GitHubEnterpriseTeam> items = call(
+                api -> api.listEnterpriseRoleTeams("enterprise", 3_000_000_000L).all());
+
+        assertThat(items)
+                .containsExactly(CommonCatalogFixtures.enterpriseTeam(), CommonCatalogFixtures.enterpriseTeam());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/enterprise-roles/3000000000/teams", 2);
+    }
+
+    @Test
+    void listEnterpriseRoleUsers_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/enterprise-roles/3000000000/users",
+                GitHubApiStubSupport.okJson("["
+                                + FileUtils.readString(
+                                        GitHubEnterpriseUserRoleAssignment.class,
+                                        "enterprise-user-role-assignment.json")
+                                + "]")
+                        .header(
+                                "Link",
+                                "<" + base
+                                        + "/enterprises/enterprise/enterprise-roles/3000000000/users?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(
+                                GitHubEnterpriseUserRoleAssignment.class, "enterprise-user-role-assignment.json")
+                        + "]"));
+
+        final List<GitHubEnterpriseUserRoleAssignment> items = call(
+                api -> api.listEnterpriseRoleUsers("enterprise", 3_000_000_000L).all());
+
+        assertThat(items)
+                .containsExactly(
+                        EnterpriseAdminCatalogFixtures.enterpriseUserRoleAssignment(),
+                        EnterpriseAdminCatalogFixtures.enterpriseUserRoleAssignment());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/enterprise-roles/3000000000/users", 2);
     }
 }

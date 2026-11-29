@@ -3,23 +3,28 @@ package io.github.piotr_janczukowicz.github.api.licenses;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubGetForRepoFilterTest {
 
     @Test
-    void empty_shouldReturnFilter_whenCalled() {
-        final GitHubGetForRepoFilter filter = GitHubGetForRepoFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetForRepoFilter filter =
+                GitHubGetForRepoFilterBuilder.builder().ref("ref").build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("ref", "ref"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeRef_whenFilterSet() {
-        final GitHubGetForRepoFilter filter =
-                GitHubGetForRepoFilterBuilder.builder().ref("main").build();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetForRepoFilter filter = GitHubGetForRepoFilter.empty();
 
-        assertThat(filter.toQueryParameters()).containsEntry("ref", "main");
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

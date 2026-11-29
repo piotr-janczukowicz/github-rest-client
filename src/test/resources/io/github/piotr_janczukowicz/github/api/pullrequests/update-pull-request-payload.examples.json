@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "title": "new title",
+        "body": "updated body",
+        "state": "open",
+        "base": "master"
+      }
+    }
+  ]
+}

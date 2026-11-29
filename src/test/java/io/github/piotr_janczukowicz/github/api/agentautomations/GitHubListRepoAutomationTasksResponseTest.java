@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubListRepoAutomationTasksResponseTest {
 
     @Test
-    void constructor_shouldThrow_whenTasksNull() {
+    void constructor_shouldRefuseNull_whenTasksIsNull() {
         final GitHubListRepoAutomationTasksResponseBuilder builder =
                 GitHubListRepoAutomationTasksResponseBuilder.builder(
                                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksResponse())

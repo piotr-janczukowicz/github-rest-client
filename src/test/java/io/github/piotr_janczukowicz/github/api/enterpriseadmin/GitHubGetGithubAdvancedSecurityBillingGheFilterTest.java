@@ -10,23 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubGetGithubAdvancedSecurityBillingGheFilterTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubGetGithubAdvancedSecurityBillingGheFilter value =
-                EnterpriseAdminCatalogFixtures.getGithubAdvancedSecurityBillingGheFilter();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubGetGithubAdvancedSecurityBillingGheFilter filter =
+                GitHubGetGithubAdvancedSecurityBillingGheFilterBuilder.builder()
+                        .advancedSecurityProduct(GitHubAdvancedSecurityProduct.CODE_SECURITY)
+                        .build();
 
-        assertThat(value.advancedSecurityProduct()).isEqualTo(GitHubAdvancedSecurityProduct.CODE_SECURITY);
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("advanced_security_product", "code_security"));
     }
 
     @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenFilterNotSet() {
-        assertThat(GitHubGetGithubAdvancedSecurityBillingGheFilter.empty().toQueryParameters())
-                .isEmpty();
-    }
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubGetGithubAdvancedSecurityBillingGheFilter filter =
+                GitHubGetGithubAdvancedSecurityBillingGheFilter.empty();
 
-    @Test
-    void toQueryParameters_shouldSendQueryParameter_whenFilterSet() {
-        assertThat(EnterpriseAdminCatalogFixtures.getGithubAdvancedSecurityBillingGheFilter()
-                        .toQueryParameters())
-                .containsExactly(Map.entry("advanced_security_product", "code_security"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

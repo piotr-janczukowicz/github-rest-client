@@ -1,20 +1,19 @@
 {
-  "name": "Critical CodeQL alerts",
-  "description": "Address critical alerts before they are exploited to prevent breaches, protect sensitive data, and mitigate financial and reputational damage.",
+  "name": "name",
+  "description": "description",
   "managers": [
-    "octocat"
+    "manager"
   ],
   "team_managers": [
-    "justice-league"
+    "team_manager"
   ],
-  "ends_at": "2024-03-14T00:00:00Z",
-  "contact_link": "https://example.com/campaigns/critical-codeql",
+  "ends_at": "2026-01-01T00:00:00Z",
+  "contact_link": "contact_link",
   "code_scanning_alerts": [
     {
-      "repository_id": 1296269,
+      "repository_id": 3000000000,
       "alert_numbers": [
-        1,
-        2
+        1
       ]
     }
   ],

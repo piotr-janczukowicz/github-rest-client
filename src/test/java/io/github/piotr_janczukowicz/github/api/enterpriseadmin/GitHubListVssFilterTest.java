@@ -10,20 +10,21 @@ import org.junit.jupiter.api.Test;
 class GitHubListVssFilterTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubListVssFilter value = EnterpriseAdminCatalogFixtures.listVssFilter();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListVssFilter filter =
+                GitHubListVssFilterBuilder.builder().isUnmatchedOnly(true).build();
 
-        assertThat(value.isUnmatchedOnly()).isTrue();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("is_unmatched_only", "true"));
     }
 
     @Test
-    void toQueryParameters_shouldReturnEmptyMap_whenFilterNotSet() {
-        assertThat(GitHubListVssFilter.empty().toQueryParameters()).isEmpty();
-    }
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListVssFilter filter = GitHubListVssFilter.empty();
 
-    @Test
-    void toQueryParameters_shouldSendQueryParameter_whenFilterSet() {
-        assertThat(EnterpriseAdminCatalogFixtures.listVssFilter().toQueryParameters())
-                .containsExactly(Map.entry("is_unmatched_only", "true"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

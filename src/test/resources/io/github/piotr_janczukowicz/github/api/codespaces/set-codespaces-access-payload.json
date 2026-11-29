@@ -1,7 +1,6 @@
 {
-  "visibility": "selected_members",
+  "visibility": "disabled",
   "selected_usernames": [
-    "johnDoe",
-    "atomIO"
+    "selected_username"
   ]
 }

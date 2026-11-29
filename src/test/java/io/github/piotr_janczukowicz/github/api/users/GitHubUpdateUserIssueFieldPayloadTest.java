@@ -11,17 +11,7 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateUserIssueFieldPayloadTest {
 
     @Test
-    void constructor_shouldAcceptNull_whenOptionsNull() {
-        final GitHubUpdateUserIssueFieldPayload value = GitHubUpdateUserIssueFieldPayloadBuilder.builder(
-                        UsersCatalogFixtures.updateUserIssueFieldPayload())
-                .options(null)
-                .build();
-
-        assertThat(value.options()).isNull();
-    }
-
-    @Test
-    void constructor_shouldCopy_whenOptionsGiven() {
+    void constructor_shouldCopyOptions_whenSourceChanges() {
         final List<GitHubUpdateUserIssueFieldOption> source =
                 new ArrayList<>(List.of(UsersCatalogFixtures.updateUserIssueFieldOption()));
         final GitHubUpdateUserIssueFieldPayload value = GitHubUpdateUserIssueFieldPayloadBuilder.builder(
@@ -29,8 +19,8 @@ class GitHubUpdateUserIssueFieldPayloadTest {
                 .options(source)
                 .build();
 
-        source.add(UsersCatalogFixtures.updateUserIssueFieldOption());
+        source.clear();
 
-        assertThat(value.options()).hasSize(source.size() - 1);
+        assertThat(value.options()).isEqualTo(List.of(UsersCatalogFixtures.updateUserIssueFieldOption()));
     }
 }

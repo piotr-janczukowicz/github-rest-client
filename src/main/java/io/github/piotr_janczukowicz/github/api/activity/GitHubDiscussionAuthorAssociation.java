@@ -1,67 +1,46 @@
 package io.github.piotr_janczukowicz.github.api.activity;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Wire values of GitHubDiscussionAuthorAssociation. */
-@CatalogSchema("components/schemas/discussion/properties/author_association")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubDiscussionAuthorAssociation {
-    /** COLLABORATOR. */
     COLLABORATOR("COLLABORATOR"),
-    /** CONTRIBUTOR. */
     CONTRIBUTOR("CONTRIBUTOR"),
-    /** FIRST_TIMER. */
     FIRST_TIMER("FIRST_TIMER"),
-    /** FIRST_TIME_CONTRIBUTOR. */
     FIRST_TIME_CONTRIBUTOR("FIRST_TIME_CONTRIBUTOR"),
-    /** MANNEQUIN. */
     MANNEQUIN("MANNEQUIN"),
-    /** MEMBER. */
     MEMBER("MEMBER"),
-    /** NONE. */
     NONE("NONE"),
-    /** OWNER. */
     OWNER("OWNER"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubDiscussionAuthorAssociation> WIRE_INDEX =
-            EnumUtils.index(GitHubDiscussionAuthorAssociation.class, GitHubDiscussionAuthorAssociation::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDiscussionAuthorAssociation> VALUE_INDEX =
+            EnumUtils.index(GitHubDiscussionAuthorAssociation.class, GitHubDiscussionAuthorAssociation::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDiscussionAuthorAssociation(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDiscussionAuthorAssociation(final String value) {
+        this.value = value;
     }
 
-    /**
-     * JSON {@code wireValue} of this constant.
-     *
-     * @return wire value
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Parses the wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value wire value
-     * @return constant
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubDiscussionAuthorAssociation fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubDiscussionAuthorAssociation of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

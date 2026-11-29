@@ -1,0 +1,17 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1pulls~1{pull_number}~1requested_reviewers/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "reviewers": [
+          "octocat",
+          "hubot",
+          "other_user"
+        ],
+        "team_reviewers": [
+          "justice-league"
+        ]
+      }
+    }
+  ]
+}

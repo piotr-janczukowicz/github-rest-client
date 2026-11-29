@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1issues~1{issue_number}~1artifacts~1{artifact_number}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Revised implementation plan",
+        "body": "## Plan\n\nBuild and validate the feature."
+      }
+    }
+  ]
+}

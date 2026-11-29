@@ -1,0 +1,15 @@
+{
+  "checks": [
+    {
+      "id": 3000000000,
+      "context": "context",
+      "state": "state",
+      "type": "type",
+      "app": {
+        "id": 3000000000,
+        "slug": "slug",
+        "name": "name"
+      }
+    }
+  ]
+}

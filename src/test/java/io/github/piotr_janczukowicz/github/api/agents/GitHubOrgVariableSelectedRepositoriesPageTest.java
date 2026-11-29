@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubOrgVariableSelectedRepositoriesPageTest {
 
     @Test
-    void constructor_shouldThrow_whenRepositoriesNull() {
+    void constructor_shouldRefuseNull_whenRepositoriesIsNull() {
         final GitHubOrgVariableSelectedRepositoriesPageBuilder builder =
                 GitHubOrgVariableSelectedRepositoriesPageBuilder.builder(
                                 AgentsCatalogFixtures.orgVariableSelectedRepositoriesPage())

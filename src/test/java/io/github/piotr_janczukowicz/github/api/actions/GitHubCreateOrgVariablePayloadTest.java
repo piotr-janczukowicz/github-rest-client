@@ -4,55 +4,47 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCreateOrgVariablePayloadTest {
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenNameNull() {
-        final String value = "value-sample";
-        final GitHubOrgVariableVisibility visibility = GitHubOrgVariableVisibility.ALL;
-        final List<Long> selectedRepositoryIds = List.of(1L);
+    private static GitHubCreateOrgVariablePayloadBuilder valid() {
+        return GitHubCreateOrgVariablePayloadBuilder.builder(ActionsCatalogFixtures.createOrgVariablePayload());
+    }
 
-        final Throwable thrown = catchThrowable(
-                () -> new GitHubCreateOrgVariablePayload(null, value, visibility, selectedRepositoryIds));
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("value", valid().value(null)),
+                Arguments.of("visibility", valid().visibility(null)));
+    }
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCreateOrgVariablePayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenValueNull() {
-        final String name = "name-sample";
-        final GitHubOrgVariableVisibility visibility = GitHubOrgVariableVisibility.ALL;
-        final List<Long> selectedRepositoryIds = List.of(1L);
-
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubCreateOrgVariablePayload(name, null, visibility, selectedRepositoryIds));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenVisibilityNull() {
-        final String name = "name-sample";
-        final String value = "value-sample";
-        final List<Long> selectedRepositoryIds = List.of(1L);
-
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubCreateOrgVariablePayload(name, value, null, selectedRepositoryIds));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("visibility");
-    }
-
-    @Test
-    void constructor_shouldLeaveSelectedRepositoryIdsNull_whenNull() {
-        final GitHubCreateOrgVariablePayload payload = GitHubCreateOrgVariablePayloadBuilder.builder(
+    void constructor_shouldCopySelectedRepositoryIds_whenSourceChanges() {
+        final List<Long> source = new ArrayList<>(List.of(1L));
+        final GitHubCreateOrgVariablePayload value = GitHubCreateOrgVariablePayloadBuilder.builder(
                         ActionsCatalogFixtures.createOrgVariablePayload())
-                .selectedRepositoryIds(null)
+                .selectedRepositoryIds(source)
                 .build();
 
-        assertThat(payload.selectedRepositoryIds()).isNull();
+        source.clear();
+
+        assertThat(value.selectedRepositoryIds()).isEqualTo(List.of(1L));
     }
 }

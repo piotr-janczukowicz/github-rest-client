@@ -1,5 +1,4 @@
 {
-  "environment_name": "environmentName-sample",
-  "state": "approved",
-  "comment": "comment-sample"
+  "environment_name": "environment_name",
+  "comment": "comment"
 }

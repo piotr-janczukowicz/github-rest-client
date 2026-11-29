@@ -1,4 +1,4 @@
 {
-  "filter": "displayName eq \"Engineering\"",
+  "filter": "filter",
   "excludedAttributes": "members"
 }

@@ -10,20 +10,24 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateAuditLogStreamPayloadTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubUpdateAuditLogStreamPayload value = EnterpriseAdminCatalogFixtures.updateAuditLogStreamPayload();
+    void constructor_shouldRefuseNull_whenStreamTypeIsNull() {
+        final GitHubUpdateAuditLogStreamPayloadBuilder builder = GitHubUpdateAuditLogStreamPayloadBuilder.builder(
+                        EnterpriseAdminCatalogFixtures.updateAuditLogStreamPayload())
+                .streamType(null);
 
-        assertThat(GitHubUpdateAuditLogStreamPayloadBuilder.builder(value).build())
-                .isEqualTo(value);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("streamType");
     }
 
     @Test
-    void constructor_shouldThrowNullPointerException_whenStreamTypeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubUpdateAuditLogStreamPayloadBuilder.builder(
+    void constructor_shouldRefuseNull_whenVendorSpecificIsNull() {
+        final GitHubUpdateAuditLogStreamPayloadBuilder builder = GitHubUpdateAuditLogStreamPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.updateAuditLogStreamPayload())
-                .streamType(null)
-                .build());
+                .vendorSpecific(null);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("vendorSpecific");
     }
 }

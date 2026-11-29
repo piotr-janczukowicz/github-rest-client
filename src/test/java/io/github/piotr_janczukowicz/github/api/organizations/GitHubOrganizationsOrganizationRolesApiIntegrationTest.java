@@ -2,22 +2,22 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
+import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
+import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.organizationsApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -26,189 +26,358 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubOrganizationsOrganizationRolesApiIntegrationTest {
 
-    private static final JsonType<List<GitHubTeamRoleAssignment>> TEAM_ROLE_ASSIGNMENTS_TYPE =
-            JsonTypes.listOf(GitHubTeamRoleAssignment.class);
-    private static final JsonType<List<GitHubUserRoleAssignment>> USER_ROLE_ASSIGNMENTS_TYPE =
-            JsonTypes.listOf(GitHubUserRoleAssignment.class);
-
-    private static final String ORG = "github";
-    private static final long ROLE_ID = 8030L;
-    private static final String TEAM_SLUG = "justice-league";
-    private static final String USERNAME = "octocat";
-
-    private static final String ORGANIZATION_ROLES_PATH = "/orgs/github/organization-roles";
-    private static final String ORGANIZATION_ROLE_PATH = "/orgs/github/organization-roles/8030";
-    private static final String ORGANIZATION_ROLE_MISSING_PATH = "/orgs/github/organization-roles/9999";
-    private static final String ORGANIZATION_ROLE_TEAMS_PATH = "/orgs/github/organization-roles/8030/teams";
-    private static final String ORGANIZATION_ROLE_USERS_PATH = "/orgs/github/organization-roles/8030/users";
-    private static final String TEAM_ROLES_PATH = "/orgs/github/organization-roles/teams/justice-league";
-    private static final String TEAM_ROLE_PATH = "/orgs/github/organization-roles/teams/justice-league/8030";
-    private static final String USER_ROLES_PATH = "/orgs/github/organization-roles/users/octocat";
-    private static final String USER_ROLE_PATH = "/orgs/github/organization-roles/users/octocat/8030";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubOrganizationsOrganizationRolesApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubOrganizationsOrganizationRolesApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubOrganizationsOrganizationRolesApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubOrganizationsOrganizationRolesApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void list_shouldReturnOrganizationRolesPage_whenResponseIsOk() throws Exception {
+    void listOrgRoles_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ORGANIZATION_ROLES_PATH,
-                okJson(jsonBytes(
-                        GitHubOrganizationsOrganizationRolesApiIntegrationTest.class, "organization-roles-page.json")));
+                "/orgs/org/organization-roles",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrganizationRolesPage.class, "organization-roles-page.json")));
 
-        final GitHubOrganizationRolesPage page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().organizationRoles().list(ORG);
-        }
+        final GitHubOrganizationRolesPage result = call(api -> api.listOrgRoles("org"));
 
-        final GitHubOrganizationRolesPage expected = CODEC.decode(
-                jsonBytes(GitHubOrganizationsOrganizationRolesApiIntegrationTest.class, "organization-roles-page.json"),
-                GitHubOrganizationRolesPage.class);
-
-        assertThat(page).isEqualTo(expected);
-        HTTP.verifyRequested(GET, ORGANIZATION_ROLES_PATH);
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.organizationRolesPage());
+        HTTP.verifyRequested(GET, "/orgs/org/organization-roles");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/organization-roles");
     }
 
     @Test
-    void revokeAllForTeam_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, TEAM_ROLES_PATH, noContent());
+    void listOrgRoles_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/orgs/org/organization-roles", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsOrganizationRolesApi, Object> request = api -> api.listOrgRoles("org");
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().organizationRoles().revokeAllForTeam(ORG, TEAM_SLUG);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        HTTP.verifyRequested(DELETE, TEAM_ROLES_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/orgs/org/organization-roles");
     }
 
     @Test
-    void assignTeam_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, TEAM_ROLE_PATH, noContent());
+    void revokeAllOrgRolesTeam_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/organization-roles/teams/team_slug", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().organizationRoles().assignTeam(ORG, TEAM_SLUG, ROLE_ID);
-        }
+        run(api -> api.revokeAllOrgRolesTeam("org", "team_slug"));
 
-        HTTP.verifyRequested(PUT, TEAM_ROLE_PATH);
+        HTTP.verifyRequested(DELETE, "/orgs/org/organization-roles/teams/team_slug");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/organization-roles/teams/team_slug");
     }
 
     @Test
-    void revokeTeam_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, TEAM_ROLE_PATH, noContent());
+    void revokeAllOrgRolesTeam_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/organization-roles/teams/team_slug", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsOrganizationRolesApi> request =
+                api -> api.revokeAllOrgRolesTeam("org", "team_slug");
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().organizationRoles().revokeTeam(ORG, TEAM_SLUG, ROLE_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(DELETE, TEAM_ROLE_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/organization-roles/teams/team_slug");
     }
 
     @Test
-    void revokeAllForUser_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, USER_ROLES_PATH, noContent());
+    void assignTeamToOrgRole_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/organization-roles/teams/team_slug/3000000000", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().organizationRoles().revokeAllForUser(ORG, USERNAME);
-        }
+        run(api -> api.assignTeamToOrgRole("org", "team_slug", 3_000_000_000L));
 
-        HTTP.verifyRequested(DELETE, USER_ROLES_PATH);
+        HTTP.verifyRequested(PUT, "/orgs/org/organization-roles/teams/team_slug/3000000000");
+        HTTP.verifyAbsentBody(PUT, "/orgs/org/organization-roles/teams/team_slug/3000000000");
     }
 
     @Test
-    void assignUser_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, USER_ROLE_PATH, noContent());
+    void assignTeamToOrgRole_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/organization-roles/teams/team_slug/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsOrganizationRolesApi> request =
+                api -> api.assignTeamToOrgRole("org", "team_slug", 3_000_000_000L);
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().organizationRoles().assignUser(ORG, USERNAME, ROLE_ID);
-        }
+        final Throwable thrown = catchThrowable(() -> run(request));
 
-        HTTP.verifyRequested(PUT, USER_ROLE_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/organization-roles/teams/team_slug/3000000000");
     }
 
     @Test
-    void revokeUser_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, USER_ROLE_PATH, noContent());
+    void revokeOrgRoleTeam_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/organization-roles/teams/team_slug/3000000000", GitHubApiStubSupport.noContent());
 
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            organizations.api().organizationRoles().revokeUser(ORG, USERNAME, ROLE_ID);
-        }
+        run(api -> api.revokeOrgRoleTeam("org", "team_slug", 3_000_000_000L));
 
-        HTTP.verifyRequested(DELETE, USER_ROLE_PATH);
+        HTTP.verifyRequested(DELETE, "/orgs/org/organization-roles/teams/team_slug/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/organization-roles/teams/team_slug/3000000000");
     }
 
     @Test
-    void get_shouldReturnOrganizationRole_whenResponseIsOk() throws Exception {
+    void revokeOrgRoleTeam_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/organization-roles/teams/team_slug/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsOrganizationRolesApi> request =
+                api -> api.revokeOrgRoleTeam("org", "team_slug", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/organization-roles/teams/team_slug/3000000000");
+    }
+
+    @Test
+    void revokeAllOrgRolesUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/organization-roles/users/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.revokeAllOrgRolesUser("org", "username"));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/organization-roles/users/username");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/organization-roles/users/username");
+    }
+
+    @Test
+    void revokeAllOrgRolesUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/organization-roles/users/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsOrganizationRolesApi> request =
+                api -> api.revokeAllOrgRolesUser("org", "username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/organization-roles/users/username");
+    }
+
+    @Test
+    void assignUserToOrgRole_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/orgs/org/organization-roles/users/username/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.assignUserToOrgRole("org", "username", 3_000_000_000L));
+
+        HTTP.verifyRequested(PUT, "/orgs/org/organization-roles/users/username/3000000000");
+        HTTP.verifyAbsentBody(PUT, "/orgs/org/organization-roles/users/username/3000000000");
+    }
+
+    @Test
+    void assignUserToOrgRole_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/orgs/org/organization-roles/users/username/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsOrganizationRolesApi> request =
+                api -> api.assignUserToOrgRole("org", "username", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/orgs/org/organization-roles/users/username/3000000000");
+    }
+
+    @Test
+    void revokeOrgRoleUser_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/organization-roles/users/username/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.revokeOrgRoleUser("org", "username", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/organization-roles/users/username/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/organization-roles/users/username/3000000000");
+    }
+
+    @Test
+    void revokeOrgRoleUser_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/organization-roles/users/username/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsOrganizationRolesApi> request =
+                api -> api.revokeOrgRoleUser("org", "username", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/organization-roles/users/username/3000000000");
+    }
+
+    @Test
+    void getOrgRole_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                ORGANIZATION_ROLE_PATH,
-                okJson(jsonBytes(
-                        GitHubOrganizationsOrganizationRolesApiIntegrationTest.class, "organization-role.json")));
+                "/orgs/org/organization-roles/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrganizationRole.class, "organization-role.json")));
 
-        final Optional<GitHubOrganizationRole> role;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            role = organizations.api().organizationRoles().get(ORG, ROLE_ID);
-        }
+        final Optional<GitHubOrganizationRole> result = call(api -> api.getOrgRole("org", 3_000_000_000L));
 
-        final GitHubOrganizationRole expected = CODEC.decode(
-                jsonBytes(GitHubOrganizationsOrganizationRolesApiIntegrationTest.class, "organization-role.json"),
-                GitHubOrganizationRole.class);
-
-        assertThat(role).contains(expected);
-        HTTP.verifyRequested(GET, ORGANIZATION_ROLE_PATH);
+        assertThat(result).contains(OrganizationsCatalogFixtures.organizationRole());
+        HTTP.verifyRequested(GET, "/orgs/org/organization-roles/3000000000");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/organization-roles/3000000000");
     }
 
     @Test
-    void get_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, ORGANIZATION_ROLE_MISSING_PATH, notFound());
+    void getOrgRole_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/orgs/org/organization-roles/3000000000", GitHubApiStubSupport.notFound());
 
-        final Optional<GitHubOrganizationRole> role;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            role = organizations.api().organizationRoles().get(ORG, 9999L);
-        }
+        final Optional<GitHubOrganizationRole> result = call(api -> api.getOrgRole("org", 3_000_000_000L));
 
-        assertThat(role).isEmpty();
-        HTTP.verifyRequested(GET, ORGANIZATION_ROLE_MISSING_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/organization-roles/3000000000");
     }
 
     @Test
-    void listTeams_shouldReturnTeamRoleAssignments_whenResponseIsOk() throws Exception {
+    void listOrgRoleTeams_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                ORGANIZATION_ROLE_TEAMS_PATH,
-                okJson(listJsonBytes(GitHubTeamRoleAssignment.class, "team-role-assignment.json")));
+                "/orgs/org/organization-roles/3000000000/teams",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubTeamRoleAssignment.class, "team-role-assignment.json")
+                                        + "]")
+                        .header(
+                                "Link",
+                                "<" + base + "/orgs/org/organization-roles/3000000000/teams?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubTeamRoleAssignment.class, "team-role-assignment.json") + "]"));
 
-        final GitHubPage<GitHubTeamRoleAssignment> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().organizationRoles().listTeams(ORG, ROLE_ID);
-        }
+        final List<GitHubTeamRoleAssignment> items =
+                call(api -> api.listOrgRoleTeams("org", 3_000_000_000L).all());
 
-        final List<GitHubTeamRoleAssignment> expected = CODEC.decode(
-                listJsonBytes(GitHubTeamRoleAssignment.class, "team-role-assignment.json"), TEAM_ROLE_ASSIGNMENTS_TYPE);
-
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, ORGANIZATION_ROLE_TEAMS_PATH);
-        HTTP.verifyQueryParam(GET, ORGANIZATION_ROLE_TEAMS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, ORGANIZATION_ROLE_TEAMS_PATH, "per_page", "100");
+        assertThat(items)
+                .containsExactly(
+                        OrganizationsCatalogFixtures.teamRoleAssignment(),
+                        OrganizationsCatalogFixtures.teamRoleAssignment());
+        HTTP.verifyRequested(GET, "/orgs/org/organization-roles/3000000000/teams", 2);
     }
 
     @Test
-    void listUsers_shouldReturnUserRoleAssignments_whenResponseIsOk() throws Exception {
+    void listOrgRoleUsers_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                ORGANIZATION_ROLE_USERS_PATH,
-                okJson(listJsonBytes(GitHubUserRoleAssignment.class, "user-role-assignment.json")));
+                "/orgs/org/organization-roles/3000000000/users",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubUserRoleAssignment.class, "user-role-assignment.json")
+                                        + "]")
+                        .header(
+                                "Link",
+                                "<" + base + "/orgs/org/organization-roles/3000000000/users?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubUserRoleAssignment.class, "user-role-assignment.json") + "]"));
 
-        final GitHubPage<GitHubUserRoleAssignment> page;
-        try (final GitHubApiWireMockSupport.OrganizationsApiClient organizations = organizationsApi(HTTP)) {
-            page = organizations.api().organizationRoles().listUsers(ORG, ROLE_ID);
-        }
+        final List<GitHubUserRoleAssignment> items =
+                call(api -> api.listOrgRoleUsers("org", 3_000_000_000L).all());
 
-        final List<GitHubUserRoleAssignment> expected = CODEC.decode(
-                listJsonBytes(GitHubUserRoleAssignment.class, "user-role-assignment.json"), USER_ROLE_ASSIGNMENTS_TYPE);
+        assertThat(items)
+                .containsExactly(
+                        OrganizationsCatalogFixtures.userRoleAssignment(),
+                        OrganizationsCatalogFixtures.userRoleAssignment());
+        HTTP.verifyRequested(GET, "/orgs/org/organization-roles/3000000000/users", 2);
+    }
 
-        assertThat(page.items()).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, ORGANIZATION_ROLE_USERS_PATH);
-        HTTP.verifyQueryParam(GET, ORGANIZATION_ROLE_USERS_PATH, "page", "1");
-        HTTP.verifyQueryParam(GET, ORGANIZATION_ROLE_USERS_PATH, "per_page", "100");
+    @Test
+    void listOrganizationFineGrainedPermissions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/organization-fine-grained-permissions",
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(
+                                GitHubOrganizationFineGrainedPermission.class,
+                                "organization-fine-grained-permission.json")
+                        + "]"));
+
+        final List<GitHubOrganizationFineGrainedPermission> result =
+                call(api -> api.listOrganizationFineGrainedPermissions("org"));
+
+        assertThat(result).containsExactly(OrganizationsCatalogFixtures.organizationFineGrainedPermission());
+        HTTP.verifyRequested(GET, "/orgs/org/organization-fine-grained-permissions");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/organization-fine-grained-permissions");
+    }
+
+    @Test
+    void createCustomOrganizationRole_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/orgs/org/organization-roles",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrganizationRole.class, "organization-role.json")));
+
+        final GitHubOrganizationRole result = call(api -> api.createCustomOrganizationRole(
+                "org", OrganizationsCatalogFixtures.createCustomOrganizationRolePayload()));
+
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.organizationRole());
+        HTTP.verifyRequested(POST, "/orgs/org/organization-roles");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/organization-roles",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.createCustomOrganizationRolePayload()));
+        HTTP.verifyHeader(POST, "/orgs/org/organization-roles", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createCustomOrganizationRole_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/organization-roles", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsOrganizationRolesApi, Object> request =
+                api -> api.createCustomOrganizationRole(
+                        "org", OrganizationsCatalogFixtures.createCustomOrganizationRolePayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/organization-roles");
+    }
+
+    @Test
+    void patchCustomOrganizationRole_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/orgs/org/organization-roles/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubOrganizationRole.class, "organization-role.json")));
+
+        final GitHubOrganizationRole result = call(api -> api.patchCustomOrganizationRole(
+                "org", 3_000_000_000L, OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload()));
+
+        assertThat(result).isEqualTo(OrganizationsCatalogFixtures.organizationRole());
+        HTTP.verifyRequested(PATCH, "/orgs/org/organization-roles/3000000000");
+        HTTP.verifyBody(
+                PATCH,
+                "/orgs/org/organization-roles/3000000000",
+                GitHubApiStubSupport.json(OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload()));
+        HTTP.verifyHeader(PATCH, "/orgs/org/organization-roles/3000000000", "Content-Type", "application/json");
+    }
+
+    @Test
+    void patchCustomOrganizationRole_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/orgs/org/organization-roles/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubOrganizationsOrganizationRolesApi, Object> request =
+                api -> api.patchCustomOrganizationRole(
+                        "org", 3_000_000_000L, OrganizationsCatalogFixtures.patchCustomOrganizationRolePayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/orgs/org/organization-roles/3000000000");
+    }
+
+    @Test
+    void deleteCustomOrganizationRole_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/orgs/org/organization-roles/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteCustomOrganizationRole("org", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/orgs/org/organization-roles/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/organization-roles/3000000000");
+    }
+
+    @Test
+    void deleteCustomOrganizationRole_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/orgs/org/organization-roles/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubOrganizationsOrganizationRolesApi> request =
+                api -> api.deleteCustomOrganizationRole("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/organization-roles/3000000000");
     }
 }

@@ -1,55 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.deployments;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Whether this rule targets a branch or tag. */
-@CatalogSchema({
-    "components/schemas/deployment-branch-policy/properties/type",
-    "components/schemas/deployment-branch-policy-name-pattern-with-type/properties/type"
-})
 public enum GitHubDeploymentBranchPolicyType {
     BRANCH("branch"),
-    TAG("tag");
+    TAG("tag"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubDeploymentBranchPolicyType> WIRE_INDEX =
-            EnumUtils.index(GitHubDeploymentBranchPolicyType.class, GitHubDeploymentBranchPolicyType::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubDeploymentBranchPolicyType> VALUE_INDEX =
+            EnumUtils.index(GitHubDeploymentBranchPolicyType.class, GitHubDeploymentBranchPolicyType::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubDeploymentBranchPolicyType(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubDeploymentBranchPolicyType(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Deployment branch policy type from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching type
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known type
      */
     @JsonCreator
-    public static GitHubDeploymentBranchPolicyType fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(
-                        () -> new IllegalArgumentException("Unknown GitHub deployment branch policy type: " + value));
+    public static GitHubDeploymentBranchPolicyType of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

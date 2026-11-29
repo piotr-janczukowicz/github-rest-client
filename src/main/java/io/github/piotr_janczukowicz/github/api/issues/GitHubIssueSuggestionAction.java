@@ -1,60 +1,43 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Kind of change proposed by an issue suggestion. */
-@CatalogSchema({
-    "components/schemas/issue-suggestion/properties/action",
-    "operations/issues/list-suggestions/parameters/4"
-})
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public enum GitHubIssueSuggestionAction {
     SET_TYPE("set_type"),
     ADD_LABEL("add_label"),
     ADD_FIELD("add_field"),
     ADD_ASSIGNEE("add_assignee"),
-    CLOSE_ISSUE("close_issue");
+    CLOSE_ISSUE("close_issue"),
+    UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubIssueSuggestionAction> WIRE_INDEX =
-            EnumUtils.index(GitHubIssueSuggestionAction.class, GitHubIssueSuggestionAction::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubIssueSuggestionAction> VALUE_INDEX =
+            EnumUtils.index(GitHubIssueSuggestionAction.class, GitHubIssueSuggestionAction::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubIssueSuggestionAction(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubIssueSuggestionAction(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON and query parameters.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Suggestion action from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON or query parameter value
-     * @return matching suggestion action
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known suggestion action
      */
     @JsonCreator
-    public static GitHubIssueSuggestionAction fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub issue suggestion action: " + value));
+    public static GitHubIssueSuggestionAction of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

@@ -10,18 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdatePatAccessPayloadTest {
 
     @Test
-    void constructor_shouldAcceptPayload_whenActionPresent() {
-        final GitHubUpdatePatAccessPayload payload = GitHubUpdatePatAccessPayloadBuilder.builder()
-                .action(GitHubOrganizationPatAccessUpdateAction.REVOKE)
-                .build();
+    void constructor_shouldRefuseNull_whenActionIsNull() {
+        final GitHubUpdatePatAccessPayloadBuilder builder = GitHubUpdatePatAccessPayloadBuilder.builder(
+                        OrganizationsCatalogFixtures.updatePatAccessPayload())
+                .action(null);
 
-        assertThat(payload.action()).isEqualTo(GitHubOrganizationPatAccessUpdateAction.REVOKE);
-    }
-
-    @Test
-    void constructor_shouldThrow_whenActionNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubUpdatePatAccessPayloadBuilder.builder().build());
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("action");
     }

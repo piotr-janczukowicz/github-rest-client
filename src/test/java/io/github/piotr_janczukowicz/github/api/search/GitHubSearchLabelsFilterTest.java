@@ -4,33 +4,69 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubSearchLabelsFilterTest {
 
     @Test
-    void constructor_shouldThrow_whenQNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubSearchLabelsFilter(0L, null, null, null, false));
+    void constructor_shouldRefuseNull_whenQIsNull() {
+        final GitHubSearchLabelsFilterBuilder builder = GitHubSearchLabelsFilterBuilder.builder(
+                        GitHubSearchLabelsFilterBuilder.builder()
+                                .repositoryId(3_000_000_000L)
+                                .q("q")
+                                .sort(GitHubLabelSearchSort.CREATED)
+                                .order(GitHubSearchOrder.DESC)
+                                .build())
+                .q(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("q");
     }
 
     @Test
-    void constructor_shouldThrow_whenQBlank() {
-        final Throwable thrown = catchThrowable(() -> new GitHubSearchLabelsFilter(0L, " ", null, null, false));
+    void constructor_shouldRefuseBlank_whenQIsBlank() {
+        final GitHubSearchLabelsFilterBuilder builder = GitHubSearchLabelsFilterBuilder.builder(
+                        GitHubSearchLabelsFilterBuilder.builder()
+                                .repositoryId(3_000_000_000L)
+                                .q("q")
+                                .sort(GitHubLabelSearchSort.CREATED)
+                                .order(GitHubSearchOrder.DESC)
+                                .build())
+                .q(" ");
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("q");
     }
 
     @Test
-    void toQueryParameters_shouldKeepDeclarationOrder_whenAllParametersSet() {
-        final GitHubSearchLabelsFilter filter =
-                new GitHubSearchLabelsFilter(1L, "bug", GitHubLabelSearchSort.CREATED, GitHubSearchOrder.DESC, false);
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubSearchLabelsFilter filter = GitHubSearchLabelsFilterBuilder.builder()
+                .repositoryId(3_000_000_000L)
+                .q("q")
+                .sort(GitHubLabelSearchSort.CREATED)
+                .order(GitHubSearchOrder.DESC)
+                .build();
 
-        final List<String> names = List.copyOf(filter.toQueryParameters().keySet());
+        final Map<String, String> query = filter.toQueryParameters();
 
-        assertThat(names).containsExactly("repository_id", "q", "sort", "order");
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("repository_id", "3000000000"),
+                        Map.entry("q", "q"),
+                        Map.entry("sort", "created"),
+                        Map.entry("order", "desc"));
+    }
+
+    @Test
+    void toQueryParameters_shouldHoldOnlyTheRequiredParameters_whenBuiltWithOf() {
+        final GitHubSearchLabelsFilter filter = GitHubSearchLabelsFilter.of(3_000_000_000L, "q");
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("repository_id", "3000000000"), Map.entry("q", "q"));
     }
 }

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateUserPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenLoginNull() {
+    void constructor_shouldRefuseNull_whenLoginIsNull() {
         final GitHubCreateUserPayloadBuilder builder = GitHubCreateUserPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.createUserPayload())
                 .login(null);

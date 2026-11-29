@@ -4,65 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubConcurrencyGroupRunMemberTest {
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenRunNameNull() {
-        final int runId = 1;
-        final String runUrl = "https://api.github.com/example";
-        final String runHtmlUrl = "https://github.com/example";
-        final int position = 1;
-        final String positionUrl = "https://api.github.com/example";
-        final Long jobId = 1L;
-        final String jobName = "jobName-sample";
-        final String jobUrl = "https://api.github.com/example";
-        final String jobHtmlUrl = "https://github.com/example";
-        final GitHubConcurrencyGroupMemberStatus status = GitHubConcurrencyGroupMemberStatus.IN_PROGRESS;
-
-        final Throwable thrown = catchThrowable(() -> new GitHubConcurrencyGroupRunMember(
-                runId, null, runUrl, runHtmlUrl, position, positionUrl, jobId, jobName, jobUrl, jobHtmlUrl, status));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("runName");
+    private static GitHubConcurrencyGroupRunMemberBuilder valid() {
+        return GitHubConcurrencyGroupRunMemberBuilder.builder(ActionsCatalogFixtures.concurrencyGroupRunMember());
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenPositionUrlNull() {
-        final int runId = 1;
-        final String runName = "runName-sample";
-        final String runUrl = "https://api.github.com/example";
-        final String runHtmlUrl = "https://github.com/example";
-        final int position = 1;
-        final Long jobId = 1L;
-        final String jobName = "jobName-sample";
-        final String jobUrl = "https://api.github.com/example";
-        final String jobHtmlUrl = "https://github.com/example";
-        final GitHubConcurrencyGroupMemberStatus status = GitHubConcurrencyGroupMemberStatus.IN_PROGRESS;
-
-        final Throwable thrown = catchThrowable(() -> new GitHubConcurrencyGroupRunMember(
-                runId, runName, runUrl, runHtmlUrl, position, null, jobId, jobName, jobUrl, jobHtmlUrl, status));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("positionUrl");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("runName", valid().runName(null)),
+                Arguments.of("positionUrl", valid().positionUrl(null)),
+                Arguments.of("status", valid().status(null)));
     }
 
-    @Test
-    void constructor_shouldThrowNullPointerException_whenStatusNull() {
-        final int runId = 1;
-        final String runName = "runName-sample";
-        final String runUrl = "https://api.github.com/example";
-        final String runHtmlUrl = "https://github.com/example";
-        final int position = 1;
-        final String positionUrl = "https://api.github.com/example";
-        final Long jobId = 1L;
-        final String jobName = "jobName-sample";
-        final String jobUrl = "https://api.github.com/example";
-        final String jobHtmlUrl = "https://github.com/example";
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubConcurrencyGroupRunMemberBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        final Throwable thrown = catchThrowable(() -> new GitHubConcurrencyGroupRunMember(
-                runId, runName, runUrl, runHtmlUrl, position, positionUrl, jobId, jobName, jobUrl, jobHtmlUrl, null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("status");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

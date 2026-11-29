@@ -1,39 +1,55 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubListEnterpriseBypassRequestsFilterTest {
 
     @Test
-    void accessors_shouldReturnComponents_whenBuilt() {
-        final GitHubListEnterpriseBypassRequestsFilter sut =
-                SecretScanningCatalogFixtures.listEnterpriseBypassRequestsFilter();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListEnterpriseBypassRequestsFilter filter =
+                GitHubListEnterpriseBypassRequestsFilterBuilder.builder()
+                        .organizationName("organization_name")
+                        .reviewer("reviewer")
+                        .requester("requester")
+                        .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                        .requestStatus(GitHubListEnterpriseBypassRequestsRequestStatus.COMPLETED)
+                        .build();
 
-        assertSoftly(softly -> {
-            softly.assertThat(sut.organizationName()).isNotNull();
-            softly.assertThat(sut.reviewer()).isNotNull();
-            softly.assertThat(sut.requester()).isNotNull();
-            softly.assertThat(sut.timePeriod()).isNotNull();
-            softly.assertThat(sut.requestStatus()).isNotNull();
-        });
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query)
+                .containsExactly(
+                        Map.entry("organization_name", "organization_name"),
+                        Map.entry("reviewer", "reviewer"),
+                        Map.entry("requester", "requester"),
+                        Map.entry("time_period", "hour"),
+                        Map.entry("request_status", "completed"));
     }
 
     @Test
-    void empty_shouldReturnEmptyQuery_whenCalled() {
-        assertThat(GitHubListEnterpriseBypassRequestsFilter.empty().toQueryParameters())
-                .isEmpty();
+    void toQueryParameters_shouldSkipNull_whenOnlyOneParameterIsSet() {
+        final GitHubListEnterpriseBypassRequestsFilter filter =
+                GitHubListEnterpriseBypassRequestsFilterBuilder.builder()
+                        .organizationName("organization_name")
+                        .build();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("organization_name", "organization_name"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeAllSetFields_whenCalled() {
-        assertThat(SecretScanningCatalogFixtures.listEnterpriseBypassRequestsFilter()
-                        .toQueryParameters())
-                .hasSize(5)
-                .containsEntry("reviewer", "octocat");
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListEnterpriseBypassRequestsFilter filter = GitHubListEnterpriseBypassRequestsFilter.empty();
+
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

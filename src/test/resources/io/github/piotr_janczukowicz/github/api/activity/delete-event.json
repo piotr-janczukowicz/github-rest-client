@@ -1,6 +1,6 @@
 {
-  "ref": "feature",
-  "ref_type": "branch",
-  "full_ref": "refs/heads/feature",
-  "pusher_type": "user"
+  "ref": "ref",
+  "ref_type": "ref_type",
+  "full_ref": "full_ref",
+  "pusher_type": "pusher_type"
 }

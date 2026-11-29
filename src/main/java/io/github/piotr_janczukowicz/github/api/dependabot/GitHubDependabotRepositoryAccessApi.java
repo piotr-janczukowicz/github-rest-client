@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.dependabot;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
@@ -12,34 +13,28 @@ import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValid
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 
-/** GitHub Dependabot repository access REST resource for API version {@code 2026-03-10}. */
 public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi {
-
-    private static final PathTemplate ENTERPRISE_REPOSITORY_ACCESS =
+    private static final String PARAM_ENTERPRISE = "enterprise";
+    private static final String PARAM_ORG = "org";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final PathTemplate REPOSITORY_ACCESS_FOR_ENTERPRISE =
             PathTemplate.of("/enterprises/{enterprise}/dependabot/repository-access");
-    private static final PathTemplate ENTERPRISE_ACCESS_DEFAULT_LEVEL =
+    private static final PathTemplate SET_REPOSITORY_ACCESS_DEFAULT_LEVEL_FOR =
             PathTemplate.of("/enterprises/{enterprise}/dependabot/repository-access/default-level");
-    private static final PathTemplate ORG_REPOSITORY_ACCESS =
+    private static final PathTemplate REPOSITORY_ACCESS_FOR_ORG =
             PathTemplate.of("/orgs/{org}/dependabot/repository-access");
-    private static final PathTemplate ORG_ACCESS_DEFAULT_LEVEL =
+    private static final PathTemplate SET_REPOSITORY_ACCESS_DEFAULT_LEVEL =
             PathTemplate.of("/orgs/{org}/dependabot/repository-access/default-level");
 
-    /**
-     * Dependabot repository access resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubDependabotRepositoryAccessApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * Lists the repositories Dependabot can access in an enterprise ({@code GET
-     * /enterprises/{enterprise}/dependabot/repository-access}).
+     * Repository access for enterprise ({@code GET /enterprises/{enterprise}/dependabot/repository-access}).
      *
-     * @param enterprise enterprise slug or ID
-     * @return repository access details
+     * @param enterprise the enterprise
+     * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -49,17 +44,16 @@ public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubDependabotRepositoryAccessDetails repositoryAccessForEnterprise(final String enterprise)
             throws IOException {
-        return repositoryAccessForEnterprise(enterprise, GitHubPageRequest.byPage());
+        return repositoryAccessForEnterprise(enterprise, GitHubPageRequest.none());
     }
 
     /**
-     * Lists the repositories Dependabot can access in an enterprise ({@code GET
-     * /enterprises/{enterprise}/dependabot/repository-access}).
+     * Repository access for enterprise ({@code GET /enterprises/{enterprise}/dependabot/repository-access}).
      *
-     * @param enterprise enterprise slug or ID
-     * @param request pagination token
-     * @return repository access details
-     * @throws IllegalArgumentException if {@code enterprise} is blank, or {@code request} is invalid
+     * @param enterprise the enterprise
+     * @param request the page to start at
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -70,20 +64,21 @@ public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi
     public GitHubDependabotRepositoryAccessDetails repositoryAccessForEnterprise(
             final String enterprise, final GitHubPageRequest request) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(request, PARAM_REQUEST);
-
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(request, "request");
         return caller.fetch(
                 caller.pageParameters(
-                        get(ENTERPRISE_REPOSITORY_ACCESS, enterprise), request, GitHubPageRequestKindValidators.PAGE),
+                        get(REPOSITORY_ACCESS_FOR_ENTERPRISE, enterprise),
+                        request,
+                        GitHubPageRequestKindValidators.PAGE),
                 GitHubDependabotRepositoryAccessDetails.class);
     }
 
     /**
-     * Updates the Dependabot repository access list for an enterprise ({@code PATCH
-     * /enterprises/{enterprise}/dependabot/repository-access}).
+     * Update repository access for enterprise ({@code PATCH /enterprises/{enterprise}/dependabot/repository-access}).
      *
-     * @param enterprise enterprise slug or ID
-     * @param payload repositories to add and remove
+     * @param enterprise the enterprise
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -95,17 +90,17 @@ public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi
     public void updateRepositoryAccessForEnterprise(
             final String enterprise, final GitHubUpdateRepositoryAccessPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(patch(ENTERPRISE_REPOSITORY_ACCESS, enterprise), payload));
+        caller.send(caller.json(patch(REPOSITORY_ACCESS_FOR_ENTERPRISE, enterprise), payload));
     }
 
     /**
-     * Set the default repository access level for Dependabot in an enterprise ({@code PUT
+     * Set repository access default level for enterprise ({@code PUT
      * /enterprises/{enterprise}/dependabot/repository-access/default-level}).
      *
-     * @param enterprise enterprise slug or ID
-     * @param payload default access level
+     * @param enterprise the enterprise
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -117,52 +112,50 @@ public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi
     public void setRepositoryAccessDefaultLevelForEnterprise(
             final String enterprise, final GitHubSetRepositoryAccessDefaultLevelPayload payload) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ENTERPRISE_ACCESS_DEFAULT_LEVEL, enterprise), payload));
+        caller.send(caller.json(put(SET_REPOSITORY_ACCESS_DEFAULT_LEVEL_FOR, enterprise), payload));
     }
 
     /**
-     * Lists the repositories Dependabot can access in an organization ({@code GET
-     * /orgs/{org}/dependabot/repository-access}).
+     * Repository access for org ({@code GET /orgs/{org}/dependabot/repository-access}).
      *
-     * @param org organization name
-     * @return repository access details
+     * @param org the org
+     * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubDependabotRepositoryAccessDetails repositoryAccessForOrg(final String org) throws IOException {
-        return repositoryAccessForOrg(org, GitHubPageRequest.byPage());
+        return repositoryAccessForOrg(org, GitHubPageRequest.none());
     }
 
     /**
-     * Lists the repositories Dependabot can access in an organization ({@code GET
-     * /orgs/{org}/dependabot/repository-access}).
+     * Repository access for org ({@code GET /orgs/{org}/dependabot/repository-access}).
      *
-     * @param org organization name
-     * @param request pagination token
-     * @return repository access details
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param request the page to start at
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubDependabotRepositoryAccessDetails repositoryAccessForOrg(
             final String org, final GitHubPageRequest request) throws IOException {
-        requireNonNull(request, PARAM_REQUEST);
-
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(request, "request");
         return caller.fetch(
-                caller.pageParameters(get(ORG_REPOSITORY_ACCESS, org), request, GitHubPageRequestKindValidators.PAGE),
+                caller.pageParameters(
+                        get(REPOSITORY_ACCESS_FOR_ORG, org), request, GitHubPageRequestKindValidators.PAGE),
                 GitHubDependabotRepositoryAccessDetails.class);
     }
 
     /**
-     * Updates the Dependabot repository access list for an organization ({@code PATCH
-     * /orgs/{org}/dependabot/repository-access}).
+     * Update repository access for org ({@code PATCH /orgs/{org}/dependabot/repository-access}).
      *
-     * @param org organization name
-     * @param payload repositories to add and remove
+     * @param org the org
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -170,17 +163,16 @@ public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi
      */
     public void updateRepositoryAccessForOrg(final String org, final GitHubUpdateRepositoryAccessPayload payload)
             throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(patch(ORG_REPOSITORY_ACCESS, org), payload));
+        caller.send(caller.json(patch(REPOSITORY_ACCESS_FOR_ORG, org), payload));
     }
 
     /**
-     * Set the default repository access level for Dependabot ({@code PUT
-     * /orgs/{org}/dependabot/repository-access/default-level}).
+     * Set repository access default level ({@code PUT /orgs/{org}/dependabot/repository-access/default-level}).
      *
-     * @param org organization name
-     * @param payload default access level
+     * @param org the org
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
@@ -188,8 +180,8 @@ public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi
      */
     public void setRepositoryAccessDefaultLevel(
             final String org, final GitHubSetRepositoryAccessDefaultLevelPayload payload) throws IOException {
+        requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        caller.send(caller.json(put(ORG_ACCESS_DEFAULT_LEVEL, org), payload));
+        caller.send(caller.json(put(SET_REPOSITORY_ACCESS_DEFAULT_LEVEL, org), payload));
     }
 }

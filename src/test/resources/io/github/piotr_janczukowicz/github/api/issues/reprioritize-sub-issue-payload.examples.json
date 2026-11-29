@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1issues~1{issue_number}~1sub_issues~1priority/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "sub_issue_id": 6,
+        "after_id": 5
+      }
+    }
+  ]
+}

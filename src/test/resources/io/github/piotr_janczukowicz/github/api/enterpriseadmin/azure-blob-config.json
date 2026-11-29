@@ -1,5 +1,5 @@
 {
-  "key_id": "key-1",
-  "encrypted_sas_url": "encrypted-sas-url",
-  "container": "audit-logs"
+  "key_id": "key_id",
+  "encrypted_sas_url": "encrypted_sas_url",
+  "container": "container"
 }

@@ -10,8 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubExternalPropertyTest {
 
     @Test
-    void constructor_shouldThrow_whenPropertyNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubExternalProperty(null));
+    void constructor_shouldRefuseNull_whenPropertyNameIsNull() {
+        final GitHubExternalPropertyBuilder builder = GitHubExternalPropertyBuilder.builder(
+                        OrganizationsCatalogFixtures.externalProperty())
+                .propertyName(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("propertyName");
     }

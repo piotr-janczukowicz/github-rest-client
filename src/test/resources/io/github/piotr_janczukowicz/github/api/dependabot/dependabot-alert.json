@@ -1,95 +1,95 @@
 {
-  "number": 2,
-  "state": "dismissed",
+  "number": 1,
+  "state": "auto_dismissed",
   "dependency": {
     "package": {
-      "ecosystem": "pip",
-      "name": "django"
+      "ecosystem": "ecosystem",
+      "name": "name"
     },
-    "manifest_path": "path/to/requirements.txt",
-    "version_requirement": "2.31.0",
-    "scope": "runtime",
-    "relationship": "direct"
+    "manifest_path": "manifest_path",
+    "version_requirement": "version_requirement",
+    "scope": "development",
+    "relationship": "unknown"
   },
   "security_advisory": {
-    "ghsa_id": "GHSA-rf4j-j272-fj86",
-    "cve_id": "CVE-2018-6188",
-    "summary": "Django allows remote attackers to obtain potentially sensitive information",
-    "description": "django.contrib.auth.forms.AuthenticationForm in Django 2.0 before 2.0.2 allows remote attackers to obtain potentially sensitive information.",
+    "ghsa_id": "ghsa_id",
+    "cve_id": "cve_id",
+    "summary": "summary",
+    "description": "description",
     "vulnerabilities": [
       {
         "package": {
-          "ecosystem": "pip",
-          "name": "django"
+          "ecosystem": "ecosystem",
+          "name": "name"
         },
-        "severity": "high",
-        "vulnerable_version_range": ">= 2.0.0, < 2.0.2",
+        "severity": "low",
+        "vulnerable_version_range": "vulnerable_version_range",
         "first_patched_version": {
-          "identifier": "2.0.2"
+          "identifier": "identifier"
         }
       }
     ],
-    "severity": "high",
+    "severity": "low",
     "classification": "general",
     "cvss_severities": {
       "cvss_v3": {
-        "vector_string": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
-        "score": 7.5
+        "vector_string": "vector_string",
+        "score": 1.5
       },
       "cvss_v4": {
-        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
-        "score": 8.7
+        "vector_string": "vector_string",
+        "score": 1.5
       }
     },
     "epss": {
-      "percentage": 0.00045,
-      "percentile": 0.16
+      "percentage": 1.5,
+      "percentile": 1.5
     },
     "cwes": [
       {
-        "cwe_id": "CWE-200",
-        "name": "Exposure of Sensitive Information to an Unauthorized Actor"
+        "cwe_id": "cwe_id",
+        "name": "name"
       }
     ],
     "identifiers": [
       {
-        "type": "GHSA",
-        "value": "GHSA-rf4j-j272-fj86"
+        "type": "CVE",
+        "value": "value"
       }
     ],
     "references": [
       {
-        "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-6188"
+        "url": "url"
       }
     ],
-    "published_at": "2018-10-03T21:13:54Z",
-    "updated_at": "2022-04-26T18:35:37Z",
-    "withdrawn_at": "2022-05-01T00:00:00Z"
+    "published_at": "2026-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "withdrawn_at": "2026-01-01T00:00:00Z"
   },
   "security_vulnerability": {
     "package": {
-      "ecosystem": "pip",
-      "name": "django"
+      "ecosystem": "ecosystem",
+      "name": "name"
     },
-    "severity": "high",
-    "vulnerable_version_range": ">= 2.0.0, < 2.0.2",
+    "severity": "low",
+    "vulnerable_version_range": "vulnerable_version_range",
     "first_patched_version": {
-      "identifier": "2.0.2"
+      "identifier": "identifier"
     }
   },
-  "url": "https://api.github.com/repos/octocat/hello-world/dependabot/alerts/2",
-  "html_url": "https://github.com/octocat/hello-world/security/dependabot/2",
-  "created_at": "2022-06-15T07:43:03Z",
-  "updated_at": "2022-08-23T14:29:47Z",
-  "dismissed_at": "2022-08-23T14:29:47Z",
+  "url": "url",
+  "html_url": "html_url",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "dismissed_at": "2026-01-01T00:00:00Z",
   "dismissed_by": {
-    "name": "monalisa octocat",
-    "email": "octocat@github.com",
+    "name": "name",
+    "email": "email",
     "login": "octocat",
-    "id": 1,
+    "id": 3000000000,
     "node_id": "MDQ6VXNlcjE=",
     "avatar_url": "https://github.com/images/error/octocat_happy.gif",
-    "gravatar_id": "",
+    "gravatar_id": "41d064eb2195891e12d0413f63227ea7",
     "url": "https://api.github.com/users/octocat",
     "html_url": "https://github.com/octocat",
     "followers_url": "https://api.github.com/users/octocat/followers",
@@ -102,33 +102,33 @@
     "events_url": "https://api.github.com/users/octocat/events{/privacy}",
     "received_events_url": "https://api.github.com/users/octocat/received_events",
     "type": "User",
-    "site_admin": false,
-    "starred_at": "2020-11-02T16:12:33Z",
+    "site_admin": true,
+    "starred_at": "2026-01-01T00:00:00Z",
     "user_view_type": "public"
   },
-  "dismissed_reason": "tolerable_risk",
-  "dismissed_comment": "This alert is accurate but we use a sanitizer.",
-  "fixed_at": "2022-09-01T00:00:00Z",
-  "auto_dismissed_at": "2022-08-23T14:29:47Z",
+  "dismissed_reason": "fix_started",
+  "dismissed_comment": "dismissed_comment",
+  "fixed_at": "2026-01-01T00:00:00Z",
+  "auto_dismissed_at": "2026-01-01T00:00:00Z",
   "dismissal_request": {
-    "id": 42,
+    "id": 3000000000,
     "status": "pending",
     "requester": {
-      "id": 1,
-      "login": "octocat"
+      "id": 3000000000,
+      "login": "login"
     },
-    "created_at": "2022-08-20T10:00:00Z",
-    "url": "https://api.github.com/repos/octocat/hello-world/dependabot/alerts/2/dismissal-requests/42"
+    "created_at": "2026-01-01T00:00:00Z",
+    "url": "url"
   },
   "assignees": [
     {
-      "name": "monalisa octocat",
-      "email": "octocat@github.com",
+      "name": "name",
+      "email": "email",
       "login": "octocat",
-      "id": 1,
+      "id": 3000000000,
       "node_id": "MDQ6VXNlcjE=",
       "avatar_url": "https://github.com/images/error/octocat_happy.gif",
-      "gravatar_id": "",
+      "gravatar_id": "41d064eb2195891e12d0413f63227ea7",
       "url": "https://api.github.com/users/octocat",
       "html_url": "https://github.com/octocat",
       "followers_url": "https://api.github.com/users/octocat/followers",
@@ -141,8 +141,8 @@
       "events_url": "https://api.github.com/users/octocat/events{/privacy}",
       "received_events_url": "https://api.github.com/users/octocat/received_events",
       "type": "User",
-      "site_admin": false,
-      "starred_at": "2020-11-02T16:12:33Z",
+      "site_admin": true,
+      "starred_at": "2026-01-01T00:00:00Z",
       "user_view_type": "public"
     }
   ],

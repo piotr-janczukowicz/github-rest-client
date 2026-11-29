@@ -1,22 +1,21 @@
 {
   "schemas": [
-    "urn:ietf:params:scim:schemas:core:2.0:Group",
-    "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+    "urn:ietf:params:scim:schemas:core:2.0:Group"
   ],
   "externalId": "8aa1a0c0-c4c3-4bc0-b4a5-2ef676900159",
   "displayName": "Engineering",
   "members": [
     {
-      "value": "879db59-3bdf-4490-ad68-ab880a2694745",
-      "$ref": "https://api.github.com/scim/v2/Users/879db59-3bdf-4490-ad68-ab880a2694745",
-      "display": "Mona Lisa"
+      "value": "23a35c27-23d3-4c03-b4c5-6443c09e7173",
+      "$ref": "$ref",
+      "display": "Monalisa Octocat"
     }
   ],
-  "id": "24b28bbb-5fc4-4686-a153-a020debb1155",
+  "id": "7fce0092-d52e-4f76-b727-3955bd72c939",
   "meta": {
-    "resourceType": "Group",
-    "created": "2023-01-01T00:00:00Z",
-    "lastModified": "2023-01-01T12:00:00Z",
-    "location": "https://api.github.com/scim/v2/Groups/24b28bbb-5fc4-4686-a153-a020debb1155"
+    "resourceType": "User",
+    "created": "2026-01-01T00:00:00Z",
+    "lastModified": "2026-01-01T00:00:00Z",
+    "location": "location"
   }
 }

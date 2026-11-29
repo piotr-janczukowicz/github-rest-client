@@ -1,6 +1,6 @@
 {
-  "property_name": "environment",
+  "property_name": "property_name",
   "values": [
-    "production"
+    "value"
   ]
 }

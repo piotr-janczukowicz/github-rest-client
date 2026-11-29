@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class GitHubGetEnterpriseFeaturePoliciesResponseTest {
 
     @Test
-    void constructor_shouldThrow_whenDefaultAvailabilityNull() {
+    void constructor_shouldRefuseNull_whenDefaultAvailabilityIsNull() {
         final GitHubGetEnterpriseFeaturePoliciesResponseBuilder builder =
                 GitHubGetEnterpriseFeaturePoliciesResponseBuilder.builder(
                                 EnterpriseAdminCatalogFixtures.getEnterpriseFeaturePoliciesResponse())

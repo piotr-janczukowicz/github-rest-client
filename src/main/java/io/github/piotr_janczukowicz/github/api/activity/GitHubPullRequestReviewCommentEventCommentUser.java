@@ -2,12 +2,9 @@ package io.github.piotr_janczukowicz.github.api.activity;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import org.jspecify.annotations.Nullable;
 
-/** Comment author. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@CatalogSchema("components/schemas/pull-request-review-comment-event/properties/comment/properties/user")
 @RecordBuilder
 public record GitHubPullRequestReviewCommentEventCommentUser(
         @Nullable String avatarUrl,

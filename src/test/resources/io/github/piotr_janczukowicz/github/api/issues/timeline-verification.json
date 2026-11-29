@@ -1,7 +1,7 @@
 {
   "verified": true,
-  "reason": "valid",
-  "signature": "sig",
+  "reason": "reason",
+  "signature": "signature",
   "payload": "payload",
-  "verified_at": "2014-02-12T23:18:55Z"
+  "verified_at": "2026-01-01T00:00:00Z"
 }

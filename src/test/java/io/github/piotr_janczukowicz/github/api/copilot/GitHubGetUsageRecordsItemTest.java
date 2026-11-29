@@ -9,16 +9,12 @@ import org.junit.jupiter.api.Test;
 class GitHubGetUsageRecordsItemTest {
 
     @Test
-    void accessors_shouldExposeComponents_whenBuiltFromFixture() {
-        final GitHubGetUsageRecordsItem value = CopilotCatalogFixtures.getUsageRecordsItem();
+    void constructor_shouldGiveAnEmptyMap_whenAdditionalPropertiesIsNull() {
+        final GitHubGetUsageRecordsItem value = GitHubGetUsageRecordsItemBuilder.builder(
+                        CopilotCatalogFixtures.getUsageRecordsItem())
+                .additionalProperties(null)
+                .build();
 
-        assertThat(value.type()).isEqualTo("sample-type");
-        assertThat(value.userId()).isEqualTo(1L);
-        assertThat(value.enterpriseId()).isEqualTo(1L);
-        assertThat(value.githubRequestId()).isEqualTo("sample-github_request_id");
-        assertThat(value.endpoint()).isEqualTo("sample-endpoint");
-        assertThat(value.body()).isEqualTo("sample-body");
-        assertThat(value.timestamp()).isEqualTo(1L);
-        assertThat(value.eventId()).isEqualTo("sample-event_id");
+        assertThat(value.additionalProperties()).isEmpty();
     }
 }

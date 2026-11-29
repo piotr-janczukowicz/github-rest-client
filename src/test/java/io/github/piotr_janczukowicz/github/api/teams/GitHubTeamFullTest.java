@@ -4,88 +4,40 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubTeamFullTest {
 
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final GitHubTeamFull base = sample();
-
-        final Throwable thrown = catchThrowable(() -> new GitHubTeamFull(
-                base.id(),
-                base.nodeId(),
-                base.url(),
-                base.htmlUrl(),
-                null,
-                base.slug(),
-                base.description(),
-                base.privacy(),
-                base.notificationSetting(),
-                base.permission(),
-                base.membersUrl(),
-                base.repositoriesUrl(),
-                base.parent(),
-                base.membersCount(),
-                base.reposCount(),
-                base.createdAt(),
-                base.updatedAt(),
-                base.organization(),
-                base.ldapDn(),
-                base.type(),
-                base.organizationId(),
-                base.enterpriseId()));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+    private static GitHubTeamFullBuilder valid() {
+        return GitHubTeamFullBuilder.builder(TeamsCatalogFixtures.teamFull());
     }
 
-    @Test
-    void constructor_shouldThrow_whenOrganizationNull() {
-        final GitHubTeamFull base = sample();
-
-        final Throwable thrown = catchThrowable(() -> new GitHubTeamFull(
-                base.id(),
-                base.nodeId(),
-                base.url(),
-                base.htmlUrl(),
-                base.name(),
-                base.slug(),
-                base.description(),
-                base.privacy(),
-                base.notificationSetting(),
-                base.permission(),
-                base.membersUrl(),
-                base.repositoriesUrl(),
-                base.parent(),
-                base.membersCount(),
-                base.reposCount(),
-                base.createdAt(),
-                base.updatedAt(),
-                null,
-                base.ldapDn(),
-                base.type(),
-                base.organizationId(),
-                base.enterpriseId()));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("organization");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("slug", valid().slug(null)),
+                Arguments.of("permission", valid().permission(null)),
+                Arguments.of("membersUrl", valid().membersUrl(null)),
+                Arguments.of("repositoriesUrl", valid().repositoriesUrl(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)),
+                Arguments.of("organization", valid().organization(null)),
+                Arguments.of("type", valid().type(null)));
     }
 
-    private static GitHubTeamFull sample() {
-        return GitHubTeamFullBuilder.builder()
-                .nodeId("MDQ6VGVhbTE=")
-                .url("https://api.github.com/organizations/1/team/1")
-                .htmlUrl("https://github.com/orgs/rails/teams/core")
-                .name("Developers")
-                .slug("justice-league")
-                .permission("push")
-                .membersUrl("https://api.github.com/organizations/1/team/1/members{/member}")
-                .repositoriesUrl("https://api.github.com/organizations/1/team/1/repos")
-                .createdAt(Instant.parse("2017-07-14T16:53:42Z"))
-                .updatedAt(Instant.parse("2017-08-17T12:37:15Z"))
-                .organization(TeamOrganizationCatalogFixtures.sampleOrganization())
-                .type(GitHubTeamOwnershipType.ORGANIZATION)
-                .build();
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubTeamFullBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

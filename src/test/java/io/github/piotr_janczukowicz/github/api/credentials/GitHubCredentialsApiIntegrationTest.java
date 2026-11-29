@@ -1,37 +1,52 @@
 package io.github.piotr_janczukowicz.github.api.credentials;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.CONTENT_TYPE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.accepted;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.credentialsApi;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
-import java.nio.charset.StandardCharsets;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubCredentialsApiIntegrationTest {
 
-    private static final String REVOKE_PATH = "/credentials/revoke";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void revoke_shouldComplete_whenResponseIsAccepted() throws Exception {
-        HTTP.stub(POST, REVOKE_PATH, accepted());
-        final GitHubRevokePayload payload = CredentialsCatalogFixtures.revokePayload();
-
-        try (final GitHubApiWireMockSupport.CredentialsApiClient api = credentialsApi(HTTP)) {
-            api.api().revoke(payload);
+    private static void run(final IoConsumer<GitHubCredentialsApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubCredentialsApi(GitHubCaller.of(client)));
         }
+    }
 
-        HTTP.verifyRequested(POST, REVOKE_PATH);
-        HTTP.verifyHeader(POST, REVOKE_PATH, CONTENT_TYPE, "application/json");
-        HTTP.verifyBody(POST, REVOKE_PATH, new String(CODEC.encode(payload), StandardCharsets.UTF_8));
+    @Test
+    void revoke_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/credentials/revoke", GitHubApiStubSupport.noContent());
+
+        run(api -> api.revoke(CredentialsCatalogFixtures.revokePayload()));
+
+        HTTP.verifyRequested(POST, "/credentials/revoke");
+        HTTP.verifyBody(
+                POST, "/credentials/revoke", GitHubApiStubSupport.json(CredentialsCatalogFixtures.revokePayload()));
+        HTTP.verifyHeader(POST, "/credentials/revoke", "Content-Type", "application/json");
+    }
+
+    @Test
+    void revoke_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/credentials/revoke", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCredentialsApi> request = api -> api.revoke(CredentialsCatalogFixtures.revokePayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/credentials/revoke");
     }
 }

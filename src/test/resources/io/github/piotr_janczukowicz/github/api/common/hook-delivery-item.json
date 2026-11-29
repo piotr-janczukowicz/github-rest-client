@@ -1,0 +1,14 @@
+{
+  "id": 3000000000,
+  "guid": "58474f00-b361-11eb-836d-0e4f3503ccbe",
+  "delivered_at": "2026-01-01T00:00:00Z",
+  "redelivery": true,
+  "duration": 1.5,
+  "status": "failed to connect",
+  "status_code": 1,
+  "event": "issues",
+  "action": "opened",
+  "installation_id": 3000000000,
+  "repository_id": 3000000000,
+  "throttled_at": "2026-01-01T00:00:00Z"
+}

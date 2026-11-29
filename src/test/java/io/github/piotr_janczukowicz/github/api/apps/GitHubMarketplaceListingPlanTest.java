@@ -4,85 +4,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubMarketplaceListingPlanTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubMarketplaceListingPlanBuilder builder = GitHubMarketplaceListingPlanBuilder.builder(
-                        AppsCatalogFixtures.marketplaceListingPlan())
-                .url(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static GitHubMarketplaceListingPlanBuilder valid() {
+        return GitHubMarketplaceListingPlanBuilder.builder(AppsCatalogFixtures.marketplaceListingPlan());
     }
 
-    @Test
-    void constructor_shouldThrow_whenAccountsUrlNull() {
-        final GitHubMarketplaceListingPlanBuilder builder = GitHubMarketplaceListingPlanBuilder.builder(
-                        AppsCatalogFixtures.marketplaceListingPlan())
-                .accountsUrl(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("accountsUrl");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("accountsUrl", valid().accountsUrl(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("description", valid().description(null)),
+                Arguments.of("priceModel", valid().priceModel(null)),
+                Arguments.of("state", valid().state(null)),
+                Arguments.of("bullets", valid().bullets(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final GitHubMarketplaceListingPlanBuilder builder = GitHubMarketplaceListingPlanBuilder.builder(
-                        AppsCatalogFixtures.marketplaceListingPlan())
-                .name(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubMarketplaceListingPlanBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenDescriptionNull() {
-        final GitHubMarketplaceListingPlanBuilder builder = GitHubMarketplaceListingPlanBuilder.builder(
-                        AppsCatalogFixtures.marketplaceListingPlan())
-                .description(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("description");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenPriceModelNull() {
-        final GitHubMarketplaceListingPlanBuilder builder = GitHubMarketplaceListingPlanBuilder.builder(
-                        AppsCatalogFixtures.marketplaceListingPlan())
-                .priceModel(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("priceModel");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenStateNull() {
-        final GitHubMarketplaceListingPlanBuilder builder = GitHubMarketplaceListingPlanBuilder.builder(
-                        AppsCatalogFixtures.marketplaceListingPlan())
-                .state(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("state");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenBulletsNull() {
-        final GitHubMarketplaceListingPlanBuilder builder = GitHubMarketplaceListingPlanBuilder.builder(
-                        AppsCatalogFixtures.marketplaceListingPlan())
-                .bullets(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("bullets");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

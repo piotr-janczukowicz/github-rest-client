@@ -1,14 +1,9 @@
 package io.github.piotr_janczukowicz.github.api.codescanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Code scanning default setup language. */
-@CatalogSchema("components/schemas/code-scanning-default-setup/properties/languages/items")
 public enum GitHubCodeScanningDefaultSetupLanguage {
     ACTIONS("actions"),
     C_CPP("c-cpp"),
@@ -19,39 +14,31 @@ public enum GitHubCodeScanningDefaultSetupLanguage {
     PYTHON("python"),
     RUBY("ruby"),
     SWIFT("swift"),
-    /** A value this library version does not know. */
     UNRECOGNIZED("unrecognized");
 
-    private static final EnumUtils.WireIndex<GitHubCodeScanningDefaultSetupLanguage> WIRE_INDEX = EnumUtils.index(
-            GitHubCodeScanningDefaultSetupLanguage.class, GitHubCodeScanningDefaultSetupLanguage::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubCodeScanningDefaultSetupLanguage> VALUE_INDEX = EnumUtils.index(
+            GitHubCodeScanningDefaultSetupLanguage.class, GitHubCodeScanningDefaultSetupLanguage::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubCodeScanningDefaultSetupLanguage(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubCodeScanningDefaultSetupLanguage(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves code scanning default setup language from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubCodeScanningDefaultSetupLanguage
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
      */
     @JsonCreator
-    public static GitHubCodeScanningDefaultSetupLanguage fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX.fromWire(value, UNRECOGNIZED);
+    public static GitHubCodeScanningDefaultSetupLanguage of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

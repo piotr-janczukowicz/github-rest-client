@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,19 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubGroupResponseTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubGroupResponse value = EnterpriseAdminCatalogFixtures.groupResponse();
-
-        assertThat(GitHubGroupResponseBuilder.builder(value).build()).isEqualTo(value);
-    }
-
-    @Test
-    void constructor_shouldLeaveMembersNull_whenNull() {
-        final GitHubGroupResponse value = GitHubGroupResponseBuilder.builder(
+    void constructor_shouldRefuseNull_whenSchemasIsNull() {
+        final GitHubGroupResponseBuilder builder = GitHubGroupResponseBuilder.builder(
                         EnterpriseAdminCatalogFixtures.groupResponse())
-                .members(null)
-                .build();
+                .schemas(null);
 
-        assertThat(value.members()).isNull();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("schemas");
     }
 }

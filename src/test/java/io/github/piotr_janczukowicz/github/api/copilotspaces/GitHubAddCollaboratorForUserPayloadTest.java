@@ -4,41 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubAddCollaboratorForUserPayloadTest {
 
-    @Test
-    void constructor_shouldThrow_whenActorTypeNull() {
-        final GitHubAddCollaboratorForUserPayloadBuilder builder = GitHubAddCollaboratorForUserPayloadBuilder.builder(
-                        CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload())
-                .actorType(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("actorType");
+    private static GitHubAddCollaboratorForUserPayloadBuilder valid() {
+        return GitHubAddCollaboratorForUserPayloadBuilder.builder(
+                CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload());
     }
 
-    @Test
-    void constructor_shouldThrow_whenActorIdentifierNull() {
-        final GitHubAddCollaboratorForUserPayloadBuilder builder = GitHubAddCollaboratorForUserPayloadBuilder.builder(
-                        CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload())
-                .actorIdentifier(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("actorIdentifier");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("actorType", valid().actorType(null)),
+                Arguments.of("actorIdentifier", valid().actorIdentifier(null)),
+                Arguments.of("role", valid().role(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenRoleNull() {
-        final GitHubAddCollaboratorForUserPayloadBuilder builder = GitHubAddCollaboratorForUserPayloadBuilder.builder(
-                        CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload())
-                .role(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubAddCollaboratorForUserPayloadBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("role");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

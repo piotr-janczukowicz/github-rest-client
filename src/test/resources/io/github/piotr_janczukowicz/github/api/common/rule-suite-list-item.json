@@ -1,0 +1,13 @@
+{
+  "id": 3000000000,
+  "actor_id": 3000000000,
+  "actor_name": "actor_name",
+  "before_sha": "before_sha",
+  "after_sha": "after_sha",
+  "ref": "ref",
+  "repository_id": 3000000000,
+  "repository_name": "repository_name",
+  "pushed_at": "2026-01-01T00:00:00Z",
+  "result": "pass",
+  "evaluation_result": "pass"
+}

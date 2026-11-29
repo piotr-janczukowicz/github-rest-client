@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1actions~1oidc~1customization~1sub/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "use_default": false,
+        "include_claim_keys": [
+          "repo",
+          "context"
+        ]
+      }
+    }
+  ]
+}

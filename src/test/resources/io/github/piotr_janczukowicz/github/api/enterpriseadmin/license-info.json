@@ -1,7 +1,7 @@
 {
-  "seats": "unlimited",
+  "seats": "text",
   "seats_used": 1,
-  "seats_available": "unlimited",
+  "seats_available": "text",
   "kind": "kind",
   "days_until_expiration": 1,
   "expire_at": "expire_at"

@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1secret-scanning~1pattern-configurations/patch/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "pattern_config_version": "0ujsswThIGTUYm2K8FjOOfXtY1K"
+      }
+    }
+  ]
+}

@@ -5,130 +5,178 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
-import java.net.URI;
 import java.util.List;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubRepositoriesAutolinksApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final int AUTOLINK_ID = 3;
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubRepositoriesAutolinksApi api() {
+        return new GitHubRepositoriesAutolinksApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubRepositoriesAutolinksApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void listAutolinks_shouldReturnAutolinks_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[" + json("autolink.json") + "]"));
+    void listAutolinks_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, "[" + FileUtils.readString(GitHubAutolink.class, "autolink.json") + "]"));
 
-        final List<GitHubAutolink> autolinks = api().listAutolinks(OWNER, REPO);
-        final URI requestUri = captureSingleRequest().uri();
+        final List<GitHubAutolink> result = api().listAutolinks("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(autolinks).containsExactly(RepositoriesCatalogFixtures.sampleAutolink());
-            softly.assertThat(requestUri).hasToString("https://api.github.com/repos/octocat/Hello-World/autolinks");
+            softly.assertThat(result).containsExactly(RepositoriesCatalogFixtures.autolink());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/autolinks");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listAutolinks_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubRepositoriesAutolinksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listAutolinks(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createAutolink_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAutolink.class, "autolink.json")));
+
+        final GitHubAutolink result =
+                api().createAutolink("owner", "repo", RepositoriesCatalogFixtures.createAutolinkPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(RepositoriesCatalogFixtures.autolink());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /repos/owner/repo/autolinks");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"key_prefix\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void createAutolink_shouldPostPayload_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.CREATED.code(), json("autolink.json")));
+    void createAutolink_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(
+                () -> api().createAutolink("owner", "repo", RepositoriesCatalogFixtures.createAutolinkPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createAutolink_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubRepositoriesAutolinksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createAutolink("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createAutolink_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubRepositoriesAutolinksApi api = api();
         final GitHubCreateAutolinkPayload payload = RepositoriesCatalogFixtures.createAutolinkPayload();
 
-        final GitHubAutolink autolink = api().createAutolink(OWNER, REPO, payload);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.createAutolink(value, "repo", payload));
 
-        assertSoftly(softly -> {
-            softly.assertThat(autolink).isEqualTo(RepositoriesCatalogFixtures.sampleAutolink());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(request.uri()).hasToString("https://api.github.com/repos/octocat/Hello-World/autolinks");
-        });
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void getAutolink_shouldReturnAutolink_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("autolink.json")));
+    void getAutolink_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAutolink.class, "autolink.json")));
 
-        final Optional<GitHubAutolink> autolink = api().getAutolink(OWNER, REPO, AUTOLINK_ID);
-        final URI requestUri = captureSingleRequest().uri();
+        final Optional<GitHubAutolink> result = api().getAutolink("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(autolink).contains(RepositoriesCatalogFixtures.sampleAutolink());
-            softly.assertThat(requestUri).hasToString("https://api.github.com/repos/octocat/Hello-World/autolinks/3");
+            softly.assertThat(result).contains(RepositoriesCatalogFixtures.autolink());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/autolinks/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getAutolink_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubAutolink> autolink = api().getAutolink(OWNER, REPO, AUTOLINK_ID);
+        final Optional<GitHubAutolink> result = api().getAutolink("owner", "repo", 3_000_000_000L);
 
-        assertThat(autolink).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getAutolink_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubRepositoriesAutolinksApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAutolink(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void deleteAutolink_shouldSendDelete_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void deleteAutolink_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().deleteAutolink(OWNER, REPO, AUTOLINK_ID);
-        final HttpRequest request = captureSingleRequest();
+        api().deleteAutolink("owner", "repo", 3_000_000_000L);
 
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.DELETE);
-            softly.assertThat(request.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/autolinks/3");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/autolinks/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void getAutolink_shouldPutLongIdInPath_whenIdExceedsIntRange() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), json("autolink.json")));
+    void deleteAutolink_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        api().getAutolink(OWNER, REPO, 3_000_000_000L);
-        final URI requestUri = captureSingleRequest().uri();
+        final Throwable thrown = catchThrowable(() -> api().deleteAutolink("owner", "repo", 3_000_000_000L));
 
-        assertThat(requestUri).hasToString("https://api.github.com/repos/octocat/Hello-World/autolinks/3000000000");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private GitHubRepositoriesAutolinksApi api() {
-        return new GitHubRepositoriesAutolinksApi(TestClients.caller(transport));
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteAutolink_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubRepositoriesAutolinksApi api = api();
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubRepositoriesAutolinksApiTest.class, fileName);
-    }
+        final Throwable thrown = catchThrowable(() -> api.deleteAutolink(value, "repo", 3_000_000_000L));
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

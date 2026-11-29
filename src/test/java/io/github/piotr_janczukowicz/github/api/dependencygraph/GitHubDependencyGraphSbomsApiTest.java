@@ -1,125 +1,188 @@
 package io.github.piotr_janczukowicz.github.api.dependencygraph;
 
-import static io.github.piotr_janczukowicz.http.HttpHeaderNames.LOCATION;
 import static io.github.piotr_janczukowicz.test.http.HttpResponses.response;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.http.HttpBody;
-import io.github.piotr_janczukowicz.http.HttpHeaders;
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpResponse;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.net.URI;
-import java.util.Map;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubDependencyGraphSbomsApiTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-    private static final String SBOM_UUID = "3d9b6c3e-5b1e-4c7a-9f7e-0a1b2c3d4e5f";
-    private static final URI REPORT_LOCATION = URI.create("https://sbom.example.com/reports/3d9b6c3e.json");
-    private static final String SBOM_URI = "https://api.github.com/repos/octocat/Hello-World/dependency-graph/sbom";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubDependencyGraphSbomsApi api() {
+        return new GitHubDependencyGraphSbomsApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubDependencyGraphSbomsApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    @SuppressWarnings("deprecation")
-    void exportSbom_shouldReturnSbom_whenResponseIsOk() throws Exception {
+    void exportSbom_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("dependency-graph-spdx-sbom.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubDependencyGraphSpdxSbom.class, "dependency-graph-spdx-sbom.json")));
 
-        final GitHubDependencyGraphSpdxSbom sbom = api().exportSbom(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final GitHubDependencyGraphSpdxSbom result = api().exportSbom("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(sbom).isEqualTo(DependencyGraphCatalogFixtures.dependencyGraphSpdxSbom());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(SBOM_URI);
+            softly.assertThat(result).isEqualTo(DependencyGraphCatalogFixtures.dependencyGraphSpdxSbom());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/dependency-graph/sbom");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void fetchSbomReport_shouldReturnLocation_whenResponseIsFound() throws Exception {
+    void exportSbom_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().exportSbom("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void exportSbom_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependencyGraphSbomsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.exportSbom(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void fetchSbomReport_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubDependencyGraphSbomsApi otherFlavor =
+                new GitHubDependencyGraphSbomsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.fetchSbomReport("owner", "repo", "sbom_uuid"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void fetchSbomReport_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubDependencyGraphSbomsApi otherFlavor =
+                new GitHubDependencyGraphSbomsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.fetchSbomReport("owner", "repo", "sbom_uuid"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void fetchSbomReport_shouldReturnTheLocation_whenResponseIsARedirect() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(redirectResponse(HttpStatus.FOUND.code(), REPORT_LOCATION.toString()));
+                .thenReturn(response(302, null, "Location", "https://github.example.test/files/1"));
 
-        final Optional<URI> location = api().fetchSbomReport(OWNER, REPO, SBOM_UUID);
-        final HttpRequest request = captureSingleRequest();
+        final Optional<URI> location = api().fetchSbomReport("owner", "repo", "sbom_uuid");
 
-        assertSoftly(softly -> {
-            softly.assertThat(location).contains(REPORT_LOCATION);
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(SBOM_URI + "/fetch-report/" + SBOM_UUID);
-        });
+        assertThat(location.map(URI::toString)).contains("https://github.example.test/files/1");
     }
 
     @Test
     void fetchSbomReport_shouldReturnEmpty_whenResponseIsAccepted() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.ACCEPTED.code(), null));
+        when(transport.execute(any())).thenReturn(response(202, null));
 
-        final Optional<URI> location = api().fetchSbomReport(OWNER, REPO, SBOM_UUID);
+        final Optional<URI> location = api().fetchSbomReport("owner", "repo", "sbom_uuid");
 
         assertThat(location).isEmpty();
     }
 
-    @Test
-    void generateSbomReport_shouldReturnResponse_whenResponseIsCreated() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.CREATED.code(), json("generate-sbom-report-response.json")));
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void fetchSbomReport_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependencyGraphSbomsApi api = api();
 
-        final GitHubGenerateSbomReportResponse response = api().generateSbomReport(OWNER, REPO);
-        final HttpRequest request = captureSingleRequest();
+        final Throwable thrown = catchThrowable(() -> api.fetchSbomReport(value, "repo", "sbom_uuid"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void generateSbomReport_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubDependencyGraphSbomsApi otherFlavor =
+                new GitHubDependencyGraphSbomsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.generateSbomReport("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void generateSbomReport_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubDependencyGraphSbomsApi otherFlavor =
+                new GitHubDependencyGraphSbomsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.generateSbomReport("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void generateSbomReport_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubGenerateSbomReportResponse.class, "generate-sbom-report-response.json")));
+
+        final GitHubGenerateSbomReportResponse result = api().generateSbomReport("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(response).isEqualTo(DependencyGraphCatalogFixtures.generateSbomReportResponse());
-            softly.assertThat(request.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(request.uri()).hasToString(SBOM_URI + "/generate-report");
+            softly.assertThat(result).isEqualTo(DependencyGraphCatalogFixtures.generateSbomReportResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/dependency-graph/sbom/generate-report");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
-    private GitHubDependencyGraphSbomsApi api() {
-        return new GitHubDependencyGraphSbomsApi(TestClients.caller(transport));
+    @Test
+    void generateSbomReport_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().generateSbomReport("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubDependencyGraphSbomsApiTest.class, fileName);
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void generateSbomReport_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependencyGraphSbomsApi api = api();
 
-    private static HttpResponse redirectResponse(final int statusCode, final String location) {
-        return new HttpResponse(statusCode, HttpHeaders.of(Map.of(LOCATION, location)), HttpBody.absent());
-    }
+        final Throwable thrown = catchThrowable(() -> api.generateSbomReport(value, "repo"));
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

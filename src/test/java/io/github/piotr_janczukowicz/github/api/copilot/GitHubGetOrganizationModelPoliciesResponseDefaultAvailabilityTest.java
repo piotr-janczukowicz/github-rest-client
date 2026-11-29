@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.copilot;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -9,12 +10,14 @@ import org.junit.jupiter.api.Test;
 class GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityTest {
 
     @Test
-    void accessors_shouldExposeComponents_whenBuiltFromFixture() {
-        final GitHubGetOrganizationModelPoliciesResponseDefaultAvailability value =
-                CopilotCatalogFixtures.getOrganizationModelPoliciesResponseDefaultAvailability();
+    void constructor_shouldRefuseNull_whenPolicyStateIsNull() {
+        final GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityBuilder builder =
+                GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityBuilder.builder(
+                                CopilotCatalogFixtures.getOrganizationModelPoliciesResponseDefaultAvailability())
+                        .policyState(null);
 
-        assertThat(value.policyState())
-                .isEqualTo(GitHubGetOrganizationModelPoliciesResponseDefaultAvailabilityPolicyState.ENABLED);
-        assertThat(value.editable()).isTrue();
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("policyState");
     }
 }

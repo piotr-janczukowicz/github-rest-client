@@ -4,59 +4,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.time.Instant;
-import java.util.List;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubEnvironmentTest {
 
-    @Test
-    void constructor_shouldCopyProtectionRules_whenPresent() {
-        final GitHubEnvironmentProtectionRule rule = DeploymentsCatalogFixtures.environmentProtectionRule();
-        final GitHubEnvironment environment = new GitHubEnvironment(
-                1L,
-                "n",
-                "staging",
-                "u",
-                "h",
-                Instant.parse("2020-11-23T22:00:40Z"),
-                Instant.parse("2020-11-23T22:00:40Z"),
-                List.of(rule),
-                null);
-
-        assertThat(environment.protectionRules()).containsExactly(rule);
+    private static GitHubEnvironmentBuilder valid() {
+        return GitHubEnvironmentBuilder.builder(DeploymentsCatalogFixtures.environment());
     }
 
-    @Test
-    void constructor_shouldAllowNullProtectionRules_whenAbsent() {
-        final GitHubEnvironment environment = new GitHubEnvironment(
-                1L,
-                "n",
-                "staging",
-                "u",
-                "h",
-                Instant.parse("2020-11-23T22:00:40Z"),
-                Instant.parse("2020-11-23T22:00:40Z"),
-                null,
-                null);
-
-        assertThat(environment.protectionRules()).isNull();
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("nodeId", valid().nodeId(null)),
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("htmlUrl", valid().htmlUrl(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> new GitHubEnvironment(
-                1L,
-                "n",
-                null,
-                "u",
-                "h",
-                Instant.parse("2020-11-23T22:00:40Z"),
-                Instant.parse("2020-11-23T22:00:40Z"),
-                null,
-                null));
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubEnvironmentBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

@@ -1,6 +1,6 @@
 {
-  "topic_id": 2,
-  "name": "rails",
-  "id": 1,
-  "relation_type": "superset"
+  "id": 3000000000,
+  "name": "name",
+  "topic_id": 3000000000,
+  "relation_type": "relation_type"
 }

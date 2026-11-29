@@ -1,5 +1,5 @@
 {
-  "reason": "false_positive",
-  "alert_number": "1",
-  "pr_review_thread_id": "PRRT_1"
+  "reason": "reason",
+  "alert_number": "alert_number",
+  "pr_review_thread_id": "pr_review_thread_id"
 }

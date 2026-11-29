@@ -6,44 +6,44 @@
     {
       "namespace": "namespace",
       "repository": "repository",
-      "total": 1,
-      "total_backfill": 1,
-      "total_live_update": 1,
-      "total_processed": 1,
-      "total_failed": 1,
-      "total_pending": 1,
-      "total_eligible": 1,
-      "total_acknowledged": 1,
+      "total": 3000000000,
+      "total_backfill": 3000000000,
+      "total_live_update": 3000000000,
+      "total_processed": 3000000000,
+      "total_failed": 3000000000,
+      "total_pending": 3000000000,
+      "total_eligible": 3000000000,
+      "total_acknowledged": 3000000000,
       "initial_git_push_complete": true,
       "backfill": {
-        "total": 1,
-        "total_pending": 1,
-        "total_processed": 1,
-        "total_failed": 1,
-        "total_eligible": 1,
-        "total_acknowledged": 1,
+        "total": 3000000000,
+        "total_pending": 3000000000,
+        "total_processed": 3000000000,
+        "total_failed": 3000000000,
+        "total_eligible": 3000000000,
+        "total_acknowledged": 3000000000,
         "breakdown": [
           {
             "state": "state",
             "kind": "kind",
             "type": "type",
-            "count": 1
+            "count": 3000000000
           }
         ]
       },
       "live_update": {
-        "total": 1,
-        "total_pending": 1,
-        "total_processed": 1,
-        "total_failed": 1,
-        "total_eligible": 1,
-        "total_acknowledged": 1,
+        "total": 3000000000,
+        "total_pending": 3000000000,
+        "total_processed": 3000000000,
+        "total_failed": 3000000000,
+        "total_eligible": 3000000000,
+        "total_acknowledged": 3000000000,
         "breakdown": [
           {
             "state": "state",
             "kind": "kind",
             "type": "type",
-            "count": 1
+            "count": 3000000000
           }
         ]
       }
@@ -52,16 +52,16 @@
   "repository_progress": [
     {
       "repository_nwo": "repository_nwo",
-      "backfill_resources_added": 1,
-      "backfill_resources_processed": 1,
-      "backfill_resources_failed": 1,
-      "backfill_resources_eligible": 1,
-      "backfill_resources_acknowledged": 1,
-      "live_update_resources_added": 1,
-      "live_update_resources_processed": 1,
-      "live_update_resources_eligible": 1,
-      "live_update_resources_acknowledged": 1,
-      "live_update_resources_failed": 1,
+      "backfill_resources_added": 3000000000,
+      "backfill_resources_processed": 3000000000,
+      "backfill_resources_failed": 3000000000,
+      "backfill_resources_eligible": 3000000000,
+      "backfill_resources_acknowledged": 3000000000,
+      "live_update_resources_added": 3000000000,
+      "live_update_resources_processed": 3000000000,
+      "live_update_resources_eligible": 3000000000,
+      "live_update_resources_acknowledged": 3000000000,
+      "live_update_resources_failed": 3000000000,
       "all_resources_sent": true,
       "initial_git_push_complete": true,
       "repository_locked": true

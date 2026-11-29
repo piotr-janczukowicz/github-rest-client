@@ -1,0 +1,14 @@
+{
+  "sort": "created_at",
+  "direction": "asc",
+  "owner": [
+    "owner"
+  ],
+  "repository": "Hello-World",
+  "permission": "issues_read",
+  "last_used_before": "2026-01-01T00:00:00Z",
+  "last_used_after": "2026-01-01T00:00:00Z",
+  "token_id": [
+    "token_id"
+  ]
+}

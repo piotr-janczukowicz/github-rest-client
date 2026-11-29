@@ -1,6 +1,4 @@
 {
-  "q": "draft",
-  "fields": [
-    "123"
-  ]
+  "q": "q",
+  "fields": "text"
 }

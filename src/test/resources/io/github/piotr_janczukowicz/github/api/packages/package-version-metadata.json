@@ -1,0 +1,13 @@
+{
+  "package_type": "npm",
+  "container": {
+    "tags": [
+      "tag"
+    ]
+  },
+  "docker": {
+    "tags": [
+      "tag"
+    ]
+  }
+}

@@ -1,53 +1,37 @@
 package io.github.piotr_janczukowicz.github.api.apps;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The property to sort the results by. */
-@CatalogSchema("components/parameters/sort/schema")
 public enum GitHubSort {
-    /** Sort by creation time. */
     CREATED("created"),
-    /** Sort by last update time. */
     UPDATED("updated");
 
-    private static final EnumUtils.WireIndex<GitHubSort> WIRE_INDEX =
-            EnumUtils.index(GitHubSort.class, GitHubSort::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubSort> VALUE_INDEX =
+            EnumUtils.index(GitHubSort.class, GitHubSort::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubSort(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubSort(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Sort property from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching value
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known value
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubSort fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub sort: " + value));
+    public static GitHubSort of(final String value) {
+        return VALUE_INDEX.require(value, "sort");
     }
 }

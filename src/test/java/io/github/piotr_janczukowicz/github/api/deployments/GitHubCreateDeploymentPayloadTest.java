@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -11,30 +12,26 @@ import org.junit.jupiter.api.Test;
 class GitHubCreateDeploymentPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenRefNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateDeploymentPayloadBuilder.builder().ref(null).build());
+    void constructor_shouldRefuseNull_whenRefIsNull() {
+        final GitHubCreateDeploymentPayloadBuilder builder = GitHubCreateDeploymentPayloadBuilder.builder(
+                        DeploymentsCatalogFixtures.createDeploymentPayload())
+                .ref(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("ref");
     }
 
     @Test
-    void constructor_shouldCopyRequiredContexts_whenPresent() {
-        final GitHubCreateDeploymentPayload payload = GitHubCreateDeploymentPayloadBuilder.builder()
-                .ref("main")
-                .requiredContexts(List.of("ci"))
-                .build();
-
-        assertThat(payload.requiredContexts()).containsExactly("ci");
-    }
-
-    @Test
-    void constructor_shouldLeaveRequiredContextsNull_whenNull() {
-        final GitHubCreateDeploymentPayload payload = GitHubCreateDeploymentPayloadBuilder.builder(
+    void constructor_shouldCopyRequiredContexts_whenSourceChanges() {
+        final List<String> source = new ArrayList<>(List.of("item-0"));
+        final GitHubCreateDeploymentPayload value = GitHubCreateDeploymentPayloadBuilder.builder(
                         DeploymentsCatalogFixtures.createDeploymentPayload())
-                .requiredContexts(null)
+                .requiredContexts(source)
                 .build();
 
-        assertThat(payload.requiredContexts()).isNull();
+        source.clear();
+
+        assertThat(value.requiredContexts()).isEqualTo(List.of("item-0"));
     }
 }

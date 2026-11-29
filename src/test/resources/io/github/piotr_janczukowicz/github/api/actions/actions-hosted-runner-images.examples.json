@@ -1,0 +1,15 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/actions-hosted-runner-curated-image/value",
+      "json": {
+        "id": "ubuntu-20.04",
+        "platform": "linux-x64",
+        "size_gb": 86,
+        "display_name": "20.04",
+        "source": "github"
+      },
+      "refused": "required missing at /images"
+    }
+  ]
+}

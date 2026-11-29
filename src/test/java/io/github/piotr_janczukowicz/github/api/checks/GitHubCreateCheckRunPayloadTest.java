@@ -4,97 +4,116 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCreateCheckRunPayloadTest {
 
     @Test
-    void constructor_shouldThrow_whenStatusCompletedWithoutConclusion() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateCheckRunPayloadBuilder.builder(ChecksCatalogFixtures.createCheckRunPayload())
-                        .status(GitHubCreateCheckRunStatus.COMPLETED)
-                        .conclusion(null)
-                        .build());
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("conclusion");
-    }
-
-    @Test
-    void constructor_shouldAccept_whenStatusInProgressWithoutConclusion() {
-        final GitHubCreateCheckRunPayload payload = GitHubCreateCheckRunPayloadBuilder.builder(
+    void constructor_shouldRefuseNull_whenNameIsNull() {
+        final GitHubCreateCheckRunPayloadBuilder builder = GitHubCreateCheckRunPayloadBuilder.builder(
                         ChecksCatalogFixtures.createCheckRunPayload())
-                .status(GitHubCreateCheckRunStatus.IN_PROGRESS)
-                .conclusion(null)
-                .build();
+                .name(null);
 
-        assertThat(payload.conclusion()).isNull();
-    }
-
-    @Test
-    void constructor_shouldAccept_whenStatusCompletedWithConclusion() {
-        final GitHubCreateCheckRunPayload payload = GitHubCreateCheckRunPayloadBuilder.builder(
-                        ChecksCatalogFixtures.createCheckRunPayload())
-                .status(GitHubCreateCheckRunStatus.COMPLETED)
-                .conclusion(GitHubCreateCheckRunConclusion.SUCCESS)
-                .build();
-
-        assertThat(payload.conclusion()).isEqualTo(GitHubCreateCheckRunConclusion.SUCCESS);
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateCheckRunPayloadBuilder.builder(ChecksCatalogFixtures.createCheckRunPayload())
-                        .name(null)
-                        .build());
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
     }
 
     @Test
-    void constructor_shouldThrow_whenHeadShaNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateCheckRunPayloadBuilder.builder(ChecksCatalogFixtures.createCheckRunPayload())
-                        .headSha(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenHeadShaIsNull() {
+        final GitHubCreateCheckRunPayloadBuilder builder = GitHubCreateCheckRunPayloadBuilder.builder(
+                        ChecksCatalogFixtures.createCheckRunPayload())
+                .headSha(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("headSha");
     }
 
     @Test
-    void constructor_shouldThrow_whenActionsExceedMax() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubCreateCheckRunPayloadBuilder.builder(ChecksCatalogFixtures.createCheckRunPayload())
-                        .actions(IntStream.range(0, 4)
-                                .mapToObj(index -> ChecksCatalogFixtures.createCheckRunAction())
-                                .toList())
-                        .build());
+    void constructor_shouldRefuse_whenActionsHasTooManyItems() {
+        final GitHubCreateCheckRunPayloadBuilder builder = GitHubCreateCheckRunPayloadBuilder.builder(
+                        ChecksCatalogFixtures.createCheckRunPayload())
+                .actions(List.of(
+                        ChecksCatalogFixtures.createCheckRunAction(),
+                        ChecksCatalogFixtures.createCheckRunAction(),
+                        ChecksCatalogFixtures.createCheckRunAction(),
+                        ChecksCatalogFixtures.createCheckRunAction()));
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("actions");
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void constructor_shouldLeaveActionsNull_whenNull() {
-        final GitHubCreateCheckRunPayload payload = GitHubCreateCheckRunPayloadBuilder.builder(
+    void constructor_shouldLeaveActionsNull_whenActionsIsNull() {
+        final GitHubCreateCheckRunPayload value = GitHubCreateCheckRunPayloadBuilder.builder(
                         ChecksCatalogFixtures.createCheckRunPayload())
                 .actions(null)
                 .build();
 
-        assertThat(payload.actions()).isNull();
+        assertThat(value.actions()).isNull();
     }
 
     @Test
-    void constructor_shouldCopyActions_whenProvided() {
-        final List<GitHubCreateCheckRunAction> actions = List.of(ChecksCatalogFixtures.createCheckRunAction());
-
-        final GitHubCreateCheckRunPayload payload = GitHubCreateCheckRunPayloadBuilder.builder(
+    void constructor_shouldCopyActions_whenSourceChanges() {
+        final List<GitHubCreateCheckRunAction> source =
+                new ArrayList<>(List.of(ChecksCatalogFixtures.createCheckRunAction()));
+        final GitHubCreateCheckRunPayload value = GitHubCreateCheckRunPayloadBuilder.builder(
                         ChecksCatalogFixtures.createCheckRunPayload())
-                .actions(actions)
+                .actions(source)
                 .build();
 
-        assertThat(payload.actions()).containsExactlyElementsOf(actions);
+        source.clear();
+
+        assertThat(value.actions()).isEqualTo(List.of(ChecksCatalogFixtures.createCheckRunAction()));
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenConclusionIsMissingAndStatusIsCompleted() {
+        final GitHubCreateCheckRunPayloadBuilder builder = GitHubCreateCheckRunPayloadBuilder.builder(
+                        ChecksCatalogFixtures.createCheckRunPayload())
+                .status(GitHubCreateCheckRunStatus.COMPLETED)
+                .conclusion(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("conclusion is required when status is completed");
+    }
+
+    private static GitHubCreateCheckRunPayloadBuilder valid() {
+        return GitHubCreateCheckRunPayloadBuilder.builder(ChecksCatalogFixtures.createCheckRunPayload());
+    }
+
+    private static Stream<Arguments> metRequirements() {
+        return Stream.of(
+                Arguments.of(
+                        "conclusion is given and status is completed",
+                        valid().status(GitHubCreateCheckRunStatus.COMPLETED)
+                                .conclusion(GitHubCreateCheckRunConclusion.ACTION_REQUIRED)),
+                Arguments.of(
+                        "conclusion is missing and status is another value",
+                        valid().status(GitHubCreateCheckRunStatus.QUEUED).conclusion(null)),
+                Arguments.of(
+                        "conclusion is missing and status is null",
+                        valid().status(null).conclusion(null)));
+    }
+
+    @MethodSource("metRequirements")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldAccept_whenRequirementsAreMet(
+            final String name, final GitHubCreateCheckRunPayloadBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 }

@@ -1,67 +1,47 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** The status of the dismissal request to filter on. */
-@CatalogSchema("operations/secret-scanning/list-repo-dismissal-requests/parameters/5")
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
 public enum GitHubListRepoDismissalRequestsRequestStatus {
-    /** Completed. */
     COMPLETED("completed"),
-    /** Cancelled. */
     CANCELLED("cancelled"),
-    /** Approved. */
     APPROVED("approved"),
-    /** Expired. */
     EXPIRED("expired"),
-    /** Denied. */
     DENIED("denied"),
-    /** Open. */
     OPEN("open"),
-    /** All. */
     ALL("all");
 
-    private static final EnumUtils.WireIndex<GitHubListRepoDismissalRequestsRequestStatus> WIRE_INDEX = EnumUtils.index(
-            GitHubListRepoDismissalRequestsRequestStatus.class,
-            GitHubListRepoDismissalRequestsRequestStatus::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubListRepoDismissalRequestsRequestStatus> VALUE_INDEX =
+            EnumUtils.index(
+                    GitHubListRepoDismissalRequestsRequestStatus.class,
+                    GitHubListRepoDismissalRequestsRequestStatus::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubListRepoDismissalRequestsRequestStatus(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubListRepoDismissalRequestsRequestStatus(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Resolves the secret scanning dismissal request status from its wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching GitHubListRepoDismissalRequestsRequestStatus
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known secret scanning dismissal request status
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubListRepoDismissalRequestsRequestStatus fromWire(final String value) {
-        requireNonNull(value, "value");
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub secret scanning dismissal request status: " + value));
+    public static GitHubListRepoDismissalRequestsRequestStatus of(final String value) {
+        return VALUE_INDEX.require(value, "list repo dismissal requests request status");
     }
 }

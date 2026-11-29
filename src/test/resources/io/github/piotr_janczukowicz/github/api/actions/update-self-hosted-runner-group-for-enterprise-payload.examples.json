@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "ghec#/paths/~1enterprises~1{enterprise}~1actions~1runner-groups~1{runner_group_id}/patch/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Expensive hardware runners",
+        "visibility": "selected"
+      }
+    }
+  ]
+}

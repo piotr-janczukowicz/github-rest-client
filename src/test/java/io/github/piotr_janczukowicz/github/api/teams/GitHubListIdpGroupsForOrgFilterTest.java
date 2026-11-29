@@ -10,17 +10,21 @@ import org.junit.jupiter.api.Test;
 class GitHubListIdpGroupsForOrgFilterTest {
 
     @Test
-    void empty_shouldOmitQueryParameters() {
-        final GitHubListIdpGroupsForOrgFilter filter = GitHubListIdpGroupsForOrgFilter.empty();
+    void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
+        final GitHubListIdpGroupsForOrgFilter filter =
+                GitHubListIdpGroupsForOrgFilterBuilder.builder().q("q").build();
 
-        assertThat(filter.toQueryParameters()).isEmpty();
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).containsExactly(Map.entry("q", "q"));
     }
 
     @Test
-    void toQueryParameters_shouldIncludeQuery_whenSet() {
-        final GitHubListIdpGroupsForOrgFilter filter = TeamCatalogFixtures.listIdpGroupsForOrgFilter();
+    void toQueryParameters_shouldBeEmpty_whenNoParameterIsSet() {
+        final GitHubListIdpGroupsForOrgFilter filter = GitHubListIdpGroupsForOrgFilter.empty();
 
-        assertThat(filter.q()).isEqualTo("saml-azuread-test");
-        assertThat(filter.toQueryParameters()).containsExactly(Map.entry("q", "saml-azuread-test"));
+        final Map<String, String> query = filter.toQueryParameters();
+
+        assertThat(query).isEmpty();
     }
 }

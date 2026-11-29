@@ -10,21 +10,50 @@ import org.junit.jupiter.api.Test;
 class GitHubUpdateEnterpriseAppsModelPoliciesModelTest {
 
     @Test
-    void accessors_shouldExposeEveryComponent() {
-        final GitHubUpdateEnterpriseAppsModelPoliciesModel value =
-                EnterpriseAdminCatalogFixtures.updateEnterpriseAppsModelPoliciesModel();
+    void constructor_shouldRefuseNull_whenModelNameIsNull() {
+        final GitHubUpdateEnterpriseAppsModelPoliciesModelBuilder builder =
+                GitHubUpdateEnterpriseAppsModelPoliciesModelBuilder.builder(
+                                EnterpriseAdminCatalogFixtures.updateEnterpriseAppsModelPoliciesModel())
+                        .modelName(null);
 
-        assertThat(value.modelName()).isEqualTo("sample-model_name");
-        assertThat(value.policyState()).isEqualTo(GitHubUpdateEnterpriseAppsModelPoliciesPolicyState.ENABLED);
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("modelName");
     }
 
     @Test
-    void constructor_shouldRejectModelName_whenInvalid() {
-        final Throwable thrown = catchThrowable(() -> GitHubUpdateEnterpriseAppsModelPoliciesModelBuilder.builder(
-                        EnterpriseAdminCatalogFixtures.updateEnterpriseAppsModelPoliciesModel())
-                .modelName("")
-                .build());
+    void constructor_shouldRefuse_whenModelNameIsTooShort() {
+        final GitHubUpdateEnterpriseAppsModelPoliciesModelBuilder builder =
+                GitHubUpdateEnterpriseAppsModelPoliciesModelBuilder.builder(
+                                EnterpriseAdminCatalogFixtures.updateEnterpriseAppsModelPoliciesModel())
+                        .modelName("");
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenModelNameHasTheMinimumLength() {
+        final GitHubUpdateEnterpriseAppsModelPoliciesModelBuilder builder =
+                GitHubUpdateEnterpriseAppsModelPoliciesModelBuilder.builder(
+                                EnterpriseAdminCatalogFixtures.updateEnterpriseAppsModelPoliciesModel())
+                        .modelName("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenPolicyStateIsNull() {
+        final GitHubUpdateEnterpriseAppsModelPoliciesModelBuilder builder =
+                GitHubUpdateEnterpriseAppsModelPoliciesModelBuilder.builder(
+                                EnterpriseAdminCatalogFixtures.updateEnterpriseAppsModelPoliciesModel())
+                        .policyState(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("policyState");
     }
 }

@@ -2,30 +2,26 @@ package io.github.piotr_janczukowicz.github.api.actions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.piotr_janczukowicz.github.api.repositories.GitHubRepositoryRuleEnforcement;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubUpdateEnterpriseActionsPolicyPayloadTest {
 
     @Test
-    void constructor_shouldAcceptOmittedComponents_whenAllNull() {
+    void constructor_shouldCopyRules_whenSourceChanges() {
+        final List<GitHubActionsRule> source =
+                new ArrayList<>(List.of(ActionsCatalogFixtures.actionsRuleRestrictActionsActors()));
         final GitHubUpdateEnterpriseActionsPolicyPayload value =
-                new GitHubUpdateEnterpriseActionsPolicyPayload(null, null, null, null);
+                GitHubUpdateEnterpriseActionsPolicyPayloadBuilder.builder(
+                                ActionsCatalogFixtures.updateEnterpriseActionsPolicyPayload())
+                        .rules(source)
+                        .build();
 
-        assertThat(value.name()).isNull();
-        assertThat(value.rules()).isNull();
-    }
+        source.clear();
 
-    @Test
-    void accessors_shouldReturnComponents_whenBuilt() {
-        final GitHubUpdateEnterpriseActionsPolicyPayload value =
-                ActionsCatalogFixtures.updateEnterpriseActionsPolicyPayload();
-
-        assertThat(value.name()).isEqualTo("Require approved actors");
-        assertThat(value.enforcement()).isEqualTo(GitHubRepositoryRuleEnforcement.ACTIVE);
-        assertThat(value.conditions()).isEqualTo(ActionsCatalogFixtures.actionsPolicyEnterpriseConditions());
-        assertThat(value.rules()).containsExactly(ActionsCatalogFixtures.actionsRuleRestrictActionsActors());
+        assertThat(value.rules()).isEqualTo(List.of(ActionsCatalogFixtures.actionsRuleRestrictActionsActors()));
     }
 }

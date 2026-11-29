@@ -3,19 +3,21 @@ package io.github.piotr_janczukowicz.github.api.users;
 import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.usersApi;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -23,156 +25,154 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubUsersFollowersApiIntegrationTest {
 
-    private static final String USER_FOLLOWERS_PATH = "/user/followers";
-    private static final String USER_FOLLOWING_PATH = "/user/following";
-    private static final String OCTOCAT_FOLLOWERS_PATH = "/users/octocat/followers";
-    private static final String OCTOCAT_FOLLOWING_PATH = "/users/octocat/following";
-    private static final String AUTH_FOLLOWING_OCTOCAT_PATH = "/user/following/octocat";
-    private static final String OCTOCAT_FOLLOWING_HUBOT_PATH = "/users/octocat/following/hubot";
-    private static final String TARGET_USER = "hubot";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubUsersFollowersApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubUsersFollowersApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubUsersFollowersApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubUsersFollowersApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void listFollowers_shouldReturnFollowers_whenAuthenticatedUser() throws Exception {
+    void listFollowersForAuthenticatedUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                USER_FOLLOWERS_PATH,
-                okJson(jsonBytes(GitHubUsersFollowersApiIntegrationTest.class, "users-one.json")));
+                "/user/followers",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]")
+                        .header("Link", "<" + base + "/user/followers?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        final GitHubPage<GitHubSimpleUser> page;
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            page = users.api().followers().listFollowers();
-        }
+        final List<GitHubSimpleUser> items =
+                call(api -> api.listFollowersForAuthenticatedUser().all());
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedUsersOne());
+        assertThat(items).containsExactly(CommonCatalogFixtures.simpleUser(), CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(GET, "/user/followers", 2);
     }
 
     @Test
-    void listFollowing_shouldReturnFollowing_whenAuthenticatedUser() throws Exception {
+    void listFollowedByAuthenticatedUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                USER_FOLLOWING_PATH,
-                okJson(jsonBytes(GitHubUsersFollowersApiIntegrationTest.class, "users-one.json")));
+                "/user/following",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]")
+                        .header("Link", "<" + base + "/user/following?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        final GitHubPage<GitHubSimpleUser> page;
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            page = users.api().followers().listFollowing();
-        }
+        final List<GitHubSimpleUser> items =
+                call(api -> api.listFollowedByAuthenticatedUser().all());
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedUsersOne());
+        assertThat(items).containsExactly(CommonCatalogFixtures.simpleUser(), CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(GET, "/user/following", 2);
     }
 
     @Test
-    void listFollowers_shouldReturnFollowers_whenUsernameProvided() throws Exception {
+    void checkPersonIsFollowedByAuthenticated_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        HTTP.stub(GET, "/user/following/username", 200);
+
+        final boolean exists = call(api -> api.checkPersonIsFollowedByAuthenticated("username"));
+
+        assertThat(exists).isTrue();
+    }
+
+    @Test
+    void follow_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(PUT, "/user/following/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.follow("username"));
+
+        HTTP.verifyRequested(PUT, "/user/following/username");
+        HTTP.verifyAbsentBody(PUT, "/user/following/username");
+    }
+
+    @Test
+    void follow_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/user/following/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubUsersFollowersApi> request = api -> api.follow("username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/user/following/username");
+    }
+
+    @Test
+    void unfollow_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/user/following/username", GitHubApiStubSupport.noContent());
+
+        run(api -> api.unfollow("username"));
+
+        HTTP.verifyRequested(DELETE, "/user/following/username");
+        HTTP.verifyAbsentBody(DELETE, "/user/following/username");
+    }
+
+    @Test
+    void unfollow_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/user/following/username", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubUsersFollowersApi> request = api -> api.unfollow("username");
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/user/following/username");
+    }
+
+    @Test
+    void listFollowersForUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                OCTOCAT_FOLLOWERS_PATH,
-                okJson(jsonBytes(GitHubUsersFollowersApiIntegrationTest.class, "users-one.json")));
+                "/users/username/followers",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]")
+                        .header("Link", "<" + base + "/users/username/followers?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        final GitHubPage<GitHubSimpleUser> page;
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            page = users.api().followers().listFollowers(octocat().login());
-        }
+        final List<GitHubSimpleUser> items =
+                call(api -> api.listFollowersForUser("username").all());
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedUsersOne());
+        assertThat(items).containsExactly(CommonCatalogFixtures.simpleUser(), CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(GET, "/users/username/followers", 2);
     }
 
     @Test
-    void listFollowing_shouldReturnFollowing_whenUsernameProvided() throws Exception {
+    void listFollowingForUser_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
-                OCTOCAT_FOLLOWING_PATH,
-                okJson(jsonBytes(GitHubUsersFollowersApiIntegrationTest.class, "users-one.json")));
+                "/users/username/following",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]")
+                        .header("Link", "<" + base + "/users/username/following?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubSimpleUser.class, "simple-user.json") + "]"));
 
-        final GitHubPage<GitHubSimpleUser> page;
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            page = users.api().followers().listFollowing(octocat().login());
-        }
+        final List<GitHubSimpleUser> items =
+                call(api -> api.listFollowingForUser("username").all());
 
-        assertThat(page.items()).containsExactlyElementsOf(expectedUsersOne());
+        assertThat(items).containsExactly(CommonCatalogFixtures.simpleUser(), CommonCatalogFixtures.simpleUser());
+        HTTP.verifyRequested(GET, "/users/username/following", 2);
     }
 
     @Test
-    void follow_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(PUT, AUTH_FOLLOWING_OCTOCAT_PATH, noContent());
+    void checkFollowingForUser_shouldReturnTrue_whenTheResourceExists() throws Exception {
+        HTTP.stub(GET, "/users/username/following/target_user", 200);
 
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            users.api().followers().follow(octocat().login());
-        }
+        final boolean exists = call(api -> api.checkFollowingForUser("username", "target_user"));
 
-        HTTP.verifyRequested(PUT, AUTH_FOLLOWING_OCTOCAT_PATH);
-    }
-
-    @Test
-    void unfollow_shouldSucceed_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, AUTH_FOLLOWING_OCTOCAT_PATH, noContent());
-
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            users.api().followers().unfollow(octocat().login());
-        }
-
-        HTTP.verifyRequested(DELETE, AUTH_FOLLOWING_OCTOCAT_PATH);
-    }
-
-    @Test
-    void isFollowing_shouldReturnTrue_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, AUTH_FOLLOWING_OCTOCAT_PATH, noContent());
-
-        final boolean following;
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            following = users.api().followers().isFollowing(octocat().login());
-        }
-
-        assertThat(following).isTrue();
-    }
-
-    @Test
-    void isFollowing_shouldReturnFalse_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, AUTH_FOLLOWING_OCTOCAT_PATH, notFound());
-
-        final boolean following;
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            following = users.api().followers().isFollowing(octocat().login());
-        }
-
-        assertThat(following).isFalse();
-    }
-
-    @Test
-    void isFollowing_shouldReturnTrue_whenUserPairExists() throws Exception {
-        HTTP.stub(GET, OCTOCAT_FOLLOWING_HUBOT_PATH, noContent());
-
-        final boolean following;
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            following = users.api().followers().isFollowing(octocat().login(), TARGET_USER);
-        }
-
-        assertThat(following).isTrue();
-    }
-
-    @Test
-    void isFollowing_shouldReturnFalse_whenUserPairNotFound() throws Exception {
-        HTTP.stub(GET, OCTOCAT_FOLLOWING_HUBOT_PATH, notFound());
-
-        final boolean following;
-        try (final GitHubApiWireMockSupport.UsersApiClient users = usersApi(HTTP)) {
-            following = users.api().followers().isFollowing(octocat().login(), TARGET_USER);
-        }
-
-        assertThat(following).isFalse();
-    }
-
-    private static GitHubSimpleUser octocat() {
-        return CODEC.decode(
-                jsonBytes(GitHubUsersFollowersApiIntegrationTest.class, "simple-user-octocat.json"),
-                GitHubSimpleUser.class);
-    }
-
-    private static List<GitHubSimpleUser> expectedUsersOne() {
-        return CODEC.decode(
-                jsonBytes(GitHubUsersFollowersApiIntegrationTest.class, "users-one.json"),
-                JsonTypes.listOf(GitHubSimpleUser.class));
+        assertThat(exists).isTrue();
     }
 }

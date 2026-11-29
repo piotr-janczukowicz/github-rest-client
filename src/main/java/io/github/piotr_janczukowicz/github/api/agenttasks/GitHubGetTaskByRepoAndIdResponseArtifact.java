@@ -6,19 +6,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 
-/**
- * Artifact produced by the task.
- *
- * @param provider Provider
- * @param type Type
- * @param data Data
- */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
-@CatalogSchema("operations/agent-tasks/get-task-by-repo-and-id/200/properties/artifacts/items")
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+@RecordBuilder
 public record GitHubGetTaskByRepoAndIdResponseArtifact(
         GitHubGetTaskByRepoAndIdResponseArtifactProvider provider,
         GitHubGetTaskByRepoAndIdResponseArtifactType type,

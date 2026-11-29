@@ -10,76 +10,23 @@ import org.junit.jupiter.api.Test;
 class GitHubIssueMilestoneReferenceTest {
 
     @Test
-    void ofNumber_shouldStoreValue_whenCalled() {
-        final GitHubIssueMilestoneReference reference = GitHubIssueMilestoneReference.ofNumber(3L);
+    void of_shouldGiveText() {
+        final GitHubIssueMilestoneReference value = GitHubIssueMilestoneReference.of("text");
 
-        assertThat(reference.numericId()).isEqualTo(3L);
+        assertThat(value).isEqualTo(new GitHubIssueMilestoneReference.Text("text"));
     }
 
     @Test
-    void ofTitle_shouldStoreValue_whenCalled() {
-        final GitHubIssueMilestoneReference reference = GitHubIssueMilestoneReference.ofTitle("v1.0");
+    void of_shouldGiveIntegerValue() {
+        final GitHubIssueMilestoneReference value = GitHubIssueMilestoneReference.of(2L);
 
-        assertThat(reference.stringId()).isEqualTo("v1.0");
+        assertThat(value).isEqualTo(new GitHubIssueMilestoneReference.IntegerValue(2L));
     }
 
     @Test
-    void ofTitle_shouldStoreValue_whenTitleBlank() {
-        final GitHubIssueMilestoneReference reference = GitHubIssueMilestoneReference.ofTitle(" ");
+    void constructor_shouldRefuseNull_whenTextValueIsNull() {
+        final Throwable thrown = catchThrowable(() -> new GitHubIssueMilestoneReference.Text(null));
 
-        assertThat(reference.stringId()).isEqualTo(" ");
-    }
-
-    @Test
-    void ofTitle_shouldThrow_whenTitleNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubIssueMilestoneReference.ofTitle(null));
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("title");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenNoBranchSet() {
-        final Throwable thrown = catchThrowable(() -> new GitHubIssueMilestoneReference(null, null));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of numericId or stringId is required");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenBothBranchesSet() {
-        final Throwable thrown = catchThrowable(() -> new GitHubIssueMilestoneReference(1L, "v1.0"));
-
-        assertThat(thrown)
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("exactly one of numericId or stringId is required");
-    }
-
-    @Test
-    void jsonValue_shouldReturnNumber_whenNumericIdSet() {
-        final Object jsonValue = GitHubIssueMilestoneReference.ofNumber(3L).jsonValue();
-
-        assertThat(jsonValue).isEqualTo(3L);
-    }
-
-    @Test
-    void jsonValue_shouldReturnString_whenStringIdSet() {
-        final Object jsonValue = GitHubIssueMilestoneReference.ofTitle("v1.0").jsonValue();
-
-        assertThat(jsonValue).isEqualTo("v1.0");
-    }
-
-    @Test
-    void fromJson_shouldReturnNumberReference_whenNumberProvided() {
-        final GitHubIssueMilestoneReference reference = GitHubIssueMilestoneReference.fromJson(3);
-
-        assertThat(reference.numericId()).isEqualTo(3L);
-    }
-
-    @Test
-    void fromJson_shouldReturnTitleReference_whenStringProvided() {
-        final GitHubIssueMilestoneReference reference = GitHubIssueMilestoneReference.fromJson("v1.0");
-
-        assertThat(reference.stringId()).isEqualTo("v1.0");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }
 }

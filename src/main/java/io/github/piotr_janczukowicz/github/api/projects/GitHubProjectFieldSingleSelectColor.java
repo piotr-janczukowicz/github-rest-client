@@ -2,50 +2,42 @@ package io.github.piotr_janczukowicz.github.api.projects;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
-import org.jspecify.annotations.Nullable;
 
-/** Color for a single-select field option in add-field requests. */
-@CatalogSchema("components/schemas/projects-v2-field-single-select-option/properties/color")
 public enum GitHubProjectFieldSingleSelectColor {
-    BLUE,
-    GRAY,
-    GREEN,
-    ORANGE,
-    PINK,
-    PURPLE,
-    RED,
-    YELLOW;
+    BLUE("BLUE"),
+    GRAY("GRAY"),
+    GREEN("GREEN"),
+    ORANGE("ORANGE"),
+    PINK("PINK"),
+    PURPLE("PURPLE"),
+    RED("RED"),
+    YELLOW("YELLOW");
 
-    private static final EnumUtils.WireIndex<GitHubProjectFieldSingleSelectColor> WIRE_INDEX =
-            EnumUtils.index(GitHubProjectFieldSingleSelectColor.class, GitHubProjectFieldSingleSelectColor::wireValue);
+    private static final EnumUtils.ValueIndex<GitHubProjectFieldSingleSelectColor> VALUE_INDEX =
+            EnumUtils.index(GitHubProjectFieldSingleSelectColor.class, GitHubProjectFieldSingleSelectColor::value);
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
+    private final String value;
+
+    GitHubProjectFieldSingleSelectColor(final String value) {
+        this.value = value;
+    }
+
     @JsonValue
-    public String wireValue() {
-        return name();
+    public String value() {
+        return value;
     }
 
     /**
-     * Option color from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching color, or {@code null} when {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known color
+     * @param value the value of a constant
+     * @return the matching constant
+     * @throws NullPointerException if {@code value} is {@code null}
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static @Nullable GitHubProjectFieldSingleSelectColor fromWire(final @Nullable String value) {
-        if (value == null) {
-            return null;
-        }
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown GitHub project field option color: " + value));
+    public static GitHubProjectFieldSingleSelectColor of(final String value) {
+        return VALUE_INDEX.require(value, "project field single select color");
     }
 }

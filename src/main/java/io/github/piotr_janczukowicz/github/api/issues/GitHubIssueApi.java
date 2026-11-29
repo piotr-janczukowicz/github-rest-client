@@ -1,12 +1,15 @@
 package io.github.piotr_janczukowicz.github.api.issues;
 
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.Flavors;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssue;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
+import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -16,60 +19,58 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 
-/** GitHub issues REST resource for API version {@code 2026-03-10}. */
 public final class GitHubIssueApi extends GitHubResourceApi {
-
-    private static final PathTemplate ISSUE_SUGGESTION_APPROVE =
-            PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/suggestions/{suggestion_id}/approve");
-    private static final PathTemplate ISSUE_SUGGESTION_DISMISS =
-            PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/suggestions/{suggestion_id}/dismiss");
-    private static final PathTemplate ISSUE_SUGGESTIONS =
-            PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/suggestions");
-    private static final PathTemplate ISSUE_RELATES_TO =
+    private static final String PARAM_FILTER = "filter";
+    private static final String PARAM_OWNER = "owner";
+    private static final String PARAM_PAYLOAD = "payload";
+    private static final String PARAM_REPO = "repo";
+    private static final String PARAM_REQUEST = "request";
+    private static final PathTemplate LIST = PathTemplate.of("/issues");
+    private static final PathTemplate LIST_FOR_ORG = PathTemplate.of("/orgs/{org}/issues");
+    private static final PathTemplate LIST_FOR_REPO = PathTemplate.of("/repos/{owner}/{repo}/issues");
+    private static final PathTemplate GET = PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}");
+    private static final PathTemplate LOCK = PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/lock");
+    private static final PathTemplate LIST_RELATES_TO =
             PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/relates_to");
-    private static final PathTemplate ISSUE_RELATES_TO_ISSUE =
+    private static final PathTemplate REMOVE_RELATES_TO =
             PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/relates_to/{issue_id}");
-    private static final PathTemplate ISSUE_LOCK = PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/lock");
-    private static final PathTemplate ISSUE = PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}");
-    private static final PathTemplate REPO_ISSUES = PathTemplate.of("/repos/{owner}/{repo}/issues");
-    private static final PathTemplate USER_ISSUES = PathTemplate.of("/user/issues");
-    private static final PathTemplate ORG_ISSUES = PathTemplate.of("/orgs/{org}/issues");
-    private static final PathTemplate ISSUES = PathTemplate.of("/issues");
-
-    private static final JsonType<List<GitHubIssue>> ISSUES_TYPE = JsonTypes.listOf(GitHubIssue.class);
-    private static final JsonType<List<GitHubIssueSuggestion>> ISSUE_SUGGESTIONS_TYPE =
+    private static final PathTemplate LIST_SUGGESTIONS =
+            PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/suggestions");
+    private static final PathTemplate APPROVE_SUGGESTION =
+            PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/suggestions/{suggestion_id}/approve");
+    private static final PathTemplate DISMISS_SUGGESTION =
+            PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/suggestions/{suggestion_id}/dismiss");
+    private static final PathTemplate LIST_FOR_AUTHENTICATED_USER = PathTemplate.of("/user/issues");
+    private static final JsonType<List<GitHubIssue>> ISSUE_LIST_TYPE = JsonTypes.listOf(GitHubIssue.class);
+    private static final JsonType<List<GitHubIssueSuggestion>> ISSUE_SUGGESTION_LIST_TYPE =
             JsonTypes.listOf(GitHubIssueSuggestion.class);
+    private static final GitHubListSpec<GitHubIssue> ISSUE_SINCE_SPEC = GitHubListSpec.since(ISSUE_LIST_TYPE);
+    private static final GitHubListSpec<GitHubIssue> ISSUE_SPEC = GitHubListSpec.pages(ISSUE_LIST_TYPE);
+    private static final GitHubListSpec<GitHubIssueSuggestion> ISSUE_SUGGESTION_SPEC =
+            GitHubListSpec.pages(ISSUE_SUGGESTION_LIST_TYPE);
 
-    /**
-     * Issues resource over {@code caller}.
-     *
-     * @param caller executes and decodes the calls of this resource
-     * @throws NullPointerException if {@code caller} is {@code null}
-     */
     public GitHubIssueApi(final GitHubCaller caller) {
         super(caller);
     }
 
     /**
-     * List issues assigned to the authenticated user ({@code GET /issues}).
+     * List ({@code GET /issues}).
      *
-     * @return first HTTP page of issues
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubIssue> list() throws IOException {
-        return list(GitHubListFilter.empty(), GitHubPageRequest.byPage());
+        return list(GitHubListFilter.empty(), GitHubPageRequest.bySince());
     }
 
     /**
-     * List issues assigned to the authenticated user ({@code GET /issues}).
+     * List ({@code GET /issues}).
      *
-     * @param request pagination token
-     * @return first HTTP page of issues
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is invalid
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -78,13 +79,25 @@ public final class GitHubIssueApi extends GitHubResourceApi {
     }
 
     /**
-     * List issues assigned to the authenticated user ({@code GET /issues}).
+     * List ({@code GET /issues}).
      *
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of issues
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubIssue> list(final GitHubListFilter filter) throws IOException {
+        return list(filter, GitHubPageRequest.bySince());
+    }
+
+    /**
+     * List ({@code GET /issues}).
+     *
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is invalid
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -92,30 +105,29 @@ public final class GitHubIssueApi extends GitHubResourceApi {
             throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(ISSUES, filter.toQueryParameters(), request, ISSUES_TYPE);
+        return pageList(LIST, filter.toQueryParameters(), request, ISSUE_SINCE_SPEC);
     }
 
     /**
-     * List organization issues assigned to the authenticated user ({@code GET /orgs/{org}/issues}).
+     * List for org ({@code GET /orgs/{org}/issues}).
      *
-     * @param org organization login
-     * @return first HTTP page of issues
+     * @param org the org
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubIssue> listForOrg(final String org) throws IOException {
-        return listForOrg(org, GitHubListForOrgFilter.empty(), GitHubPageRequest.byPage());
+        return listForOrg(org, GitHubListForOrgFilter.empty(), GitHubPageRequest.bySince());
     }
 
     /**
-     * List organization issues assigned to the authenticated user ({@code GET /orgs/{org}/issues}).
+     * List for org ({@code GET /orgs/{org}/issues}).
      *
-     * @param org organization login
-     * @param request pagination token
-     * @return first HTTP page of issues
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -125,47 +137,63 @@ public final class GitHubIssueApi extends GitHubResourceApi {
     }
 
     /**
-     * List organization issues assigned to the authenticated user ({@code GET /orgs/{org}/issues}).
+     * List for org ({@code GET /orgs/{org}/issues}).
      *
-     * @param org organization login
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of issues
-     * @throws IllegalArgumentException if {@code org} is blank, or {@code request} is invalid
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubIssue> listForOrg(final String org, final GitHubListForOrgFilter filter)
+            throws IOException {
+        return listForOrg(org, filter, GitHubPageRequest.bySince());
+    }
+
+    /**
+     * List for org ({@code GET /orgs/{org}/issues}).
+     *
+     * @param org the org
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubIssue> listForOrg(
             final String org, final GitHubListForOrgFilter filter, final GitHubPageRequest request) throws IOException {
+        requireNotBlank(org, "org");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(ORG_ISSUES, filter.toQueryParameters(), request, ISSUES_TYPE, org);
+        return pageList(LIST_FOR_ORG, filter.toQueryParameters(), request, ISSUE_SINCE_SPEC, org);
     }
 
     /**
-     * List repository issues ({@code GET /repos/{owner}/{repo}/issues}).
+     * List for repo ({@code GET /repos/{owner}/{repo}/issues}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @return first HTTP page of issues
+     * @param owner the owner
+     * @param repo the repo
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubIssue> listForRepo(final String owner, final String repo) throws IOException {
-        return listForRepo(owner, repo, GitHubListForRepoFilter.empty(), GitHubPageRequest.byPage());
+        return listForRepo(owner, repo, GitHubListForRepoFilter.empty(), GitHubPageRequest.bySince());
     }
 
     /**
-     * List repository issues ({@code GET /repos/{owner}/{repo}/issues}).
+     * List for repo ({@code GET /repos/{owner}/{repo}/issues}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param request pagination token
-     * @return first HTTP page of issues
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -176,14 +204,31 @@ public final class GitHubIssueApi extends GitHubResourceApi {
     }
 
     /**
-     * List repository issues ({@code GET /repos/{owner}/{repo}/issues}).
+     * List for repo ({@code GET /repos/{owner}/{repo}/issues}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of issues
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubIssue> listForRepo(
+            final String owner, final String repo, final GitHubListForRepoFilter filter) throws IOException {
+        return listForRepo(owner, repo, filter, GitHubPageRequest.bySince());
+    }
+
+    /**
+     * List for repo ({@code GET /repos/{owner}/{repo}/issues}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -194,163 +239,242 @@ public final class GitHubIssueApi extends GitHubResourceApi {
             final GitHubListForRepoFilter filter,
             final GitHubPageRequest request)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(REPO_ISSUES, filter.toQueryParameters(), request, ISSUES_TYPE, owner, repo);
+        return pageList(LIST_FOR_REPO, filter.toQueryParameters(), request, ISSUE_SINCE_SPEC, owner, repo);
     }
 
     /**
-     * List user account issues assigned to the authenticated user ({@code GET /user/issues}).
+     * Create ({@code POST /repos/{owner}/{repo}/issues}).
      *
-     * @return first HTTP page of issues
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubIssue> listForAuthenticatedUser() throws IOException {
-        return listForAuthenticatedUser(GitHubListForAuthenticatedUserFilter.empty(), GitHubPageRequest.byPage());
-    }
-
-    /**
-     * List user account issues assigned to the authenticated user ({@code GET /user/issues}).
-     *
-     * @param request pagination token
-     * @return first HTTP page of issues
-     * @throws NullPointerException if {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is invalid
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubIssue> listForAuthenticatedUser(final GitHubPageRequest request) throws IOException {
-        return listForAuthenticatedUser(GitHubListForAuthenticatedUserFilter.empty(), request);
-    }
-
-    /**
-     * List user account issues assigned to the authenticated user ({@code GET /user/issues}).
-     *
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of issues
-     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
-     * @throws IllegalArgumentException if {@code request} is invalid
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     */
-    public GitHubPage<GitHubIssue> listForAuthenticatedUser(
-            final GitHubListForAuthenticatedUserFilter filter, final GitHubPageRequest request) throws IOException {
-        requireNonNull(filter, PARAM_FILTER);
-        requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(USER_ISSUES, filter.toQueryParameters(), request, ISSUES_TYPE);
-    }
-
-    /**
-     * Create an issue ({@code POST /repos/{owner}/{repo}/issues}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param payload issue to create
-     * @return created issue
-     * @throws NullPointerException if {@code payload} is {@code null}
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubIssue create(final String owner, final String repo, final GitHubCreatePayload payload)
             throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(REPO_ISSUES, owner, repo), payload), GitHubIssue.class);
+        return caller.fetch(caller.json(post(LIST_FOR_REPO, owner, repo), payload), GitHubIssue.class);
     }
 
     /**
-     * Get an issue ({@code GET /repos/{owner}/{repo}/issues/{issue_number}}).
+     * Get ({@code GET /repos/{owner}/{repo}/issues/{issue_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @return issue, or empty on HTTP 404
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful (HTTP 404 yields empty)
+     * @throws GitHubApiException if the response is unsuccessful
      */
-    public Optional<GitHubIssue> get(final String owner, final String repo, final int issueNumber) throws IOException {
-        return caller.fetchOrEmpty(get(ISSUE, owner, repo, issueNumber), GitHubIssue.class);
+    public Optional<GitHubIssue> get(final String owner, final String repo, final long issueNumber) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(get(GET, owner, repo, issueNumber), GitHubIssue.class);
     }
 
     /**
-     * Update an issue ({@code PATCH /repos/{owner}/{repo}/issues/{issue_number}}).
+     * Update ({@code PATCH /repos/{owner}/{repo}/issues/{issue_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param payload optional issue updates
-     * @return updated issue, including pending suggestions when present
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param payload the request body
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubIssueUpdate update(
-            final String owner, final String repo, final int issueNumber, final @Nullable GitHubUpdatePayload payload)
+            final String owner, final String repo, final long issueNumber, final GitHubUpdatePayload payload)
             throws IOException {
-
-        return caller.fetch(
-                caller.jsonIfPresent(patch(ISSUE, owner, repo, issueNumber), payload), GitHubIssueUpdate.class);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(caller.json(patch(GET, owner, repo, issueNumber), payload), GitHubIssueUpdate.class);
     }
 
     /**
-     * Lock an issue ({@code PUT /repos/{owner}/{repo}/issues/{issue_number}/lock}).
+     * Update ({@code PATCH /repos/{owner}/{repo}/issues/{issue_number}}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public void lock(final String owner, final String repo, final int issueNumber) throws IOException {
-        lock(owner, repo, issueNumber, null);
+    public GitHubIssueUpdate update(final String owner, final String repo, final long issueNumber) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(patch(GET, owner, repo, issueNumber), GitHubIssueUpdate.class);
     }
 
     /**
-     * Lock an issue ({@code PUT /repos/{owner}/{repo}/issues/{issue_number}/lock}).
+     * Lock ({@code PUT /repos/{owner}/{repo}/issues/{issue_number}/lock}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param payload optional lock reason
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param payload the request body
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public void lock(
-            final String owner, final String repo, final int issueNumber, final @Nullable GitHubLockPayload payload)
+    public void lock(final String owner, final String repo, final long issueNumber, final GitHubLockPayload payload)
             throws IOException {
-
-        caller.send(caller.jsonIfPresent(put(ISSUE_LOCK, owner, repo, issueNumber), payload));
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(LOCK, owner, repo, issueNumber), payload));
     }
 
     /**
-     * Unlock an issue ({@code DELETE /repos/{owner}/{repo}/issues/{issue_number}/lock}).
+     * Lock ({@code PUT /repos/{owner}/{repo}/issues/{issue_number}/lock}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public void unlock(final String owner, final String repo, final int issueNumber) throws IOException {
-        caller.send(delete(ISSUE_LOCK, owner, repo, issueNumber));
+    public void lock(final String owner, final String repo, final long issueNumber) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(put(LOCK, owner, repo, issueNumber));
     }
 
     /**
-     * List issue suggestions ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/suggestions}).
+     * Unlock ({@code DELETE /repos/{owner}/{repo}/issues/{issue_number}/lock}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @return first HTTP page of issue suggestions
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public void unlock(final String owner, final String repo, final long issueNumber) throws IOException {
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        caller.send(delete(LOCK, owner, repo, issueNumber));
+    }
+
+    /**
+     * List relates to ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/relates_to}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubPage<GitHubIssue> listRelatesTo(final String owner, final String repo, final long issueNumber)
+            throws IOException {
+        return listRelatesTo(owner, repo, issueNumber, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List relates to ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/relates_to}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubPage<GitHubIssue> listRelatesTo(
+            final String owner, final String repo, final long issueNumber, final GitHubPageRequest request)
+            throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(request, PARAM_REQUEST);
+        return pageList(LIST_RELATES_TO, Map.of(), request, ISSUE_SPEC, owner, repo, issueNumber);
+    }
+
+    /**
+     * Add relates to ({@code POST /repos/{owner}/{repo}/issues/{issue_number}/relates_to}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubIssue addRelatesTo(
+            final String owner, final String repo, final long issueNumber, final GitHubAddRelatesToPayload payload)
+            throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(caller.json(post(LIST_RELATES_TO, owner, repo, issueNumber), payload), GitHubIssue.class);
+    }
+
+    /**
+     * Remove relates to ({@code DELETE /repos/{owner}/{repo}/issues/{issue_number}/relates_to/{issue_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param issueId the issue_id
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubIssue removeRelatesTo(
+            final String owner, final String repo, final long issueNumber, final long issueId) throws IOException {
+        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(delete(REMOVE_RELATES_TO, owner, repo, issueNumber, issueId), GitHubIssue.class);
+    }
+
+    /**
+     * List suggestions ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/suggestions}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -359,20 +483,20 @@ public final class GitHubIssueApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubIssueSuggestion> listSuggestions(
-            final String owner, final String repo, final int issueNumber) throws IOException {
+            final String owner, final String repo, final long issueNumber) throws IOException {
         return listSuggestions(
                 owner, repo, issueNumber, GitHubListSuggestionsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
-     * List issue suggestions ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/suggestions}).
+     * List suggestions ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/suggestions}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param request pagination token
-     * @return first HTTP page of issue suggestions
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -381,21 +505,43 @@ public final class GitHubIssueApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubIssueSuggestion> listSuggestions(
-            final String owner, final String repo, final int issueNumber, final GitHubPageRequest request)
+            final String owner, final String repo, final long issueNumber, final GitHubPageRequest request)
             throws IOException {
         return listSuggestions(owner, repo, issueNumber, GitHubListSuggestionsFilter.empty(), request);
     }
 
     /**
-     * List issue suggestions ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/suggestions}).
+     * List suggestions ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/suggestions}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param filter query filters
-     * @param request pagination token
-     * @return first HTTP page of issue suggestions
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubPage<GitHubIssueSuggestion> listSuggestions(
+            final String owner, final String repo, final long issueNumber, final GitHubListSuggestionsFilter filter)
+            throws IOException {
+        return listSuggestions(owner, repo, issueNumber, filter, GitHubPageRequest.byPage());
+    }
+
+    /**
+     * List suggestions ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/suggestions}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -406,33 +552,28 @@ public final class GitHubIssueApi extends GitHubResourceApi {
     public GitHubPage<GitHubIssueSuggestion> listSuggestions(
             final String owner,
             final String repo,
-            final int issueNumber,
+            final long issueNumber,
             final GitHubListSuggestionsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
         return pageList(
-                ISSUE_SUGGESTIONS,
-                filter.toQueryParameters(),
-                request,
-                ISSUE_SUGGESTIONS_TYPE,
-                owner,
-                repo,
-                issueNumber);
+                LIST_SUGGESTIONS, filter.toQueryParameters(), request, ISSUE_SUGGESTION_SPEC, owner, repo, issueNumber);
     }
 
     /**
-     * Approve an issue suggestion ({@code POST
+     * Approve suggestion ({@code POST
      * /repos/{owner}/{repo}/issues/{issue_number}/suggestions/{suggestion_id}/approve}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param suggestionId suggestion id
-     * @return approved suggestion
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param suggestionId the suggestion_id
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -441,22 +582,23 @@ public final class GitHubIssueApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubIssueSuggestion approveSuggestion(
-            final String owner, final String repo, final int issueNumber, final long suggestionId) throws IOException {
+            final String owner, final String repo, final long issueNumber, final long suggestionId) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(
-                post(ISSUE_SUGGESTION_APPROVE, owner, repo, issueNumber, suggestionId), GitHubIssueSuggestion.class);
+                post(APPROVE_SUGGESTION, owner, repo, issueNumber, suggestionId), GitHubIssueSuggestion.class);
     }
 
     /**
-     * Dismiss an issue suggestion ({@code POST
+     * Dismiss suggestion ({@code POST
      * /repos/{owner}/{repo}/issues/{issue_number}/suggestions/{suggestion_id}/dismiss}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param suggestionId suggestion id
-     * @return dismissed suggestion
+     * @param owner the owner
+     * @param repo the repo
+     * @param issueNumber the issue_number
+     * @param suggestionId the suggestion_id
+     * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -465,101 +607,66 @@ public final class GitHubIssueApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubIssueSuggestion dismissSuggestion(
-            final String owner, final String repo, final int issueNumber, final long suggestionId) throws IOException {
+            final String owner, final String repo, final long issueNumber, final long suggestionId) throws IOException {
         requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(
-                post(ISSUE_SUGGESTION_DISMISS, owner, repo, issueNumber, suggestionId), GitHubIssueSuggestion.class);
+                post(DISMISS_SUGGESTION, owner, repo, issueNumber, suggestionId), GitHubIssueSuggestion.class);
     }
 
     /**
-     * List issues related to an issue ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/relates_to}).
+     * List for authenticated user ({@code GET /user/issues}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @return first HTTP page of related issues
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubIssue> listRelatesTo(final String owner, final String repo, final int issueNumber)
-            throws IOException {
-        return listRelatesTo(owner, repo, issueNumber, GitHubPageRequest.byPage());
+    public GitHubPage<GitHubIssue> listForAuthenticatedUser() throws IOException {
+        return listForAuthenticatedUser(GitHubListForAuthenticatedUserFilter.empty(), GitHubPageRequest.bySince());
     }
 
     /**
-     * List issues related to an issue ({@code GET /repos/{owner}/{repo}/issues/{issue_number}/relates_to}).
+     * List for authenticated user ({@code GET /user/issues}).
      *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param request pagination token
-     * @return HTTP page of related issues
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank, or {@code request} is invalid
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubIssue> listRelatesTo(
-            final String owner, final String repo, final int issueNumber, final GitHubPageRequest request)
+    public GitHubPage<GitHubIssue> listForAuthenticatedUser(final GitHubPageRequest request) throws IOException {
+        return listForAuthenticatedUser(GitHubListForAuthenticatedUserFilter.empty(), request);
+    }
+
+    /**
+     * List for authenticated user ({@code GET /user/issues}).
+     *
+     * @param filter the optional query parameters
+     * @return the first page; the others are requested when they are asked for
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubIssue> listForAuthenticatedUser(final GitHubListForAuthenticatedUserFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        return listForAuthenticatedUser(filter, GitHubPageRequest.bySince());
+    }
+
+    /**
+     * List for authenticated user ({@code GET /user/issues}).
+     *
+     * @param filter the optional query parameters
+     * @param request the page to start at
+     * @return the first page; the others are requested when they are asked for
+     * @throws NullPointerException if {@code filter} or {@code request} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubPage<GitHubIssue> listForAuthenticatedUser(
+            final GitHubListForAuthenticatedUserFilter filter, final GitHubPageRequest request) throws IOException {
+        requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-
-        return pageList(ISSUE_RELATES_TO, Map.of(), request, ISSUES_TYPE, owner, repo, issueNumber);
-    }
-
-    /**
-     * Add a related issue ({@code POST /repos/{owner}/{repo}/issues/{issue_number}/relates_to}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param payload issue to mark as related
-     * @return updated issue
-     * @throws NullPointerException if {@code payload} is {@code null}
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubIssue addRelatesTo(
-            final String owner, final String repo, final int issueNumber, final GitHubAddRelatesToPayload payload)
-            throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        requireNonNull(payload, PARAM_PAYLOAD);
-
-        return caller.fetch(caller.json(post(ISSUE_RELATES_TO, owner, repo, issueNumber), payload), GitHubIssue.class);
-    }
-
-    /**
-     * Remove a related issue ({@code DELETE /repos/{owner}/{repo}/issues/{issue_number}/relates_to/{issue_id}}).
-     *
-     * @param owner repository owner
-     * @param repo repository name
-     * @param issueNumber issue number
-     * @param issueId id of the related issue to remove
-     * @return updated issue
-     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
-     *     {@code GHEC}
-     */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubIssue removeRelatesTo(final String owner, final String repo, final int issueNumber, final long issueId)
-            throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-
-        return caller.fetch(delete(ISSUE_RELATES_TO_ISSUE, owner, repo, issueNumber, issueId), GitHubIssue.class);
+        return pageList(LIST_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, ISSUE_SINCE_SPEC);
     }
 }

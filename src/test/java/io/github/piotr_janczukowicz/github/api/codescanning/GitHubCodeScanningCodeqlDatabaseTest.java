@@ -4,78 +4,36 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubCodeScanningCodeqlDatabaseTest {
 
-    @Test
-    void constructor_shouldThrow_whenNameNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningCodeqlDatabaseBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningCodeqlDatabase())
-                .name(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("name");
+    private static GitHubCodeScanningCodeqlDatabaseBuilder valid() {
+        return GitHubCodeScanningCodeqlDatabaseBuilder.builder(
+                CodeScanningCatalogFixtures.codeScanningCodeqlDatabase());
     }
 
-    @Test
-    void constructor_shouldThrow_whenLanguageNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningCodeqlDatabaseBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningCodeqlDatabase())
-                .language(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("language");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("name", valid().name(null)),
+                Arguments.of("language", valid().language(null)),
+                Arguments.of("uploader", valid().uploader(null)),
+                Arguments.of("contentType", valid().contentType(null)),
+                Arguments.of("createdAt", valid().createdAt(null)),
+                Arguments.of("updatedAt", valid().updatedAt(null)),
+                Arguments.of("url", valid().url(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenUploaderNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningCodeqlDatabaseBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningCodeqlDatabase())
-                .uploader(null)
-                .build());
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubCodeScanningCodeqlDatabaseBuilder builder) {
+        final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("uploader");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenContentTypeNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningCodeqlDatabaseBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningCodeqlDatabase())
-                .contentType(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("contentType");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenCreatedAtNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningCodeqlDatabaseBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningCodeqlDatabase())
-                .createdAt(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("createdAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUpdatedAtNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningCodeqlDatabaseBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningCodeqlDatabase())
-                .updatedAt(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("updatedAt");
-    }
-
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final Throwable thrown = catchThrowable(() -> GitHubCodeScanningCodeqlDatabaseBuilder.builder(
-                        CodeScanningCatalogFixtures.codeScanningCodeqlDatabase())
-                .url(null)
-                .build());
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

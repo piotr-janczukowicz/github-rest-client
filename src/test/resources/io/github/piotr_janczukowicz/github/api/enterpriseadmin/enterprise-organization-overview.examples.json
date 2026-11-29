@@ -1,0 +1,13 @@
+{
+  "examples": [
+    {
+      "from": "ghes#/paths/~1enterprise~1stats~1orgs/get/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "total_orgs": 50,
+        "disabled_orgs": 1,
+        "total_teams": 70,
+        "total_team_members": 700
+      }
+    }
+  ]
+}

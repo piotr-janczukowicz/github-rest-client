@@ -4,41 +4,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @UnitTest
 class GitHubPullRequestEventPullRequestTest {
 
-    @Test
-    void constructor_shouldThrow_whenUrlNull() {
-        final GitHubPullRequestEventPullRequestBuilder builder = GitHubPullRequestEventPullRequestBuilder.builder(
-                        ActivityCatalogFixtures.pullRequestEventPullRequest())
-                .url(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("url");
+    private static GitHubPullRequestEventPullRequestBuilder valid() {
+        return GitHubPullRequestEventPullRequestBuilder.builder(ActivityCatalogFixtures.pullRequestEventPullRequest());
     }
 
-    @Test
-    void constructor_shouldThrow_whenHeadNull() {
-        final GitHubPullRequestEventPullRequestBuilder builder = GitHubPullRequestEventPullRequestBuilder.builder(
-                        ActivityCatalogFixtures.pullRequestEventPullRequest())
-                .head(null);
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("head");
+    private static Stream<Arguments> requiredComponents() {
+        return Stream.of(
+                Arguments.of("url", valid().url(null)),
+                Arguments.of("head", valid().head(null)),
+                Arguments.of("base", valid().base(null)));
     }
 
-    @Test
-    void constructor_shouldThrow_whenBaseNull() {
-        final GitHubPullRequestEventPullRequestBuilder builder = GitHubPullRequestEventPullRequestBuilder.builder(
-                        ActivityCatalogFixtures.pullRequestEventPullRequest())
-                .base(null);
-
+    @MethodSource("requiredComponents")
+    @ParameterizedTest(name = "{0}")
+    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
+            final String component, final GitHubPullRequestEventPullRequestBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("base");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
     }
 }

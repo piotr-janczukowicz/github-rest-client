@@ -1,4 +1,4 @@
 {
-  "head_ref": "feature/fix",
-  "base_ref": "main"
+  "head_ref": "head_ref",
+  "base_ref": "base_ref"
 }

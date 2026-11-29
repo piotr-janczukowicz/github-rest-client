@@ -4,20 +4,21 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.enterpriseAdminAuditLogApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.github.api.organizations.GitHubAuditLogEvent;
-import io.github.piotr_janczukowicz.github.api.organizations.OrganizationsCatalogFixtures;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubAuditLogEvent;
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -26,135 +27,195 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @IntegrationTest
 class GitHubEnterpriseAdminAuditLogApiIntegrationTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final Class<?> RESOURCES = GitHubEnterpriseAdminAuditLogApiIntegrationTest.class;
-    private static final String AUDIT_LOG_PATH = "/enterprises/octo-enterprise/audit-log";
-    private static final String STREAM_KEY_PATH = "/enterprises/octo-enterprise/audit-log/stream-key";
-    private static final String STREAMS_PATH = "/enterprises/octo-enterprise/audit-log/streams";
-    private static final String STREAM_PATH = STREAMS_PATH + "/1";
-    private static final String AUDIT_LOG_JSON = "audit-log-event-list.json";
-    private static final String STREAM_KEY_JSON = "audit-log-stream-key.json";
-    private static final String STREAMS_JSON = "get-audit-log-stream-configs.json";
-    private static final String STREAM_JSON = "get-audit-log-stream-config.json";
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
-    @Test
-    void getAuditLog_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, AUDIT_LOG_PATH, okJson(jsonBytes(RESOURCES, AUDIT_LOG_JSON)));
-
-        final GitHubPage<GitHubAuditLogEvent> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminAuditLogApiClient api = enterpriseAdminAuditLogApi(HTTP)) {
-            page = api.api().getAuditLog(ENTERPRISE);
+    private static <R> R call(final IoFunction<GitHubEnterpriseAdminAuditLogApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubEnterpriseAdminAuditLogApi(GitHubCaller.of(client)));
         }
+    }
 
-        assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.auditLogEvent());
-        HTTP.verifyRequested(GET, AUDIT_LOG_PATH);
+    private static void run(final IoConsumer<GitHubEnterpriseAdminAuditLogApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubEnterpriseAdminAuditLogApi(GitHubCaller.of(client)));
+        }
     }
 
     @Test
-    void getAuditLogWithFilter_shouldReturnPage_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, AUDIT_LOG_PATH, okJson(jsonBytes(RESOURCES, AUDIT_LOG_JSON)));
+    void getAuditLog_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/audit-log",
+                GitHubApiStubSupport.okJson(
+                                "[" + FileUtils.readString(GitHubAuditLogEvent.class, "audit-log-event.json") + "]")
+                        .header("Link", "<" + base + "/enterprises/enterprise/audit-log?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubAuditLogEvent.class, "audit-log-event.json") + "]"));
 
-        final GitHubPage<GitHubAuditLogEvent> page;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminAuditLogApiClient api = enterpriseAdminAuditLogApi(HTTP)) {
-            page = api.api()
-                    .getAuditLog(
-                            ENTERPRISE, EnterpriseAdminCatalogFixtures.getAuditLogFilter(), GitHubPageRequest.byPage());
-        }
+        final List<GitHubAuditLogEvent> items =
+                call(api -> api.getAuditLog("enterprise").all());
 
-        assertThat(page.items()).containsExactly(OrganizationsCatalogFixtures.auditLogEvent());
-        HTTP.verifyRequested(GET, AUDIT_LOG_PATH);
+        assertThat(items).containsExactly(CommonCatalogFixtures.auditLogEvent(), CommonCatalogFixtures.auditLogEvent());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/audit-log", 2);
     }
 
     @Test
-    void getAuditLogStreamKey_shouldReturnKey_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, STREAM_KEY_PATH, okJson(jsonBytes(RESOURCES, STREAM_KEY_JSON)));
+    void getAuditLogStreamKey_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/audit-log/stream-key",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubAuditLogStreamKey.class, "audit-log-stream-key.json")));
 
-        final GitHubAuditLogStreamKey key;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminAuditLogApiClient api = enterpriseAdminAuditLogApi(HTTP)) {
-            key = api.api().getAuditLogStreamKey(ENTERPRISE);
-        }
+        final GitHubAuditLogStreamKey result = call(api -> api.getAuditLogStreamKey("enterprise"));
 
-        assertThat(key).isEqualTo(EnterpriseAdminCatalogFixtures.auditLogStreamKey());
-        HTTP.verifyRequested(GET, STREAM_KEY_PATH);
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.auditLogStreamKey());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/audit-log/stream-key");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/audit-log/stream-key");
     }
 
     @Test
-    void getAuditLogStreams_shouldReturnStreams_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, STREAMS_PATH, okJson(jsonBytes(RESOURCES, STREAMS_JSON)));
+    void getAuditLogStreamKey_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/enterprises/enterprise/audit-log/stream-key", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminAuditLogApi, Object> request =
+                api -> api.getAuditLogStreamKey("enterprise");
 
-        final List<GitHubGetAuditLogStreamConfigsItem> streams;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminAuditLogApiClient api = enterpriseAdminAuditLogApi(HTTP)) {
-            streams = api.api().getAuditLogStreams(ENTERPRISE);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(streams).containsExactly(EnterpriseAdminCatalogFixtures.getAuditLogStreamConfigsItem());
-        HTTP.verifyRequested(GET, STREAMS_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/audit-log/stream-key");
     }
 
     @Test
-    void createAuditLogStream_shouldReturnStream_whenResponseIsOk() throws Exception {
-        HTTP.stub(POST, STREAMS_PATH, okJson(jsonBytes(RESOURCES, STREAM_JSON)));
+    void getAuditLogStreams_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/audit-log/streams",
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(
+                                GitHubGetAuditLogStreamConfigsItem.class, "get-audit-log-stream-configs-item.json")
+                        + "]"));
 
-        final GitHubGetAuditLogStreamConfig stream;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminAuditLogApiClient api = enterpriseAdminAuditLogApi(HTTP)) {
-            stream = api.api()
-                    .createAuditLogStream(ENTERPRISE, EnterpriseAdminCatalogFixtures.createAuditLogStreamPayload());
-        }
+        final List<GitHubGetAuditLogStreamConfigsItem> result = call(api -> api.getAuditLogStreams("enterprise"));
 
-        assertThat(stream).isEqualTo(EnterpriseAdminCatalogFixtures.getAuditLogStreamConfig());
-        HTTP.verifyRequested(POST, STREAMS_PATH);
+        assertThat(result).containsExactly(EnterpriseAdminCatalogFixtures.getAuditLogStreamConfigsItem());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/audit-log/streams");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/audit-log/streams");
     }
 
     @Test
-    void getAuditLogStream_shouldReturnStream_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, STREAM_PATH, okJson(jsonBytes(RESOURCES, STREAM_JSON)));
+    void createAuditLogStream_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/audit-log/streams",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubGetAuditLogStreamConfig.class, "get-audit-log-stream-config.json")));
 
-        final Optional<GitHubGetAuditLogStreamConfig> stream;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminAuditLogApiClient api = enterpriseAdminAuditLogApi(HTTP)) {
-            stream = api.api().getAuditLogStream(ENTERPRISE, 1L);
-        }
+        final GitHubGetAuditLogStreamConfig result = call(api ->
+                api.createAuditLogStream("enterprise", EnterpriseAdminCatalogFixtures.createAuditLogStreamPayload()));
 
-        assertThat(stream).contains(EnterpriseAdminCatalogFixtures.getAuditLogStreamConfig());
-        HTTP.verifyRequested(GET, STREAM_PATH);
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.getAuditLogStreamConfig());
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/audit-log/streams");
+        HTTP.verifyBody(
+                POST,
+                "/enterprises/enterprise/audit-log/streams",
+                GitHubApiStubSupport.json(EnterpriseAdminCatalogFixtures.createAuditLogStreamPayload()));
+        HTTP.verifyHeader(POST, "/enterprises/enterprise/audit-log/streams", "Content-Type", "application/json");
     }
 
     @Test
-    void getAuditLogStream_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, STREAM_PATH, notFound());
+    void createAuditLogStream_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/enterprises/enterprise/audit-log/streams", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminAuditLogApi, Object> request = api ->
+                api.createAuditLogStream("enterprise", EnterpriseAdminCatalogFixtures.createAuditLogStreamPayload());
 
-        final Optional<GitHubGetAuditLogStreamConfig> stream;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminAuditLogApiClient api = enterpriseAdminAuditLogApi(HTTP)) {
-            stream = api.api().getAuditLogStream(ENTERPRISE, 1L);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(stream).isEmpty();
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/audit-log/streams");
     }
 
     @Test
-    void updateAuditLogStream_shouldReturnStream_whenResponseIsOk() throws Exception {
-        HTTP.stub(PUT, STREAM_PATH, okJson(jsonBytes(RESOURCES, STREAM_JSON)));
+    void getOneAuditLogStream_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/audit-log/streams/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubGetAuditLogStreamConfig.class, "get-audit-log-stream-config.json")));
 
-        final GitHubGetAuditLogStreamConfig stream;
-        try (final GitHubApiWireMockSupport.EnterpriseAdminAuditLogApiClient api = enterpriseAdminAuditLogApi(HTTP)) {
-            stream = api.api()
-                    .updateAuditLogStream(ENTERPRISE, 1L, EnterpriseAdminCatalogFixtures.updateAuditLogStreamPayload());
-        }
+        final Optional<GitHubGetAuditLogStreamConfig> result =
+                call(api -> api.getOneAuditLogStream("enterprise", 3_000_000_000L));
 
-        assertThat(stream).isEqualTo(EnterpriseAdminCatalogFixtures.getAuditLogStreamConfig());
-        HTTP.verifyRequested(PUT, STREAM_PATH);
+        assertThat(result).contains(EnterpriseAdminCatalogFixtures.getAuditLogStreamConfig());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/audit-log/streams/3000000000");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/audit-log/streams/3000000000");
     }
 
     @Test
-    void deleteAuditLogStream_shouldSendDelete_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(DELETE, STREAM_PATH, noContent());
+    void getOneAuditLogStream_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/enterprises/enterprise/audit-log/streams/3000000000", GitHubApiStubSupport.notFound());
 
-        try (final GitHubApiWireMockSupport.EnterpriseAdminAuditLogApiClient api = enterpriseAdminAuditLogApi(HTTP)) {
-            api.api().deleteAuditLogStream(ENTERPRISE, 1L);
-        }
+        final Optional<GitHubGetAuditLogStreamConfig> result =
+                call(api -> api.getOneAuditLogStream("enterprise", 3_000_000_000L));
 
-        HTTP.verifyRequested(DELETE, STREAM_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/audit-log/streams/3000000000");
+    }
+
+    @Test
+    void updateAuditLogStream_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/enterprises/enterprise/audit-log/streams/3000000000",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubGetAuditLogStreamConfig.class, "get-audit-log-stream-config.json")));
+
+        final GitHubGetAuditLogStreamConfig result = call(api -> api.updateAuditLogStream(
+                "enterprise", 3_000_000_000L, EnterpriseAdminCatalogFixtures.updateAuditLogStreamPayload()));
+
+        assertThat(result).isEqualTo(EnterpriseAdminCatalogFixtures.getAuditLogStreamConfig());
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/audit-log/streams/3000000000");
+        HTTP.verifyBody(
+                PUT,
+                "/enterprises/enterprise/audit-log/streams/3000000000",
+                GitHubApiStubSupport.json(EnterpriseAdminCatalogFixtures.updateAuditLogStreamPayload()));
+        HTTP.verifyHeader(
+                PUT, "/enterprises/enterprise/audit-log/streams/3000000000", "Content-Type", "application/json");
+    }
+
+    @Test
+    void updateAuditLogStream_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PUT, "/enterprises/enterprise/audit-log/streams/3000000000", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubEnterpriseAdminAuditLogApi, Object> request = api -> api.updateAuditLogStream(
+                "enterprise", 3_000_000_000L, EnterpriseAdminCatalogFixtures.updateAuditLogStreamPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/audit-log/streams/3000000000");
+    }
+
+    @Test
+    void deleteAuditLogStream_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/enterprises/enterprise/audit-log/streams/3000000000", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteAuditLogStream("enterprise", 3_000_000_000L));
+
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/audit-log/streams/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/audit-log/streams/3000000000");
+    }
+
+    @Test
+    void deleteAuditLogStream_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/enterprises/enterprise/audit-log/streams/3000000000", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubEnterpriseAdminAuditLogApi> request =
+                api -> api.deleteAuditLogStream("enterprise", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/audit-log/streams/3000000000");
     }
 }

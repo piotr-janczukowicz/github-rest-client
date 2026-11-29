@@ -1,225 +1,237 @@
 package io.github.piotr_janczukowicz.github.api.metrics;
 
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.CODEC;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.accepted;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.jsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.listJsonBytes;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.metricsApi;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.noContent;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.notFound;
-import static io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.json.JsonType;
-import io.github.piotr_janczukowicz.json.JsonTypes;
+import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
+import io.github.piotr_janczukowicz.http.client.HttpAcceptedPolling;
+import io.github.piotr_janczukowicz.http.client.HttpComputed;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
-import io.github.piotr_janczukowicz.test.support.GitHubApiWireMockSupport;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoFunction;
+import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 @IntegrationTest
 class GitHubMetricsStatisticsApiIntegrationTest {
 
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
-
-    private static final String CODE_FREQUENCY_PATH = "/repos/octocat/Hello-World/stats/code_frequency";
-    private static final String COMMIT_ACTIVITY_PATH = "/repos/octocat/Hello-World/stats/commit_activity";
-    private static final String CONTRIBUTORS_PATH = "/repos/octocat/Hello-World/stats/contributors";
-    private static final String PARTICIPATION_PATH = "/repos/octocat/Hello-World/stats/participation";
-    private static final String PUNCH_CARD_PATH = "/repos/octocat/Hello-World/stats/punch_card";
-
-    private static final JsonType<List<GitHubCommitActivity>> COMMIT_ACTIVITY_TYPE =
-            JsonTypes.listOf(GitHubCommitActivity.class);
-    private static final JsonType<List<GitHubContributorActivity>> CONTRIBUTORS_TYPE =
-            JsonTypes.listOf(GitHubContributorActivity.class);
-
     @RegisterExtension
     static final StubHttpServer HTTP = new StubHttpServer();
 
+    private static <R> R call(final IoFunction<GitHubMetricsStatisticsApi, R> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            return request.apply(new GitHubMetricsStatisticsApi(GitHubCaller.of(client)));
+        }
+    }
+
     @Test
-    void getCodeFrequencyStats_shouldReturnStats_whenResponseIsOk() throws Exception {
+    void getCodeFrequencyStats_shouldReturnTheResult_whenResponseIsOk() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/stats/code_frequency", GitHubApiStubSupport.okJson("[[1]]"));
+
+        final List<List<Integer>> result = call(api -> api.getCodeFrequencyStats("owner", "repo"));
+
+        assertThat(result).containsExactly(List.of(1));
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/code_frequency");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/code_frequency");
+    }
+
+    @Test
+    void getCodeFrequencyStats_shouldReturnNothing_whenResponseIsAccepted() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/stats/code_frequency", StubHttpServer.status(202));
+
+        final List<List<Integer>> result = call(api -> api.getCodeFrequencyStats("owner", "repo"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/code_frequency");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/code_frequency");
+    }
+
+    @Test
+    void getCodeFrequencyStats_shouldReturnReady_whenResponseIsOkAndPollingIsGiven() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/stats/code_frequency", GitHubApiStubSupport.okJson("[[1]]"));
+
+        final HttpComputed<List<List<Integer>>> result =
+                call(api -> api.getCodeFrequencyStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO)));
+
+        assertThat(result).isEqualTo(new HttpComputed.Ready<>(List.of(List.of(1))));
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/code_frequency");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/code_frequency");
+    }
+
+    @Test
+    void getCodeFrequencyStats_shouldReturnNotReady_whenResponseStaysAccepted() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/stats/code_frequency", StubHttpServer.status(202));
+
+        final HttpComputed<List<List<Integer>>> result =
+                call(api -> api.getCodeFrequencyStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO)));
+
+        assertThat(result).isInstanceOf(HttpComputed.NotReady.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/code_frequency");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/code_frequency");
+    }
+
+    @Test
+    void getCommitActivityStats_shouldReturnTheResult_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                CODE_FREQUENCY_PATH,
-                okJson(jsonBytes(GitHubMetricsStatisticsApiIntegrationTest.class, "code-frequency-stats.json")));
+                "/repos/owner/repo/stats/commit_activity",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubCommitActivity.class, "commit-activity.json") + "]"));
 
-        final Optional<GitHubCodeFrequencyStats> stats;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            stats = api.api().statistics().getCodeFrequencyStats(OWNER, REPO);
-        }
+        final List<GitHubCommitActivity> result = call(api -> api.getCommitActivityStats("owner", "repo"));
 
-        final GitHubCodeFrequencyStats expected = CODEC.decode(
-                jsonBytes(GitHubMetricsStatisticsApiIntegrationTest.class, "code-frequency-stats.json"),
-                GitHubCodeFrequencyStats.class);
-
-        assertThat(stats).contains(expected);
-        HTTP.verifyRequested(GET, CODE_FREQUENCY_PATH);
+        assertThat(result).containsExactly(MetricsCatalogFixtures.commitActivity());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/commit_activity");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/commit_activity");
     }
 
     @Test
-    void getCodeFrequencyStats_shouldReturnEmpty_whenResponseIsAccepted() throws Exception {
-        HTTP.stub(GET, CODE_FREQUENCY_PATH, accepted());
+    void getCommitActivityStats_shouldReturnNothing_whenResponseIsAccepted() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/stats/commit_activity", StubHttpServer.status(202));
 
-        final Optional<GitHubCodeFrequencyStats> stats;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            stats = api.api().statistics().getCodeFrequencyStats(OWNER, REPO);
-        }
+        final List<GitHubCommitActivity> result = call(api -> api.getCommitActivityStats("owner", "repo"));
 
-        assertThat(stats).isEmpty();
-        HTTP.verifyRequested(GET, CODE_FREQUENCY_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/commit_activity");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/commit_activity");
     }
 
     @Test
-    void getCodeFrequencyStats_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, CODE_FREQUENCY_PATH, noContent());
-
-        final Optional<GitHubCodeFrequencyStats> stats;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            stats = api.api().statistics().getCodeFrequencyStats(OWNER, REPO);
-        }
-
-        assertThat(stats).isEmpty();
-        HTTP.verifyRequested(GET, CODE_FREQUENCY_PATH);
-    }
-
-    @Test
-    void getCommitActivityStats_shouldReturnStats_whenResponseIsOk() throws Exception {
+    void getCommitActivityStats_shouldReturnReady_whenResponseIsOkAndPollingIsGiven() throws Exception {
         HTTP.stub(
                 GET,
-                COMMIT_ACTIVITY_PATH,
-                okJson(listJsonBytes(GitHubMetricsStatisticsApiIntegrationTest.class, "commit-activity.json")));
+                "/repos/owner/repo/stats/commit_activity",
+                GitHubApiStubSupport.okJson(
+                        "[" + FileUtils.readString(GitHubCommitActivity.class, "commit-activity.json") + "]"));
 
-        final List<GitHubCommitActivity> stats;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            stats = api.api().statistics().getCommitActivityStats(OWNER, REPO);
-        }
+        final HttpComputed<List<GitHubCommitActivity>> result =
+                call(api -> api.getCommitActivityStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO)));
 
-        final List<GitHubCommitActivity> expected = CODEC.decode(
-                listJsonBytes(GitHubMetricsStatisticsApiIntegrationTest.class, "commit-activity.json"),
-                COMMIT_ACTIVITY_TYPE);
-
-        assertThat(stats).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, COMMIT_ACTIVITY_PATH);
+        assertThat(result).isEqualTo(new HttpComputed.Ready<>(List.of(MetricsCatalogFixtures.commitActivity())));
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/commit_activity");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/commit_activity");
     }
 
     @Test
-    void getCommitActivityStats_shouldReturnEmpty_whenResponseIsAccepted() throws Exception {
-        HTTP.stub(GET, COMMIT_ACTIVITY_PATH, accepted());
+    void getCommitActivityStats_shouldReturnNotReady_whenResponseStaysAccepted() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/stats/commit_activity", StubHttpServer.status(202));
 
-        final List<GitHubCommitActivity> stats;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            stats = api.api().statistics().getCommitActivityStats(OWNER, REPO);
-        }
+        final HttpComputed<List<GitHubCommitActivity>> result =
+                call(api -> api.getCommitActivityStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO)));
 
-        assertThat(stats).isEmpty();
-        HTTP.verifyRequested(GET, COMMIT_ACTIVITY_PATH);
+        assertThat(result).isInstanceOf(HttpComputed.NotReady.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/commit_activity");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/commit_activity");
     }
 
     @Test
-    void getContributorsStats_shouldReturnStats_whenResponseIsOk() throws Exception {
+    void getContributorsStats_shouldReturnTheResult_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                CONTRIBUTORS_PATH,
-                okJson(listJsonBytes(GitHubMetricsStatisticsApiIntegrationTest.class, "contributor-activity.json")));
+                "/repos/owner/repo/stats/contributors",
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubContributorActivity.class, "contributor-activity.json") + "]"));
 
-        final List<GitHubContributorActivity> stats;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            stats = api.api().statistics().getContributorsStats(OWNER, REPO);
-        }
+        final List<GitHubContributorActivity> result = call(api -> api.getContributorsStats("owner", "repo"));
 
-        final List<GitHubContributorActivity> expected = CODEC.decode(
-                listJsonBytes(GitHubMetricsStatisticsApiIntegrationTest.class, "contributor-activity.json"),
-                CONTRIBUTORS_TYPE);
-
-        assertThat(stats).containsExactlyElementsOf(expected);
-        HTTP.verifyRequested(GET, CONTRIBUTORS_PATH);
+        assertThat(result).containsExactly(MetricsCatalogFixtures.contributorActivity());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/contributors");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/contributors");
     }
 
     @Test
-    void getContributorsStats_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, CONTRIBUTORS_PATH, noContent());
+    void getContributorsStats_shouldReturnNothing_whenResponseIsAccepted() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/stats/contributors", StubHttpServer.status(202));
 
-        final List<GitHubContributorActivity> stats;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            stats = api.api().statistics().getContributorsStats(OWNER, REPO);
-        }
+        final List<GitHubContributorActivity> result = call(api -> api.getContributorsStats("owner", "repo"));
 
-        assertThat(stats).isEmpty();
-        HTTP.verifyRequested(GET, CONTRIBUTORS_PATH);
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/contributors");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/contributors");
     }
 
     @Test
-    void getParticipationStats_shouldReturnStats_whenResponseIsOk() throws Exception {
+    void getContributorsStats_shouldReturnReady_whenResponseIsOkAndPollingIsGiven() throws Exception {
         HTTP.stub(
                 GET,
-                PARTICIPATION_PATH,
-                okJson(jsonBytes(GitHubMetricsStatisticsApiIntegrationTest.class, "participation-stats.json")));
+                "/repos/owner/repo/stats/contributors",
+                GitHubApiStubSupport.okJson("["
+                        + FileUtils.readString(GitHubContributorActivity.class, "contributor-activity.json") + "]"));
 
-        final GitHubParticipationStats stats;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            stats = api.api().statistics().getParticipationStats(OWNER, REPO);
-        }
+        final HttpComputed<List<GitHubContributorActivity>> result =
+                call(api -> api.getContributorsStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO)));
 
-        final GitHubParticipationStats expected = CODEC.decode(
-                jsonBytes(GitHubMetricsStatisticsApiIntegrationTest.class, "participation-stats.json"),
-                GitHubParticipationStats.class);
-
-        assertThat(stats).isEqualTo(expected);
-        HTTP.verifyRequested(GET, PARTICIPATION_PATH);
+        assertThat(result).isEqualTo(new HttpComputed.Ready<>(List.of(MetricsCatalogFixtures.contributorActivity())));
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/contributors");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/contributors");
     }
 
     @Test
-    void getParticipationStats_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        HTTP.stub(GET, PARTICIPATION_PATH, notFound());
+    void getContributorsStats_shouldReturnNotReady_whenResponseStaysAccepted() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/stats/contributors", StubHttpServer.status(202));
 
-        final Throwable thrown;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            final GitHubMetricsStatisticsApi statistics = api.api().statistics();
+        final HttpComputed<List<GitHubContributorActivity>> result =
+                call(api -> api.getContributorsStats("owner", "repo", new HttpAcceptedPolling(1, Duration.ZERO)));
 
-            thrown = catchThrowable(() -> statistics.getParticipationStats(OWNER, REPO));
-        }
-
-        assertThat(thrown).isExactlyInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, PARTICIPATION_PATH);
+        assertThat(result).isInstanceOf(HttpComputed.NotReady.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/contributors");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/contributors");
     }
 
     @Test
-    void getPunchCardStats_shouldReturnStats_whenResponseIsOk() throws Exception {
+    void getParticipationStats_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
-                PUNCH_CARD_PATH,
-                okJson(jsonBytes(GitHubMetricsStatisticsApiIntegrationTest.class, "code-frequency-stats.json")));
+                "/repos/owner/repo/stats/participation",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubParticipationStats.class, "participation-stats.json")));
 
-        final Optional<GitHubPunchCardStats> stats;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            stats = api.api().statistics().getPunchCardStats(OWNER, REPO);
-        }
+        final GitHubParticipationStats result = call(api -> api.getParticipationStats("owner", "repo"));
 
-        final GitHubPunchCardStats expected = CODEC.decode(
-                jsonBytes(GitHubMetricsStatisticsApiIntegrationTest.class, "code-frequency-stats.json"),
-                GitHubPunchCardStats.class);
-
-        assertThat(stats).contains(expected);
-        HTTP.verifyRequested(GET, PUNCH_CARD_PATH);
+        assertThat(result).isEqualTo(MetricsCatalogFixtures.participationStats());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/participation");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/participation");
     }
 
     @Test
-    void getPunchCardStats_shouldReturnEmpty_whenResponseIsNoContent() throws Exception {
-        HTTP.stub(GET, PUNCH_CARD_PATH, noContent());
+    void getParticipationStats_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/repos/owner/repo/stats/participation", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubMetricsStatisticsApi, Object> request =
+                api -> api.getParticipationStats("owner", "repo");
 
-        final Optional<GitHubPunchCardStats> stats;
-        try (final GitHubApiWireMockSupport.MetricsApiClient api = metricsApi(HTTP)) {
-            stats = api.api().statistics().getPunchCardStats(OWNER, REPO);
-        }
+        final Throwable thrown = catchThrowable(() -> call(request));
 
-        assertThat(stats).isEmpty();
-        HTTP.verifyRequested(GET, PUNCH_CARD_PATH);
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/participation");
+    }
+
+    @Test
+    void getPunchCardStats_shouldReturnTheItems_whenResponseIsOk() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/stats/punch_card", GitHubApiStubSupport.okJson("[[1]]"));
+
+        final List<List<Integer>> result = call(api -> api.getPunchCardStats("owner", "repo"));
+
+        assertThat(result).containsExactly(List.of(1));
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/punch_card");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/punch_card");
+    }
+
+    @Test
+    void getPunchCardStats_shouldReturnNoItems_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(GET, "/repos/owner/repo/stats/punch_card", GitHubApiStubSupport.noContent());
+
+        final List<List<Integer>> result = call(api -> api.getPunchCardStats("owner", "repo"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/stats/punch_card");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/stats/punch_card");
     }
 }

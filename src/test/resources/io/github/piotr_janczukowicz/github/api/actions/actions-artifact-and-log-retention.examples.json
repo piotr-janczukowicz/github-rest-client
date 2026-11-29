@@ -1,0 +1,16 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1orgs~1{org}~1actions~1permissions~1artifact-and-log-retention/put/requestBody/content/application~1json/examples/application~1json/value",
+      "json": {
+        "days": 100
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1actions~1permissions~1artifact-and-log-retention/put/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "days": 90
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1enterprises~1{enterprise}~1code-security~1configurations~1{configuration_id}~1repositories/get/responses/200/content/application~1json/examples/default/value[0]",
+      "json": {
+        "status": "attached",
+        "repository": {
+          "$ref": "#/components/examples/simple-repository"
+        }
+      },
+      "refused": "required missing at /repository/node_id"
+    }
+  ]
+}

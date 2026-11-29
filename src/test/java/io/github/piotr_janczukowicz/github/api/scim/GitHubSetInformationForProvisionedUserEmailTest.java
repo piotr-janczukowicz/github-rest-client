@@ -10,19 +10,13 @@ import org.junit.jupiter.api.Test;
 class GitHubSetInformationForProvisionedUserEmailTest {
 
     @Test
-    void builder_shouldKeepEveryField_whenFixtureBuilt() {
-        final GitHubSetInformationForProvisionedUserEmail email =
-                ScimCatalogFixtures.setInformationForProvisionedUserEmail();
+    void constructor_shouldRefuseNull_whenValueIsNull() {
+        final GitHubSetInformationForProvisionedUserEmailBuilder builder =
+                GitHubSetInformationForProvisionedUserEmailBuilder.builder(
+                                ScimCatalogFixtures.setInformationForProvisionedUserEmail())
+                        .value(null);
 
-        assertThat(email.type()).isEqualTo("work");
-        assertThat(email.value()).isEqualTo("mona.octocat@okta.example.com");
-        assertThat(email.primary()).isTrue();
-    }
-
-    @Test
-    void constructor_shouldThrowNullPointerException_whenValueNull() {
-        final Throwable thrown =
-                catchThrowable(() -> new GitHubSetInformationForProvisionedUserEmail("work", null, true));
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("value");
     }

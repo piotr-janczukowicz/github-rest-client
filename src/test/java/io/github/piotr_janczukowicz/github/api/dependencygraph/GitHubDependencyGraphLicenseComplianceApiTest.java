@@ -5,136 +5,249 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.piotr_janczukowicz.http.HttpMethod;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
+import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
-import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @UnitTest
 class GitHubDependencyGraphLicenseComplianceApiTest {
 
-    private static final String ENTERPRISE = "octo-enterprise";
-    private static final String POLICY_ID = "policy-1";
-    private static final String OWNER = "octocat";
-    private static final String REPO = "Hello-World";
+    private final HttpTransport transport = HttpTransportMocks.mock();
 
-    private HttpTransport transport;
-
-    @BeforeEach
-    void setUpTransport() {
-        transport = HttpTransportMocks.mock();
+    private GitHubDependencyGraphLicenseComplianceApi api() {
+        return new GitHubDependencyGraphLicenseComplianceApi(GitHubApiTestClients.caller(transport));
     }
 
     @Test
-    void constructor_shouldThrow_whenClientNull() {
+    void constructor_shouldRefuseNull_whenCallerIsNull() {
         final Throwable thrown = catchThrowable(() -> new GitHubDependencyGraphLicenseComplianceApi(null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("caller");
     }
 
     @Test
-    void getEnterpriseLicensePolicy_shouldReturnPolicy_whenResponseIsOk() throws Exception {
-        when(transport.execute(any()))
-                .thenReturn(response(HttpStatus.OK.code(), json("enterprise-license-policy-response.json")));
+    void getEnterpriseLicensePolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubDependencyGraphLicenseComplianceApi otherFlavor = new GitHubDependencyGraphLicenseComplianceApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
 
-        final Optional<GitHubEnterpriseLicensePolicyResponse> policy =
-                api().getEnterpriseLicensePolicy(ENTERPRISE, POLICY_ID);
-        final HttpRequest sent = captureSingleRequest();
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getEnterpriseLicensePolicy("enterprise", "policy_id"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getEnterpriseLicensePolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubDependencyGraphLicenseComplianceApi otherFlavor = new GitHubDependencyGraphLicenseComplianceApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getEnterpriseLicensePolicy("enterprise", "policy_id"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getEnterpriseLicensePolicy_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubEnterpriseLicensePolicyResponse.class,
+                                "enterprise-license-policy-response.json")));
+
+        final Optional<GitHubEnterpriseLicensePolicyResponse> result =
+                api().getEnterpriseLicensePolicy("enterprise", "policy_id");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(policy).contains(DependencyGraphCatalogFixtures.enterpriseLicensePolicyResponse());
-            softly.assertThat(sent.method()).isEqualTo(HttpMethod.GET);
-            softly.assertThat(sent.uri())
-                    .hasToString(
-                            "https://api.github.com/enterprises/octo-enterprise/license-compliance/policies/policy-1");
+            softly.assertThat(result).contains(DependencyGraphCatalogFixtures.enterpriseLicensePolicyResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/license-compliance/policies/policy_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
     void getEnterpriseLicensePolicy_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), null));
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Optional<GitHubEnterpriseLicensePolicyResponse> policy =
-                api().getEnterpriseLicensePolicy(ENTERPRISE, POLICY_ID);
+        final Optional<GitHubEnterpriseLicensePolicyResponse> result =
+                api().getEnterpriseLicensePolicy("enterprise", "policy_id");
 
-        assertThat(policy).isEmpty();
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getEnterpriseLicensePolicy_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependencyGraphLicenseComplianceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getEnterpriseLicensePolicy(value, "policy_id"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
-    void setEnterpriseLicensePolicy_shouldPutPayload_whenCalled() throws Exception {
-        when(transport.execute(any())).thenReturn(response(HttpStatus.NO_CONTENT.code(), null));
+    void setEnterpriseLicensePolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubDependencyGraphLicenseComplianceApi otherFlavor = new GitHubDependencyGraphLicenseComplianceApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setEnterpriseLicensePolicy(
+                "enterprise", "policy_id", DependencyGraphCatalogFixtures.enterpriseLicensePolicyItem()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setEnterpriseLicensePolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubDependencyGraphLicenseComplianceApi otherFlavor = new GitHubDependencyGraphLicenseComplianceApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setEnterpriseLicensePolicy(
+                "enterprise", "policy_id", DependencyGraphCatalogFixtures.enterpriseLicensePolicyItem()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setEnterpriseLicensePolicy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
 
         api().setEnterpriseLicensePolicy(
-                        ENTERPRISE, POLICY_ID, DependencyGraphCatalogFixtures.enterpriseLicensePolicyItem());
-        final HttpRequest sent = captureSingleRequest();
+                        "enterprise", "policy_id", DependencyGraphCatalogFixtures.enterpriseLicensePolicyItem());
 
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
-            softly.assertThat(sent.method()).isEqualTo(HttpMethod.PUT);
-            softly.assertThat(sent.uri())
-                    .hasToString(
-                            "https://api.github.com/enterprises/octo-enterprise/license-compliance/policies/policy-1");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /enterprises/enterprise/license-compliance/policies/policy_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"licenses\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void setEnterpriseLicensePolicy_shouldThrow_whenPayloadNull() {
-        final GitHubDependencyGraphLicenseComplianceApi api = api();
+    void setEnterpriseLicensePolicy_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> api.setEnterpriseLicensePolicy(ENTERPRISE, POLICY_ID, null));
+        final Throwable thrown = catchThrowable(() -> api().setEnterpriseLicensePolicy(
+                        "enterprise", "policy_id", DependencyGraphCatalogFixtures.enterpriseLicensePolicyItem()));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
     @Test
-    void checkLicenseComplianceForPackages_shouldPostPayloadAndDecodeResult_whenCalled() throws Exception {
+    void setEnterpriseLicensePolicy_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubDependencyGraphLicenseComplianceApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setEnterpriseLicensePolicy("enterprise", "policy_id", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setEnterpriseLicensePolicy_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependencyGraphLicenseComplianceApi api = api();
+        final GitHubEnterpriseLicensePolicyItem payload = DependencyGraphCatalogFixtures.enterpriseLicensePolicyItem();
+
+        final Throwable thrown = catchThrowable(() -> api.setEnterpriseLicensePolicy(value, "policy_id", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void checkLicenseComplianceForPackages_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubDependencyGraphLicenseComplianceApi otherFlavor = new GitHubDependencyGraphLicenseComplianceApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.checkLicenseComplianceForPackages(
+                "owner", "repo", DependencyGraphCatalogFixtures.checkLicenseComplianceForPackagesPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void checkLicenseComplianceForPackages_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubDependencyGraphLicenseComplianceApi otherFlavor = new GitHubDependencyGraphLicenseComplianceApi(
+                GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.checkLicenseComplianceForPackages(
+                "owner", "repo", DependencyGraphCatalogFixtures.checkLicenseComplianceForPackagesPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void checkLicenseComplianceForPackages_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
-                .thenReturn(
-                        response(HttpStatus.OK.code(), json("check-license-compliance-for-packages-response.json")));
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCheckLicenseComplianceForPackagesResponse.class,
+                                "check-license-compliance-for-packages-response.json")));
 
-        final GitHubCheckLicenseComplianceForPackagesResponse response = api().checkLicenseComplianceForPackages(
-                        OWNER, REPO, DependencyGraphCatalogFixtures.checkLicenseComplianceForPackagesPayload());
-        final HttpRequest sent = captureSingleRequest();
+        final GitHubCheckLicenseComplianceForPackagesResponse result = api().checkLicenseComplianceForPackages(
+                        "owner", "repo", DependencyGraphCatalogFixtures.checkLicenseComplianceForPackagesPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(response)
+            softly.assertThat(result)
                     .isEqualTo(DependencyGraphCatalogFixtures.checkLicenseComplianceForPackagesResponse());
-            softly.assertThat(sent.method()).isEqualTo(HttpMethod.POST);
-            softly.assertThat(sent.uri())
-                    .hasToString("https://api.github.com/repos/octocat/Hello-World/license-compliance/package-checks");
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/license-compliance/package-checks");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"purls\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
     @Test
-    void checkLicenseComplianceForPackages_shouldThrow_whenPayloadNull() {
+    void checkLicenseComplianceForPackages_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().checkLicenseComplianceForPackages(
+                        "owner", "repo", DependencyGraphCatalogFixtures.checkLicenseComplianceForPackagesPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void checkLicenseComplianceForPackages_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubDependencyGraphLicenseComplianceApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.checkLicenseComplianceForPackages(OWNER, REPO, null));
+        final Throwable thrown = catchThrowable(() -> api.checkLicenseComplianceForPackages("owner", "repo", null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
-    private GitHubDependencyGraphLicenseComplianceApi api() {
-        return new GitHubDependencyGraphLicenseComplianceApi(TestClients.caller(transport));
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void checkLicenseComplianceForPackages_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubDependencyGraphLicenseComplianceApi api = api();
+        final GitHubCheckLicenseComplianceForPackagesPayload payload =
+                DependencyGraphCatalogFixtures.checkLicenseComplianceForPackagesPayload();
 
-    private HttpRequest captureSingleRequest() throws Exception {
-        final ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(transport).execute(captor.capture());
-        return captor.getValue();
-    }
+        final Throwable thrown = catchThrowable(() -> api.checkLicenseComplianceForPackages(value, "repo", payload));
 
-    private static String json(final String fileName) {
-        return FileUtils.readString(GitHubDependencyGraphLicenseComplianceApiTest.class, fileName);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

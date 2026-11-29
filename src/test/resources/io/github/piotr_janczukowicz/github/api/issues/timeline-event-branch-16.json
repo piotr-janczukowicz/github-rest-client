@@ -1,0 +1,36 @@
+{
+  "node_id": "node_id",
+  "url": "url",
+  "event": "event",
+  "html_url": "https://github.com/octocat/Hello-World/pull/12#pullrequestreview-80",
+  "sha": "7638417db6d59f3c431d3e1f261cc637155684cd",
+  "author": {
+    "date": "2026-01-01T00:00:00Z",
+    "email": "monalisa.octocat@example.com",
+    "name": "Monalisa Octocat"
+  },
+  "committer": {
+    "date": "2026-01-01T00:00:00Z",
+    "email": "monalisa.octocat@example.com",
+    "name": "Monalisa Octocat"
+  },
+  "message": "Fix #42",
+  "tree": {
+    "sha": "7638417db6d59f3c431d3e1f261cc637155684cd",
+    "url": "url"
+  },
+  "parents": [
+    {
+      "sha": "7638417db6d59f3c431d3e1f261cc637155684cd",
+      "url": "url",
+      "html_url": "html_url"
+    }
+  ],
+  "verification": {
+    "verified": true,
+    "reason": "reason",
+    "signature": "signature",
+    "payload": "payload",
+    "verified_at": "2026-01-01T00:00:00Z"
+  }
+}

@@ -1,56 +1,41 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
-
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-import io.github.piotr_janczukowicz.openapi.model.CatalogSchema;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
-/** Default repository permission for organization members. */
-@CatalogSchema("operations/orgs/update/requestBody/properties/default_repository_permission")
 public enum GitHubOrganizationDefaultRepositoryPermission {
     READ("read"),
     WRITE("write"),
     ADMIN("admin"),
     NONE("none");
 
-    private static final EnumUtils.WireIndex<GitHubOrganizationDefaultRepositoryPermission> WIRE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubOrganizationDefaultRepositoryPermission> VALUE_INDEX =
             EnumUtils.index(
                     GitHubOrganizationDefaultRepositoryPermission.class,
-                    GitHubOrganizationDefaultRepositoryPermission::wireValue);
+                    GitHubOrganizationDefaultRepositoryPermission::value);
 
-    private final String wireValue;
+    private final String value;
 
-    GitHubOrganizationDefaultRepositoryPermission(final String wireValue) {
-        this.wireValue = wireValue;
+    GitHubOrganizationDefaultRepositoryPermission(final String value) {
+        this.value = value;
     }
 
-    /**
-     * Value GitHub sends and expects in JSON.
-     *
-     * @return wire string
-     */
     @JsonValue
-    public String wireValue() {
-        return wireValue;
+    public String value() {
+        return value;
     }
 
     /**
-     * Default repository permission from a wire value.
+     * Resolves the constant that has {@code value}.
      *
-     * @param value JSON value
-     * @return matching permission
+     * @param value the value of a constant
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if {@code value} is not a known permission
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubOrganizationDefaultRepositoryPermission fromWire(final String value) {
-        requireNonNull(value, "value");
-
-        return WIRE_INDEX
-                .fromWire(value)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Unknown GitHub organization default repository permission: " + value));
+    public static GitHubOrganizationDefaultRepositoryPermission of(final String value) {
+        return VALUE_INDEX.require(value, "organization default repository permission");
     }
 }

@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 class GitHubBudgetBudgetAlertingTest {
 
     @Test
-    void constructor_shouldThrow_whenAlertRecipientsNull() {
-        final Throwable thrown = catchThrowable(
-                () -> GitHubBudgetBudgetAlertingBuilder.builder(BillingCatalogFixtures.budgetBudgetAlerting())
-                        .alertRecipients(null)
-                        .build());
+    void constructor_shouldRefuseNull_whenAlertRecipientsIsNull() {
+        final GitHubBudgetBudgetAlertingBuilder builder = GitHubBudgetBudgetAlertingBuilder.builder(
+                        BillingCatalogFixtures.budgetBudgetAlerting())
+                .alertRecipients(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("alertRecipients");
     }

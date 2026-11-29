@@ -1,0 +1,13 @@
+{
+  "pluginAssignments": {
+    "code-review@acme": {
+      "state": "defaultEnabled"
+    }
+  },
+  "extraKnownMarketplaces": {
+    "acme": {
+      "source": "github"
+    }
+  },
+  "futureSetting": "enabled"
+}
