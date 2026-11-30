@@ -154,7 +154,6 @@ The [user guide](docs/guide/README.md) has a chapter for each topic below.
 | [Generic API](docs/guide/generic-api.md) | `github.generic()` sends any REST call through the same client when a typed method is broken or missing; the API version stays fixed |
 | [Good to know](docs/guide/good-to-know.md) | Newer GitHub data, file uploads, deprecated operations, logging, and the caveats of the schema descriptions |
 | [Known issues](docs/guide/known-issues.md) | Where GitHub's API description is wrong or ambiguous, what this library does about it and what you see |
-| [Live smoke tests](docs/guide/smoke-tests.md) | Running the opt-in tests against api.github.com |
 
 ## Limitations
 
@@ -171,6 +170,6 @@ This library is built on the OpenAPI JSON schemas that GitHub publishes in
 [github/rest-api-description](https://github.com/github/rest-api-description/tree/main/descriptions-next), and the
 caveats of that project apply here too (see [Good to know](docs/guide/good-to-know.md#schema-caveats)).
 
-**Only smoke tests have been run on the live GitHub environment, covering particular feature sets. Not every endpoint has
-been tested. This library is new and not yet proven in production, and is meant to surface errors in the schemas and the code. Verify the behavior of
+**The maintainers run live smoke tests against the GitHub environment for particular feature sets before a release. Not every endpoint has
+been run live or otherwise tested. This library is new and not yet proven in production, and is meant to surface errors in the schemas and the code. Verify the behavior of
 any endpoint you depend on before using it in production.**
