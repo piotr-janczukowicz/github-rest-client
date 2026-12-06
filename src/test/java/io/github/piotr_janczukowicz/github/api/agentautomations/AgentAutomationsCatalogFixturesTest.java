@@ -9,14 +9,14 @@ import org.junit.jupiter.api.Test;
 class AgentAutomationsCatalogFixturesTest {
 
     @Test
-    void automationAlertTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationAlertTriggerIsCopied() {
         final GitHubAutomationAlertTrigger fixture = AgentAutomationsCatalogFixtures.automationAlertTrigger();
 
         assertThat(GitHubAutomationAlertTriggerBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void automationAlertTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationAlertTriggerPayloadIsCopied() {
         final GitHubAutomationAlertTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationAlertTriggerPayload();
 
@@ -25,7 +25,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationCompletedTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationCompletedTriggerIsCopied() {
         final GitHubAutomationCompletedTrigger fixture = AgentAutomationsCatalogFixtures.automationCompletedTrigger();
 
         assertThat(GitHubAutomationCompletedTriggerBuilder.builder(fixture).build())
@@ -33,7 +33,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationCompletedTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationCompletedTriggerPayloadIsCopied() {
         final GitHubAutomationCompletedTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationCompletedTriggerPayload();
 
@@ -43,7 +43,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationDiscussionCommentTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationDiscussionCommentTriggerIsCopied() {
         final GitHubAutomationDiscussionCommentTrigger fixture =
                 AgentAutomationsCatalogFixtures.automationDiscussionCommentTrigger();
 
@@ -53,7 +53,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationDiscussionCommentTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationDiscussionCommentTriggerPayloadIsCopied() {
         final GitHubAutomationDiscussionCommentTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationDiscussionCommentTriggerPayload();
 
@@ -63,7 +63,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationDiscussionTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationDiscussionTriggerIsCopied() {
         final GitHubAutomationDiscussionTrigger fixture = AgentAutomationsCatalogFixtures.automationDiscussionTrigger();
 
         assertThat(GitHubAutomationDiscussionTriggerBuilder.builder(fixture).build())
@@ -71,7 +71,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationDiscussionTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationDiscussionTriggerPayloadIsCopied() {
         final GitHubAutomationDiscussionTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationDiscussionTriggerPayload();
 
@@ -81,7 +81,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationFailedTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationFailedTriggerIsCopied() {
         final GitHubAutomationFailedTrigger fixture = AgentAutomationsCatalogFixtures.automationFailedTrigger();
 
         assertThat(GitHubAutomationFailedTriggerBuilder.builder(fixture).build())
@@ -89,7 +89,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationFailedTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationFailedTriggerPayloadIsCopied() {
         final GitHubAutomationFailedTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationFailedTriggerPayload();
 
@@ -98,7 +98,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationIntervalTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationIntervalTriggerIsCopied() {
         final GitHubAutomationIntervalTrigger fixture = AgentAutomationsCatalogFixtures.automationIntervalTrigger();
 
         assertThat(GitHubAutomationIntervalTriggerBuilder.builder(fixture).build())
@@ -106,7 +106,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationIntervalTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationIntervalTriggerPayloadIsCopied() {
         final GitHubAutomationIntervalTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationIntervalTriggerPayload();
 
@@ -116,7 +116,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationIssueAssignedTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationIssueAssignedTriggerIsCopied() {
         final GitHubAutomationIssueAssignedTrigger fixture =
                 AgentAutomationsCatalogFixtures.automationIssueAssignedTrigger();
 
@@ -125,7 +125,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationIssueAssignedTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationIssueAssignedTriggerPayloadIsCopied() {
         final GitHubAutomationIssueAssignedTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationIssueAssignedTriggerPayload();
 
@@ -135,7 +135,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationIssueCommentTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationIssueCommentTriggerIsCopied() {
         final GitHubAutomationIssueCommentTrigger fixture =
                 AgentAutomationsCatalogFixtures.automationIssueCommentTrigger();
 
@@ -144,7 +144,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationIssueCommentTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationIssueCommentTriggerPayloadIsCopied() {
         final GitHubAutomationIssueCommentTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationIssueCommentTriggerPayload();
 
@@ -154,7 +154,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationIssueLabeledTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationIssueLabeledTriggerIsCopied() {
         final GitHubAutomationIssueLabeledTrigger fixture =
                 AgentAutomationsCatalogFixtures.automationIssueLabeledTrigger();
 
@@ -163,7 +163,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationIssueLabeledTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationIssueLabeledTriggerPayloadIsCopied() {
         final GitHubAutomationIssueLabeledTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationIssueLabeledTriggerPayload();
 
@@ -173,14 +173,14 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationIssueTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationIssueTriggerIsCopied() {
         final GitHubAutomationIssueTrigger fixture = AgentAutomationsCatalogFixtures.automationIssueTrigger();
 
         assertThat(GitHubAutomationIssueTriggerBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void automationIssueTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationIssueTriggerPayloadIsCopied() {
         final GitHubAutomationIssueTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationIssueTriggerPayload();
 
@@ -189,7 +189,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationPullRequestAssignedTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationPullRequestAssignedTriggerIsCopied() {
         final GitHubAutomationPullRequestAssignedTrigger fixture =
                 AgentAutomationsCatalogFixtures.automationPullRequestAssignedTrigger();
 
@@ -199,7 +199,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationPullRequestAssignedTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationPullRequestAssignedTriggerPayloadIsCopied() {
         final GitHubAutomationPullRequestAssignedTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationPullRequestAssignedTriggerPayload();
 
@@ -209,7 +209,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationPullRequestCommentTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationPullRequestCommentTriggerIsCopied() {
         final GitHubAutomationPullRequestCommentTrigger fixture =
                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTrigger();
 
@@ -219,7 +219,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationPullRequestCommentTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationPullRequestCommentTriggerPayloadIsCopied() {
         final GitHubAutomationPullRequestCommentTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationPullRequestCommentTriggerPayload();
 
@@ -229,7 +229,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationPullRequestLabeledTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationPullRequestLabeledTriggerIsCopied() {
         final GitHubAutomationPullRequestLabeledTrigger fixture =
                 AgentAutomationsCatalogFixtures.automationPullRequestLabeledTrigger();
 
@@ -239,7 +239,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationPullRequestLabeledTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationPullRequestLabeledTriggerPayloadIsCopied() {
         final GitHubAutomationPullRequestLabeledTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationPullRequestLabeledTriggerPayload();
 
@@ -249,7 +249,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationPullRequestReviewSubmittedTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationPullRequestReviewSubmittedTriggerIsCopied() {
         final GitHubAutomationPullRequestReviewSubmittedTrigger fixture =
                 AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTrigger();
 
@@ -259,7 +259,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationPullRequestReviewSubmittedTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationPullRequestReviewSubmittedTriggerPayloadIsCopied() {
         final GitHubAutomationPullRequestReviewSubmittedTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationPullRequestReviewSubmittedTriggerPayload();
 
@@ -269,7 +269,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationPullRequestTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationPullRequestTriggerIsCopied() {
         final GitHubAutomationPullRequestTrigger fixture =
                 AgentAutomationsCatalogFixtures.automationPullRequestTrigger();
 
@@ -278,7 +278,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationPullRequestTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationPullRequestTriggerPayloadIsCopied() {
         final GitHubAutomationPullRequestTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationPullRequestTriggerPayload();
 
@@ -288,7 +288,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationTriggerPayloadIsCopied() {
         final GitHubAutomationTriggerPayload fixture = AgentAutomationsCatalogFixtures.automationTriggerPayload();
 
         assertThat(GitHubAutomationTriggerPayloadBuilder.builder(fixture).build())
@@ -296,14 +296,14 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationTriggers_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationTriggersIsCopied() {
         final GitHubAutomationTriggers fixture = AgentAutomationsCatalogFixtures.automationTriggers();
 
         assertThat(GitHubAutomationTriggersBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void automationWorkflowRunTrigger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationWorkflowRunTriggerIsCopied() {
         final GitHubAutomationWorkflowRunTrigger fixture =
                 AgentAutomationsCatalogFixtures.automationWorkflowRunTrigger();
 
@@ -312,7 +312,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void automationWorkflowRunTriggerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomationWorkflowRunTriggerPayloadIsCopied() {
         final GitHubAutomationWorkflowRunTriggerPayload fixture =
                 AgentAutomationsCatalogFixtures.automationWorkflowRunTriggerPayload();
 
@@ -322,7 +322,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void createRepoAutomationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepoAutomationPayloadIsCopied() {
         final GitHubCreateRepoAutomationPayload fixture = AgentAutomationsCatalogFixtures.createRepoAutomationPayload();
 
         assertThat(GitHubCreateRepoAutomationPayloadBuilder.builder(fixture).build())
@@ -330,7 +330,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void createRepoAutomationResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepoAutomationResponseIsCopied() {
         final GitHubCreateRepoAutomationResponse fixture =
                 AgentAutomationsCatalogFixtures.createRepoAutomationResponse();
 
@@ -339,7 +339,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void createRepoAutomationResponseCreatedBy_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepoAutomationResponseCreatedByIsCopied() {
         final GitHubCreateRepoAutomationResponseCreatedBy fixture =
                 AgentAutomationsCatalogFixtures.createRepoAutomationResponseCreatedBy();
 
@@ -349,7 +349,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void createRepoAutomationTaskPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepoAutomationTaskPayloadIsCopied() {
         final GitHubCreateRepoAutomationTaskPayload fixture =
                 AgentAutomationsCatalogFixtures.createRepoAutomationTaskPayload();
 
@@ -358,7 +358,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void createRepoAutomationTaskResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepoAutomationTaskResponseIsCopied() {
         final GitHubCreateRepoAutomationTaskResponse fixture =
                 AgentAutomationsCatalogFixtures.createRepoAutomationTaskResponse();
 
@@ -368,7 +368,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void editRepoAutomationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEditRepoAutomationPayloadIsCopied() {
         final GitHubEditRepoAutomationPayload fixture = AgentAutomationsCatalogFixtures.editRepoAutomationPayload();
 
         assertThat(GitHubEditRepoAutomationPayloadBuilder.builder(fixture).build())
@@ -376,7 +376,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void editRepoAutomationResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEditRepoAutomationResponseIsCopied() {
         final GitHubEditRepoAutomationResponse fixture = AgentAutomationsCatalogFixtures.editRepoAutomationResponse();
 
         assertThat(GitHubEditRepoAutomationResponseBuilder.builder(fixture).build())
@@ -384,7 +384,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void editRepoAutomationResponseCreatedBy_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEditRepoAutomationResponseCreatedByIsCopied() {
         final GitHubEditRepoAutomationResponseCreatedBy fixture =
                 AgentAutomationsCatalogFixtures.editRepoAutomationResponseCreatedBy();
 
@@ -394,7 +394,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void getAutomationRevisionResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAutomationRevisionResponseIsCopied() {
         final GitHubGetAutomationRevisionResponse fixture =
                 AgentAutomationsCatalogFixtures.getAutomationRevisionResponse();
 
@@ -403,7 +403,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void getAutomationRevisionResponseCreator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAutomationRevisionResponseCreatorIsCopied() {
         final GitHubGetAutomationRevisionResponseCreator fixture =
                 AgentAutomationsCatalogFixtures.getAutomationRevisionResponseCreator();
 
@@ -413,7 +413,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void getAutomationRevisionResponseEditor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAutomationRevisionResponseEditorIsCopied() {
         final GitHubGetAutomationRevisionResponseEditor fixture =
                 AgentAutomationsCatalogFixtures.getAutomationRevisionResponseEditor();
 
@@ -423,7 +423,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void getAutomationRevisionResponseSnapshot_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAutomationRevisionResponseSnapshotIsCopied() {
         final GitHubGetAutomationRevisionResponseSnapshot fixture =
                 AgentAutomationsCatalogFixtures.getAutomationRevisionResponseSnapshot();
 
@@ -433,7 +433,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void getAutomationRevisionResponseSnapshotCreatedBy_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAutomationRevisionResponseSnapshotCreatedByIsCopied() {
         final GitHubGetAutomationRevisionResponseSnapshotCreatedBy fixture =
                 AgentAutomationsCatalogFixtures.getAutomationRevisionResponseSnapshotCreatedBy();
 
@@ -443,7 +443,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void getRepoAutomationResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetRepoAutomationResponseIsCopied() {
         final GitHubGetRepoAutomationResponse fixture = AgentAutomationsCatalogFixtures.getRepoAutomationResponse();
 
         assertThat(GitHubGetRepoAutomationResponseBuilder.builder(fixture).build())
@@ -451,7 +451,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void getRepoAutomationResponseCreatedBy_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetRepoAutomationResponseCreatedByIsCopied() {
         final GitHubGetRepoAutomationResponseCreatedBy fixture =
                 AgentAutomationsCatalogFixtures.getRepoAutomationResponseCreatedBy();
 
@@ -461,7 +461,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAutomationRevisionsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAutomationRevisionsResponseIsCopied() {
         final GitHubListAutomationRevisionsResponse fixture =
                 AgentAutomationsCatalogFixtures.listAutomationRevisionsResponse();
 
@@ -470,7 +470,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAutomationRevisionsRevision_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAutomationRevisionsRevisionIsCopied() {
         final GitHubListAutomationRevisionsRevision fixture =
                 AgentAutomationsCatalogFixtures.listAutomationRevisionsRevision();
 
@@ -479,7 +479,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAutomationRevisionsRevisionCreator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAutomationRevisionsRevisionCreatorIsCopied() {
         final GitHubListAutomationRevisionsRevisionCreator fixture =
                 AgentAutomationsCatalogFixtures.listAutomationRevisionsRevisionCreator();
 
@@ -489,7 +489,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAutomationRevisionsRevisionEditor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAutomationRevisionsRevisionEditorIsCopied() {
         final GitHubListAutomationRevisionsRevisionEditor fixture =
                 AgentAutomationsCatalogFixtures.listAutomationRevisionsRevisionEditor();
 
@@ -499,7 +499,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAutomationRevisionsRevisionSnapshot_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAutomationRevisionsRevisionSnapshotIsCopied() {
         final GitHubListAutomationRevisionsRevisionSnapshot fixture =
                 AgentAutomationsCatalogFixtures.listAutomationRevisionsRevisionSnapshot();
 
@@ -509,7 +509,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAutomationRevisionsRevisionSnapshotCreatedBy_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAutomationRevisionsRevisionSnapshotCreatedByIsCopied() {
         final GitHubListAutomationRevisionsRevisionSnapshotCreatedBy fixture =
                 AgentAutomationsCatalogFixtures.listAutomationRevisionsRevisionSnapshotCreatedBy();
 
@@ -519,21 +519,21 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAutomationsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAutomationsFilterIsCopied() {
         final GitHubListAutomationsFilter fixture = AgentAutomationsCatalogFixtures.listAutomationsFilter();
 
         assertThat(GitHubListAutomationsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listAutomationsItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAutomationsItemIsCopied() {
         final GitHubListAutomationsItem fixture = AgentAutomationsCatalogFixtures.listAutomationsItem();
 
         assertThat(GitHubListAutomationsItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listAutomationsItemCreatedBy_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAutomationsItemCreatedByIsCopied() {
         final GitHubListAutomationsItemCreatedBy fixture =
                 AgentAutomationsCatalogFixtures.listAutomationsItemCreatedBy();
 
@@ -542,7 +542,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAutomationsItemRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAutomationsItemRepositoryIsCopied() {
         final GitHubListAutomationsItemRepository fixture =
                 AgentAutomationsCatalogFixtures.listAutomationsItemRepository();
 
@@ -551,7 +551,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAvailableRepoAutomationToolsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAvailableRepoAutomationToolsResponseIsCopied() {
         final GitHubListAvailableRepoAutomationToolsResponse fixture =
                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponse();
 
@@ -561,7 +561,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAvailableRepoAutomationToolsResponseMcpServer_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAvailableRepoAutomationToolsResponseMcpServerIsCopied() {
         final GitHubListAvailableRepoAutomationToolsResponseMcpServer fixture =
                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponseMcpServer();
 
@@ -571,7 +571,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAvailableRepoAutomationToolsResponseMcpServerTool_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAvailableRepoAutomationToolsResponseMcpServerToolIsCopied() {
         final GitHubListAvailableRepoAutomationToolsResponseMcpServerTool fixture =
                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponseMcpServerTool();
 
@@ -581,7 +581,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAvailableRepoAutomationToolsResponseToolGroup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAvailableRepoAutomationToolsResponseToolGroupIsCopied() {
         final GitHubListAvailableRepoAutomationToolsResponseToolGroup fixture =
                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponseToolGroup();
 
@@ -591,7 +591,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAvailableRepoAutomationToolsResponseToolGroupTool_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAvailableRepoAutomationToolsResponseToolGroupToolIsCopied() {
         final GitHubListAvailableRepoAutomationToolsResponseToolGroupTool fixture =
                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationToolsResponseToolGroupTool();
 
@@ -601,7 +601,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAvailableRepoAutomationTriggersItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAvailableRepoAutomationTriggersItemIsCopied() {
         final GitHubListAvailableRepoAutomationTriggersItem fixture =
                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItem();
 
@@ -611,7 +611,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAvailableRepoAutomationTriggersItemField_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAvailableRepoAutomationTriggersItemFieldIsCopied() {
         final GitHubListAvailableRepoAutomationTriggersItemField fixture =
                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItemField();
 
@@ -621,7 +621,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAvailableRepoAutomationTriggersItemFieldSchemaArray_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAvailableRepoAutomationTriggersItemFieldSchemaArrayIsCopied() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArray fixture =
                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItemFieldSchemaArray();
 
@@ -631,7 +631,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAvailableRepoAutomationTriggersItemFieldSchemaArrayItems_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAvailableRepoAutomationTriggersItemFieldSchemaArrayItemsIsCopied() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaArrayItems fixture =
                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItemFieldSchemaArrayItems();
 
@@ -641,7 +641,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAvailableRepoAutomationTriggersItemFieldSchemaInteger_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAvailableRepoAutomationTriggersItemFieldSchemaIntegerIsCopied() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaInteger fixture =
                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItemFieldSchemaInteger();
 
@@ -651,7 +651,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listAvailableRepoAutomationTriggersItemFieldSchemaString_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAvailableRepoAutomationTriggersItemFieldSchemaStringIsCopied() {
         final GitHubListAvailableRepoAutomationTriggersItemFieldSchemaString fixture =
                 AgentAutomationsCatalogFixtures.listAvailableRepoAutomationTriggersItemFieldSchemaString();
 
@@ -661,7 +661,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksFilterIsCopied() {
         final GitHubListRepoAutomationTasksFilter fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksFilter();
 
@@ -670,7 +670,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksResponseIsCopied() {
         final GitHubListRepoAutomationTasksResponse fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksResponse();
 
@@ -679,7 +679,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksTask_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksTaskIsCopied() {
         final GitHubListRepoAutomationTasksTask fixture = AgentAutomationsCatalogFixtures.listRepoAutomationTasksTask();
 
         assertThat(GitHubListRepoAutomationTasksTaskBuilder.builder(fixture).build())
@@ -687,7 +687,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksTaskArtifact_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksTaskArtifactIsCopied() {
         final GitHubListRepoAutomationTasksTaskArtifact fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskArtifact();
 
@@ -697,7 +697,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksTaskArtifactDataById_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksTaskArtifactDataByIdIsCopied() {
         final GitHubListRepoAutomationTasksTaskArtifactDataById fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskArtifactDataById();
 
@@ -707,7 +707,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksTaskArtifactDataByRef_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksTaskArtifactDataByRefIsCopied() {
         final GitHubListRepoAutomationTasksTaskArtifactDataByRef fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskArtifactDataByRef();
 
@@ -717,7 +717,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksTaskClient_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksTaskClientIsCopied() {
         final GitHubListRepoAutomationTasksTaskClient fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskClient();
 
@@ -727,7 +727,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksTaskCreator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksTaskCreatorIsCopied() {
         final GitHubListRepoAutomationTasksTaskCreator fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskCreator();
 
@@ -737,7 +737,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksTaskCustomAgent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksTaskCustomAgentIsCopied() {
         final GitHubListRepoAutomationTasksTaskCustomAgent fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskCustomAgent();
 
@@ -747,7 +747,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksTaskOwner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksTaskOwnerIsCopied() {
         final GitHubListRepoAutomationTasksTaskOwner fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskOwner();
 
@@ -757,7 +757,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksTaskRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksTaskRepositoryIsCopied() {
         final GitHubListRepoAutomationTasksTaskRepository fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskRepository();
 
@@ -767,7 +767,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationTasksTaskUserCollaborator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTasksTaskUserCollaboratorIsCopied() {
         final GitHubListRepoAutomationTasksTaskUserCollaborator fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksTaskUserCollaborator();
 
@@ -777,7 +777,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationsAutomation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationsAutomationIsCopied() {
         final GitHubListRepoAutomationsAutomation fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationsAutomation();
 
@@ -786,7 +786,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationsAutomationCreatedBy_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationsAutomationCreatedByIsCopied() {
         final GitHubListRepoAutomationsAutomationCreatedBy fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationsAutomationCreatedBy();
 
@@ -796,7 +796,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationsFilterIsCopied() {
         final GitHubListRepoAutomationsFilter fixture = AgentAutomationsCatalogFixtures.listRepoAutomationsFilter();
 
         assertThat(GitHubListRepoAutomationsFilterBuilder.builder(fixture).build())
@@ -804,7 +804,7 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
-    void listRepoAutomationsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoAutomationsResponseIsCopied() {
         final GitHubListRepoAutomationsResponse fixture = AgentAutomationsCatalogFixtures.listRepoAutomationsResponse();
 
         assertThat(GitHubListRepoAutomationsResponseBuilder.builder(fixture).build())

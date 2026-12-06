@@ -9,10 +9,11 @@ import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
     private static final String PARAM_BUDGETID = "budgetId";
@@ -103,7 +104,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
     public GitHubGetAllBudgets getAllBudgetsOrg(
             final String org, final GitHubGetAllBudgetsOrgFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/get-all-budgets-org", GitHubFlavor.CLOUD);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
@@ -111,7 +112,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
                 caller.pageParameters(
                         get(GET_ALL_BUDGETS_ORG, org).withQuery(filter.toQueryParameters()),
                         request,
-                        GitHubPageRequestKindValidators.PAGE),
+                        Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubGetAllBudgets.class);
     }
 
@@ -130,7 +131,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.CLOUD)
     public GitHubCreateBudget createOrganizationBudget(
             final String org, final GitHubCreateOrganizationBudgetPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/create-organization-budget", GitHubFlavor.CLOUD);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(caller.json(post(GET_ALL_BUDGETS_ORG, org), payload), GitHubCreateBudget.class);
@@ -148,7 +149,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.CLOUD)
     public GitHubCreateBudget createOrganizationBudget(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/create-organization-budget", GitHubFlavor.CLOUD);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(post(GET_ALL_BUDGETS_ORG, org), GitHubCreateBudget.class);
     }
@@ -157,7 +158,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      * Get budget org ({@code GET /organizations/{org}/settings/billing/budgets/{budget_id}}).
      *
      * @param org the org
-     * @param budgetId the budget_id
+     * @param budgetId the budget id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code budgetId} is blank
      * @throws IOException if the transport fails
@@ -166,7 +167,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.CLOUD)
     public Optional<GitHubGetBudget> getBudgetOrg(final String org, final String budgetId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/get-budget-org", GitHubFlavor.CLOUD);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(budgetId, PARAM_BUDGETID);
         return caller.find(get(GET_BUDGET_ORG, org, budgetId), GitHubGetBudget.class);
@@ -176,7 +177,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      * Update budget org ({@code PATCH /organizations/{org}/settings/billing/budgets/{budget_id}}).
      *
      * @param org the org
-     * @param budgetId the budget_id
+     * @param budgetId the budget id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code budgetId} is blank
@@ -188,7 +189,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.CLOUD)
     public GitHubUpdateBudget updateBudgetOrg(
             final String org, final String budgetId, final GitHubUpdateBudgetOrgPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/update-budget-org", GitHubFlavor.CLOUD);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(budgetId, PARAM_BUDGETID);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -199,7 +200,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      * Delete budget org ({@code DELETE /organizations/{org}/settings/billing/budgets/{budget_id}}).
      *
      * @param org the org
-     * @param budgetId the budget_id
+     * @param budgetId the budget id
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code budgetId} is blank
      * @throws IOException if the transport fails
@@ -208,7 +209,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.CLOUD)
     public GitHubDeleteBudget deleteBudgetOrg(final String org, final String budgetId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/delete-budget-org", GitHubFlavor.CLOUD);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(budgetId, PARAM_BUDGETID);
         return caller.fetch(delete(GET_BUDGET_ORG, org, budgetId), GitHubDeleteBudget.class);
@@ -282,7 +283,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
     public GitHubGetAllBudgets getAllBudgets(
             final String enterprise, final GitHubGetAllBudgetsFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/get-all-budgets", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
@@ -290,7 +291,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
                 caller.pageParameters(
                         get(GET_ALL_BUDGETS, enterprise).withQuery(filter.toQueryParameters()),
                         request,
-                        GitHubPageRequestKindValidators.PAGE),
+                        Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubGetAllBudgets.class);
     }
 
@@ -309,7 +310,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubCreateBudget createBudget(final String enterprise, final GitHubCreateBudgetPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/create-budget", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(caller.json(post(GET_ALL_BUDGETS, enterprise), payload), GitHubCreateBudget.class);
@@ -319,7 +320,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      * Get budget ({@code GET /enterprises/{enterprise}/settings/billing/budgets/{budget_id}}).
      *
      * @param enterprise the enterprise
-     * @param budgetId the budget_id
+     * @param budgetId the budget id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code budgetId} is blank
      * @throws IOException if the transport fails
@@ -328,7 +329,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubGetBudget> getBudget(final String enterprise, final String budgetId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/get-budget", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(budgetId, PARAM_BUDGETID);
         return caller.find(get(GET_BUDGET, enterprise, budgetId), GitHubGetBudget.class);
@@ -338,7 +339,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      * Update budget ({@code PATCH /enterprises/{enterprise}/settings/billing/budgets/{budget_id}}).
      *
      * @param enterprise the enterprise
-     * @param budgetId the budget_id
+     * @param budgetId the budget id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code budgetId} is blank
@@ -351,7 +352,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
     public GitHubUpdateBudget updateBudget(
             final String enterprise, final String budgetId, final GitHubUpdateBudgetPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/update-budget", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(budgetId, PARAM_BUDGETID);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -362,7 +363,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      * Delete budget ({@code DELETE /enterprises/{enterprise}/settings/billing/budgets/{budget_id}}).
      *
      * @param enterprise the enterprise
-     * @param budgetId the budget_id
+     * @param budgetId the budget id
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code budgetId} is blank
      * @throws IOException if the transport fails
@@ -371,7 +372,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHEC)
     public GitHubDeleteBudget deleteBudget(final String enterprise, final String budgetId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/delete-budget", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(budgetId, PARAM_BUDGETID);
         return caller.fetch(delete(GET_BUDGET, enterprise, budgetId), GitHubDeleteBudget.class);
@@ -381,7 +382,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      * Get budget user states ({@code GET /enterprises/{enterprise}/settings/billing/budgets/{budget_id}/user-states}).
      *
      * @param enterprise the enterprise
-     * @param budgetId the budget_id
+     * @param budgetId the budget id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code budgetId} is blank
      * @throws IOException if the transport fails
@@ -399,7 +400,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      * Get budget user states ({@code GET /enterprises/{enterprise}/settings/billing/budgets/{budget_id}/user-states}).
      *
      * @param enterprise the enterprise
-     * @param budgetId the budget_id
+     * @param budgetId the budget id
      * @param request the page to start at
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code budgetId} is blank
@@ -418,7 +419,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      * Get budget user states ({@code GET /enterprises/{enterprise}/settings/billing/budgets/{budget_id}/user-states}).
      *
      * @param enterprise the enterprise
-     * @param budgetId the budget_id
+     * @param budgetId the budget id
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code budgetId} is blank
@@ -438,7 +439,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
      * Get budget user states ({@code GET /enterprises/{enterprise}/settings/billing/budgets/{budget_id}/user-states}).
      *
      * @param enterprise the enterprise
-     * @param budgetId the budget_id
+     * @param budgetId the budget id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the resource, or empty when GitHub answers 404
@@ -455,7 +456,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
             final GitHubGetBudgetUserStatesFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/get-budget-user-states", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(budgetId, PARAM_BUDGETID);
         requireNonNull(filter, PARAM_FILTER);
@@ -464,7 +465,7 @@ public final class GitHubBillingBudgetsApi extends GitHubResourceApi {
                 caller.pageParameters(
                         get(GET_BUDGET_USER_STATES, enterprise, budgetId).withQuery(filter.toQueryParameters()),
                         request,
-                        GitHubPageRequestKindValidators.PAGE),
+                        Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubGetBudgetUserStates.class);
     }
 }

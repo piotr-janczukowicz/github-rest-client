@@ -9,9 +9,9 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubRulesetVersion;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRulesetVersionWithState;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -55,7 +55,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubRepositoryRuleset createEnterpriseRuleset(
             final String enterprise, final GitHubCreateEnterpriseRulesetPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("repos/create-enterprise-ruleset", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -66,7 +66,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
      * Get enterprise ruleset ({@code GET /enterprises/{enterprise}/rulesets/{ruleset_id}}).
      *
      * @param enterprise the enterprise
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
@@ -76,7 +76,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubRepositoryRuleset> getEnterpriseRuleset(final String enterprise, final long rulesetId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("repos/get-enterprise-ruleset", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.find(get(GET_ENTERPRISE_RULESET, enterprise, rulesetId), GitHubRepositoryRuleset.class);
     }
@@ -85,7 +85,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
      * Update enterprise ruleset ({@code PUT /enterprises/{enterprise}/rulesets/{ruleset_id}}).
      *
      * @param enterprise the enterprise
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
@@ -98,7 +98,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
     public GitHubRepositoryRuleset updateEnterpriseRuleset(
             final String enterprise, final long rulesetId, final GitHubUpdateEnterpriseRulesetPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("repos/update-enterprise-ruleset", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -110,7 +110,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
      * Update enterprise ruleset ({@code PUT /enterprises/{enterprise}/rulesets/{ruleset_id}}).
      *
      * @param enterprise the enterprise
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
@@ -120,7 +120,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubRepositoryRuleset updateEnterpriseRuleset(final String enterprise, final long rulesetId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("repos/update-enterprise-ruleset", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(put(GET_ENTERPRISE_RULESET, enterprise, rulesetId), GitHubRepositoryRuleset.class);
     }
@@ -129,7 +129,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
      * Delete enterprise ruleset ({@code DELETE /enterprises/{enterprise}/rulesets/{ruleset_id}}).
      *
      * @param enterprise the enterprise
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -137,7 +137,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHEC)
     public void deleteEnterpriseRuleset(final String enterprise, final long rulesetId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("repos/delete-enterprise-ruleset", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         caller.send(delete(GET_ENTERPRISE_RULESET, enterprise, rulesetId));
     }
@@ -146,7 +146,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
      * Get enterprise ruleset history ({@code GET /enterprises/{enterprise}/rulesets/{ruleset_id}/history}).
      *
      * @param enterprise the enterprise
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
@@ -164,7 +164,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
      * Get enterprise ruleset history ({@code GET /enterprises/{enterprise}/rulesets/{ruleset_id}/history}).
      *
      * @param enterprise the enterprise
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
@@ -177,10 +177,10 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubPage<GitHubRulesetVersion> getEnterpriseRulesetHistory(
             final String enterprise, final long rulesetId, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-enterprise-ruleset-history", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, "request");
-        return pageList(GET_ENTERPRISE_RULESET_HISTORY, Map.of(), request, RULESET_VERSION_SPEC, enterprise, rulesetId);
+        return list(GET_ENTERPRISE_RULESET_HISTORY, Map.of(), request, RULESET_VERSION_SPEC, enterprise, rulesetId);
     }
 
     /**
@@ -188,8 +188,8 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/rulesets/{ruleset_id}/history/{version_id}}).
      *
      * @param enterprise the enterprise
-     * @param rulesetId the ruleset_id
-     * @param versionId the version_id
+     * @param rulesetId the ruleset id
+     * @param versionId the version id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
@@ -200,7 +200,7 @@ public final class GitHubEnterpriseAdminRulesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubRulesetVersionWithState> getEnterpriseRulesetVersion(
             final String enterprise, final long rulesetId, final long versionId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-enterprise-ruleset-version", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.find(
                 get(GET_ENTERPRISE_RULESET_VERSION, enterprise, rulesetId, versionId),

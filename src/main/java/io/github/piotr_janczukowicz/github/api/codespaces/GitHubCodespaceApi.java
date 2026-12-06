@@ -6,16 +6,17 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubCodespaceApi extends GitHubResourceApi {
     private static final String PARAM_CODESPACENAME = "codespaceName";
@@ -47,12 +48,12 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     private static final PathTemplate STOP_FOR_AUTHENTICATED_USER =
             PathTemplate.of("/user/codespaces/{codespace_name}/stop");
     private static final GitHubListSpec<GitHubCodespace> CODESPACES_PAGE_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubCodespacesPage.class,
             GitHubCodespacesPage::codespaces,
             GitHubCodespacesPage::totalCount);
     private static final GitHubListSpec<GitHubDevcontainer> DEVCONTAINERS_PAGE_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubDevcontainersPage.class,
             GitHubDevcontainersPage::devcontainers,
             GitHubDevcontainersPage::totalCount);
@@ -96,11 +97,11 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubCodespace> listInRepositoryForAuthenticatedUser(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/list-in-repository-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_IN_REPOSITORY_FOR_AUTHENTICATED_USE, Map.of(), request, CODESPACES_PAGE_SPEC, owner, repo);
+        return list(LIST_IN_REPOSITORY_FOR_AUTHENTICATED_USE, Map.of(), request, CODESPACES_PAGE_SPEC, owner, repo);
     }
 
     /**
@@ -119,9 +120,11 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespace createWithRepoForAuthenticatedUser(
-            final String owner, final String repo, final GitHubCreateWithRepoForAuthenticatedUserPayload payload)
+            final String owner,
+            final String repo,
+            final GitHubCreateCodespaceWithRepoForAuthenticatedUserPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/create-with-repo-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -167,12 +170,14 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubDevcontainer> listDevcontainersInRepositoryForAuthenticatedUser(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "codespaces/list-devcontainers-in-repository-for-authenticated-user",
+                GitHubFlavor.CLOUD,
+                GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
-                LIST_DEVCONTAINERS_IN_REPOSITORY_FOR_AUT, Map.of(), request, DEVCONTAINERS_PAGE_SPEC, owner, repo);
+        return list(LIST_DEVCONTAINERS_IN_REPOSITORY_FOR_AUT, Map.of(), request, DEVCONTAINERS_PAGE_SPEC, owner, repo);
     }
 
     /**
@@ -212,7 +217,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     public GitHubPreFlightWithRepoForAuthenticatedUserResponse preFlightWithRepoForAuthenticatedUser(
             final String owner, final String repo, final GitHubPreFlightWithRepoForAuthenticatedUserFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/pre-flight-with-repo-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
@@ -239,7 +244,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     public GitHubCodespacesPermissionsCheckForDevcontainer checkPermissionsForDevcontainer(
             final String owner, final String repo, final GitHubCheckPermissionsForDevcontainerFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/check-permissions-for-devcontainer", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
@@ -253,7 +258,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -268,9 +273,9 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
             final String owner,
             final String repo,
             final long pullNumber,
-            final GitHubCreateWithPrForAuthenticatedUserPayload payload)
+            final GitHubCreateCodespaceWithPrForAuthenticatedUserPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/create-with-pr-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -290,7 +295,8 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubCodespace> listForAuthenticatedUser() throws IOException {
-        return listForAuthenticatedUser(GitHubListForAuthenticatedUserFilter.empty(), GitHubPageRequest.byPage());
+        return listForAuthenticatedUser(
+                GitHubListCodespacesForAuthenticatedUserFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -306,7 +312,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubCodespace> listForAuthenticatedUser(final GitHubPageRequest request) throws IOException {
-        return listForAuthenticatedUser(GitHubListForAuthenticatedUserFilter.empty(), request);
+        return listForAuthenticatedUser(GitHubListCodespacesForAuthenticatedUserFilter.empty(), request);
     }
 
     /**
@@ -321,8 +327,8 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubPage<GitHubCodespace> listForAuthenticatedUser(final GitHubListForAuthenticatedUserFilter filter)
-            throws IOException {
+    public GitHubPage<GitHubCodespace> listForAuthenticatedUser(
+            final GitHubListCodespacesForAuthenticatedUserFilter filter) throws IOException {
         return listForAuthenticatedUser(filter, GitHubPageRequest.byPage());
     }
 
@@ -340,11 +346,12 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubCodespace> listForAuthenticatedUser(
-            final GitHubListForAuthenticatedUserFilter filter, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+            final GitHubListCodespacesForAuthenticatedUserFilter filter, final GitHubPageRequest request)
+            throws IOException {
+        requireFlavor("codespaces/list-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, CODESPACES_PAGE_SPEC);
+        return list(LIST_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, CODESPACES_PAGE_SPEC);
     }
 
     /**
@@ -359,9 +366,9 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public GitHubCodespace createForAuthenticatedUser(final GitHubCreateForAuthenticatedUserPayload payload)
+    public GitHubCodespace createForAuthenticatedUser(final GitHubCreateCodespaceForAuthenticatedUserPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/create-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(caller.json(post(LIST_FOR_AUTHENTICATED_USER), payload), GitHubCodespace.class);
     }
@@ -369,7 +376,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     /**
      * Get for authenticated user ({@code GET /user/codespaces/{codespace_name}}).
      *
-     * @param codespaceName the codespace_name
+     * @param codespaceName the codespace name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
@@ -379,7 +386,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubCodespace> getForAuthenticatedUser(final String codespaceName) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/get-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(codespaceName, PARAM_CODESPACENAME);
         return caller.find(get(GET_FOR_AUTHENTICATED_USER, codespaceName), GitHubCodespace.class);
     }
@@ -387,7 +394,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     /**
      * Update for authenticated user ({@code PATCH /user/codespaces/{codespace_name}}).
      *
-     * @param codespaceName the codespace_name
+     * @param codespaceName the codespace name
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
@@ -399,8 +406,9 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespace updateForAuthenticatedUser(
-            final String codespaceName, final GitHubUpdateForAuthenticatedUserPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+            final String codespaceName, final GitHubUpdateCodespaceForAuthenticatedUserPayload payload)
+            throws IOException {
+        requireFlavor("codespaces/update-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(codespaceName, PARAM_CODESPACENAME);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -410,7 +418,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     /**
      * Update for authenticated user ({@code PATCH /user/codespaces/{codespace_name}}).
      *
-     * @param codespaceName the codespace_name
+     * @param codespaceName the codespace name
      * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
@@ -420,7 +428,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespace updateForAuthenticatedUser(final String codespaceName) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/update-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(codespaceName, PARAM_CODESPACENAME);
         return caller.fetch(patch(GET_FOR_AUTHENTICATED_USER, codespaceName), GitHubCodespace.class);
     }
@@ -428,7 +436,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     /**
      * Delete for authenticated user ({@code DELETE /user/codespaces/{codespace_name}}).
      *
-     * @param codespaceName the codespace_name
+     * @param codespaceName the codespace name
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -437,7 +445,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteForAuthenticatedUser(final String codespaceName) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/delete-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(codespaceName, PARAM_CODESPACENAME);
         caller.send(delete(GET_FOR_AUTHENTICATED_USER, codespaceName));
     }
@@ -445,7 +453,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     /**
      * Export for authenticated user ({@code POST /user/codespaces/{codespace_name}/exports}).
      *
-     * @param codespaceName the codespace_name
+     * @param codespaceName the codespace name
      * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
@@ -455,7 +463,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespaceExportDetails exportForAuthenticatedUser(final String codespaceName) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/export-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(codespaceName, PARAM_CODESPACENAME);
         return caller.fetch(post(EXPORT_FOR_AUTHENTICATED_USER, codespaceName), GitHubCodespaceExportDetails.class);
     }
@@ -463,8 +471,8 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     /**
      * Get export details for authenticated user ({@code GET /user/codespaces/{codespace_name}/exports/{export_id}}).
      *
-     * @param codespaceName the codespace_name
-     * @param exportId the export_id
+     * @param codespaceName the codespace name
+     * @param exportId the export id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code codespaceName} or {@code exportId} is blank
      * @throws IOException if the transport fails
@@ -475,7 +483,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubCodespaceExportDetails> getExportDetailsForAuthenticatedUser(
             final String codespaceName, final String exportId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/get-export-details-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(codespaceName, PARAM_CODESPACENAME);
         requireNotBlank(exportId, "exportId");
         return caller.find(
@@ -486,7 +494,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     /**
      * Publish for authenticated user ({@code POST /user/codespaces/{codespace_name}/publish}).
      *
-     * @param codespaceName the codespace_name
+     * @param codespaceName the codespace name
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
@@ -498,8 +506,9 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespaceWithFullRepository publishForAuthenticatedUser(
-            final String codespaceName, final GitHubPublishForAuthenticatedUserPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+            final String codespaceName, final GitHubPublishCodespaceForAuthenticatedUserPayload payload)
+            throws IOException {
+        requireFlavor("codespaces/publish-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(codespaceName, PARAM_CODESPACENAME);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -510,7 +519,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     /**
      * Start for authenticated user ({@code POST /user/codespaces/{codespace_name}/start}).
      *
-     * @param codespaceName the codespace_name
+     * @param codespaceName the codespace name
      * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
@@ -520,7 +529,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespace startForAuthenticatedUser(final String codespaceName) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/start-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(codespaceName, PARAM_CODESPACENAME);
         return caller.fetch(post(START_FOR_AUTHENTICATED_USER, codespaceName), GitHubCodespace.class);
     }
@@ -528,7 +537,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
     /**
      * Stop for authenticated user ({@code POST /user/codespaces/{codespace_name}/stop}).
      *
-     * @param codespaceName the codespace_name
+     * @param codespaceName the codespace name
      * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
@@ -538,7 +547,7 @@ public final class GitHubCodespaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespace stopForAuthenticatedUser(final String codespaceName) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/stop-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(codespaceName, PARAM_CODESPACENAME);
         return caller.fetch(post(STOP_FOR_AUTHENTICATED_USER, codespaceName), GitHubCodespace.class);
     }

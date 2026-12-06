@@ -24,10 +24,6 @@ public sealed interface GitHubWebhookConfigInsecureSsl
         return new DecimalValue(value);
     }
 
-    static GitHubWebhookConfigInsecureSsl of(final long value) {
-        return new DecimalValue(BigDecimal.valueOf(value));
-    }
-
     record Text(@JsonValue String value) implements GitHubWebhookConfigInsecureSsl {
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
         public Text {

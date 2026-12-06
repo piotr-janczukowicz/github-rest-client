@@ -36,7 +36,7 @@ public final class GitHubRepositoriesIssueTypesApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubIssueType> listIssueTypes(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/list-issue-types", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         return caller.fetch(get(LIST_ISSUE_TYPES, owner, repo), ISSUE_TYPE_LIST_TYPE);

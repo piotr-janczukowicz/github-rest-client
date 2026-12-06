@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.entry;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -42,13 +44,16 @@ class GitHubDeploymentPayloadValueTest {
 
     @Test
     void constructor_shouldCopyFields_whenSourceChanges() {
+        final Map<String, Object> nested = new HashMap<>(Map.of("key", "value"));
         final Map<String, Object> source = new LinkedHashMap<>();
         source.put("key", null);
+        source.put("nested", nested);
         final GitHubDeploymentPayloadValue.Fields value = new GitHubDeploymentPayloadValue.Fields(source);
 
         source.clear();
+        nested.clear();
 
-        assertThat(value.fields()).containsExactly(entry("key", null));
+        assertThat(value.fields()).containsExactly(entry("key", null), entry("nested", Map.of("key", "value")));
     }
 
     @Test
@@ -63,5 +68,28 @@ class GitHubDeploymentPayloadValueTest {
         final GitHubDeploymentPayloadValueUnknown value = new GitHubDeploymentPayloadValueUnknown(true);
 
         assertThat((Boolean) value.value()).isTrue();
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubDeploymentPayloadValueUnknownHoldsAMap() {
+        final GitHubDeploymentPayloadValueUnknown unknown =
+                new GitHubDeploymentPayloadValueUnknown(Map.of("key", "secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubDeploymentPayloadValueUnknown[keys=[key]]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubDeploymentPayloadValueUnknownHoldsAList() {
+        final GitHubDeploymentPayloadValueUnknown unknown =
+                new GitHubDeploymentPayloadValueUnknown(List.of("secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubDeploymentPayloadValueUnknown[type=List]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubDeploymentPayloadValueUnknownHoldsAFlag() {
+        final GitHubDeploymentPayloadValueUnknown unknown = new GitHubDeploymentPayloadValueUnknown(true);
+
+        assertThat(unknown.toString()).isEqualTo("GitHubDeploymentPayloadValueUnknown[type=Boolean]");
     }
 }

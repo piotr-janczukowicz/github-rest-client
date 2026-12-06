@@ -4,14 +4,12 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubMinimalRepository(
         long id,
         String nodeId,
@@ -83,7 +81,7 @@ public record GitHubMinimalRepository(
         @Nullable GitHubPullRequestCreationPolicy pullRequestCreationPolicy,
         @Nullable Boolean archived,
         @Nullable Boolean disabled,
-        @Nullable String visibility,
+        @Nullable GitHubRepositoryVisibility visibility,
         @Nullable Instant pushedAt,
         @Nullable Instant createdAt,
         @Nullable Instant updatedAt,

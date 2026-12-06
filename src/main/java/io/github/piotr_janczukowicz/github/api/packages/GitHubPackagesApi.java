@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -122,15 +122,15 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PACKAGES_FOR_ORGANIZATION, filter.toQueryParameters(), request, PACKAGE_SPEC, org);
+        return list(LIST_PACKAGES_FOR_ORGANIZATION, filter.toQueryParameters(), request, PACKAGE_SPEC, org);
     }
 
     /**
      * Get package for organization ({@code GET /orgs/{org}/packages/{package_type}/{package_name}}).
      *
      * @param org the org
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
@@ -150,8 +150,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Delete package for org ({@code DELETE /orgs/{org}/packages/{package_type}/{package_name}}).
      *
      * @param org the org
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -169,8 +169,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Restore package for org ({@code POST /orgs/{org}/packages/{package_type}/{package_name}/restore}).
      *
      * @param org the org
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -185,8 +185,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Restore package for org ({@code POST /orgs/{org}/packages/{package_type}/{package_name}/restore}).
      *
      * @param org the org
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @param filter the optional query parameters
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} or {@code filter} is {@code null}
@@ -212,8 +212,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * /orgs/{org}/packages/{package_type}/{package_name}/versions}).
      *
      * @param org the org
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
@@ -231,8 +231,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * /orgs/{org}/packages/{package_type}/{package_name}/versions}).
      *
      * @param org the org
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
@@ -255,8 +255,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * /orgs/{org}/packages/{package_type}/{package_name}/versions}).
      *
      * @param org the org
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
@@ -279,8 +279,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * /orgs/{org}/packages/{package_type}/{package_name}/versions}).
      *
      * @param org the org
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -301,7 +301,7 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
         requireNotBlank(packageName, PARAM_PACKAGENAME);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 GET_ALL_PACKAGE_VERSIONS_FOR_PACKAGE_OWN,
                 filter.toQueryParameters(),
                 request,
@@ -316,9 +316,9 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * /orgs/{org}/packages/{package_type}/{package_name}/versions/{package_version_id}}).
      *
      * @param org the org
-     * @param packageType the package_type
-     * @param packageName the package_name
-     * @param packageVersionId the package_version_id
+     * @param packageType the package type
+     * @param packageName the package name
+     * @param packageVersionId the package version id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
@@ -344,9 +344,9 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * /orgs/{org}/packages/{package_type}/{package_name}/versions/{package_version_id}}).
      *
      * @param org the org
-     * @param packageType the package_type
-     * @param packageName the package_name
-     * @param packageVersionId the package_version_id
+     * @param packageType the package type
+     * @param packageName the package name
+     * @param packageVersionId the package version id
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -370,9 +370,9 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * /orgs/{org}/packages/{package_type}/{package_name}/versions/{package_version_id}/restore}).
      *
      * @param org the org
-     * @param packageType the package_type
-     * @param packageName the package_name
-     * @param packageVersionId the package_version_id
+     * @param packageType the package type
+     * @param packageName the package name
+     * @param packageVersionId the package version id
      * @throws IllegalArgumentException if {@code org} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -429,14 +429,14 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
             final GitHubListPackagesFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PACKAGES_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, PACKAGE_SPEC);
+        return list(LIST_PACKAGES_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, PACKAGE_SPEC);
     }
 
     /**
      * Get package for authenticated user ({@code GET /user/packages/{package_type}/{package_name}}).
      *
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
@@ -454,8 +454,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
     /**
      * Delete package for authenticated user ({@code DELETE /user/packages/{package_type}/{package_name}}).
      *
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @throws IllegalArgumentException if {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -471,8 +471,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
     /**
      * Restore package for authenticated user ({@code POST /user/packages/{package_type}/{package_name}/restore}).
      *
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @throws IllegalArgumentException if {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -486,8 +486,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
     /**
      * Restore package for authenticated user ({@code POST /user/packages/{package_type}/{package_name}/restore}).
      *
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @param filter the optional query parameters
      * @throws IllegalArgumentException if {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} or {@code filter} is {@code null}
@@ -508,8 +508,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Get all package versions for package owned by authenticated user ({@code GET
      * /user/packages/{package_type}/{package_name}/versions}).
      *
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
@@ -526,8 +526,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Get all package versions for package owned by authenticated user ({@code GET
      * /user/packages/{package_type}/{package_name}/versions}).
      *
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code packageName} is blank
@@ -546,8 +546,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Get all package versions for package owned by authenticated user ({@code GET
      * /user/packages/{package_type}/{package_name}/versions}).
      *
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code packageName} is blank
@@ -566,8 +566,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Get all package versions for package owned by authenticated user ({@code GET
      * /user/packages/{package_type}/{package_name}/versions}).
      *
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -586,7 +586,7 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
         requireNotBlank(packageName, PARAM_PACKAGENAME);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 GET_ALL_PACKAGE_VERSIONS_FOR_PACKAGE_O_2,
                 filter.toQueryParameters(),
                 request,
@@ -599,9 +599,9 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Get package version for authenticated user ({@code GET
      * /user/packages/{package_type}/{package_name}/versions/{package_version_id}}).
      *
-     * @param packageType the package_type
-     * @param packageName the package_name
-     * @param packageVersionId the package_version_id
+     * @param packageType the package type
+     * @param packageName the package name
+     * @param packageVersionId the package version id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
@@ -622,9 +622,9 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Delete package version for authenticated user ({@code DELETE
      * /user/packages/{package_type}/{package_name}/versions/{package_version_id}}).
      *
-     * @param packageType the package_type
-     * @param packageName the package_name
-     * @param packageVersionId the package_version_id
+     * @param packageType the package type
+     * @param packageName the package name
+     * @param packageVersionId the package version id
      * @throws IllegalArgumentException if {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -643,9 +643,9 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Restore package version for authenticated user ({@code POST
      * /user/packages/{package_type}/{package_name}/versions/{package_version_id}/restore}).
      *
-     * @param packageType the package_type
-     * @param packageName the package_name
-     * @param packageVersionId the package_version_id
+     * @param packageType the package type
+     * @param packageName the package name
+     * @param packageVersionId the package version id
      * @throws IllegalArgumentException if {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -707,15 +707,15 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PACKAGES_FOR_USER, filter.toQueryParameters(), request, PACKAGE_SPEC, username);
+        return list(LIST_PACKAGES_FOR_USER, filter.toQueryParameters(), request, PACKAGE_SPEC, username);
     }
 
     /**
      * Get package for user ({@code GET /users/{username}/packages/{package_type}/{package_name}}).
      *
      * @param username the username
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
@@ -734,8 +734,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Delete package for user ({@code DELETE /users/{username}/packages/{package_type}/{package_name}}).
      *
      * @param username the username
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -753,8 +753,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Restore package for user ({@code POST /users/{username}/packages/{package_type}/{package_name}/restore}).
      *
      * @param username the username
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -769,8 +769,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * Restore package for user ({@code POST /users/{username}/packages/{package_type}/{package_name}/restore}).
      *
      * @param username the username
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @param filter the optional query parameters
      * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} or {@code filter} is {@code null}
@@ -796,8 +796,8 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * /users/{username}/packages/{package_type}/{package_name}/versions}).
      *
      * @param username the username
-     * @param packageType the package_type
-     * @param packageName the package_name
+     * @param packageType the package type
+     * @param packageName the package name
      * @return the items
      * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
@@ -819,9 +819,9 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * /users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}}).
      *
      * @param username the username
-     * @param packageType the package_type
-     * @param packageName the package_name
-     * @param packageVersionId the package_version_id
+     * @param packageType the package type
+     * @param packageName the package name
+     * @param packageVersionId the package version id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
@@ -847,9 +847,9 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * /users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}}).
      *
      * @param username the username
-     * @param packageType the package_type
-     * @param packageName the package_name
-     * @param packageVersionId the package_version_id
+     * @param packageType the package type
+     * @param packageName the package name
+     * @param packageVersionId the package version id
      * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails
@@ -872,9 +872,9 @@ public final class GitHubPackagesApi extends GitHubResourceApi {
      * /users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}/restore}).
      *
      * @param username the username
-     * @param packageType the package_type
-     * @param packageName the package_name
-     * @param packageVersionId the package_version_id
+     * @param packageType the package type
+     * @param packageName the package name
+     * @param packageVersionId the package version id
      * @throws IllegalArgumentException if {@code username} or {@code packageName} is blank
      * @throws NullPointerException if {@code packageType} is {@code null}
      * @throws IOException if the transport fails

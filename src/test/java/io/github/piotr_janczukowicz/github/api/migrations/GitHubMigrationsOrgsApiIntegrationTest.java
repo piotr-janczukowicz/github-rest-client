@@ -67,14 +67,14 @@ class GitHubMigrationsOrgsApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubMigration.class, "migration.json")));
 
         final GitHubMigration result =
-                call(api -> api.startForOrg("org", MigrationsCatalogFixtures.startForOrgPayload()));
+                call(api -> api.startForOrg("org", MigrationsCatalogFixtures.startMigrationForOrgPayload()));
 
         assertThat(result).isEqualTo(MigrationsCatalogFixtures.migration());
         HTTP.verifyRequested(POST, "/orgs/org/migrations");
         HTTP.verifyBody(
                 POST,
                 "/orgs/org/migrations",
-                GitHubApiStubSupport.json(MigrationsCatalogFixtures.startForOrgPayload()));
+                GitHubApiStubSupport.json(MigrationsCatalogFixtures.startMigrationForOrgPayload()));
         HTTP.verifyHeader(POST, "/orgs/org/migrations", "Content-Type", "application/json");
     }
 
@@ -82,7 +82,7 @@ class GitHubMigrationsOrgsApiIntegrationTest {
     void startForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/orgs/org/migrations", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubMigrationsOrgsApi, Object> request =
-                api -> api.startForOrg("org", MigrationsCatalogFixtures.startForOrgPayload());
+                api -> api.startForOrg("org", MigrationsCatalogFixtures.startMigrationForOrgPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 

@@ -78,7 +78,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.CLOUD)
     public GitHubBillingAiCreditUsageReportOrg getGithubBillingAiCreditUsageReportOrg(
             final String org, final GitHubGetGithubBillingAiCreditUsageReportOrgFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/get-github-billing-ai-credit-usage-report-org", GitHubFlavor.CLOUD);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -121,7 +121,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     public GitHubBillingPremiumRequestUsageReportOrg getGithubBillingPremiumRequestUsageReportOrg(
             final String org, final GitHubGetGithubBillingPremiumRequestUsageReportOrgFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/get-github-billing-premium-request-usage-report-org", GitHubFlavor.CLOUD);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -159,7 +159,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.CLOUD)
     public GitHubBillingUsageReport getGithubBillingUsageReportOrg(
             final String org, final GitHubGetGithubBillingUsageReportOrgFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/get-github-billing-usage-report-org", GitHubFlavor.CLOUD);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -198,7 +198,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.CLOUD)
     public GitHubBillingUsageSummaryReportOrg getGithubBillingUsageSummaryReportOrg(
             final String org, final GitHubGetGithubBillingUsageSummaryReportOrgFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/get-github-billing-usage-summary-report-org", GitHubFlavor.CLOUD);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -239,7 +239,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     public GitHubBillingAiCreditUsageReportUser getGithubBillingAiCreditUsageReportUser(
             final String username, final GitHubGetGithubBillingAiCreditUsageReportUserFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/get-github-billing-ai-credit-usage-report-user", GitHubFlavor.CLOUD);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -282,7 +282,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     public GitHubBillingPremiumRequestUsageReportUser getGithubBillingPremiumRequestUsageReportUser(
             final String username, final GitHubGetGithubBillingPremiumRequestUsageReportUserFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/get-github-billing-premium-request-usage-report-user", GitHubFlavor.CLOUD);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -320,7 +320,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.CLOUD)
     public GitHubBillingUsageReportUser getGithubBillingUsageReportUser(
             final String username, final GitHubGetGithubBillingUsageReportUserFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/get-github-billing-usage-report-user", GitHubFlavor.CLOUD);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -360,7 +360,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.CLOUD)
     public GitHubBillingUsageSummaryReportUser getGithubBillingUsageSummaryReportUser(
             final String username, final GitHubGetGithubBillingUsageSummaryReportUserFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD);
+        requireFlavor("billing/get-github-billing-usage-summary-report-user", GitHubFlavor.CLOUD);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -403,7 +403,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     public GitHubBillingAiCreditUsageReportGhe getGithubBillingAiCreditUsageReportGhe(
             final String enterprise, final GitHubGetGithubBillingAiCreditUsageReportGheFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/get-github-billing-ai-credit-usage-report-ghe", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -446,7 +446,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     public GitHubBillingPremiumRequestUsageReportGhe getGithubBillingPremiumRequestUsageReportGhe(
             final String enterprise, final GitHubGetGithubBillingPremiumRequestUsageReportGheFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/get-github-billing-premium-request-usage-report-ghe", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -484,7 +484,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubBillingUsageReport getGithubBillingUsageReportGhe(
             final String enterprise, final GitHubGetGithubBillingUsageReportGheFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/get-github-billing-usage-report-ghe", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -527,7 +527,7 @@ public final class GitHubBillingUsageApi extends GitHubResourceApi {
     public GitHubBillingUsageSummaryReportGhe getGithubBillingUsageSummaryReportGhe(
             final String enterprise, final GitHubGetGithubBillingUsageSummaryReportGheFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/get-github-billing-usage-summary-report-ghe", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(

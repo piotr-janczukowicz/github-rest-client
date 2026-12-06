@@ -9,12 +9,12 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubListWebhookDeliverie
 import io.github.piotr_janczukowicz.github.api.common.GitHubUpdateWebhookConfigForRepoPayload;
 import io.github.piotr_janczukowicz.github.api.common.GitHubWebhookConfig;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
     private static final String PARAM_OWNER = "owner";
@@ -45,7 +46,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
             JsonTypes.listOf(GitHubHookDeliveryItem.class);
     private static final GitHubListSpec<GitHubHook> HOOK_SPEC = GitHubListSpec.pages(HOOK_LIST_TYPE);
     private static final GitHubListSpec<GitHubHookDeliveryItem> HOOK_DELIVERY_ITEM_DELIVERY_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.DELIVERY_CURSOR, HOOK_DELIVERY_ITEM_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.DELIVERY_CURSOR), HOOK_DELIVERY_ITEM_LIST_TYPE);
 
     public GitHubRepositoriesWebhooksApi(final GitHubCaller caller) {
         super(caller);
@@ -82,7 +83,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(LIST_WEBHOOKS, Map.of(), request, HOOK_SPEC, owner, repo);
+        return list(LIST_WEBHOOKS, Map.of(), request, HOOK_SPEC, owner, repo);
     }
 
     /**
@@ -126,7 +127,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -144,7 +145,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -166,7 +167,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -182,7 +183,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -200,7 +201,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -227,7 +228,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -245,7 +246,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -262,7 +263,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -281,7 +282,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -300,7 +301,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -320,7 +321,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_WEBHOOK_DELIVERIES,
                 filter.toQueryParameters(),
                 request,
@@ -335,8 +336,8 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
-     * @param deliveryId the delivery_id
+     * @param hookId the hook id
+     * @param deliveryId the delivery id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -355,8 +356,8 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
-     * @param deliveryId the delivery_id
+     * @param hookId the hook id
+     * @param deliveryId the delivery id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -373,7 +374,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -389,7 +390,7 @@ public final class GitHubRepositoriesWebhooksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

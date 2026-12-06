@@ -8,7 +8,9 @@ import java.util.List;
 
 public final class CampaignsCatalogFixtures {
 
-    private CampaignsCatalogFixtures() {}
+    private CampaignsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCampaignSummary campaignSummary() {
         return GitHubCampaignSummaryBuilder.builder()

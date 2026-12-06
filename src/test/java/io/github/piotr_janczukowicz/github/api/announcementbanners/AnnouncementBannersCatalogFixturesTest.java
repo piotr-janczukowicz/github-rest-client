@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class AnnouncementBannersCatalogFixturesTest {
 
     @Test
-    void announcementBanner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAnnouncementBannerIsCopied() {
         final GitHubAnnouncementBanner fixture = AnnouncementBannersCatalogFixtures.announcementBanner();
 
         assertThat(GitHubAnnouncementBannerBuilder.builder(fixture).build()).isEqualTo(fixture);

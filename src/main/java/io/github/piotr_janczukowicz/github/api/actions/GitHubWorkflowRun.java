@@ -3,7 +3,8 @@ package io.github.piotr_janczukowicz.github.api.actions;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCheckSuiteConclusion;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCheckSuiteStatus;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestMinimal;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleCommit;
@@ -13,7 +14,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubWorkflowRun(
         long id,
         @Nullable String name,
@@ -27,8 +27,8 @@ public record GitHubWorkflowRun(
         @Nullable Integer runAttempt,
         @Nullable List<GitHubReferencedWorkflow> referencedWorkflows,
         String event,
-        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String status,
-        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String conclusion,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubCheckSuiteStatus status,
+        @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubCheckSuiteConclusion conclusion,
         long workflowId,
         String url,
         String htmlUrl,

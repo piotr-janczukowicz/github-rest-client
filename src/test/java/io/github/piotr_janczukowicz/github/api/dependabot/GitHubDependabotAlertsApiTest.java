@@ -166,7 +166,7 @@ class GitHubDependabotAlertsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -301,7 +301,7 @@ class GitHubDependabotAlertsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -339,7 +339,7 @@ class GitHubDependabotAlertsApiTest {
                         200, "[" + FileUtils.readString(GitHubDependabotAlert.class, "dependabot-alert.json") + "]"));
 
         final GitHubPage<GitHubDependabotAlert> page =
-                api().listAlertsForRepo("owner", "repo", DependabotCatalogFixtures.listAlertsForRepoFilter());
+                api().listAlertsForRepo("owner", "repo", DependabotCatalogFixtures.listDependabotAlertsForRepoFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -377,7 +377,7 @@ class GitHubDependabotAlertsApiTest {
         final GitHubPage<GitHubDependabotAlert> page = api().listAlertsForRepo(
                         "owner",
                         "repo",
-                        DependabotCatalogFixtures.listAlertsForRepoFilter(),
+                        DependabotCatalogFixtures.listDependabotAlertsForRepoFilter(),
                         GitHubCursorRequest.after("c"));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
@@ -394,8 +394,8 @@ class GitHubDependabotAlertsApiTest {
     void listAlertsForRepo_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubDependabotAlertsApi api = api();
 
-        final Throwable thrown =
-                catchThrowable(() -> api.listAlertsForRepo("owner", "repo", (GitHubListAlertsForRepoFilter) null));
+        final Throwable thrown = catchThrowable(
+                () -> api.listAlertsForRepo("owner", "repo", (GitHubListDependabotAlertsForRepoFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -420,7 +420,7 @@ class GitHubDependabotAlertsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

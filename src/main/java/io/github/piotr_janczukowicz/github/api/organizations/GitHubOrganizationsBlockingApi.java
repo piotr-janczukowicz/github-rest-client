@@ -7,9 +7,9 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -65,10 +65,10 @@ public final class GitHubOrganizationsBlockingApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubSimpleUser> listBlockedUsers(final String org, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-blocked-users", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, "request");
-        return pageList(LIST_BLOCKED_USERS, Map.of(), request, SIMPLE_USER_SPEC, org);
+        return list(LIST_BLOCKED_USERS, Map.of(), request, SIMPLE_USER_SPEC, org);
     }
 
     /**
@@ -85,7 +85,7 @@ public final class GitHubOrganizationsBlockingApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public boolean checkBlockedUser(final String org, final String username) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/check-blocked-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(username, PARAM_USERNAME);
         return caller.exists(get(CHECK_BLOCKED_USER, org, username));
@@ -104,7 +104,7 @@ public final class GitHubOrganizationsBlockingApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void blockUser(final String org, final String username) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/block-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(username, PARAM_USERNAME);
         caller.send(put(CHECK_BLOCKED_USER, org, username));
@@ -123,7 +123,7 @@ public final class GitHubOrganizationsBlockingApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void unblockUser(final String org, final String username) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/unblock-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(username, PARAM_USERNAME);
         caller.send(delete(CHECK_BLOCKED_USER, org, username));

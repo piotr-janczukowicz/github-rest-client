@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -97,7 +97,7 @@ public final class GitHubOrganizationsOutsideCollaboratorsApi extends GitHubReso
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_OUTSIDE_COLLABORATORS, filter.toQueryParameters(), request, SIMPLE_USER_SPEC, org);
+        return list(LIST_OUTSIDE_COLLABORATORS, filter.toQueryParameters(), request, SIMPLE_USER_SPEC, org);
     }
 
     /**

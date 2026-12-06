@@ -16,7 +16,7 @@ class GitHubPutAgentMergeEnrollmentResponseTest {
 
     private static GitHubPutAgentMergeEnrollmentResponseBuilder valid() {
         return GitHubPutAgentMergeEnrollmentResponseBuilder.builder(
-                PullrequestsCatalogFixtures.putAgentMergeEnrollmentResponse());
+                PullRequestsCatalogFixtures.putAgentMergeEnrollmentResponse());
     }
 
     private static Stream<Arguments> requiredComponents() {
@@ -40,7 +40,7 @@ class GitHubPutAgentMergeEnrollmentResponseTest {
     void constructor_shouldRefuse_whenAllowedActionsHasTooFewItems() {
         final GitHubPutAgentMergeEnrollmentResponseBuilder builder =
                 GitHubPutAgentMergeEnrollmentResponseBuilder.builder(
-                                PullrequestsCatalogFixtures.putAgentMergeEnrollmentResponse())
+                                PullRequestsCatalogFixtures.putAgentMergeEnrollmentResponse())
                         .allowedActions(List.of());
 
         final Throwable thrown = catchThrowable(builder::build);

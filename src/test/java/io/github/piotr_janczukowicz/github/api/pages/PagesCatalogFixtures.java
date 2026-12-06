@@ -7,7 +7,9 @@ import java.util.List;
 
 public final class PagesCatalogFixtures {
 
-    private PagesCatalogFixtures() {}
+    private PagesCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCreatePagesDeploymentPayload createPagesDeploymentPayload() {
         return GitHubCreatePagesDeploymentPayloadBuilder.builder()
@@ -132,7 +134,7 @@ public final class PagesCatalogFixtures {
                 .htmlUrl("https://example.com")
                 .buildType(GitHubPagesBuildType.LEGACY)
                 .source(pagesSource())
-                .sitePublic(true)
+                .isPublic(true)
                 .httpsCertificate(pagesHttpsCertificate())
                 .httpsEnforced(true)
                 .build();

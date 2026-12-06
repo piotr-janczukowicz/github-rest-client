@@ -9,7 +9,9 @@ import java.util.Map;
 
 public final class CopilotCatalogFixtures {
 
-    private CopilotCatalogFixtures() {}
+    private CopilotCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAddCopilotSeatsForEnterpriseTeamsPayload addCopilotSeatsForEnterpriseTeamsPayload() {
         return GitHubAddCopilotSeatsForEnterpriseTeamsPayloadBuilder.builder()

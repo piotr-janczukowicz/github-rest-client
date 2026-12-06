@@ -28,8 +28,8 @@ public final class GitHubCredentialsApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public void revoke(final GitHubRevokePayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+    public void revoke(final GitHubRevokeCredentialsPayload payload) throws IOException {
+        requireFlavor("credentials/revoke", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(payload, "payload");
         caller.send(caller.json(post(REVOKE), payload));
     }

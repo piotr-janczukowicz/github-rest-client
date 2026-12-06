@@ -2,7 +2,9 @@ package io.github.piotr_janczukowicz.github.api.gitignore;
 
 public final class GitignoreCatalogFixtures {
 
-    private GitignoreCatalogFixtures() {}
+    private GitignoreCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubGitignoreTemplate gitignoreTemplate() {
         return GitHubGitignoreTemplateBuilder.builder()

@@ -99,12 +99,14 @@ class GitHubIssueApiIntegrationTest {
                 "/repos/owner/repo/issues",
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubIssue.class, "issue.json")));
 
-        final GitHubIssue result = call(api -> api.create("owner", "repo", IssuesCatalogFixtures.createPayload()));
+        final GitHubIssue result = call(api -> api.create("owner", "repo", IssuesCatalogFixtures.createIssuePayload()));
 
         assertThat(result).isEqualTo(CommonCatalogFixtures.issue());
         HTTP.verifyRequested(POST, "/repos/owner/repo/issues");
         HTTP.verifyBody(
-                POST, "/repos/owner/repo/issues", GitHubApiStubSupport.json(IssuesCatalogFixtures.createPayload()));
+                POST,
+                "/repos/owner/repo/issues",
+                GitHubApiStubSupport.json(IssuesCatalogFixtures.createIssuePayload()));
         HTTP.verifyHeader(POST, "/repos/owner/repo/issues", "Content-Type", "application/json");
     }
 
@@ -112,7 +114,7 @@ class GitHubIssueApiIntegrationTest {
     void create_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/repos/owner/repo/issues", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubIssueApi, Object> request =
-                api -> api.create("owner", "repo", IssuesCatalogFixtures.createPayload());
+                api -> api.create("owner", "repo", IssuesCatalogFixtures.createIssuePayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -152,14 +154,14 @@ class GitHubIssueApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubIssueUpdate.class, "issue-update.json")));
 
         final GitHubIssueUpdate result =
-                call(api -> api.update("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.updatePayload()));
+                call(api -> api.update("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.updateIssuePayload()));
 
         assertThat(result).isEqualTo(IssuesCatalogFixtures.issueUpdate());
         HTTP.verifyRequested(PATCH, "/repos/owner/repo/issues/3000000000");
         HTTP.verifyBody(
                 PATCH,
                 "/repos/owner/repo/issues/3000000000",
-                GitHubApiStubSupport.json(IssuesCatalogFixtures.updatePayload()));
+                GitHubApiStubSupport.json(IssuesCatalogFixtures.updateIssuePayload()));
         HTTP.verifyHeader(PATCH, "/repos/owner/repo/issues/3000000000", "Content-Type", "application/json");
     }
 
@@ -167,7 +169,7 @@ class GitHubIssueApiIntegrationTest {
     void update_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PATCH, "/repos/owner/repo/issues/3000000000", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubIssueApi, Object> request =
-                api -> api.update("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.updatePayload());
+                api -> api.update("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.updateIssuePayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -204,13 +206,13 @@ class GitHubIssueApiIntegrationTest {
     void lock_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
         HTTP.stub(PUT, "/repos/owner/repo/issues/3000000000/lock", GitHubApiStubSupport.noContent());
 
-        run(api -> api.lock("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.lockPayload()));
+        run(api -> api.lock("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.lockIssuePayload()));
 
         HTTP.verifyRequested(PUT, "/repos/owner/repo/issues/3000000000/lock");
         HTTP.verifyBody(
                 PUT,
                 "/repos/owner/repo/issues/3000000000/lock",
-                GitHubApiStubSupport.json(IssuesCatalogFixtures.lockPayload()));
+                GitHubApiStubSupport.json(IssuesCatalogFixtures.lockIssuePayload()));
         HTTP.verifyHeader(PUT, "/repos/owner/repo/issues/3000000000/lock", "Content-Type", "application/json");
     }
 
@@ -218,7 +220,7 @@ class GitHubIssueApiIntegrationTest {
     void lock_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PUT, "/repos/owner/repo/issues/3000000000/lock", GitHubApiStubSupport.notFound());
         final IoConsumer<GitHubIssueApi> request =
-                api -> api.lock("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.lockPayload());
+                api -> api.lock("owner", "repo", 3_000_000_000L, IssuesCatalogFixtures.lockIssuePayload());
 
         final Throwable thrown = catchThrowable(() -> run(request));
 

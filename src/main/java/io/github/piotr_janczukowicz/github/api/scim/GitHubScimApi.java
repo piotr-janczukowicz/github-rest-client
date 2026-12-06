@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.http.HttpHeaders;
@@ -103,7 +103,7 @@ public final class GitHubScimApi extends GitHubResourceApi {
     public GitHubPage<GitHubScimUser> listProvisionedIdentities(
             final String org, final GitHubListProvisionedIdentitiesFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("scim/list-provisioned-identities", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
@@ -131,7 +131,7 @@ public final class GitHubScimApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubScimUser provisionAndInviteUser(final String org, final GitHubProvisionAndInviteUserPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("scim/provision-and-invite-user", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -145,7 +145,7 @@ public final class GitHubScimApi extends GitHubResourceApi {
      * Get provisioning information for user ({@code GET /scim/v2/organizations/{org}/Users/{scim_user_id}}).
      *
      * @param org the org
-     * @param scimUserId the scim_user_id
+     * @param scimUserId the scim user id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code scimUserId} is blank
      * @throws IOException if the transport fails
@@ -155,7 +155,7 @@ public final class GitHubScimApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubScimUser> getProvisioningInformationForUser(final String org, final String scimUserId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("scim/get-provisioning-information-for-user", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(scimUserId, PARAM_SCIMUSERID);
         return caller.find(
@@ -168,7 +168,7 @@ public final class GitHubScimApi extends GitHubResourceApi {
      * Set information for provisioned user ({@code PUT /scim/v2/organizations/{org}/Users/{scim_user_id}}).
      *
      * @param org the org
-     * @param scimUserId the scim_user_id
+     * @param scimUserId the scim user id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code scimUserId} is blank
@@ -182,7 +182,7 @@ public final class GitHubScimApi extends GitHubResourceApi {
     public GitHubScimUser setInformationForProvisionedUser(
             final String org, final String scimUserId, final GitHubSetInformationForProvisionedUserPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("scim/set-information-for-provisioned-user", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(scimUserId, PARAM_SCIMUSERID);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -198,7 +198,7 @@ public final class GitHubScimApi extends GitHubResourceApi {
      * Update attribute for user ({@code PATCH /scim/v2/organizations/{org}/Users/{scim_user_id}}).
      *
      * @param org the org
-     * @param scimUserId the scim_user_id
+     * @param scimUserId the scim user id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code scimUserId} is blank
@@ -211,7 +211,7 @@ public final class GitHubScimApi extends GitHubResourceApi {
     public GitHubScimUser updateAttributeForUser(
             final String org, final String scimUserId, final GitHubUpdateAttributeForUserPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("scim/update-attribute-for-user", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(scimUserId, PARAM_SCIMUSERID);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -227,7 +227,7 @@ public final class GitHubScimApi extends GitHubResourceApi {
      * Delete user from org ({@code DELETE /scim/v2/organizations/{org}/Users/{scim_user_id}}).
      *
      * @param org the org
-     * @param scimUserId the scim_user_id
+     * @param scimUserId the scim user id
      * @throws IllegalArgumentException if {@code org} or {@code scimUserId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -235,7 +235,7 @@ public final class GitHubScimApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHEC)
     public void deleteUserFromOrg(final String org, final String scimUserId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("scim/delete-user-from-org", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(scimUserId, PARAM_SCIMUSERID);
         caller.send(delete(GET_PROVISIONING_INFORMATION_FOR_USER, org, scimUserId)

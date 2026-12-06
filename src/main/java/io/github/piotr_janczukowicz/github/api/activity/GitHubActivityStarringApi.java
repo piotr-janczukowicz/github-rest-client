@@ -8,9 +8,9 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubRepository;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.http.HttpHeaders;
@@ -91,7 +91,7 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_STARGAZERS_FOR_REPO, Map.of(), request, SIMPLE_USER_SPEC, owner, repo);
+        return list(LIST_STARGAZERS_FOR_REPO, Map.of(), request, SIMPLE_USER_SPEC, owner, repo);
     }
 
     /**
@@ -151,7 +151,7 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubGetStargazerCountForRepoResponse getStargazerCountForRepo(final String owner, final String repo)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("activity/get-stargazer-count-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(
@@ -193,11 +193,11 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubStargazerHistory> getStargazerHistoryForRepo(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("activity/get-stargazer-history-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(GET_STARGAZER_HISTORY_FOR_REPO, Map.of(), request, STARGAZER_HISTORY_SPEC, owner, repo);
+        return list(GET_STARGAZER_HISTORY_FOR_REPO, Map.of(), request, STARGAZER_HISTORY_SPEC, owner, repo);
     }
 
     /**
@@ -255,7 +255,7 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
             throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_REPOS_STARRED_BY_AUTHENTICATED_USER, filter.toQueryParameters(), request, REPOSITORY_SPEC);
+        return list(LIST_REPOS_STARRED_BY_AUTHENTICATED_USER, filter.toQueryParameters(), request, REPOSITORY_SPEC);
     }
 
     /**
@@ -431,7 +431,7 @@ public final class GitHubActivityStarringApi extends GitHubResourceApi {
         requireNotBlank(username, "username");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_REPOS_STARRED_BY_USER, filter.toQueryParameters(), request, REPOSITORY_SPEC, username);
+        return list(LIST_REPOS_STARRED_BY_USER, filter.toQueryParameters(), request, REPOSITORY_SPEC, username);
     }
 
     /**

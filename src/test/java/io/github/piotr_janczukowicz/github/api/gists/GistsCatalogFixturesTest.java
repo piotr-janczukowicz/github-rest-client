@@ -9,121 +9,121 @@ import org.junit.jupiter.api.Test;
 class GistsCatalogFixturesTest {
 
     @Test
-    void createCommentPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCommentPayloadIsCopied() {
         final GitHubCreateCommentPayload fixture = GistsCatalogFixtures.createCommentPayload();
 
         assertThat(GitHubCreateCommentPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createGistFile_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateGistFileIsCopied() {
         final GitHubCreateGistFile fixture = GistsCatalogFixtures.createGistFile();
 
         assertThat(GitHubCreateGistFileBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createPayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreatePayload fixture = GistsCatalogFixtures.createPayload();
+    void builder_shouldEqualTheFixture_whenCreateGistPayloadIsCopied() {
+        final GitHubCreateGistPayload fixture = GistsCatalogFixtures.createGistPayload();
 
-        assertThat(GitHubCreatePayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubCreateGistPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void gistComment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGistCommentIsCopied() {
         final GitHubGistComment fixture = GistsCatalogFixtures.gistComment();
 
         assertThat(GitHubGistCommentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void gistCommit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGistCommitIsCopied() {
         final GitHubGistCommit fixture = GistsCatalogFixtures.gistCommit();
 
         assertThat(GitHubGistCommitBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void gistCommitChangeStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGistCommitChangeStatusIsCopied() {
         final GitHubGistCommitChangeStatus fixture = GistsCatalogFixtures.gistCommitChangeStatus();
 
         assertThat(GitHubGistCommitChangeStatusBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void gistSimple_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGistSimpleIsCopied() {
         final GitHubGistSimple fixture = GistsCatalogFixtures.gistSimple();
 
         assertThat(GitHubGistSimpleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void gistSimpleFile_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGistSimpleFileIsCopied() {
         final GitHubGistSimpleFile fixture = GistsCatalogFixtures.gistSimpleFile();
 
         assertThat(GitHubGistSimpleFileBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void gistSimpleForkOf_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGistSimpleForkOfIsCopied() {
         final GitHubGistSimpleForkOf fixture = GistsCatalogFixtures.gistSimpleForkOf();
 
         assertThat(GitHubGistSimpleForkOfBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void gistSimpleForkOfFile_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGistSimpleForkOfFileIsCopied() {
         final GitHubGistSimpleForkOfFile fixture = GistsCatalogFixtures.gistSimpleForkOfFile();
 
         assertThat(GitHubGistSimpleForkOfFileBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListFilter fixture = GistsCatalogFixtures.listFilter();
+    void builder_shouldEqualTheFixture_whenListGistsFilterIsCopied() {
+        final GitHubListGistsFilter fixture = GistsCatalogFixtures.listGistsFilter();
 
-        assertThat(GitHubListFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubListGistsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listForUserFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListForUserFilter fixture = GistsCatalogFixtures.listForUserFilter();
+    void builder_shouldEqualTheFixture_whenListGistsForUserFilterIsCopied() {
+        final GitHubListGistsForUserFilter fixture = GistsCatalogFixtures.listGistsForUserFilter();
 
-        assertThat(GitHubListForUserFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubListGistsForUserFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listPublicFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListPublicFilter fixture = GistsCatalogFixtures.listPublicFilter();
+    void builder_shouldEqualTheFixture_whenListPublicGistsFilterIsCopied() {
+        final GitHubListPublicGistsFilter fixture = GistsCatalogFixtures.listPublicGistsFilter();
 
-        assertThat(GitHubListPublicFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubListPublicGistsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listStarredFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListStarredFilterIsCopied() {
         final GitHubListStarredFilter fixture = GistsCatalogFixtures.listStarredFilter();
 
         assertThat(GitHubListStarredFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateCommentPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCommentPayloadIsCopied() {
         final GitHubUpdateCommentPayload fixture = GistsCatalogFixtures.updateCommentPayload();
 
         assertThat(GitHubUpdateCommentPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateGistFile_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateGistFileIsCopied() {
         final GitHubUpdateGistFile fixture = GistsCatalogFixtures.updateGistFile();
 
         assertThat(GitHubUpdateGistFileBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updatePayload_shouldEqualItsBuilderCopy() {
-        final GitHubUpdatePayload fixture = GistsCatalogFixtures.updatePayload();
+    void builder_shouldEqualTheFixture_whenUpdateGistPayloadIsCopied() {
+        final GitHubUpdateGistPayload fixture = GistsCatalogFixtures.updateGistPayload();
 
-        assertThat(GitHubUpdatePayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubUpdateGistPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 }

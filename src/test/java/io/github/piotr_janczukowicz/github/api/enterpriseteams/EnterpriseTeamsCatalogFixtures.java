@@ -6,7 +6,9 @@ import java.util.List;
 
 public final class EnterpriseTeamsCatalogFixtures {
 
-    private EnterpriseTeamsCatalogFixtures() {}
+    private EnterpriseTeamsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubBulkAddEnterpriseTeamMembershipsPayload bulkAddEnterpriseTeamMembershipsPayload() {
         return GitHubBulkAddEnterpriseTeamMembershipsPayloadBuilder.builder()

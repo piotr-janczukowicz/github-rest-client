@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class CodeSecurityCatalogFixturesTest {
 
     @Test
-    void attachConfigurationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAttachConfigurationPayloadIsCopied() {
         final GitHubAttachConfigurationPayload fixture = CodeSecurityCatalogFixtures.attachConfigurationPayload();
 
         assertThat(GitHubAttachConfigurationPayloadBuilder.builder(fixture).build())
@@ -17,7 +17,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void attachEnterpriseConfigurationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAttachEnterpriseConfigurationPayloadIsCopied() {
         final GitHubAttachEnterpriseConfigurationPayload fixture =
                 CodeSecurityCatalogFixtures.attachEnterpriseConfigurationPayload();
 
@@ -27,7 +27,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningDefaultSetupOptions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningDefaultSetupOptionsIsCopied() {
         final GitHubCodeScanningDefaultSetupOptions fixture =
                 CodeSecurityCatalogFixtures.codeScanningDefaultSetupOptions();
 
@@ -36,14 +36,14 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningOptions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningOptionsIsCopied() {
         final GitHubCodeScanningOptions fixture = CodeSecurityCatalogFixtures.codeScanningOptions();
 
         assertThat(GitHubCodeScanningOptionsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeSecurityConfiguration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeSecurityConfigurationIsCopied() {
         final GitHubCodeSecurityConfiguration fixture = CodeSecurityCatalogFixtures.codeSecurityConfiguration();
 
         assertThat(GitHubCodeSecurityConfigurationBuilder.builder(fixture).build())
@@ -51,7 +51,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void codeSecurityConfigurationCodeScanningDefaultSetupOptions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeSecurityConfigurationCodeScanningDefaultSetupOptionsIsCopied() {
         final GitHubCodeSecurityConfigurationCodeScanningDefaultSetupOptions fixture =
                 CodeSecurityCatalogFixtures.codeSecurityConfigurationCodeScanningDefaultSetupOptions();
 
@@ -61,7 +61,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void codeSecurityConfigurationCodeScanningOptions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeSecurityConfigurationCodeScanningOptionsIsCopied() {
         final GitHubCodeSecurityConfigurationCodeScanningOptions fixture =
                 CodeSecurityCatalogFixtures.codeSecurityConfigurationCodeScanningOptions();
 
@@ -71,7 +71,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void codeSecurityConfigurationForRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeSecurityConfigurationForRepositoryIsCopied() {
         final GitHubCodeSecurityConfigurationForRepository fixture =
                 CodeSecurityCatalogFixtures.codeSecurityConfigurationForRepository();
 
@@ -81,7 +81,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void codeSecurityConfigurationRepositories_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeSecurityConfigurationRepositoriesIsCopied() {
         final GitHubCodeSecurityConfigurationRepositories fixture =
                 CodeSecurityCatalogFixtures.codeSecurityConfigurationRepositories();
 
@@ -91,7 +91,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void codeSecurityDefaultConfiguration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeSecurityDefaultConfigurationIsCopied() {
         final GitHubCodeSecurityDefaultConfiguration fixture =
                 CodeSecurityCatalogFixtures.codeSecurityDefaultConfiguration();
 
@@ -101,7 +101,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void createConfigurationForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateConfigurationForEnterprisePayloadIsCopied() {
         final GitHubCreateConfigurationForEnterprisePayload fixture =
                 CodeSecurityCatalogFixtures.createConfigurationForEnterprisePayload();
 
@@ -111,7 +111,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void createConfigurationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateConfigurationPayloadIsCopied() {
         final GitHubCreateConfigurationPayload fixture = CodeSecurityCatalogFixtures.createConfigurationPayload();
 
         assertThat(GitHubCreateConfigurationPayloadBuilder.builder(fixture).build())
@@ -119,7 +119,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void dependencyGraphAutosubmitActionOptions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependencyGraphAutosubmitActionOptionsIsCopied() {
         final GitHubDependencyGraphAutosubmitActionOptions fixture =
                 CodeSecurityCatalogFixtures.dependencyGraphAutosubmitActionOptions();
 
@@ -129,7 +129,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void detachConfigurationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDetachConfigurationPayloadIsCopied() {
         final GitHubDetachConfigurationPayload fixture = CodeSecurityCatalogFixtures.detachConfigurationPayload();
 
         assertThat(GitHubDetachConfigurationPayloadBuilder.builder(fixture).build())
@@ -137,7 +137,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void getConfigurationsForOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetConfigurationsForOrgFilterIsCopied() {
         final GitHubGetConfigurationsForOrgFilter fixture = CodeSecurityCatalogFixtures.getConfigurationsForOrgFilter();
 
         assertThat(GitHubGetConfigurationsForOrgFilterBuilder.builder(fixture).build())
@@ -145,7 +145,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void getRepositoriesForConfigurationFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetRepositoriesForConfigurationFilterIsCopied() {
         final GitHubGetRepositoriesForConfigurationFilter fixture =
                 CodeSecurityCatalogFixtures.getRepositoriesForConfigurationFilter();
 
@@ -155,7 +155,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void getRepositoriesForEnterpriseConfigurationFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetRepositoriesForEnterpriseConfigurationFilterIsCopied() {
         final GitHubGetRepositoriesForEnterpriseConfigurationFilter fixture =
                 CodeSecurityCatalogFixtures.getRepositoriesForEnterpriseConfigurationFilter();
 
@@ -165,7 +165,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningDelegatedBypassOptions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningDelegatedBypassOptionsIsCopied() {
         final GitHubSecretScanningDelegatedBypassOptions fixture =
                 CodeSecurityCatalogFixtures.secretScanningDelegatedBypassOptions();
 
@@ -175,7 +175,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningDelegatedBypassOptionsInput_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningDelegatedBypassOptionsInputIsCopied() {
         final GitHubSecretScanningDelegatedBypassOptionsInput fixture =
                 CodeSecurityCatalogFixtures.secretScanningDelegatedBypassOptionsInput();
 
@@ -185,7 +185,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningDelegatedBypassReviewer_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningDelegatedBypassReviewerIsCopied() {
         final GitHubSecretScanningDelegatedBypassReviewer fixture =
                 CodeSecurityCatalogFixtures.secretScanningDelegatedBypassReviewer();
 
@@ -195,7 +195,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningDelegatedBypassReviewerInput_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningDelegatedBypassReviewerInputIsCopied() {
         final GitHubSecretScanningDelegatedBypassReviewerInput fixture =
                 CodeSecurityCatalogFixtures.secretScanningDelegatedBypassReviewerInput();
 
@@ -205,7 +205,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void setConfigurationAsDefaultForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetConfigurationAsDefaultForEnterprisePayloadIsCopied() {
         final GitHubSetConfigurationAsDefaultForEnterprisePayload fixture =
                 CodeSecurityCatalogFixtures.setConfigurationAsDefaultForEnterprisePayload();
 
@@ -215,7 +215,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void setConfigurationAsDefaultForEnterpriseResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetConfigurationAsDefaultForEnterpriseResponseIsCopied() {
         final GitHubSetConfigurationAsDefaultForEnterpriseResponse fixture =
                 CodeSecurityCatalogFixtures.setConfigurationAsDefaultForEnterpriseResponse();
 
@@ -225,7 +225,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void setConfigurationAsDefaultPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetConfigurationAsDefaultPayloadIsCopied() {
         final GitHubSetConfigurationAsDefaultPayload fixture =
                 CodeSecurityCatalogFixtures.setConfigurationAsDefaultPayload();
 
@@ -235,7 +235,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void setConfigurationAsDefaultResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetConfigurationAsDefaultResponseIsCopied() {
         final GitHubSetConfigurationAsDefaultResponse fixture =
                 CodeSecurityCatalogFixtures.setConfigurationAsDefaultResponse();
 
@@ -245,7 +245,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void updateConfigurationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateConfigurationPayloadIsCopied() {
         final GitHubUpdateConfigurationPayload fixture = CodeSecurityCatalogFixtures.updateConfigurationPayload();
 
         assertThat(GitHubUpdateConfigurationPayloadBuilder.builder(fixture).build())
@@ -253,7 +253,7 @@ class CodeSecurityCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseConfigurationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseConfigurationPayloadIsCopied() {
         final GitHubUpdateEnterpriseConfigurationPayload fixture =
                 CodeSecurityCatalogFixtures.updateEnterpriseConfigurationPayload();
 

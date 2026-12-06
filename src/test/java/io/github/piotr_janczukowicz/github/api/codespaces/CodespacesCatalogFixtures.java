@@ -6,7 +6,9 @@ import java.util.List;
 
 public final class CodespacesCatalogFixtures {
 
-    private CodespacesCatalogFixtures() {}
+    private CodespacesCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCheckPermissionsForDevcontainerFilter checkPermissionsForDevcontainerFilter() {
         return GitHubCheckPermissionsForDevcontainerFilterBuilder.builder()
@@ -215,8 +217,9 @@ public final class CodespacesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubCreateForAuthenticatedUserPullRequestPayload createForAuthenticatedUserPullRequestPayload() {
-        return GitHubCreateForAuthenticatedUserPullRequestPayloadBuilder.builder()
+    public static GitHubCreateCodespaceForAuthenticatedUserPullRequestPayload
+            createCodespaceForAuthenticatedUserPullRequestPayload() {
+        return GitHubCreateCodespaceForAuthenticatedUserPullRequestPayloadBuilder.builder()
                 .pullRequest(codespacePullRequest())
                 .location("location")
                 .geo(GitHubCodespaceGeo.EUROPE_WEST)
@@ -227,9 +230,43 @@ public final class CodespacesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubCreateForAuthenticatedUserRepositoryPayload createForAuthenticatedUserRepositoryPayload() {
-        return GitHubCreateForAuthenticatedUserRepositoryPayloadBuilder.builder()
+    public static GitHubCreateCodespaceForAuthenticatedUserRepositoryPayload
+            createCodespaceForAuthenticatedUserRepositoryPayload() {
+        return GitHubCreateCodespaceForAuthenticatedUserRepositoryPayloadBuilder.builder()
                 .repositoryId(3_000_000_000L)
+                .ref("ref")
+                .location("location")
+                .geo(GitHubCodespaceGeo.EUROPE_WEST)
+                .clientIp("client_ip")
+                .machine("machine")
+                .devcontainerPath("devcontainer_path")
+                .multiRepoPermissionsOptOut(true)
+                .workingDirectory("working_directory")
+                .idleTimeoutMinutes(1)
+                .displayName("display_name")
+                .retentionPeriodMinutes(1)
+                .build();
+    }
+
+    public static GitHubCreateCodespaceWithPrForAuthenticatedUserPayload
+            createCodespaceWithPrForAuthenticatedUserPayload() {
+        return GitHubCreateCodespaceWithPrForAuthenticatedUserPayloadBuilder.builder()
+                .location("location")
+                .geo(GitHubCodespaceGeo.EUROPE_WEST)
+                .clientIp("client_ip")
+                .machine("machine")
+                .devcontainerPath("devcontainer_path")
+                .multiRepoPermissionsOptOut(true)
+                .workingDirectory("working_directory")
+                .idleTimeoutMinutes(1)
+                .displayName("display_name")
+                .retentionPeriodMinutes(1)
+                .build();
+    }
+
+    public static GitHubCreateCodespaceWithRepoForAuthenticatedUserPayload
+            createCodespaceWithRepoForAuthenticatedUserPayload() {
+        return GitHubCreateCodespaceWithRepoForAuthenticatedUserPayloadBuilder.builder()
                 .ref("ref")
                 .location("location")
                 .geo(GitHubCodespaceGeo.EUROPE_WEST)
@@ -269,37 +306,6 @@ public final class CodespacesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubCreateWithPrForAuthenticatedUserPayload createWithPrForAuthenticatedUserPayload() {
-        return GitHubCreateWithPrForAuthenticatedUserPayloadBuilder.builder()
-                .location("location")
-                .geo(GitHubCodespaceGeo.EUROPE_WEST)
-                .clientIp("client_ip")
-                .machine("machine")
-                .devcontainerPath("devcontainer_path")
-                .multiRepoPermissionsOptOut(true)
-                .workingDirectory("working_directory")
-                .idleTimeoutMinutes(1)
-                .displayName("display_name")
-                .retentionPeriodMinutes(1)
-                .build();
-    }
-
-    public static GitHubCreateWithRepoForAuthenticatedUserPayload createWithRepoForAuthenticatedUserPayload() {
-        return GitHubCreateWithRepoForAuthenticatedUserPayloadBuilder.builder()
-                .ref("ref")
-                .location("location")
-                .geo(GitHubCodespaceGeo.EUROPE_WEST)
-                .clientIp("client_ip")
-                .machine("machine")
-                .devcontainerPath("devcontainer_path")
-                .multiRepoPermissionsOptOut(true)
-                .workingDirectory("working_directory")
-                .idleTimeoutMinutes(1)
-                .displayName("display_name")
-                .retentionPeriodMinutes(1)
-                .build();
-    }
-
     public static GitHubDeleteCodespacesAccessUsersPayload deleteCodespacesAccessUsersPayload() {
         return GitHubDeleteCodespacesAccessUsersPayloadBuilder.builder()
                 .selectedUsernames(List.of("selected_username"))
@@ -321,8 +327,8 @@ public final class CodespacesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubListForAuthenticatedUserFilter listForAuthenticatedUserFilter() {
-        return GitHubListForAuthenticatedUserFilterBuilder.builder()
+    public static GitHubListCodespacesForAuthenticatedUserFilter listCodespacesForAuthenticatedUserFilter() {
+        return GitHubListCodespacesForAuthenticatedUserFilterBuilder.builder()
                 .repositoryId(3_000_000_000L)
                 .build();
     }
@@ -348,8 +354,8 @@ public final class CodespacesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubPublishForAuthenticatedUserPayload publishForAuthenticatedUserPayload() {
-        return GitHubPublishForAuthenticatedUserPayloadBuilder.builder()
+    public static GitHubPublishCodespaceForAuthenticatedUserPayload publishCodespaceForAuthenticatedUserPayload() {
+        return GitHubPublishCodespaceForAuthenticatedUserPayloadBuilder.builder()
                 .name("name")
                 .isPrivate(true)
                 .build();
@@ -404,8 +410,8 @@ public final class CodespacesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubUpdateForAuthenticatedUserPayload updateForAuthenticatedUserPayload() {
-        return GitHubUpdateForAuthenticatedUserPayloadBuilder.builder()
+    public static GitHubUpdateCodespaceForAuthenticatedUserPayload updateCodespaceForAuthenticatedUserPayload() {
+        return GitHubUpdateCodespaceForAuthenticatedUserPayloadBuilder.builder()
                 .machine("machine")
                 .displayName("display_name")
                 .recentFolders(List.of("recent_folder"))

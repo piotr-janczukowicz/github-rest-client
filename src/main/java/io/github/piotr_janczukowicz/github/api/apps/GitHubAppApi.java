@@ -9,9 +9,9 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubInstallation;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIntegration;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -46,8 +46,8 @@ public final class GitHubAppApi extends GitHubResourceApi {
             JsonTypes.listOf(GitHubInstallation.class);
     private static final GitHubListSpec<GitHubIntegrationInstallationRequest> INTEGRATION_INSTALLATION_REQUEST_SPEC =
             GitHubListSpec.pages(INTEGRATION_INSTALLATION_REQUEST_LIST_TYPE);
-    private static final GitHubListSpec<GitHubInstallation> INSTALLATION_SINCE_SPEC =
-            GitHubListSpec.since(INSTALLATION_LIST_TYPE);
+    private static final GitHubListSpec<GitHubInstallation> INSTALLATION_SPEC =
+            GitHubListSpec.pages(INSTALLATION_LIST_TYPE);
 
     public GitHubAppApi(final GitHubCaller caller) {
         super(caller);
@@ -102,8 +102,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
     public GitHubPage<GitHubIntegrationInstallationRequest> listInstallationRequestsForAuthenticatedApp(
             final GitHubPageRequest request) throws IOException {
         requireNonNull(request, "request");
-        return pageList(
-                LIST_INSTALLATION_REQUESTS_FOR_AUTHENTIC, Map.of(), request, INTEGRATION_INSTALLATION_REQUEST_SPEC);
+        return list(LIST_INSTALLATION_REQUESTS_FOR_AUTHENTIC, Map.of(), request, INTEGRATION_INSTALLATION_REQUEST_SPEC);
     }
 
     /**
@@ -114,7 +113,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubInstallation> listInstallations() throws IOException {
-        return listInstallations(GitHubListInstallationsFilter.empty(), GitHubPageRequest.bySince());
+        return listInstallations(GitHubListInstallationsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -141,7 +140,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubInstallation> listInstallations(final GitHubListInstallationsFilter filter)
             throws IOException {
-        return listInstallations(filter, GitHubPageRequest.bySince());
+        return listInstallations(filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -158,13 +157,13 @@ public final class GitHubAppApi extends GitHubResourceApi {
             final GitHubListInstallationsFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_INSTALLATIONS, filter.toQueryParameters(), request, INSTALLATION_SINCE_SPEC);
+        return list(LIST_INSTALLATIONS, filter.toQueryParameters(), request, INSTALLATION_SPEC);
     }
 
     /**
      * Get installation ({@code GET /app/installations/{installation_id}}).
      *
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -176,7 +175,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
     /**
      * Delete installation ({@code DELETE /app/installations/{installation_id}}).
      *
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -187,7 +186,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
     /**
      * Create installation access token ({@code POST /app/installations/{installation_id}/access_tokens}).
      *
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @param payload the request body
      * @return the resource
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -205,7 +204,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
     /**
      * Create installation access token ({@code POST /app/installations/{installation_id}/access_tokens}).
      *
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @return the resource
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -217,7 +216,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
     /**
      * Suspend installation ({@code PUT /app/installations/{installation_id}/suspended}).
      *
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -228,7 +227,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
     /**
      * Unsuspend installation ({@code DELETE /app/installations/{installation_id}/suspended}).
      *
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -239,7 +238,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
     /**
      * Scope token ({@code POST /applications/{client_id}/token/scoped}).
      *
-     * @param clientId the client_id
+     * @param clientId the client id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code clientId} is blank
@@ -257,7 +256,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
     /**
      * Get by slug ({@code GET /apps/{app_slug}}).
      *
-     * @param appSlug the app_slug
+     * @param appSlug the app slug
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code appSlug} is blank
      * @throws IOException if the transport fails
@@ -325,7 +324,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubInstallation getEnterpriseInstallation(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("apps/get-enterprise-installation", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, "enterprise");
         return caller.fetch(get(GET_ENTERPRISE_INSTALLATION, enterprise), GitHubInstallation.class);
     }

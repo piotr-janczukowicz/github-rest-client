@@ -9,9 +9,9 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.api.common.GitHubTeam;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -94,10 +94,10 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubOrganizationInvitation> listFailedInvitations(
             final String org, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-failed-invitations", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FAILED_INVITATIONS, Map.of(), request, ORGANIZATION_INVITATION_SPEC, org);
+        return list(LIST_FAILED_INVITATIONS, Map.of(), request, ORGANIZATION_INVITATION_SPEC, org);
     }
 
     /**
@@ -173,12 +173,11 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     public GitHubPage<GitHubOrganizationInvitation> listPendingInvitations(
             final String org, final GitHubOrganizationsPendingInvitationsFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-pending-invitations", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
-                LIST_PENDING_INVITATIONS, filter.toQueryParameters(), request, ORGANIZATION_INVITATION_SPEC, org);
+        return list(LIST_PENDING_INVITATIONS, filter.toQueryParameters(), request, ORGANIZATION_INVITATION_SPEC, org);
     }
 
     /**
@@ -197,7 +196,7 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubOrganizationInvitation createInvitation(
             final String org, final GitHubCreateOrganizationInvitationPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/create-invitation", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -217,7 +216,7 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubOrganizationInvitation createInvitation(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/create-invitation", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(post(LIST_PENDING_INVITATIONS, org), GitHubOrganizationInvitation.class);
     }
@@ -226,7 +225,7 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
      * Cancel invitation ({@code DELETE /orgs/{org}/invitations/{invitation_id}}).
      *
      * @param org the org
-     * @param invitationId the invitation_id
+     * @param invitationId the invitation id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -235,7 +234,7 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void cancelInvitation(final String org, final long invitationId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/cancel-invitation", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(CANCEL_INVITATION, org, invitationId));
     }
@@ -244,7 +243,7 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
      * List invitation teams ({@code GET /orgs/{org}/invitations/{invitation_id}/teams}).
      *
      * @param org the org
-     * @param invitationId the invitation_id
+     * @param invitationId the invitation id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -261,7 +260,7 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
      * List invitation teams ({@code GET /orgs/{org}/invitations/{invitation_id}/teams}).
      *
      * @param org the org
-     * @param invitationId the invitation_id
+     * @param invitationId the invitation id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -274,10 +273,10 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubTeam> listInvitationTeams(
             final String org, final long invitationId, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-invitation-teams", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_INVITATION_TEAMS, Map.of(), request, TEAM_SPEC, org, invitationId);
+        return list(LIST_INVITATION_TEAMS, Map.of(), request, TEAM_SPEC, org, invitationId);
     }
 
     /**
@@ -343,7 +342,7 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_MEMBERS, filter.toQueryParameters(), request, SIMPLE_USER_SPEC, org);
+        return list(LIST_MEMBERS, filter.toQueryParameters(), request, SIMPLE_USER_SPEC, org);
     }
 
     /**
@@ -477,7 +476,7 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PUBLIC_MEMBERS, Map.of(), request, SIMPLE_USER_SPEC, org);
+        return list(LIST_PUBLIC_MEMBERS, Map.of(), request, SIMPLE_USER_SPEC, org);
     }
 
     /**
@@ -581,8 +580,7 @@ public final class GitHubOrganizationsMembersApi extends GitHubResourceApi {
             throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
-                LIST_MEMBERSHIPS_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, ORG_MEMBERSHIP_SPEC);
+        return list(LIST_MEMBERSHIPS_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, ORG_MEMBERSHIP_SPEC);
     }
 
     /**

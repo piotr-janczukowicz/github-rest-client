@@ -17,7 +17,7 @@ class GitHubListOrgBypassRequestsFilterTest {
                 .reviewer("reviewer")
                 .requester("requester")
                 .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
-                .requestStatus(GitHubListOrgBypassRequestsRequestStatus.COMPLETED)
+                .requestStatus(GitHubListOrgBypassRequestStatus.COMPLETED)
                 .build();
 
         final Map<String, String> query = filter.toQueryParameters();

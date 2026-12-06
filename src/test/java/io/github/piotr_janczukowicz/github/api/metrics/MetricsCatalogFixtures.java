@@ -6,7 +6,9 @@ import java.util.List;
 
 public final class MetricsCatalogFixtures {
 
-    private MetricsCatalogFixtures() {}
+    private MetricsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCloneTraffic cloneTraffic() {
         return GitHubCloneTrafficBuilder.builder()

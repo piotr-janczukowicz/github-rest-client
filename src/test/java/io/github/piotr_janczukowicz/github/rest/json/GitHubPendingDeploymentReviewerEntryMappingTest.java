@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.piotr_janczukowicz.github.api.actions.GitHubPendingDeploymentReviewerEntry;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.api.common.GitHubTeam;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
 
-class GitHubPendingDeploymentReviewerEntryMappingTest extends GitHubMappingTest {
+class GitHubPendingDeploymentReviewerEntryMappingTest extends BaseMappingTest {
 
     @Test
     void decode_shouldReturnUserReviewer_whenUserShape() {

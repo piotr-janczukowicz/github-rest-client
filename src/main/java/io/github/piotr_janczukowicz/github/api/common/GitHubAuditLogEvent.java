@@ -2,7 +2,6 @@ package io.github.piotr_janczukowicz.github.api.common;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.json.EpochInstant;
@@ -14,7 +13,6 @@ import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-@RecordBuilder
 public record GitHubAuditLogEvent(
         @JsonProperty("@timestamp") @EpochInstant(EpochUnit.MILLIS) @Nullable Instant timestamp,
 
@@ -32,9 +30,7 @@ public record GitHubAuditLogEvent(
         @Nullable String business,
 
         @Nullable List<Map<String, Object>> config,
-
         @Nullable List<Map<String, Object>> configWas,
-
         @Nullable String contentType,
         @Nullable String operationType,
         @Nullable Long createdAt,
@@ -43,9 +39,7 @@ public record GitHubAuditLogEvent(
         @Nullable String emoji,
 
         @Nullable List<Map<String, Object>> events,
-
         @Nullable List<Map<String, Object>> eventsWere,
-
         @Nullable String explanation,
         @Nullable String fingerprint,
         @Nullable Long hookId,

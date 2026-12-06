@@ -1275,14 +1275,14 @@ class GitHubEnterpriseAdminManageGhesApiTest {
                                         "manage-download-upgrade-node-result.json")
                                 + "]"));
 
-        final GitHubManageDownloadUpgradeResult result = api().downloadManageUpgrade(
+        final GitHubDownloadManageUpgradeResult result = api().downloadManageUpgrade(
                         new GitHubManagementCredentials("secret"),
                         EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(result)
-                    .isEqualTo(new GitHubManageDownloadUpgradeResult.Ok(
+                    .isEqualTo(new GitHubDownloadManageUpgradeResult.Ok(
                             List.of(EnterpriseAdminCatalogFixtures.manageDownloadUpgradeNodeResult())));
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/upgrade/download");
         });
@@ -1297,14 +1297,14 @@ class GitHubEnterpriseAdminManageGhesApiTest {
                                 GitHubManageDownloadUpgradeOrchestration.class,
                                 "manage-download-upgrade-orchestration.json")));
 
-        final GitHubManageDownloadUpgradeResult result = api().downloadManageUpgrade(
+        final GitHubDownloadManageUpgradeResult result = api().downloadManageUpgrade(
                         new GitHubManagementCredentials("secret"),
                         EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(result)
-                    .isEqualTo(new GitHubManageDownloadUpgradeResult.Accepted(
+                    .isEqualTo(new GitHubDownloadManageUpgradeResult.Accepted(
                             EnterpriseAdminCatalogFixtures.manageDownloadUpgradeOrchestration()));
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/upgrade/download");
         });
@@ -1389,13 +1389,13 @@ class GitHubEnterpriseAdminManageGhesApiTest {
                                         "manage-download-upgrade-node-result.json")
                                 + "]"));
 
-        final GitHubManageDownloadUpgradeResult result =
+        final GitHubDownloadManageUpgradeResult result =
                 api().downloadManageUpgrade(new GitHubManagementCredentials("secret"));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(result)
-                    .isEqualTo(new GitHubManageDownloadUpgradeResult.Ok(
+                    .isEqualTo(new GitHubDownloadManageUpgradeResult.Ok(
                             List.of(EnterpriseAdminCatalogFixtures.manageDownloadUpgradeNodeResult())));
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/upgrade/download");
         });
@@ -1410,13 +1410,13 @@ class GitHubEnterpriseAdminManageGhesApiTest {
                                 GitHubManageDownloadUpgradeOrchestration.class,
                                 "manage-download-upgrade-orchestration.json")));
 
-        final GitHubManageDownloadUpgradeResult result =
+        final GitHubDownloadManageUpgradeResult result =
                 api().downloadManageUpgrade(new GitHubManagementCredentials("secret"));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(result)
-                    .isEqualTo(new GitHubManageDownloadUpgradeResult.Accepted(
+                    .isEqualTo(new GitHubDownloadManageUpgradeResult.Accepted(
                             EnterpriseAdminCatalogFixtures.manageDownloadUpgradeOrchestration()));
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /manage/v1/upgrade/download");
         });

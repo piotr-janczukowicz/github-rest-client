@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
@@ -42,5 +44,27 @@ class GitHubPagesDeploymentIdTest {
         final GitHubPagesDeploymentIdUnknown value = new GitHubPagesDeploymentIdUnknown(true);
 
         assertThat((Boolean) value.value()).isTrue();
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubPagesDeploymentIdUnknownHoldsAMap() {
+        final GitHubPagesDeploymentIdUnknown unknown =
+                new GitHubPagesDeploymentIdUnknown(Map.of("key", "secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubPagesDeploymentIdUnknown[keys=[key]]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubPagesDeploymentIdUnknownHoldsAList() {
+        final GitHubPagesDeploymentIdUnknown unknown = new GitHubPagesDeploymentIdUnknown(List.of("secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubPagesDeploymentIdUnknown[type=List]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubPagesDeploymentIdUnknownHoldsAFlag() {
+        final GitHubPagesDeploymentIdUnknown unknown = new GitHubPagesDeploymentIdUnknown(true);
+
+        assertThat(unknown.toString()).isEqualTo("GitHubPagesDeploymentIdUnknown[type=Boolean]");
     }
 }

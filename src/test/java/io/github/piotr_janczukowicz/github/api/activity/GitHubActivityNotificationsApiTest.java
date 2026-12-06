@@ -8,8 +8,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
@@ -49,6 +49,7 @@ class GitHubActivityNotificationsApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /notifications");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -65,6 +66,7 @@ class GitHubActivityNotificationsApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /notifications");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("all", "true");
         });
@@ -76,14 +78,14 @@ class GitHubActivityNotificationsApiTest {
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubThread.class, "thread.json") + "]"));
 
         final GitHubPage<GitHubThread> page =
-                api().listNotificationsForAuthenticatedUser(GitHubCursorRequest.after("c"));
+                api().listNotificationsForAuthenticatedUser(GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /notifications");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -95,14 +97,14 @@ class GitHubActivityNotificationsApiTest {
 
         final GitHubPage<GitHubThread> page = api().listNotificationsForAuthenticatedUser(
                         ActivityCatalogFixtures.listNotificationsForAuthenticatedUserFilter(),
-                        GitHubCursorRequest.after("c"));
+                        GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /notifications");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
             softly.assertThat(request.uri()).hasParameter("all", "true");
         });
     }
@@ -132,13 +134,13 @@ class GitHubActivityNotificationsApiTest {
     @Test
     void listNotificationsForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubActivityNotificationsApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown = catchThrowable(() -> api.listNotificationsForAuthenticatedUser(request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -426,6 +428,7 @@ class GitHubActivityNotificationsApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/notifications");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -442,6 +445,7 @@ class GitHubActivityNotificationsApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/notifications");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("all", "true");
         });
@@ -453,14 +457,14 @@ class GitHubActivityNotificationsApiTest {
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubThread.class, "thread.json") + "]"));
 
         final GitHubPage<GitHubThread> page =
-                api().listRepoNotificationsForAuthenticatedUser("owner", "repo", GitHubCursorRequest.after("c"));
+                api().listRepoNotificationsForAuthenticatedUser("owner", "repo", GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/notifications");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -474,14 +478,14 @@ class GitHubActivityNotificationsApiTest {
                         "owner",
                         "repo",
                         ActivityCatalogFixtures.listRepoNotificationsForAuthenticatedUserFilter(),
-                        GitHubCursorRequest.after("c"));
+                        GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(ActivityCatalogFixtures.thread());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/notifications");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
             softly.assertThat(request.uri()).hasParameter("all", "true");
         });
     }
@@ -511,14 +515,14 @@ class GitHubActivityNotificationsApiTest {
     @Test
     void listRepoNotificationsForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubActivityNotificationsApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown =
                 catchThrowable(() -> api.listRepoNotificationsForAuthenticatedUser("owner", "repo", request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

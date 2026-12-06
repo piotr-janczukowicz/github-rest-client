@@ -2,7 +2,7 @@
   "description": "description",
   "id": 3000000000,
   "node_id": "node_id",
-  "state": "state",
+  "state": "error",
   "context": "context",
   "target_url": "target_url",
   "required": true,

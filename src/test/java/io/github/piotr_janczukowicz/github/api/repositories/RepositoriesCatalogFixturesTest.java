@@ -9,14 +9,14 @@ import org.junit.jupiter.api.Test;
 class RepositoriesCatalogFixturesTest {
 
     @Test
-    void autolink_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutolinkIsCopied() {
         final GitHubAutolink fixture = RepositoriesCatalogFixtures.autolink();
 
         assertThat(GitHubAutolinkBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void automatedSecurityFixesStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutomatedSecurityFixesStatusIsCopied() {
         final GitHubAutomatedSecurityFixesStatus fixture = RepositoriesCatalogFixtures.automatedSecurityFixesStatus();
 
         assertThat(GitHubAutomatedSecurityFixesStatusBuilder.builder(fixture).build())
@@ -24,70 +24,70 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void codeownersError_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeownersErrorIsCopied() {
         final GitHubCodeownersError fixture = RepositoriesCatalogFixtures.codeownersError();
 
         assertThat(GitHubCodeownersErrorBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeownersErrors_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeownersErrorsIsCopied() {
         final GitHubCodeownersErrors fixture = RepositoriesCatalogFixtures.codeownersErrors();
 
         assertThat(GitHubCodeownersErrorsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeownersErrorsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeownersErrorsFilterIsCopied() {
         final GitHubCodeownersErrorsFilter fixture = RepositoriesCatalogFixtures.codeownersErrorsFilter();
 
         assertThat(GitHubCodeownersErrorsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void contentDirectoryEntry_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenContentDirectoryEntryIsCopied() {
         final GitHubContentDirectoryEntry fixture = RepositoriesCatalogFixtures.contentDirectoryEntry();
 
         assertThat(GitHubContentDirectoryEntryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void contentFile_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenContentFileIsCopied() {
         final GitHubContentFile fixture = RepositoriesCatalogFixtures.contentFile();
 
         assertThat(GitHubContentFileBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void contentLinks_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenContentLinksIsCopied() {
         final GitHubContentLinks fixture = RepositoriesCatalogFixtures.contentLinks();
 
         assertThat(GitHubContentLinksBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void contentSubmodule_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenContentSubmoduleIsCopied() {
         final GitHubContentSubmodule fixture = RepositoriesCatalogFixtures.contentSubmodule();
 
         assertThat(GitHubContentSubmoduleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void contentSymlink_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenContentSymlinkIsCopied() {
         final GitHubContentSymlink fixture = RepositoriesCatalogFixtures.contentSymlink();
 
         assertThat(GitHubContentSymlinkBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void contributor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenContributorIsCopied() {
         final GitHubContributor fixture = RepositoriesCatalogFixtures.contributor();
 
         assertThat(GitHubContributorBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createAttestationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateAttestationPayloadIsCopied() {
         final GitHubCreateAttestationPayload fixture = RepositoriesCatalogFixtures.createAttestationPayload();
 
         assertThat(GitHubCreateAttestationPayloadBuilder.builder(fixture).build())
@@ -95,7 +95,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void createAttestationPayloadCreateAttestationBundle_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateAttestationPayloadCreateAttestationBundleIsCopied() {
         final GitHubCreateAttestationPayloadCreateAttestationBundle fixture =
                 RepositoriesCatalogFixtures.createAttestationPayloadCreateAttestationBundle();
 
@@ -105,14 +105,14 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void createAutolinkPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateAutolinkPayloadIsCopied() {
         final GitHubCreateAutolinkPayload fixture = RepositoriesCatalogFixtures.createAutolinkPayload();
 
         assertThat(GitHubCreateAutolinkPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createDispatchEventPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateDispatchEventPayloadIsCopied() {
         final GitHubCreateDispatchEventPayload fixture = RepositoriesCatalogFixtures.createDispatchEventPayload();
 
         assertThat(GitHubCreateDispatchEventPayloadBuilder.builder(fixture).build())
@@ -120,31 +120,14 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void createForAuthenticatedUserPayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreateForAuthenticatedUserPayload fixture =
-                RepositoriesCatalogFixtures.createForAuthenticatedUserPayload();
-
-        assertThat(GitHubCreateForAuthenticatedUserPayloadBuilder.builder(fixture)
-                        .build())
-                .isEqualTo(fixture);
-    }
-
-    @Test
-    void createForkPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateForkPayloadIsCopied() {
         final GitHubCreateForkPayload fixture = RepositoriesCatalogFixtures.createForkPayload();
 
         assertThat(GitHubCreateForkPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createInOrgPayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreateInOrgPayload fixture = RepositoriesCatalogFixtures.createInOrgPayload();
-
-        assertThat(GitHubCreateInOrgPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
-    }
-
-    @Test
-    void createOrUpdateFileContentsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateFileContentsPayloadIsCopied() {
         final GitHubCreateOrUpdateFileContentsPayload fixture =
                 RepositoriesCatalogFixtures.createOrUpdateFileContentsPayload();
 
@@ -154,7 +137,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void createRepoRulesetPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepoRulesetPayloadIsCopied() {
         final GitHubCreateRepoRulesetPayload fixture = RepositoriesCatalogFixtures.createRepoRulesetPayload();
 
         assertThat(GitHubCreateRepoRulesetPayloadBuilder.builder(fixture).build())
@@ -162,29 +145,49 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void createUsingTemplatePayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreateUsingTemplatePayload fixture = RepositoriesCatalogFixtures.createUsingTemplatePayload();
+    void builder_shouldEqualTheFixture_whenCreateRepositoryForAuthenticatedUserPayloadIsCopied() {
+        final GitHubCreateRepositoryForAuthenticatedUserPayload fixture =
+                RepositoriesCatalogFixtures.createRepositoryForAuthenticatedUserPayload();
 
-        assertThat(GitHubCreateUsingTemplatePayloadBuilder.builder(fixture).build())
+        assertThat(GitHubCreateRepositoryForAuthenticatedUserPayloadBuilder.builder(fixture)
+                        .build())
                 .isEqualTo(fixture);
     }
 
     @Test
-    void createWebhookPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepositoryInOrgPayloadIsCopied() {
+        final GitHubCreateRepositoryInOrgPayload fixture = RepositoriesCatalogFixtures.createRepositoryInOrgPayload();
+
+        assertThat(GitHubCreateRepositoryInOrgPayloadBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenCreateRepositoryUsingTemplatePayloadIsCopied() {
+        final GitHubCreateRepositoryUsingTemplatePayload fixture =
+                RepositoriesCatalogFixtures.createRepositoryUsingTemplatePayload();
+
+        assertThat(GitHubCreateRepositoryUsingTemplatePayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenCreateWebhookPayloadIsCopied() {
         final GitHubCreateWebhookPayload fixture = RepositoriesCatalogFixtures.createWebhookPayload();
 
         assertThat(GitHubCreateWebhookPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createdAttestation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreatedAttestationIsCopied() {
         final GitHubCreatedAttestation fixture = RepositoriesCatalogFixtures.createdAttestation();
 
         assertThat(GitHubCreatedAttestationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void customPropertiesForReposCreateOrUpdateRepositoryValuesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCustomPropertiesForReposCreateOrUpdateRepositoryValuesPayloadIsCopied() {
         final GitHubCustomPropertiesForReposCreateOrUpdateRepositoryValuesPayload fixture =
                 RepositoriesCatalogFixtures.customPropertiesForReposCreateOrUpdateRepositoryValuesPayload();
 
@@ -194,63 +197,63 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void deleteFileAuthor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeleteFileAuthorIsCopied() {
         final GitHubDeleteFileAuthor fixture = RepositoriesCatalogFixtures.deleteFileAuthor();
 
         assertThat(GitHubDeleteFileAuthorBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void deleteFilePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeleteFilePayloadIsCopied() {
         final GitHubDeleteFilePayload fixture = RepositoriesCatalogFixtures.deleteFilePayload();
 
         assertThat(GitHubDeleteFilePayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void fileCommit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenFileCommitIsCopied() {
         final GitHubFileCommit fixture = RepositoriesCatalogFixtures.fileCommit();
 
         assertThat(GitHubFileCommitBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void fileCommitContent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenFileCommitContentIsCopied() {
         final GitHubFileCommitContent fixture = RepositoriesCatalogFixtures.fileCommitContent();
 
         assertThat(GitHubFileCommitContentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void fileCommitContentLinks_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenFileCommitContentLinksIsCopied() {
         final GitHubFileCommitContentLinks fixture = RepositoriesCatalogFixtures.fileCommitContentLinks();
 
         assertThat(GitHubFileCommitContentLinksBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void fileCommitParent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenFileCommitParentIsCopied() {
         final GitHubFileCommitParent fixture = RepositoriesCatalogFixtures.fileCommitParent();
 
         assertThat(GitHubFileCommitParentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void fileCommitPerson_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenFileCommitPersonIsCopied() {
         final GitHubFileCommitPerson fixture = RepositoriesCatalogFixtures.fileCommitPerson();
 
         assertThat(GitHubFileCommitPersonBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void fileCommitResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenFileCommitResultIsCopied() {
         final GitHubFileCommitResult fixture = RepositoriesCatalogFixtures.fileCommitResult();
 
         assertThat(GitHubFileCommitResultBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void fileCommitResultVerification_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenFileCommitResultVerificationIsCopied() {
         final GitHubFileCommitResultVerification fixture = RepositoriesCatalogFixtures.fileCommitResultVerification();
 
         assertThat(GitHubFileCommitResultVerificationBuilder.builder(fixture).build())
@@ -258,35 +261,35 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void fileCommitTree_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenFileCommitTreeIsCopied() {
         final GitHubFileCommitTree fixture = RepositoriesCatalogFixtures.fileCommitTree();
 
         assertThat(GitHubFileCommitTreeBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void fileContentsAuthor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenFileContentsAuthorIsCopied() {
         final GitHubFileContentsAuthor fixture = RepositoriesCatalogFixtures.fileContentsAuthor();
 
         assertThat(GitHubFileContentsAuthorBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getContentFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetContentFilterIsCopied() {
         final GitHubGetContentFilter fixture = RepositoriesCatalogFixtures.getContentFilter();
 
         assertThat(GitHubGetContentFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getRepoRuleSuiteFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetRepoRuleSuiteFilterIsCopied() {
         final GitHubGetRepoRuleSuiteFilter fixture = RepositoriesCatalogFixtures.getRepoRuleSuiteFilter();
 
         assertThat(GitHubGetRepoRuleSuiteFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getRepoRuleSuitesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetRepoRuleSuitesFilterIsCopied() {
         final GitHubGetRepoRuleSuitesFilter fixture = RepositoriesCatalogFixtures.getRepoRuleSuitesFilter();
 
         assertThat(GitHubGetRepoRuleSuitesFilterBuilder.builder(fixture).build())
@@ -294,35 +297,35 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void getRepoRulesetFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetRepoRulesetFilterIsCopied() {
         final GitHubGetRepoRulesetFilter fixture = RepositoriesCatalogFixtures.getRepoRulesetFilter();
 
         assertThat(GitHubGetRepoRulesetFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getRepoRulesetsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetRepoRulesetsFilterIsCopied() {
         final GitHubGetRepoRulesetsFilter fixture = RepositoriesCatalogFixtures.getRepoRulesetsFilter();
 
         assertThat(GitHubGetRepoRulesetsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void hook_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenHookIsCopied() {
         final GitHubHook fixture = RepositoriesCatalogFixtures.hook();
 
         assertThat(GitHubHookBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void hookResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenHookResponseIsCopied() {
         final GitHubHookResponse fixture = RepositoriesCatalogFixtures.hookResponse();
 
         assertThat(GitHubHookResponseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void immutableReleasesStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenImmutableReleasesStatusIsCopied() {
         final GitHubImmutableReleasesStatus fixture = RepositoriesCatalogFixtures.immutableReleasesStatus();
 
         assertThat(GitHubImmutableReleasesStatusBuilder.builder(fixture).build())
@@ -330,79 +333,57 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void listActivitiesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListActivitiesFilterIsCopied() {
         final GitHubListActivitiesFilter fixture = RepositoriesCatalogFixtures.listActivitiesFilter();
 
         assertThat(GitHubListActivitiesFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listAttestationsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAttestationsFilterIsCopied() {
         final GitHubListAttestationsFilter fixture = RepositoriesCatalogFixtures.listAttestationsFilter();
 
         assertThat(GitHubListAttestationsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listCacheInfoItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListCacheInfoItemIsCopied() {
         final GitHubListCacheInfoItem fixture = RepositoriesCatalogFixtures.listCacheInfoItem();
 
         assertThat(GitHubListCacheInfoItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listCacheInfoItemGit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListCacheInfoItemGitIsCopied() {
         final GitHubListCacheInfoItemGit fixture = RepositoriesCatalogFixtures.listCacheInfoItemGit();
 
         assertThat(GitHubListCacheInfoItemGitBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listContributorsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListContributorsFilterIsCopied() {
         final GitHubListContributorsFilter fixture = RepositoriesCatalogFixtures.listContributorsFilter();
 
         assertThat(GitHubListContributorsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listForAuthenticatedUserFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListForAuthenticatedUserFilter fixture =
-                RepositoriesCatalogFixtures.listForAuthenticatedUserFilter();
-
-        assertThat(GitHubListForAuthenticatedUserFilterBuilder.builder(fixture).build())
-                .isEqualTo(fixture);
-    }
-
-    @Test
-    void listForOrgFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListForOrgFilter fixture = RepositoriesCatalogFixtures.listForOrgFilter();
-
-        assertThat(GitHubListForOrgFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
-    }
-
-    @Test
-    void listForUserFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListForUserFilter fixture = RepositoriesCatalogFixtures.listForUserFilter();
-
-        assertThat(GitHubListForUserFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
-    }
-
-    @Test
-    void listForksFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListForksFilterIsCopied() {
         final GitHubListForksFilter fixture = RepositoriesCatalogFixtures.listForksFilter();
 
         assertThat(GitHubListForksFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listPublicFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListPublicFilter fixture = RepositoriesCatalogFixtures.listPublicFilter();
+    void builder_shouldEqualTheFixture_whenListPublicRepositoriesFilterIsCopied() {
+        final GitHubListPublicRepositoriesFilter fixture = RepositoriesCatalogFixtures.listPublicRepositoriesFilter();
 
-        assertThat(GitHubListPublicFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubListPublicRepositoriesFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
     }
 
     @Test
-    void listRepoPushBypassRequestsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoPushBypassRequestsFilterIsCopied() {
         final GitHubListRepoPushBypassRequestsFilter fixture =
                 RepositoriesCatalogFixtures.listRepoPushBypassRequestsFilter();
 
@@ -412,14 +393,40 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void planningStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepositoriesForAuthenticatedUserFilterIsCopied() {
+        final GitHubListRepositoriesForAuthenticatedUserFilter fixture =
+                RepositoriesCatalogFixtures.listRepositoriesForAuthenticatedUserFilter();
+
+        assertThat(GitHubListRepositoriesForAuthenticatedUserFilterBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenListRepositoriesForOrgFilterIsCopied() {
+        final GitHubListRepositoriesForOrgFilter fixture = RepositoriesCatalogFixtures.listRepositoriesForOrgFilter();
+
+        assertThat(GitHubListRepositoriesForOrgFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenListRepositoriesForUserFilterIsCopied() {
+        final GitHubListRepositoriesForUserFilter fixture = RepositoriesCatalogFixtures.listRepositoriesForUserFilter();
+
+        assertThat(GitHubListRepositoriesForUserFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenPlanningStatusIsCopied() {
         final GitHubPlanningStatus fixture = RepositoriesCatalogFixtures.planningStatus();
 
         assertThat(GitHubPlanningStatusBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void privateVulnerabilityReportingStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPrivateVulnerabilityReportingStatusIsCopied() {
         final GitHubPrivateVulnerabilityReportingStatus fixture =
                 RepositoriesCatalogFixtures.privateVulnerabilityReportingStatus();
 
@@ -429,7 +436,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void replaceAllTopicsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReplaceAllTopicsPayloadIsCopied() {
         final GitHubReplaceAllTopicsPayload fixture = RepositoriesCatalogFixtures.replaceAllTopicsPayload();
 
         assertThat(GitHubReplaceAllTopicsPayloadBuilder.builder(fixture).build())
@@ -437,14 +444,14 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryActivity_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryActivityIsCopied() {
         final GitHubRepositoryActivity fixture = RepositoriesCatalogFixtures.repositoryActivity();
 
         assertThat(GitHubRepositoryActivityBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repositoryHashAlgorithmResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryHashAlgorithmResponseIsCopied() {
         final GitHubRepositoryHashAlgorithmResponse fixture =
                 RepositoriesCatalogFixtures.repositoryHashAlgorithmResponse();
 
@@ -453,7 +460,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleBranchNamePatternDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleBranchNamePatternDetailedIsCopied() {
         final GitHubRepositoryRuleBranchNamePatternDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleBranchNamePatternDetailed();
 
@@ -463,7 +470,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCodeCoverageDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCodeCoverageDetailedIsCopied() {
         final GitHubRepositoryRuleCodeCoverageDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleCodeCoverageDetailed();
 
@@ -473,7 +480,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCodeQualityDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCodeQualityDetailedIsCopied() {
         final GitHubRepositoryRuleCodeQualityDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleCodeQualityDetailed();
 
@@ -483,7 +490,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCodeScanningDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCodeScanningDetailedIsCopied() {
         final GitHubRepositoryRuleCodeScanningDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleCodeScanningDetailed();
 
@@ -493,7 +500,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCommitAuthorEmailPatternDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCommitAuthorEmailPatternDetailedIsCopied() {
         final GitHubRepositoryRuleCommitAuthorEmailPatternDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleCommitAuthorEmailPatternDetailed();
 
@@ -503,7 +510,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCommitMessagePatternDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCommitMessagePatternDetailedIsCopied() {
         final GitHubRepositoryRuleCommitMessagePatternDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleCommitMessagePatternDetailed();
 
@@ -513,7 +520,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCommitterEmailPatternDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCommitterEmailPatternDetailedIsCopied() {
         final GitHubRepositoryRuleCommitterEmailPatternDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleCommitterEmailPatternDetailed();
 
@@ -523,7 +530,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCopilotCodeReviewDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCopilotCodeReviewDetailedIsCopied() {
         final GitHubRepositoryRuleCopilotCodeReviewDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleCopilotCodeReviewDetailed();
 
@@ -533,7 +540,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCreationDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCreationDetailedIsCopied() {
         final GitHubRepositoryRuleCreationDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleCreationDetailed();
 
@@ -542,7 +549,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleDeletionDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleDeletionDetailedIsCopied() {
         final GitHubRepositoryRuleDeletionDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleDeletionDetailed();
 
@@ -551,7 +558,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleFileExtensionRestrictionDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleFileExtensionRestrictionDetailedIsCopied() {
         final GitHubRepositoryRuleFileExtensionRestrictionDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleFileExtensionRestrictionDetailed();
 
@@ -561,7 +568,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleFilePathRestrictionDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleFilePathRestrictionDetailedIsCopied() {
         final GitHubRepositoryRuleFilePathRestrictionDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleFilePathRestrictionDetailed();
 
@@ -571,7 +578,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleLicenseComplianceScanningDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleLicenseComplianceScanningDetailedIsCopied() {
         final GitHubRepositoryRuleLicenseComplianceScanningDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleLicenseComplianceScanningDetailed();
 
@@ -581,7 +588,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleMaxFilePathLengthDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleMaxFilePathLengthDetailedIsCopied() {
         final GitHubRepositoryRuleMaxFilePathLengthDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleMaxFilePathLengthDetailed();
 
@@ -591,7 +598,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleMaxFileSizeDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleMaxFileSizeDetailedIsCopied() {
         final GitHubRepositoryRuleMaxFileSizeDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleMaxFileSizeDetailed();
 
@@ -601,7 +608,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleMergeQueueDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleMergeQueueDetailedIsCopied() {
         final GitHubRepositoryRuleMergeQueueDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleMergeQueueDetailed();
 
@@ -611,7 +618,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleNonFastForwardDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleNonFastForwardDetailedIsCopied() {
         final GitHubRepositoryRuleNonFastForwardDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleNonFastForwardDetailed();
 
@@ -621,7 +628,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulePullRequestDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulePullRequestDetailedIsCopied() {
         final GitHubRepositoryRulePullRequestDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRulePullRequestDetailed();
 
@@ -631,7 +638,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleRequiredDeploymentsDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleRequiredDeploymentsDetailedIsCopied() {
         final GitHubRepositoryRuleRequiredDeploymentsDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleRequiredDeploymentsDetailed();
 
@@ -641,7 +648,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleRequiredLinearHistoryDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleRequiredLinearHistoryDetailedIsCopied() {
         final GitHubRepositoryRuleRequiredLinearHistoryDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleRequiredLinearHistoryDetailed();
 
@@ -651,7 +658,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleRequiredSignaturesDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleRequiredSignaturesDetailedIsCopied() {
         final GitHubRepositoryRuleRequiredSignaturesDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleRequiredSignaturesDetailed();
 
@@ -661,7 +668,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleRequiredStatusChecksDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleRequiredStatusChecksDetailedIsCopied() {
         final GitHubRepositoryRuleRequiredStatusChecksDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleRequiredStatusChecksDetailed();
 
@@ -671,7 +678,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleRulesetInfo_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleRulesetInfoIsCopied() {
         final GitHubRepositoryRuleRulesetInfo fixture = RepositoriesCatalogFixtures.repositoryRuleRulesetInfo();
 
         assertThat(GitHubRepositoryRuleRulesetInfoBuilder.builder(fixture).build())
@@ -679,7 +686,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleTagNamePatternDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleTagNamePatternDetailedIsCopied() {
         final GitHubRepositoryRuleTagNamePatternDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleTagNamePatternDetailed();
 
@@ -689,7 +696,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleUpdateDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleUpdateDetailedIsCopied() {
         final GitHubRepositoryRuleUpdateDetailed fixture = RepositoriesCatalogFixtures.repositoryRuleUpdateDetailed();
 
         assertThat(GitHubRepositoryRuleUpdateDetailedBuilder.builder(fixture).build())
@@ -697,7 +704,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleWorkflowsDetailed_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleWorkflowsDetailedIsCopied() {
         final GitHubRepositoryRuleWorkflowsDetailed fixture =
                 RepositoriesCatalogFixtures.repositoryRuleWorkflowsDetailed();
 
@@ -706,42 +713,36 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryTag_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryTagIsCopied() {
         final GitHubRepositoryTag fixture = RepositoriesCatalogFixtures.repositoryTag();
 
         assertThat(GitHubRepositoryTagBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repositoryTagCommit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryTagCommitIsCopied() {
         final GitHubRepositoryTagCommit fixture = RepositoriesCatalogFixtures.repositoryTagCommit();
 
         assertThat(GitHubRepositoryTagCommitBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repositoryTopics_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryTopicsIsCopied() {
         final GitHubRepositoryTopics fixture = RepositoriesCatalogFixtures.repositoryTopics();
 
         assertThat(GitHubRepositoryTopicsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void transferPayload_shouldEqualItsBuilderCopy() {
-        final GitHubTransferPayload fixture = RepositoriesCatalogFixtures.transferPayload();
+    void builder_shouldEqualTheFixture_whenTransferRepositoryPayloadIsCopied() {
+        final GitHubTransferRepositoryPayload fixture = RepositoriesCatalogFixtures.transferRepositoryPayload();
 
-        assertThat(GitHubTransferPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubTransferRepositoryPayloadBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
     }
 
     @Test
-    void updatePayload_shouldEqualItsBuilderCopy() {
-        final GitHubUpdatePayload fixture = RepositoriesCatalogFixtures.updatePayload();
-
-        assertThat(GitHubUpdatePayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
-    }
-
-    @Test
-    void updateRepoRulesetPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateRepoRulesetPayloadIsCopied() {
         final GitHubUpdateRepoRulesetPayload fixture = RepositoriesCatalogFixtures.updateRepoRulesetPayload();
 
         assertThat(GitHubUpdateRepoRulesetPayloadBuilder.builder(fixture).build())
@@ -749,7 +750,15 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void updateRepositorySecurityAndAnalysis_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateRepositoryPayloadIsCopied() {
+        final GitHubUpdateRepositoryPayload fixture = RepositoriesCatalogFixtures.updateRepositoryPayload();
+
+        assertThat(GitHubUpdateRepositoryPayloadBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenUpdateRepositorySecurityAndAnalysisIsCopied() {
         final GitHubUpdateRepositorySecurityAndAnalysis fixture =
                 RepositoriesCatalogFixtures.updateRepositorySecurityAndAnalysis();
 
@@ -759,7 +768,7 @@ class RepositoriesCatalogFixturesTest {
     }
 
     @Test
-    void updateWebhookPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateWebhookPayloadIsCopied() {
         final GitHubUpdateWebhookPayload fixture = RepositoriesCatalogFixtures.updateWebhookPayload();
 
         assertThat(GitHubUpdateWebhookPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);

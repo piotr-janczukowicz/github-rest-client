@@ -3,11 +3,6 @@ package io.github.piotr_janczukowicz.github.api.copilotspaces;
 import io.github.piotr_janczukowicz.github.api.common.GitHubUserViewType;
 import java.time.Instant;
 
-/**
- * The collaborators the rest/json stubs {@code copilot-space-user-collaborator.json} and
- * {@code copilot-space-team-collaborator.json} hold, with their HEAD values (the generated
- * {@code CopilotSpacesCatalogFixtures} holds sample values).
- */
 public final class CopilotSpacesStubFixtures {
 
     private static final String OCTOCAT_API = "https://api.github.com/users/octocat";

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class BillingCatalogFixturesTest {
 
     @Test
-    void addResourceToCostCenterPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddResourceToCostCenterPayloadIsCopied() {
         final GitHubAddResourceToCostCenterPayload fixture = BillingCatalogFixtures.addResourceToCostCenterPayload();
 
         assertThat(GitHubAddResourceToCostCenterPayloadBuilder.builder(fixture).build())
@@ -17,7 +17,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void addResourceToCostCenterResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddResourceToCostCenterResponseIsCopied() {
         final GitHubAddResourceToCostCenterResponse fixture = BillingCatalogFixtures.addResourceToCostCenterResponse();
 
         assertThat(GitHubAddResourceToCostCenterResponseBuilder.builder(fixture).build())
@@ -25,7 +25,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void addResourceToCostCenterResponseReassignedResource_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddResourceToCostCenterResponseReassignedResourceIsCopied() {
         final GitHubAddResourceToCostCenterResponseReassignedResource fixture =
                 BillingCatalogFixtures.addResourceToCostCenterResponseReassignedResource();
 
@@ -35,7 +35,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingAiCreditUsageReportGhe_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingAiCreditUsageReportGheIsCopied() {
         final GitHubBillingAiCreditUsageReportGhe fixture = BillingCatalogFixtures.billingAiCreditUsageReportGhe();
 
         assertThat(GitHubBillingAiCreditUsageReportGheBuilder.builder(fixture).build())
@@ -43,7 +43,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingAiCreditUsageReportGheCostCenter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingAiCreditUsageReportGheCostCenterIsCopied() {
         final GitHubBillingAiCreditUsageReportGheCostCenter fixture =
                 BillingCatalogFixtures.billingAiCreditUsageReportGheCostCenter();
 
@@ -53,7 +53,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingAiCreditUsageReportGheTimePeriod_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingAiCreditUsageReportGheTimePeriodIsCopied() {
         final GitHubBillingAiCreditUsageReportGheTimePeriod fixture =
                 BillingCatalogFixtures.billingAiCreditUsageReportGheTimePeriod();
 
@@ -63,7 +63,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingAiCreditUsageReportGheUsageItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingAiCreditUsageReportGheUsageItemIsCopied() {
         final GitHubBillingAiCreditUsageReportGheUsageItem fixture =
                 BillingCatalogFixtures.billingAiCreditUsageReportGheUsageItem();
 
@@ -73,7 +73,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingAiCreditUsageReportOrg_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingAiCreditUsageReportOrgIsCopied() {
         final GitHubBillingAiCreditUsageReportOrg fixture = BillingCatalogFixtures.billingAiCreditUsageReportOrg();
 
         assertThat(GitHubBillingAiCreditUsageReportOrgBuilder.builder(fixture).build())
@@ -81,7 +81,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingAiCreditUsageReportOrgTimePeriod_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingAiCreditUsageReportOrgTimePeriodIsCopied() {
         final GitHubBillingAiCreditUsageReportOrgTimePeriod fixture =
                 BillingCatalogFixtures.billingAiCreditUsageReportOrgTimePeriod();
 
@@ -91,7 +91,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingAiCreditUsageReportOrgUsageItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingAiCreditUsageReportOrgUsageItemIsCopied() {
         final GitHubBillingAiCreditUsageReportOrgUsageItem fixture =
                 BillingCatalogFixtures.billingAiCreditUsageReportOrgUsageItem();
 
@@ -101,7 +101,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingAiCreditUsageReportUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingAiCreditUsageReportUserIsCopied() {
         final GitHubBillingAiCreditUsageReportUser fixture = BillingCatalogFixtures.billingAiCreditUsageReportUser();
 
         assertThat(GitHubBillingAiCreditUsageReportUserBuilder.builder(fixture).build())
@@ -109,7 +109,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingAiCreditUsageReportUserTimePeriod_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingAiCreditUsageReportUserTimePeriodIsCopied() {
         final GitHubBillingAiCreditUsageReportUserTimePeriod fixture =
                 BillingCatalogFixtures.billingAiCreditUsageReportUserTimePeriod();
 
@@ -119,7 +119,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingAiCreditUsageReportUserUsageItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingAiCreditUsageReportUserUsageItemIsCopied() {
         final GitHubBillingAiCreditUsageReportUserUsageItem fixture =
                 BillingCatalogFixtures.billingAiCreditUsageReportUserUsageItem();
 
@@ -129,7 +129,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingCostCenterMembership_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingCostCenterMembershipIsCopied() {
         final GitHubBillingCostCenterMembership fixture = BillingCatalogFixtures.billingCostCenterMembership();
 
         assertThat(GitHubBillingCostCenterMembershipBuilder.builder(fixture).build())
@@ -137,7 +137,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingCostCenterMembershipMembership_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingCostCenterMembershipMembershipIsCopied() {
         final GitHubBillingCostCenterMembershipMembership fixture =
                 BillingCatalogFixtures.billingCostCenterMembershipMembership();
 
@@ -147,7 +147,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingCostCenterMembershipMembershipCostCenter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingCostCenterMembershipMembershipCostCenterIsCopied() {
         final GitHubBillingCostCenterMembershipMembershipCostCenter fixture =
                 BillingCatalogFixtures.billingCostCenterMembershipMembershipCostCenter();
 
@@ -157,7 +157,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingCostCenterMembershipResource_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingCostCenterMembershipResourceIsCopied() {
         final GitHubBillingCostCenterMembershipResource fixture =
                 BillingCatalogFixtures.billingCostCenterMembershipResource();
 
@@ -167,7 +167,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingCostCenterMembershipResourceIdentifier_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingCostCenterMembershipResourceIdentifierIsCopied() {
         final GitHubBillingCostCenterMembershipResourceIdentifier fixture =
                 BillingCatalogFixtures.billingCostCenterMembershipResourceIdentifier();
 
@@ -177,7 +177,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingPremiumRequestUsageReportGhe_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingPremiumRequestUsageReportGheIsCopied() {
         final GitHubBillingPremiumRequestUsageReportGhe fixture =
                 BillingCatalogFixtures.billingPremiumRequestUsageReportGhe();
 
@@ -187,7 +187,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingPremiumRequestUsageReportGheCostCenter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingPremiumRequestUsageReportGheCostCenterIsCopied() {
         final GitHubBillingPremiumRequestUsageReportGheCostCenter fixture =
                 BillingCatalogFixtures.billingPremiumRequestUsageReportGheCostCenter();
 
@@ -197,7 +197,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingPremiumRequestUsageReportGheTimePeriod_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingPremiumRequestUsageReportGheTimePeriodIsCopied() {
         final GitHubBillingPremiumRequestUsageReportGheTimePeriod fixture =
                 BillingCatalogFixtures.billingPremiumRequestUsageReportGheTimePeriod();
 
@@ -207,7 +207,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingPremiumRequestUsageReportGheUsageItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingPremiumRequestUsageReportGheUsageItemIsCopied() {
         final GitHubBillingPremiumRequestUsageReportGheUsageItem fixture =
                 BillingCatalogFixtures.billingPremiumRequestUsageReportGheUsageItem();
 
@@ -217,7 +217,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingPremiumRequestUsageReportOrg_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingPremiumRequestUsageReportOrgIsCopied() {
         final GitHubBillingPremiumRequestUsageReportOrg fixture =
                 BillingCatalogFixtures.billingPremiumRequestUsageReportOrg();
 
@@ -227,7 +227,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingPremiumRequestUsageReportOrgTimePeriod_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingPremiumRequestUsageReportOrgTimePeriodIsCopied() {
         final GitHubBillingPremiumRequestUsageReportOrgTimePeriod fixture =
                 BillingCatalogFixtures.billingPremiumRequestUsageReportOrgTimePeriod();
 
@@ -237,7 +237,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingPremiumRequestUsageReportOrgUsageItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingPremiumRequestUsageReportOrgUsageItemIsCopied() {
         final GitHubBillingPremiumRequestUsageReportOrgUsageItem fixture =
                 BillingCatalogFixtures.billingPremiumRequestUsageReportOrgUsageItem();
 
@@ -247,7 +247,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingPremiumRequestUsageReportUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingPremiumRequestUsageReportUserIsCopied() {
         final GitHubBillingPremiumRequestUsageReportUser fixture =
                 BillingCatalogFixtures.billingPremiumRequestUsageReportUser();
 
@@ -257,7 +257,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingPremiumRequestUsageReportUserTimePeriod_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingPremiumRequestUsageReportUserTimePeriodIsCopied() {
         final GitHubBillingPremiumRequestUsageReportUserTimePeriod fixture =
                 BillingCatalogFixtures.billingPremiumRequestUsageReportUserTimePeriod();
 
@@ -267,7 +267,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingPremiumRequestUsageReportUserUsageItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingPremiumRequestUsageReportUserUsageItemIsCopied() {
         final GitHubBillingPremiumRequestUsageReportUserUsageItem fixture =
                 BillingCatalogFixtures.billingPremiumRequestUsageReportUserUsageItem();
 
@@ -277,14 +277,14 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageReport_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageReportIsCopied() {
         final GitHubBillingUsageReport fixture = BillingCatalogFixtures.billingUsageReport();
 
         assertThat(GitHubBillingUsageReportBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void billingUsageReportUsageItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageReportUsageItemIsCopied() {
         final GitHubBillingUsageReportUsageItem fixture = BillingCatalogFixtures.billingUsageReportUsageItem();
 
         assertThat(GitHubBillingUsageReportUsageItemBuilder.builder(fixture).build())
@@ -292,14 +292,14 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageReportUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageReportUserIsCopied() {
         final GitHubBillingUsageReportUser fixture = BillingCatalogFixtures.billingUsageReportUser();
 
         assertThat(GitHubBillingUsageReportUserBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void billingUsageReportUserUsageItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageReportUserUsageItemIsCopied() {
         final GitHubBillingUsageReportUserUsageItem fixture = BillingCatalogFixtures.billingUsageReportUserUsageItem();
 
         assertThat(GitHubBillingUsageReportUserUsageItemBuilder.builder(fixture).build())
@@ -307,7 +307,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageSummaryReportGhe_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageSummaryReportGheIsCopied() {
         final GitHubBillingUsageSummaryReportGhe fixture = BillingCatalogFixtures.billingUsageSummaryReportGhe();
 
         assertThat(GitHubBillingUsageSummaryReportGheBuilder.builder(fixture).build())
@@ -315,7 +315,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageSummaryReportGheCostCenter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageSummaryReportGheCostCenterIsCopied() {
         final GitHubBillingUsageSummaryReportGheCostCenter fixture =
                 BillingCatalogFixtures.billingUsageSummaryReportGheCostCenter();
 
@@ -325,7 +325,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageSummaryReportGheTimePeriod_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageSummaryReportGheTimePeriodIsCopied() {
         final GitHubBillingUsageSummaryReportGheTimePeriod fixture =
                 BillingCatalogFixtures.billingUsageSummaryReportGheTimePeriod();
 
@@ -335,7 +335,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageSummaryReportGheUsageItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageSummaryReportGheUsageItemIsCopied() {
         final GitHubBillingUsageSummaryReportGheUsageItem fixture =
                 BillingCatalogFixtures.billingUsageSummaryReportGheUsageItem();
 
@@ -345,7 +345,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageSummaryReportOrg_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageSummaryReportOrgIsCopied() {
         final GitHubBillingUsageSummaryReportOrg fixture = BillingCatalogFixtures.billingUsageSummaryReportOrg();
 
         assertThat(GitHubBillingUsageSummaryReportOrgBuilder.builder(fixture).build())
@@ -353,7 +353,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageSummaryReportOrgTimePeriod_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageSummaryReportOrgTimePeriodIsCopied() {
         final GitHubBillingUsageSummaryReportOrgTimePeriod fixture =
                 BillingCatalogFixtures.billingUsageSummaryReportOrgTimePeriod();
 
@@ -363,7 +363,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageSummaryReportOrgUsageItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageSummaryReportOrgUsageItemIsCopied() {
         final GitHubBillingUsageSummaryReportOrgUsageItem fixture =
                 BillingCatalogFixtures.billingUsageSummaryReportOrgUsageItem();
 
@@ -373,7 +373,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageSummaryReportUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageSummaryReportUserIsCopied() {
         final GitHubBillingUsageSummaryReportUser fixture = BillingCatalogFixtures.billingUsageSummaryReportUser();
 
         assertThat(GitHubBillingUsageSummaryReportUserBuilder.builder(fixture).build())
@@ -381,7 +381,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageSummaryReportUserTimePeriod_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageSummaryReportUserTimePeriodIsCopied() {
         final GitHubBillingUsageSummaryReportUserTimePeriod fixture =
                 BillingCatalogFixtures.billingUsageSummaryReportUserTimePeriod();
 
@@ -391,7 +391,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void billingUsageSummaryReportUserUsageItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBillingUsageSummaryReportUserUsageItemIsCopied() {
         final GitHubBillingUsageSummaryReportUserUsageItem fixture =
                 BillingCatalogFixtures.billingUsageSummaryReportUserUsageItem();
 
@@ -401,35 +401,35 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void budget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBudgetIsCopied() {
         final GitHubBudget fixture = BillingCatalogFixtures.budget();
 
         assertThat(GitHubBudgetBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void budgetBudgetAlerting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBudgetBudgetAlertingIsCopied() {
         final GitHubBudgetBudgetAlerting fixture = BillingCatalogFixtures.budgetBudgetAlerting();
 
         assertThat(GitHubBudgetBudgetAlertingBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createBudget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateBudgetIsCopied() {
         final GitHubCreateBudget fixture = BillingCatalogFixtures.createBudget();
 
         assertThat(GitHubCreateBudgetBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createBudgetBudget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateBudgetBudgetIsCopied() {
         final GitHubCreateBudgetBudget fixture = BillingCatalogFixtures.createBudgetBudget();
 
         assertThat(GitHubCreateBudgetBudgetBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createBudgetBudgetBudgetAlerting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateBudgetBudgetBudgetAlertingIsCopied() {
         final GitHubCreateBudgetBudgetBudgetAlerting fixture =
                 BillingCatalogFixtures.createBudgetBudgetBudgetAlerting();
 
@@ -439,14 +439,14 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void createBudgetPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateBudgetPayloadIsCopied() {
         final GitHubCreateBudgetPayload fixture = BillingCatalogFixtures.createBudgetPayload();
 
         assertThat(GitHubCreateBudgetPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createBudgetPayloadBudgetAlerting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateBudgetPayloadBudgetAlertingIsCopied() {
         final GitHubCreateBudgetPayloadBudgetAlerting fixture =
                 BillingCatalogFixtures.createBudgetPayloadBudgetAlerting();
 
@@ -456,7 +456,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void createCostCenterPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCostCenterPayloadIsCopied() {
         final GitHubCreateCostCenterPayload fixture = BillingCatalogFixtures.createCostCenterPayload();
 
         assertThat(GitHubCreateCostCenterPayloadBuilder.builder(fixture).build())
@@ -464,7 +464,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void createCostCenterResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCostCenterResponseIsCopied() {
         final GitHubCreateCostCenterResponse fixture = BillingCatalogFixtures.createCostCenterResponse();
 
         assertThat(GitHubCreateCostCenterResponseBuilder.builder(fixture).build())
@@ -472,7 +472,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void createCostCenterResponseAiCreditPoolState_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCostCenterResponseAiCreditPoolStateIsCopied() {
         final GitHubCreateCostCenterResponseAiCreditPoolState fixture =
                 BillingCatalogFixtures.createCostCenterResponseAiCreditPoolState();
 
@@ -482,7 +482,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void createCostCenterResponseResource_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCostCenterResponseResourceIsCopied() {
         final GitHubCreateCostCenterResponseResource fixture =
                 BillingCatalogFixtures.createCostCenterResponseResource();
 
@@ -492,7 +492,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void createOrganizationBudgetBudgetAlerting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrganizationBudgetBudgetAlertingIsCopied() {
         final GitHubCreateOrganizationBudgetBudgetAlerting fixture =
                 BillingCatalogFixtures.createOrganizationBudgetBudgetAlerting();
 
@@ -502,7 +502,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void createOrganizationBudgetPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrganizationBudgetPayloadIsCopied() {
         final GitHubCreateOrganizationBudgetPayload fixture = BillingCatalogFixtures.createOrganizationBudgetPayload();
 
         assertThat(GitHubCreateOrganizationBudgetPayloadBuilder.builder(fixture).build())
@@ -510,7 +510,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void createUsageReportExportPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateUsageReportExportPayloadIsCopied() {
         final GitHubCreateUsageReportExportPayload fixture = BillingCatalogFixtures.createUsageReportExportPayload();
 
         assertThat(GitHubCreateUsageReportExportPayloadBuilder.builder(fixture).build())
@@ -518,28 +518,28 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void deleteBudget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeleteBudgetIsCopied() {
         final GitHubDeleteBudget fixture = BillingCatalogFixtures.deleteBudget();
 
         assertThat(GitHubDeleteBudgetBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void deleteCostCenter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeleteCostCenterIsCopied() {
         final GitHubDeleteCostCenter fixture = BillingCatalogFixtures.deleteCostCenter();
 
         assertThat(GitHubDeleteCostCenterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getAllBudgets_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAllBudgetsIsCopied() {
         final GitHubGetAllBudgets fixture = BillingCatalogFixtures.getAllBudgets();
 
         assertThat(GitHubGetAllBudgetsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getAllBudgetsEffectiveBudget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAllBudgetsEffectiveBudgetIsCopied() {
         final GitHubGetAllBudgetsEffectiveBudget fixture = BillingCatalogFixtures.getAllBudgetsEffectiveBudget();
 
         assertThat(GitHubGetAllBudgetsEffectiveBudgetBuilder.builder(fixture).build())
@@ -547,28 +547,28 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getAllBudgetsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAllBudgetsFilterIsCopied() {
         final GitHubGetAllBudgetsFilter fixture = BillingCatalogFixtures.getAllBudgetsFilter();
 
         assertThat(GitHubGetAllBudgetsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getAllBudgetsOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAllBudgetsOrgFilterIsCopied() {
         final GitHubGetAllBudgetsOrgFilter fixture = BillingCatalogFixtures.getAllBudgetsOrgFilter();
 
         assertThat(GitHubGetAllBudgetsOrgFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getAllCostCenters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAllCostCentersIsCopied() {
         final GitHubGetAllCostCenters fixture = BillingCatalogFixtures.getAllCostCenters();
 
         assertThat(GitHubGetAllCostCentersBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getAllCostCentersCostCenter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAllCostCentersCostCenterIsCopied() {
         final GitHubGetAllCostCentersCostCenter fixture = BillingCatalogFixtures.getAllCostCentersCostCenter();
 
         assertThat(GitHubGetAllCostCentersCostCenterBuilder.builder(fixture).build())
@@ -576,7 +576,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getAllCostCentersCostCenterAiCreditPoolState_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAllCostCentersCostCenterAiCreditPoolStateIsCopied() {
         final GitHubGetAllCostCentersCostCenterAiCreditPoolState fixture =
                 BillingCatalogFixtures.getAllCostCentersCostCenterAiCreditPoolState();
 
@@ -586,7 +586,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getAllCostCentersCostCenterResource_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAllCostCentersCostCenterResourceIsCopied() {
         final GitHubGetAllCostCentersCostCenterResource fixture =
                 BillingCatalogFixtures.getAllCostCentersCostCenterResource();
 
@@ -596,7 +596,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getAllCostCentersFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAllCostCentersFilterIsCopied() {
         final GitHubGetAllCostCentersFilter fixture = BillingCatalogFixtures.getAllCostCentersFilter();
 
         assertThat(GitHubGetAllCostCentersFilterBuilder.builder(fixture).build())
@@ -604,14 +604,14 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getBudget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetBudgetIsCopied() {
         final GitHubGetBudget fixture = BillingCatalogFixtures.getBudget();
 
         assertThat(GitHubGetBudgetBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getBudgetBudgetAlerting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetBudgetBudgetAlertingIsCopied() {
         final GitHubGetBudgetBudgetAlerting fixture = BillingCatalogFixtures.getBudgetBudgetAlerting();
 
         assertThat(GitHubGetBudgetBudgetAlertingBuilder.builder(fixture).build())
@@ -619,14 +619,14 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getBudgetUserStates_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetBudgetUserStatesIsCopied() {
         final GitHubGetBudgetUserStates fixture = BillingCatalogFixtures.getBudgetUserStates();
 
         assertThat(GitHubGetBudgetUserStatesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getBudgetUserStatesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetBudgetUserStatesFilterIsCopied() {
         final GitHubGetBudgetUserStatesFilter fixture = BillingCatalogFixtures.getBudgetUserStatesFilter();
 
         assertThat(GitHubGetBudgetUserStatesFilterBuilder.builder(fixture).build())
@@ -634,7 +634,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getBudgetUserStatesUserState_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetBudgetUserStatesUserStateIsCopied() {
         final GitHubGetBudgetUserStatesUserState fixture = BillingCatalogFixtures.getBudgetUserStatesUserState();
 
         assertThat(GitHubGetBudgetUserStatesUserStateBuilder.builder(fixture).build())
@@ -642,14 +642,14 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getCostCenter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCostCenterIsCopied() {
         final GitHubGetCostCenter fixture = BillingCatalogFixtures.getCostCenter();
 
         assertThat(GitHubGetCostCenterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getCostCenterAiCreditPoolState_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCostCenterAiCreditPoolStateIsCopied() {
         final GitHubGetCostCenterAiCreditPoolState fixture = BillingCatalogFixtures.getCostCenterAiCreditPoolState();
 
         assertThat(GitHubGetCostCenterAiCreditPoolStateBuilder.builder(fixture).build())
@@ -657,7 +657,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getCostCenterMembershipFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCostCenterMembershipFilterIsCopied() {
         final GitHubGetCostCenterMembershipFilter fixture = BillingCatalogFixtures.getCostCenterMembershipFilter();
 
         assertThat(GitHubGetCostCenterMembershipFilterBuilder.builder(fixture).build())
@@ -665,14 +665,14 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getCostCenterResource_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCostCenterResourceIsCopied() {
         final GitHubGetCostCenterResource fixture = BillingCatalogFixtures.getCostCenterResource();
 
         assertThat(GitHubGetCostCenterResourceBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getGithubAdvancedSecurityBillingOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubAdvancedSecurityBillingOrgFilterIsCopied() {
         final GitHubGetGithubAdvancedSecurityBillingOrgFilter fixture =
                 BillingCatalogFixtures.getGithubAdvancedSecurityBillingOrgFilter();
 
@@ -682,7 +682,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingAiCreditUsageReportGheFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingAiCreditUsageReportGheFilterIsCopied() {
         final GitHubGetGithubBillingAiCreditUsageReportGheFilter fixture =
                 BillingCatalogFixtures.getGithubBillingAiCreditUsageReportGheFilter();
 
@@ -692,7 +692,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingAiCreditUsageReportOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingAiCreditUsageReportOrgFilterIsCopied() {
         final GitHubGetGithubBillingAiCreditUsageReportOrgFilter fixture =
                 BillingCatalogFixtures.getGithubBillingAiCreditUsageReportOrgFilter();
 
@@ -702,7 +702,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingAiCreditUsageReportUserFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingAiCreditUsageReportUserFilterIsCopied() {
         final GitHubGetGithubBillingAiCreditUsageReportUserFilter fixture =
                 BillingCatalogFixtures.getGithubBillingAiCreditUsageReportUserFilter();
 
@@ -712,7 +712,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingPremiumRequestUsageReportGheFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingPremiumRequestUsageReportGheFilterIsCopied() {
         final GitHubGetGithubBillingPremiumRequestUsageReportGheFilter fixture =
                 BillingCatalogFixtures.getGithubBillingPremiumRequestUsageReportGheFilter();
 
@@ -722,7 +722,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingPremiumRequestUsageReportOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingPremiumRequestUsageReportOrgFilterIsCopied() {
         final GitHubGetGithubBillingPremiumRequestUsageReportOrgFilter fixture =
                 BillingCatalogFixtures.getGithubBillingPremiumRequestUsageReportOrgFilter();
 
@@ -732,7 +732,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingPremiumRequestUsageReportUserFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingPremiumRequestUsageReportUserFilterIsCopied() {
         final GitHubGetGithubBillingPremiumRequestUsageReportUserFilter fixture =
                 BillingCatalogFixtures.getGithubBillingPremiumRequestUsageReportUserFilter();
 
@@ -742,7 +742,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingUsageReportGheFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingUsageReportGheFilterIsCopied() {
         final GitHubGetGithubBillingUsageReportGheFilter fixture =
                 BillingCatalogFixtures.getGithubBillingUsageReportGheFilter();
 
@@ -752,7 +752,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingUsageReportOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingUsageReportOrgFilterIsCopied() {
         final GitHubGetGithubBillingUsageReportOrgFilter fixture =
                 BillingCatalogFixtures.getGithubBillingUsageReportOrgFilter();
 
@@ -762,7 +762,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingUsageReportUserFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingUsageReportUserFilterIsCopied() {
         final GitHubGetGithubBillingUsageReportUserFilter fixture =
                 BillingCatalogFixtures.getGithubBillingUsageReportUserFilter();
 
@@ -772,7 +772,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingUsageSummaryReportGheFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingUsageSummaryReportGheFilterIsCopied() {
         final GitHubGetGithubBillingUsageSummaryReportGheFilter fixture =
                 BillingCatalogFixtures.getGithubBillingUsageSummaryReportGheFilter();
 
@@ -782,7 +782,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingUsageSummaryReportOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingUsageSummaryReportOrgFilterIsCopied() {
         final GitHubGetGithubBillingUsageSummaryReportOrgFilter fixture =
                 BillingCatalogFixtures.getGithubBillingUsageSummaryReportOrgFilter();
 
@@ -792,7 +792,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void getGithubBillingUsageSummaryReportUserFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubBillingUsageSummaryReportUserFilterIsCopied() {
         final GitHubGetGithubBillingUsageSummaryReportUserFilter fixture =
                 BillingCatalogFixtures.getGithubBillingUsageSummaryReportUserFilter();
 
@@ -802,7 +802,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void removeResourceFromCostCenterPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRemoveResourceFromCostCenterPayloadIsCopied() {
         final GitHubRemoveResourceFromCostCenterPayload fixture =
                 BillingCatalogFixtures.removeResourceFromCostCenterPayload();
 
@@ -812,7 +812,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void removeResourceFromCostCenterResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRemoveResourceFromCostCenterResponseIsCopied() {
         final GitHubRemoveResourceFromCostCenterResponse fixture =
                 BillingCatalogFixtures.removeResourceFromCostCenterResponse();
 
@@ -822,21 +822,21 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void updateBudget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateBudgetIsCopied() {
         final GitHubUpdateBudget fixture = BillingCatalogFixtures.updateBudget();
 
         assertThat(GitHubUpdateBudgetBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateBudgetBudget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateBudgetBudgetIsCopied() {
         final GitHubUpdateBudgetBudget fixture = BillingCatalogFixtures.updateBudgetBudget();
 
         assertThat(GitHubUpdateBudgetBudgetBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateBudgetBudgetBudgetAlerting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateBudgetBudgetBudgetAlertingIsCopied() {
         final GitHubUpdateBudgetBudgetBudgetAlerting fixture =
                 BillingCatalogFixtures.updateBudgetBudgetBudgetAlerting();
 
@@ -846,21 +846,21 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void updateBudgetOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateBudgetOrgPayloadIsCopied() {
         final GitHubUpdateBudgetOrgPayload fixture = BillingCatalogFixtures.updateBudgetOrgPayload();
 
         assertThat(GitHubUpdateBudgetOrgPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateBudgetPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateBudgetPayloadIsCopied() {
         final GitHubUpdateBudgetPayload fixture = BillingCatalogFixtures.updateBudgetPayload();
 
         assertThat(GitHubUpdateBudgetPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateBudgetPayloadBudgetAlerting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateBudgetPayloadBudgetAlertingIsCopied() {
         final GitHubUpdateBudgetPayloadBudgetAlerting fixture =
                 BillingCatalogFixtures.updateBudgetPayloadBudgetAlerting();
 
@@ -870,14 +870,14 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void updateCostCenter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCostCenterIsCopied() {
         final GitHubUpdateCostCenter fixture = BillingCatalogFixtures.updateCostCenter();
 
         assertThat(GitHubUpdateCostCenterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateCostCenterAiCreditPoolState_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCostCenterAiCreditPoolStateIsCopied() {
         final GitHubUpdateCostCenterAiCreditPoolState fixture =
                 BillingCatalogFixtures.updateCostCenterAiCreditPoolState();
 
@@ -887,7 +887,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void updateCostCenterPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCostCenterPayloadIsCopied() {
         final GitHubUpdateCostCenterPayload fixture = BillingCatalogFixtures.updateCostCenterPayload();
 
         assertThat(GitHubUpdateCostCenterPayloadBuilder.builder(fixture).build())
@@ -895,7 +895,7 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void updateCostCenterResource_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCostCenterResourceIsCopied() {
         final GitHubUpdateCostCenterResource fixture = BillingCatalogFixtures.updateCostCenterResource();
 
         assertThat(GitHubUpdateCostCenterResourceBuilder.builder(fixture).build())
@@ -903,14 +903,14 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
-    void usageReportExport_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUsageReportExportIsCopied() {
         final GitHubUsageReportExport fixture = BillingCatalogFixtures.usageReportExport();
 
         assertThat(GitHubUsageReportExportBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void usageReportExportList_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUsageReportExportListIsCopied() {
         final GitHubUsageReportExportList fixture = BillingCatalogFixtures.usageReportExportList();
 
         assertThat(GitHubUsageReportExportListBuilder.builder(fixture).build()).isEqualTo(fixture);

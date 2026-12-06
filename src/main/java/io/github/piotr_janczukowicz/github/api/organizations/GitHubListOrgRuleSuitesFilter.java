@@ -1,7 +1,6 @@
 package io.github.piotr_janczukowicz.github.api.organizations;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteEvaluateStatus;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteListResult;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
@@ -10,7 +9,6 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubListOrgRuleSuitesFilter(
         @Nullable String ref,
         @Nullable String repositoryName,

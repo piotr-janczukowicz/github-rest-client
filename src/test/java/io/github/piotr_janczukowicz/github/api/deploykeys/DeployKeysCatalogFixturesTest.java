@@ -9,14 +9,14 @@ import org.junit.jupiter.api.Test;
 class DeployKeysCatalogFixturesTest {
 
     @Test
-    void createDeployKeyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateDeployKeyPayloadIsCopied() {
         final GitHubCreateDeployKeyPayload fixture = DeployKeysCatalogFixtures.createDeployKeyPayload();
 
         assertThat(GitHubCreateDeployKeyPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void deployKey_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeployKeyIsCopied() {
         final GitHubDeployKey fixture = DeployKeysCatalogFixtures.deployKey();
 
         assertThat(GitHubDeployKeyBuilder.builder(fixture).build()).isEqualTo(fixture);

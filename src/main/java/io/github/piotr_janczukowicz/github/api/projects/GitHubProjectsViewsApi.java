@@ -23,7 +23,7 @@ public final class GitHubProjectsViewsApi extends GitHubResourceApi {
      * Create view for org ({@code POST /orgs/{org}/projectsV2/{project_number}/views}).
      *
      * @param org the org
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -43,8 +43,8 @@ public final class GitHubProjectsViewsApi extends GitHubResourceApi {
     /**
      * Create view for user ({@code POST /users/{user_id}/projectsV2/{project_number}/views}).
      *
-     * @param userId the user_id
-     * @param projectNumber the project_number
+     * @param userId the user id
+     * @param projectNumber the project number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code userId} is blank

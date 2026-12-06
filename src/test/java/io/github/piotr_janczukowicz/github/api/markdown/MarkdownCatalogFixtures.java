@@ -2,7 +2,9 @@ package io.github.piotr_janczukowicz.github.api.markdown;
 
 public final class MarkdownCatalogFixtures {
 
-    private MarkdownCatalogFixtures() {}
+    private MarkdownCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubRenderMarkdownPayload renderMarkdownPayload() {
         return GitHubRenderMarkdownPayloadBuilder.builder()

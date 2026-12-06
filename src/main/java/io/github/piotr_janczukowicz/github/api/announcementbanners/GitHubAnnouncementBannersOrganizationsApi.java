@@ -33,7 +33,7 @@ public final class GitHubAnnouncementBannersOrganizationsApi extends GitHubResou
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubAnnouncementBanner getAnnouncementBannerForOrg(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("announcement-banners/get-announcement-banner-for-org", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(get(GET_ANNOUNCEMENT_BANNER_FOR_ORG, org), GitHubAnnouncementBanner.class);
     }
@@ -55,7 +55,7 @@ public final class GitHubAnnouncementBannersOrganizationsApi extends GitHubResou
     @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubAnnouncementBanner setAnnouncementBannerForOrg(final String org, final GitHubAnnouncement payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("announcement-banners/set-announcement-banner-for-org", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -74,7 +74,7 @@ public final class GitHubAnnouncementBannersOrganizationsApi extends GitHubResou
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void removeAnnouncementBannerForOrg(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("announcement-banners/remove-announcement-banner-for-org", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(GET_ANNOUNCEMENT_BANNER_FOR_ORG, org));
     }

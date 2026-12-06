@@ -67,23 +67,23 @@ class GitHubMigrationsUsersApiIntegrationTest {
                 "/user/migrations",
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubMigration.class, "migration.json")));
 
-        final GitHubMigration result = call(
-                api -> api.startForAuthenticatedUser(MigrationsCatalogFixtures.startForAuthenticatedUserPayload()));
+        final GitHubMigration result = call(api ->
+                api.startForAuthenticatedUser(MigrationsCatalogFixtures.startMigrationForAuthenticatedUserPayload()));
 
         assertThat(result).isEqualTo(MigrationsCatalogFixtures.migration());
         HTTP.verifyRequested(POST, "/user/migrations");
         HTTP.verifyBody(
                 POST,
                 "/user/migrations",
-                GitHubApiStubSupport.json(MigrationsCatalogFixtures.startForAuthenticatedUserPayload()));
+                GitHubApiStubSupport.json(MigrationsCatalogFixtures.startMigrationForAuthenticatedUserPayload()));
         HTTP.verifyHeader(POST, "/user/migrations", "Content-Type", "application/json");
     }
 
     @Test
     void startForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/user/migrations", GitHubApiStubSupport.notFound());
-        final IoFunction<GitHubMigrationsUsersApi, Object> request =
-                api -> api.startForAuthenticatedUser(MigrationsCatalogFixtures.startForAuthenticatedUserPayload());
+        final IoFunction<GitHubMigrationsUsersApi, Object> request = api ->
+                api.startForAuthenticatedUser(MigrationsCatalogFixtures.startMigrationForAuthenticatedUserPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 

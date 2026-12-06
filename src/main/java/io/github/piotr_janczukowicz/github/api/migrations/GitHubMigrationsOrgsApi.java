@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleRepository;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -52,7 +52,7 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMigration> listForOrg(final String org) throws IOException {
-        return listForOrg(org, GitHubListForOrgFilter.empty(), GitHubPageRequest.byPage());
+        return listForOrg(org, GitHubListMigrationsForOrgFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -68,7 +68,7 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubMigration> listForOrg(final String org, final GitHubPageRequest request)
             throws IOException {
-        return listForOrg(org, GitHubListForOrgFilter.empty(), request);
+        return listForOrg(org, GitHubListMigrationsForOrgFilter.empty(), request);
     }
 
     /**
@@ -82,7 +82,7 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubMigration> listForOrg(final String org, final GitHubListForOrgFilter filter)
+    public GitHubPage<GitHubMigration> listForOrg(final String org, final GitHubListMigrationsForOrgFilter filter)
             throws IOException {
         return listForOrg(org, filter, GitHubPageRequest.byPage());
     }
@@ -100,11 +100,12 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMigration> listForOrg(
-            final String org, final GitHubListForOrgFilter filter, final GitHubPageRequest request) throws IOException {
+            final String org, final GitHubListMigrationsForOrgFilter filter, final GitHubPageRequest request)
+            throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_FOR_ORG, filter.toQueryParameters(), request, MIGRATION_SPEC, org);
+        return list(LIST_FOR_ORG, filter.toQueryParameters(), request, MIGRATION_SPEC, org);
     }
 
     /**
@@ -118,7 +119,8 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubMigration startForOrg(final String org, final GitHubStartForOrgPayload payload) throws IOException {
+    public GitHubMigration startForOrg(final String org, final GitHubStartMigrationForOrgPayload payload)
+            throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(post(LIST_FOR_ORG, org), payload), GitHubMigration.class);
@@ -128,21 +130,21 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * Get status for org ({@code GET /orgs/{org}/migrations/{migration_id}}).
      *
      * @param org the org
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubMigration> getStatusForOrg(final String org, final long migrationId) throws IOException {
-        return getStatusForOrg(org, migrationId, GitHubListForOrgFilter.empty());
+        return getStatusForOrg(org, migrationId, GitHubListMigrationsForOrgFilter.empty());
     }
 
     /**
      * Get status for org ({@code GET /orgs/{org}/migrations/{migration_id}}).
      *
      * @param org the org
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
@@ -151,7 +153,8 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubMigration> getStatusForOrg(
-            final String org, final long migrationId, final GitHubListForOrgFilter filter) throws IOException {
+            final String org, final long migrationId, final GitHubListMigrationsForOrgFilter filter)
+            throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         return caller.find(
@@ -162,7 +165,7 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * Download archive for org ({@code GET /orgs/{org}/migrations/{migration_id}/archive}).
      *
      * @param org the org
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @return the location GitHub redirects to
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -177,9 +180,11 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * Download archive for org ({@code GET /orgs/{org}/migrations/{migration_id}/archive}).
      *
      * @param org the org
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
+     * @param out the stream to write the content to
      * @return the number of bytes written
      * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code out} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -194,9 +199,11 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * Download archive for org ({@code GET /orgs/{org}/migrations/{migration_id}/archive}).
      *
      * @param org the org
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
+     * @param target the file to write the content to
      * @return the file that was written
      * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code target} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -210,7 +217,7 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * Delete archive for org ({@code DELETE /orgs/{org}/migrations/{migration_id}/archive}).
      *
      * @param org the org
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -224,8 +231,8 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * Unlock repo for org ({@code DELETE /orgs/{org}/migrations/{migration_id}/repos/{repo_name}/lock}).
      *
      * @param org the org
-     * @param migrationId the migration_id
-     * @param repoName the repo_name
+     * @param migrationId the migration id
+     * @param repoName the repo name
      * @throws IllegalArgumentException if {@code org} or {@code repoName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -240,7 +247,7 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * List repos for org ({@code GET /orgs/{org}/migrations/{migration_id}/repositories}).
      *
      * @param org the org
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -255,7 +262,7 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
      * List repos for org ({@code GET /orgs/{org}/migrations/{migration_id}/repositories}).
      *
      * @param org the org
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -267,6 +274,6 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
             final String org, final long migrationId, final GitHubPageRequest request) throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, "request");
-        return pageList(LIST_REPOS_FOR_ORG, Map.of(), request, SIMPLE_REPOSITORY_SPEC, org, migrationId);
+        return list(LIST_REPOS_FOR_ORG, Map.of(), request, SIMPLE_REPOSITORY_SPEC, org, migrationId);
     }
 }

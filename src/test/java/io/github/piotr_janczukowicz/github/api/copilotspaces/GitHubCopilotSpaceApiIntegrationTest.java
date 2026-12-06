@@ -71,14 +71,14 @@ class GitHubCopilotSpaceApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
         final GitHubCopilotSpace result =
-                call(api -> api.createForOrg("org", CopilotSpacesCatalogFixtures.createForOrgPayload()));
+                call(api -> api.createForOrg("org", CopilotSpacesCatalogFixtures.createCopilotSpaceForOrgPayload()));
 
         assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpace());
         HTTP.verifyRequested(POST, "/orgs/org/copilot-spaces");
         HTTP.verifyBody(
                 POST,
                 "/orgs/org/copilot-spaces",
-                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.createForOrgPayload()));
+                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.createCopilotSpaceForOrgPayload()));
         HTTP.verifyHeader(POST, "/orgs/org/copilot-spaces", "Content-Type", "application/json");
     }
 
@@ -86,7 +86,7 @@ class GitHubCopilotSpaceApiIntegrationTest {
     void createForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/orgs/org/copilot-spaces", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubCopilotSpaceApi, Object> request =
-                api -> api.createForOrg("org", CopilotSpacesCatalogFixtures.createForOrgPayload());
+                api -> api.createForOrg("org", CopilotSpacesCatalogFixtures.createCopilotSpaceForOrgPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -125,23 +125,23 @@ class GitHubCopilotSpaceApiIntegrationTest {
                 "/orgs/org/copilot-spaces/3000000000",
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace result = call(
-                api -> api.updateForOrg("org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForOrgPayload()));
+        final GitHubCopilotSpace result = call(api -> api.updateForOrg(
+                "org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForOrgPayload()));
 
         assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpace());
         HTTP.verifyRequested(PUT, "/orgs/org/copilot-spaces/3000000000");
         HTTP.verifyBody(
                 PUT,
                 "/orgs/org/copilot-spaces/3000000000",
-                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.updateForOrgPayload()));
+                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.updateCopilotSpaceForOrgPayload()));
         HTTP.verifyHeader(PUT, "/orgs/org/copilot-spaces/3000000000", "Content-Type", "application/json");
     }
 
     @Test
     void updateForOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PUT, "/orgs/org/copilot-spaces/3000000000", GitHubApiStubSupport.notFound());
-        final IoFunction<GitHubCopilotSpaceApi, Object> request =
-                api -> api.updateForOrg("org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForOrgPayload());
+        final IoFunction<GitHubCopilotSpaceApi, Object> request = api ->
+                api.updateForOrg("org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForOrgPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -200,15 +200,15 @@ class GitHubCopilotSpaceApiIntegrationTest {
                 "/users/username/copilot-spaces",
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace result =
-                call(api -> api.createForUser("username", CopilotSpacesCatalogFixtures.createForUserPayload()));
+        final GitHubCopilotSpace result = call(
+                api -> api.createForUser("username", CopilotSpacesCatalogFixtures.createCopilotSpaceForUserPayload()));
 
         assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpace());
         HTTP.verifyRequested(POST, "/users/username/copilot-spaces");
         HTTP.verifyBody(
                 POST,
                 "/users/username/copilot-spaces",
-                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.createForUserPayload()));
+                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.createCopilotSpaceForUserPayload()));
         HTTP.verifyHeader(POST, "/users/username/copilot-spaces", "Content-Type", "application/json");
     }
 
@@ -216,7 +216,7 @@ class GitHubCopilotSpaceApiIntegrationTest {
     void createForUser_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/users/username/copilot-spaces", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubCopilotSpaceApi, Object> request =
-                api -> api.createForUser("username", CopilotSpacesCatalogFixtures.createForUserPayload());
+                api -> api.createForUser("username", CopilotSpacesCatalogFixtures.createCopilotSpaceForUserPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -255,23 +255,23 @@ class GitHubCopilotSpaceApiIntegrationTest {
                 "/users/username/copilot-spaces/3000000000",
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace result = call(api ->
-                api.updateForUser("username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForUserPayload()));
+        final GitHubCopilotSpace result = call(api -> api.updateForUser(
+                "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForUserPayload()));
 
         assertThat(result).isEqualTo(CopilotSpacesCatalogFixtures.copilotSpace());
         HTTP.verifyRequested(PUT, "/users/username/copilot-spaces/3000000000");
         HTTP.verifyBody(
                 PUT,
                 "/users/username/copilot-spaces/3000000000",
-                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.updateForUserPayload()));
+                GitHubApiStubSupport.json(CopilotSpacesCatalogFixtures.updateCopilotSpaceForUserPayload()));
         HTTP.verifyHeader(PUT, "/users/username/copilot-spaces/3000000000", "Content-Type", "application/json");
     }
 
     @Test
     void updateForUser_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PUT, "/users/username/copilot-spaces/3000000000", GitHubApiStubSupport.notFound());
-        final IoFunction<GitHubCopilotSpaceApi, Object> request = api ->
-                api.updateForUser("username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForUserPayload());
+        final IoFunction<GitHubCopilotSpaceApi, Object> request = api -> api.updateForUser(
+                "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForUserPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 

@@ -13,14 +13,14 @@ class GitHubCreateReviewPayloadTest {
     @Test
     void constructor_shouldCopyComments_whenSourceChanges() {
         final List<GitHubCreateReviewCommentItemPayload> source =
-                new ArrayList<>(List.of(PullrequestsCatalogFixtures.createReviewCommentItemPayload()));
+                new ArrayList<>(List.of(PullRequestsCatalogFixtures.createReviewCommentItemPayload()));
         final GitHubCreateReviewPayload value = GitHubCreateReviewPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.createReviewPayload())
+                        PullRequestsCatalogFixtures.createReviewPayload())
                 .comments(source)
                 .build();
 
         source.clear();
 
-        assertThat(value.comments()).isEqualTo(List.of(PullrequestsCatalogFixtures.createReviewCommentItemPayload()));
+        assertThat(value.comments()).isEqualTo(List.of(PullRequestsCatalogFixtures.createReviewCommentItemPayload()));
     }
 }

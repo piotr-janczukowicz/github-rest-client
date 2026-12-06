@@ -35,7 +35,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
      * List collaborators for org ({@code GET /orgs/{org}/copilot-spaces/{space_number}/collaborators}).
      *
      * @param org the org
-     * @param spaceNumber the space_number
+     * @param spaceNumber the space number
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -46,7 +46,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCopilotSpaceCollaboratorsPage listCollaboratorsForOrg(final String org, final long spaceNumber)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot-spaces/list-collaborators-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
                 get(LIST_COLLABORATORS_FOR_ORG, org, spaceNumber), GitHubCopilotSpaceCollaboratorsPage.class);
@@ -56,7 +56,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
      * Add collaborator for org ({@code POST /orgs/{org}/copilot-spaces/{space_number}/collaborators}).
      *
      * @param org the org
-     * @param spaceNumber the space_number
+     * @param spaceNumber the space number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -70,7 +70,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
     public GitHubCopilotSpaceCollaborator addCollaboratorForOrg(
             final String org, final long spaceNumber, final GitHubAddCollaboratorForOrgPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot-spaces/add-collaborator-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -83,9 +83,9 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
      * /orgs/{org}/copilot-spaces/{space_number}/collaborators/{actor_type}/{actor_identifier}}).
      *
      * @param org the org
-     * @param spaceNumber the space_number
-     * @param actorType the actor_type
-     * @param actorIdentifier the actor_identifier
+     * @param spaceNumber the space number
+     * @param actorType the actor type
+     * @param actorIdentifier the actor identifier
      * @param payload the request body
      * @return the resource, or empty when GitHub answers with no body
      * @throws IllegalArgumentException if {@code org} or {@code actorIdentifier} is blank
@@ -103,7 +103,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
             final String actorIdentifier,
             final GitHubUpdateCollaboratorPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot-spaces/update-collaborator-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(actorType, PARAM_ACTORTYPE);
         requireNotBlank(actorIdentifier, PARAM_ACTORIDENTIFIER);
@@ -120,9 +120,9 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
      * /orgs/{org}/copilot-spaces/{space_number}/collaborators/{actor_type}/{actor_identifier}}).
      *
      * @param org the org
-     * @param spaceNumber the space_number
-     * @param actorType the actor_type
-     * @param actorIdentifier the actor_identifier
+     * @param spaceNumber the space number
+     * @param actorType the actor type
+     * @param actorIdentifier the actor identifier
      * @throws IllegalArgumentException if {@code org} or {@code actorIdentifier} is blank
      * @throws NullPointerException if {@code actorType} is {@code null}
      * @throws IOException if the transport fails
@@ -137,7 +137,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
             final GitHubCopilotSpaceActorType actorType,
             final String actorIdentifier)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot-spaces/remove-collaborator-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(actorType, PARAM_ACTORTYPE);
         requireNotBlank(actorIdentifier, PARAM_ACTORIDENTIFIER);
@@ -148,7 +148,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
      * List collaborators for user ({@code GET /users/{username}/copilot-spaces/{space_number}/collaborators}).
      *
      * @param username the username
-     * @param spaceNumber the space_number
+     * @param spaceNumber the space number
      * @return the resource
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
@@ -159,7 +159,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCopilotSpaceCollaboratorsPage listCollaboratorsForUser(final String username, final long spaceNumber)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot-spaces/list-collaborators-for-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(username, PARAM_USERNAME);
         return caller.fetch(
                 get(LIST_COLLABORATORS_FOR_USER, username, spaceNumber), GitHubCopilotSpaceCollaboratorsPage.class);
@@ -169,7 +169,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
      * Add collaborator for user ({@code POST /users/{username}/copilot-spaces/{space_number}/collaborators}).
      *
      * @param username the username
-     * @param spaceNumber the space_number
+     * @param spaceNumber the space number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code username} is blank
@@ -183,7 +183,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
     public GitHubCopilotSpaceCollaborator addCollaboratorForUser(
             final String username, final long spaceNumber, final GitHubAddCollaboratorForUserPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot-spaces/add-collaborator-for-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -196,9 +196,9 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
      * /users/{username}/copilot-spaces/{space_number}/collaborators/{actor_type}/{actor_identifier}}).
      *
      * @param username the username
-     * @param spaceNumber the space_number
-     * @param actorType the actor_type
-     * @param actorIdentifier the actor_identifier
+     * @param spaceNumber the space number
+     * @param actorType the actor type
+     * @param actorIdentifier the actor identifier
      * @param payload the request body
      * @return the resource, or empty when GitHub answers with no body
      * @throws IllegalArgumentException if {@code username} or {@code actorIdentifier} is blank
@@ -216,7 +216,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
             final String actorIdentifier,
             final GitHubUpdateCollaboratorPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot-spaces/update-collaborator-for-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(actorType, PARAM_ACTORTYPE);
         requireNotBlank(actorIdentifier, PARAM_ACTORIDENTIFIER);
@@ -233,9 +233,9 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
      * /users/{username}/copilot-spaces/{space_number}/collaborators/{actor_type}/{actor_identifier}}).
      *
      * @param username the username
-     * @param spaceNumber the space_number
-     * @param actorType the actor_type
-     * @param actorIdentifier the actor_identifier
+     * @param spaceNumber the space number
+     * @param actorType the actor type
+     * @param actorIdentifier the actor identifier
      * @throws IllegalArgumentException if {@code username} or {@code actorIdentifier} is blank
      * @throws NullPointerException if {@code actorType} is {@code null}
      * @throws IOException if the transport fails
@@ -250,7 +250,7 @@ public final class GitHubCopilotSpacesCollaboratorsApi extends GitHubResourceApi
             final GitHubCopilotSpaceActorType actorType,
             final String actorIdentifier)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot-spaces/remove-collaborator-for-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(actorType, PARAM_ACTORTYPE);
         requireNotBlank(actorIdentifier, PARAM_ACTORIDENTIFIER);

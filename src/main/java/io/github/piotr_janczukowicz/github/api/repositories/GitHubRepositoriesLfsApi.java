@@ -30,7 +30,7 @@ public final class GitHubRepositoriesLfsApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void enableLfsForRepo(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("repos/enable-lfs-for-repo", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         caller.send(put(ENABLE_LFS_FOR_REPO, owner, repo));
@@ -49,7 +49,7 @@ public final class GitHubRepositoriesLfsApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void disableLfsForRepo(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("repos/disable-lfs-for-repo", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         caller.send(delete(ENABLE_LFS_FOR_REPO, owner, repo));

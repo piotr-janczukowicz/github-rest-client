@@ -9,21 +9,21 @@ import org.junit.jupiter.api.Test;
 class OauthAuthorizationsCatalogFixturesTest {
 
     @Test
-    void applicationGrant_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenApplicationGrantIsCopied() {
         final GitHubApplicationGrant fixture = OauthAuthorizationsCatalogFixtures.applicationGrant();
 
         assertThat(GitHubApplicationGrantBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void applicationGrantApp_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenApplicationGrantAppIsCopied() {
         final GitHubApplicationGrantApp fixture = OauthAuthorizationsCatalogFixtures.applicationGrantApp();
 
         assertThat(GitHubApplicationGrantAppBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createAuthorizationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateAuthorizationPayloadIsCopied() {
         final GitHubCreateAuthorizationPayload fixture =
                 OauthAuthorizationsCatalogFixtures.createAuthorizationPayload();
 
@@ -32,7 +32,7 @@ class OauthAuthorizationsCatalogFixturesTest {
     }
 
     @Test
-    void getOrCreateAuthorizationForAppAndFingerprintPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetOrCreateAuthorizationForAppAndFingerprintPayloadIsCopied() {
         final GitHubGetOrCreateAuthorizationForAppAndFingerprintPayload fixture =
                 OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppAndFingerprintPayload();
 
@@ -42,7 +42,7 @@ class OauthAuthorizationsCatalogFixturesTest {
     }
 
     @Test
-    void getOrCreateAuthorizationForAppPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetOrCreateAuthorizationForAppPayloadIsCopied() {
         final GitHubGetOrCreateAuthorizationForAppPayload fixture =
                 OauthAuthorizationsCatalogFixtures.getOrCreateAuthorizationForAppPayload();
 
@@ -52,7 +52,7 @@ class OauthAuthorizationsCatalogFixturesTest {
     }
 
     @Test
-    void listAuthorizationsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAuthorizationsFilterIsCopied() {
         final GitHubListAuthorizationsFilter fixture = OauthAuthorizationsCatalogFixtures.listAuthorizationsFilter();
 
         assertThat(GitHubListAuthorizationsFilterBuilder.builder(fixture).build())
@@ -60,14 +60,14 @@ class OauthAuthorizationsCatalogFixturesTest {
     }
 
     @Test
-    void listGrantsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListGrantsFilterIsCopied() {
         final GitHubListGrantsFilter fixture = OauthAuthorizationsCatalogFixtures.listGrantsFilter();
 
         assertThat(GitHubListGrantsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateAuthorizationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateAuthorizationPayloadIsCopied() {
         final GitHubUpdateAuthorizationPayload fixture =
                 OauthAuthorizationsCatalogFixtures.updateAuthorizationPayload();
 

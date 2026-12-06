@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -61,7 +61,7 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubEvent> listPublicEvents(final GitHubPageRequest request) throws IOException {
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PUBLIC_EVENTS, Map.of(), request, EVENT_SPEC);
+        return list(LIST_PUBLIC_EVENTS, Map.of(), request, EVENT_SPEC);
     }
 
     /**
@@ -96,7 +96,7 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PUBLIC_EVENTS_FOR_REPO_NETWORK, Map.of(), request, EVENT_SPEC, owner, repo);
+        return list(LIST_PUBLIC_EVENTS_FOR_REPO_NETWORK, Map.of(), request, EVENT_SPEC, owner, repo);
     }
 
     /**
@@ -127,7 +127,7 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(org, "org");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PUBLIC_ORG_EVENTS, Map.of(), request, EVENT_SPEC, org);
+        return list(LIST_PUBLIC_ORG_EVENTS, Map.of(), request, EVENT_SPEC, org);
     }
 
     /**
@@ -161,7 +161,7 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_REPO_EVENTS, Map.of(), request, EVENT_SPEC, owner, repo);
+        return list(LIST_REPO_EVENTS, Map.of(), request, EVENT_SPEC, owner, repo);
     }
 
     /**
@@ -192,7 +192,7 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
             final String username, final GitHubPageRequest request) throws IOException {
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_EVENTS_FOR_AUTHENTICATED_USER, Map.of(), request, EVENT_SPEC, username);
+        return list(LIST_EVENTS_FOR_AUTHENTICATED_USER, Map.of(), request, EVENT_SPEC, username);
     }
 
     /**
@@ -227,7 +227,7 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
         requireNotBlank(username, PARAM_USERNAME);
         requireNotBlank(org, "org");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_ORG_EVENTS_FOR_AUTHENTICATED_USER, Map.of(), request, EVENT_SPEC, username, org);
+        return list(LIST_ORG_EVENTS_FOR_AUTHENTICATED_USER, Map.of(), request, EVENT_SPEC, username, org);
     }
 
     /**
@@ -258,7 +258,7 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PUBLIC_EVENTS_FOR_USER, Map.of(), request, EVENT_SPEC, username);
+        return list(LIST_PUBLIC_EVENTS_FOR_USER, Map.of(), request, EVENT_SPEC, username);
     }
 
     /**
@@ -289,7 +289,7 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_RECEIVED_EVENTS_FOR_USER, Map.of(), request, EVENT_SPEC, username);
+        return list(LIST_RECEIVED_EVENTS_FOR_USER, Map.of(), request, EVENT_SPEC, username);
     }
 
     /**
@@ -320,6 +320,6 @@ public final class GitHubActivityEventsApi extends GitHubResourceApi {
             final String username, final GitHubPageRequest request) throws IOException {
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_RECEIVED_PUBLIC_EVENTS_FOR_USER, Map.of(), request, EVENT_SPEC, username);
+        return list(LIST_RECEIVED_PUBLIC_EVENTS_FOR_USER, Map.of(), request, EVENT_SPEC, username);
     }
 }

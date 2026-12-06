@@ -4,18 +4,19 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubProjectsItemsApi extends GitHubResourceApi {
     private static final String PARAM_FILTER = "filter";
@@ -38,7 +39,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
     private static final JsonType<List<GitHubProjectItem>> PROJECT_ITEM_LIST_TYPE =
             JsonTypes.listOf(GitHubProjectItem.class);
     private static final GitHubListSpec<GitHubProjectItem> PROJECT_ITEM_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, PROJECT_ITEM_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.CURSOR), PROJECT_ITEM_LIST_TYPE);
 
     public GitHubProjectsItemsApi(final GitHubCaller caller) {
         super(caller);
@@ -48,7 +49,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/items}).
      *
      * @param org the org
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -63,7 +64,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/items}).
      *
      * @param org the org
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -80,7 +81,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/items}).
      *
      * @param org the org
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -97,7 +98,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/items}).
      *
      * @param org the org
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -115,7 +116,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ITEMS_FOR_ORG, filter.toQueryParameters(), request, PROJECT_ITEM_CURSOR_SPEC, org, projectNumber);
     }
 
@@ -123,7 +124,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * Add item for org ({@code POST /orgs/{org}/projectsV2/{project_number}/items}).
      *
      * @param org the org
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -143,8 +144,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * Get org item ({@code GET /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
      *
      * @param org the org
-     * @param projectNumber the project_number
-     * @param itemId the item_id
+     * @param projectNumber the project number
+     * @param itemId the item id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -159,8 +160,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * Get org item ({@code GET /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
      *
      * @param org the org
-     * @param projectNumber the project_number
-     * @param itemId the item_id
+     * @param projectNumber the project number
+     * @param itemId the item id
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
@@ -185,8 +186,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * Update item for org ({@code PATCH /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
      *
      * @param org the org
-     * @param projectNumber the project_number
-     * @param itemId the item_id
+     * @param projectNumber the project number
+     * @param itemId the item id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -207,8 +208,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * Delete item for org ({@code DELETE /orgs/{org}/projectsV2/{project_number}/items/{item_id}}).
      *
      * @param org the org
-     * @param projectNumber the project_number
-     * @param itemId the item_id
+     * @param projectNumber the project number
+     * @param itemId the item id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -222,8 +223,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List view items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/views/{view_number}/items}).
      *
      * @param org the org
-     * @param projectNumber the project_number
-     * @param viewNumber the view_number
+     * @param projectNumber the project number
+     * @param viewNumber the view number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -239,8 +240,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List view items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/views/{view_number}/items}).
      *
      * @param org the org
-     * @param projectNumber the project_number
-     * @param viewNumber the view_number
+     * @param projectNumber the project number
+     * @param viewNumber the view number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -258,8 +259,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List view items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/views/{view_number}/items}).
      *
      * @param org the org
-     * @param projectNumber the project_number
-     * @param viewNumber the view_number
+     * @param projectNumber the project number
+     * @param viewNumber the view number
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -280,8 +281,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List view items for org ({@code GET /orgs/{org}/projectsV2/{project_number}/views/{view_number}/items}).
      *
      * @param org the org
-     * @param projectNumber the project_number
-     * @param viewNumber the view_number
+     * @param projectNumber the project number
+     * @param viewNumber the view number
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -300,7 +301,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_VIEW_ITEMS_FOR_ORG,
                 filter.toQueryParameters(),
                 request,
@@ -314,7 +315,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List items for user ({@code GET /users/{username}/projectsV2/{project_number}/items}).
      *
      * @param username the username
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
@@ -330,7 +331,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List items for user ({@code GET /users/{username}/projectsV2/{project_number}/items}).
      *
      * @param username the username
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
@@ -347,7 +348,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List items for user ({@code GET /users/{username}/projectsV2/{project_number}/items}).
      *
      * @param username the username
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
@@ -365,7 +366,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List items for user ({@code GET /users/{username}/projectsV2/{project_number}/items}).
      *
      * @param username the username
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -383,7 +384,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ITEMS_FOR_USER,
                 filter.toQueryParameters(),
                 request,
@@ -396,7 +397,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * Add item for user ({@code POST /users/{username}/projectsV2/{project_number}/items}).
      *
      * @param username the username
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code username} is blank
@@ -418,8 +419,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * Get user item ({@code GET /users/{username}/projectsV2/{project_number}/items/{item_id}}).
      *
      * @param username the username
-     * @param projectNumber the project_number
-     * @param itemId the item_id
+     * @param projectNumber the project number
+     * @param itemId the item id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
@@ -434,8 +435,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * Get user item ({@code GET /users/{username}/projectsV2/{project_number}/items/{item_id}}).
      *
      * @param username the username
-     * @param projectNumber the project_number
-     * @param itemId the item_id
+     * @param projectNumber the project number
+     * @param itemId the item id
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code username} is blank
@@ -460,8 +461,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * Update item for user ({@code PATCH /users/{username}/projectsV2/{project_number}/items/{item_id}}).
      *
      * @param username the username
-     * @param projectNumber the project_number
-     * @param itemId the item_id
+     * @param projectNumber the project number
+     * @param itemId the item id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code username} is blank
@@ -485,8 +486,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * Delete item for user ({@code DELETE /users/{username}/projectsV2/{project_number}/items/{item_id}}).
      *
      * @param username the username
-     * @param projectNumber the project_number
-     * @param itemId the item_id
+     * @param projectNumber the project number
+     * @param itemId the item id
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -501,8 +502,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List view items for user ({@code GET /users/{username}/projectsV2/{project_number}/views/{view_number}/items}).
      *
      * @param username the username
-     * @param projectNumber the project_number
-     * @param viewNumber the view_number
+     * @param projectNumber the project number
+     * @param viewNumber the view number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
@@ -522,8 +523,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List view items for user ({@code GET /users/{username}/projectsV2/{project_number}/views/{view_number}/items}).
      *
      * @param username the username
-     * @param projectNumber the project_number
-     * @param viewNumber the view_number
+     * @param projectNumber the project number
+     * @param viewNumber the view number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
@@ -542,8 +543,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List view items for user ({@code GET /users/{username}/projectsV2/{project_number}/views/{view_number}/items}).
      *
      * @param username the username
-     * @param projectNumber the project_number
-     * @param viewNumber the view_number
+     * @param projectNumber the project number
+     * @param viewNumber the view number
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code username} is blank
@@ -564,8 +565,8 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
      * List view items for user ({@code GET /users/{username}/projectsV2/{project_number}/views/{view_number}/items}).
      *
      * @param username the username
-     * @param projectNumber the project_number
-     * @param viewNumber the view_number
+     * @param projectNumber the project number
+     * @param viewNumber the view number
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -584,7 +585,7 @@ public final class GitHubProjectsItemsApi extends GitHubResourceApi {
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_VIEW_ITEMS_FOR_USER,
                 filter.toQueryParameters(),
                 request,

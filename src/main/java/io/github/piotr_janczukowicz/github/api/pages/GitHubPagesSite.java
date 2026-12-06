@@ -4,12 +4,10 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubPagesSite(
         String url,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubPagesSiteStatus status,
@@ -20,7 +18,7 @@ public record GitHubPagesSite(
         @Nullable String htmlUrl,
         @Nullable GitHubPagesBuildType buildType,
         @Nullable GitHubPagesSource source,
-        @JsonProperty("public") boolean sitePublic,
+        @JsonProperty("public") boolean isPublic,
         @Nullable GitHubPagesHttpsCertificate httpsCertificate,
         @Nullable Boolean httpsEnforced) {
     public GitHubPagesSite {

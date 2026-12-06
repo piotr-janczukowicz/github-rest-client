@@ -18,7 +18,7 @@ class GitHubListEnterpriseDismissalRequestsFilterTest {
                         .reviewer("reviewer")
                         .requester("requester")
                         .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
-                        .requestStatus(GitHubListEnterpriseDismissalRequestsRequestStatus.COMPLETED)
+                        .requestStatus(GitHubListEnterpriseDismissalRequestStatus.COMPLETED)
                         .build();
 
         final Map<String, String> query = filter.toQueryParameters();

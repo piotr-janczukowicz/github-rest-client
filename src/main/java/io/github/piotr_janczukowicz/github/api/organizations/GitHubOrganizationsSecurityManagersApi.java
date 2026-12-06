@@ -46,7 +46,7 @@ public final class GitHubOrganizationsSecurityManagersApi extends GitHubResource
      * Add security manager team ({@code PUT /orgs/{org}/security-managers/teams/{team_slug}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -63,7 +63,7 @@ public final class GitHubOrganizationsSecurityManagersApi extends GitHubResource
      * Remove security manager team ({@code DELETE /orgs/{org}/security-managers/teams/{team_slug}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

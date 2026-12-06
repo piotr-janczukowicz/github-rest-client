@@ -53,7 +53,7 @@ public final class GitHubOrganizationsArtifactMetadataApi extends GitHubResource
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubArtifactCreatedDeploymentRecords createArtifactDeploymentRecord(
             final String org, final GitHubCreateArtifactDeploymentRecordPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/create-artifact-deployment-record", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -80,7 +80,7 @@ public final class GitHubOrganizationsArtifactMetadataApi extends GitHubResource
     public GitHubSetClusterDeploymentRecordsResult setClusterDeploymentRecords(
             final String org, final String cluster, final GitHubSetClusterDeploymentRecordsPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/set-cluster-deployment-records", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(cluster, PARAM_CLUSTER);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -113,7 +113,7 @@ public final class GitHubOrganizationsArtifactMetadataApi extends GitHubResource
     public GitHubArtifactClusterDeploymentRecordsJob createClusterDeploymentRecordsJob(
             final String org, final String cluster, final GitHubCreateClusterDeploymentRecordsJobPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/create-cluster-deployment-records-job", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(cluster, PARAM_CLUSTER);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -128,7 +128,7 @@ public final class GitHubOrganizationsArtifactMetadataApi extends GitHubResource
      *
      * @param org the org
      * @param cluster the cluster
-     * @param jobId the job_id
+     * @param jobId the job id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code cluster} is blank
      * @throws IOException if the transport fails
@@ -139,7 +139,7 @@ public final class GitHubOrganizationsArtifactMetadataApi extends GitHubResource
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubArtifactClusterDeploymentRecordsJobStatus> getClusterDeploymentRecordsJob(
             final String org, final String cluster, final long jobId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/get-cluster-deployment-records-job", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(cluster, PARAM_CLUSTER);
         return caller.find(
@@ -163,7 +163,7 @@ public final class GitHubOrganizationsArtifactMetadataApi extends GitHubResource
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubArtifactStorageRecordsPage createArtifactStorageRecord(
             final String org, final GitHubCreateArtifactStorageRecordPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/create-artifact-storage-record", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -176,7 +176,7 @@ public final class GitHubOrganizationsArtifactMetadataApi extends GitHubResource
      * /orgs/{org}/artifacts/{subject_digest}/metadata/deployment-records}).
      *
      * @param org the org
-     * @param subjectDigest the subject_digest
+     * @param subjectDigest the subject digest
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code subjectDigest} is blank
      * @throws IOException if the transport fails
@@ -187,7 +187,7 @@ public final class GitHubOrganizationsArtifactMetadataApi extends GitHubResource
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubArtifactListedDeploymentRecords listArtifactDeploymentRecords(
             final String org, final String subjectDigest) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-artifact-deployment-records", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(subjectDigest, "subjectDigest");
         return caller.fetch(
@@ -198,7 +198,7 @@ public final class GitHubOrganizationsArtifactMetadataApi extends GitHubResource
      * List artifact storage records ({@code GET /orgs/{org}/artifacts/{subject_digest}/metadata/storage-records}).
      *
      * @param org the org
-     * @param subjectDigest the subject_digest
+     * @param subjectDigest the subject digest
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code subjectDigest} is blank
      * @throws IOException if the transport fails
@@ -209,7 +209,7 @@ public final class GitHubOrganizationsArtifactMetadataApi extends GitHubResource
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubArtifactListedStorageRecords listArtifactStorageRecords(final String org, final String subjectDigest)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-artifact-storage-records", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(subjectDigest, "subjectDigest");
         return caller.fetch(

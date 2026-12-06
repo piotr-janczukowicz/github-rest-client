@@ -26,7 +26,7 @@ public final class GitHubEnterpriseAdminLdapApi extends GitHubResourceApi {
     /**
      * Update ldap mapping for team ({@code PATCH /admin/ldap/teams/{team_id}/mapping}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param payload the request body
      * @return the resource
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -37,7 +37,7 @@ public final class GitHubEnterpriseAdminLdapApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHES)
     public GitHubLdapMappingTeam updateLdapMappingForTeam(
             final long teamId, final GitHubUpdateLdapMappingForTeamPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/update-ldap-mapping-for-team", GitHubFlavor.GHES);
         requireNonNull(payload, "payload");
         return caller.fetch(
                 caller.json(patch(UPDATE_LDAP_MAPPING_FOR_TEAM, teamId), payload), GitHubLdapMappingTeam.class);
@@ -46,7 +46,7 @@ public final class GitHubEnterpriseAdminLdapApi extends GitHubResourceApi {
     /**
      * Sync ldap mapping for team ({@code POST /admin/ldap/teams/{team_id}/sync}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @return the resource
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -54,7 +54,7 @@ public final class GitHubEnterpriseAdminLdapApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubSyncLdapMappingForTeam syncLdapMappingForTeam(final long teamId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/sync-ldap-mapping-for-team", GitHubFlavor.GHES);
         return caller.fetch(post(SYNC_LDAP_MAPPING_FOR_TEAM, teamId), GitHubSyncLdapMappingForTeam.class);
     }
 
@@ -73,7 +73,7 @@ public final class GitHubEnterpriseAdminLdapApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHES)
     public GitHubLdapMappingUser updateLdapMappingForUser(
             final String username, final GitHubUpdateLdapMappingForUserPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/update-ldap-mapping-for-user", GitHubFlavor.GHES);
         requireNotBlank(username, "username");
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -92,7 +92,7 @@ public final class GitHubEnterpriseAdminLdapApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubSyncLdapMappingForUser syncLdapMappingForUser(final String username) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/sync-ldap-mapping-for-user", GitHubFlavor.GHES);
         requireNotBlank(username, "username");
         return caller.fetch(post(SYNC_LDAP_MAPPING_FOR_USER, username), GitHubSyncLdapMappingForUser.class);
     }

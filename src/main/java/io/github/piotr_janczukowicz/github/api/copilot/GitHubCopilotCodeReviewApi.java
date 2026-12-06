@@ -43,7 +43,7 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubEnterpriseCopilotCodeReviewPolicy getEnterpriseCodeReviewPolicy(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-enterprise-code-review-policy", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, "enterprise");
         return caller.fetch(
                 get(GET_ENTERPRISE_CODE_REVIEW_POLICY, enterprise), GitHubEnterpriseCopilotCodeReviewPolicy.class);
@@ -64,7 +64,7 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void setEnterpriseCodeReviewPolicy(
             final String enterprise, final GitHubSetEnterpriseCodeReviewPolicyPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/set-enterprise-code-review-policy", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, "enterprise");
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_ENTERPRISE_CODE_REVIEW_POLICY, enterprise), payload));
@@ -84,7 +84,7 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubOrganizationCopilotCodeReviewRunner getOrganizationCodeReviewRunner(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-organization-code-review-runner", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
                 get(GET_ORGANIZATION_CODE_REVIEW_RUNNER, org), GitHubOrganizationCopilotCodeReviewRunner.class);
@@ -107,7 +107,7 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
     @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubOrganizationCopilotCodeReviewRunner setOrganizationCodeReviewRunner(
             final String org, final GitHubSetOrganizationCodeReviewRunnerPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/set-organization-code-review-runner", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -129,7 +129,7 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubOrganizationCopilotCodeReviewSettings getOrganizationCodeReviewSettings(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-organization-code-review-settings", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
                 get(GET_ORGANIZATION_CODE_REVIEW_SETTINGS, org), GitHubOrganizationCopilotCodeReviewSettings.class);
@@ -151,7 +151,7 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubOrganizationCopilotCodeReviewSettings updateOrganizationCodeReviewSettings(
             final String org, final GitHubUpdateOrganizationCodeReviewSettingsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/update-organization-code-review-settings", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -173,7 +173,7 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubOrganizationCopilotCodeReviewPolicy getOrganizationCodeReviewPolicy(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-organization-code-review-policy", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
                 get(GET_ORGANIZATION_CODE_REVIEW_POLICY, org), GitHubOrganizationCopilotCodeReviewPolicy.class);
@@ -194,7 +194,7 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void setOrganizationCodeReviewPolicy(
             final String org, final GitHubSetOrganizationCodeReviewPolicyPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/set-organization-code-review-policy", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_ORGANIZATION_CODE_REVIEW_POLICY, org), payload));
@@ -215,7 +215,7 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubRepositoryCopilotCodeReviewSettings getRepositoryCodeReviewSettings(
             final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-repository-code-review-settings", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         return caller.fetch(
@@ -240,7 +240,7 @@ public final class GitHubCopilotCodeReviewApi extends GitHubResourceApi {
     public GitHubRepositoryCopilotCodeReviewSettings updateRepositoryCodeReviewSettings(
             final String owner, final String repo, final GitHubUpdateRepositoryCodeReviewSettingsPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/update-repository-code-review-settings", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         requireNonNull(payload, PARAM_PAYLOAD);

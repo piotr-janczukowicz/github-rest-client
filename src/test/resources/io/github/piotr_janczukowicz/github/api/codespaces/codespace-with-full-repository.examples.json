@@ -589,7 +589,7 @@
         "recent_folders": [],
         "template": null
       },
-      "mismatch": "the example has a property no schema of the type declares; the example omits a property the schema requires (also has_discussions, network_count, subscribers_count)"
+      "refused": "required missing at /repository/has_discussions"
     }
   ]
 }

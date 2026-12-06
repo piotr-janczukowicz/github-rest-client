@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class CopilotSpacesCatalogFixturesTest {
 
     @Test
-    void addCollaboratorForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCollaboratorForOrgPayloadIsCopied() {
         final GitHubAddCollaboratorForOrgPayload fixture = CopilotSpacesCatalogFixtures.addCollaboratorForOrgPayload();
 
         assertThat(GitHubAddCollaboratorForOrgPayloadBuilder.builder(fixture).build())
@@ -17,7 +17,7 @@ class CopilotSpacesCatalogFixturesTest {
     }
 
     @Test
-    void addCollaboratorForUserPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCollaboratorForUserPayloadIsCopied() {
         final GitHubAddCollaboratorForUserPayload fixture =
                 CopilotSpacesCatalogFixtures.addCollaboratorForUserPayload();
 
@@ -26,14 +26,14 @@ class CopilotSpacesCatalogFixturesTest {
     }
 
     @Test
-    void copilotSpace_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSpaceIsCopied() {
         final GitHubCopilotSpace fixture = CopilotSpacesCatalogFixtures.copilotSpace();
 
         assertThat(GitHubCopilotSpaceBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void copilotSpaceCollaboratorsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSpaceCollaboratorsPageIsCopied() {
         final GitHubCopilotSpaceCollaboratorsPage fixture =
                 CopilotSpacesCatalogFixtures.copilotSpaceCollaboratorsPage();
 
@@ -42,14 +42,14 @@ class CopilotSpacesCatalogFixturesTest {
     }
 
     @Test
-    void copilotSpaceResource_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSpaceResourceIsCopied() {
         final GitHubCopilotSpaceResource fixture = CopilotSpacesCatalogFixtures.copilotSpaceResource();
 
         assertThat(GitHubCopilotSpaceResourceBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void copilotSpaceResourceAttribute_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSpaceResourceAttributeIsCopied() {
         final GitHubCopilotSpaceResourceAttribute fixture =
                 CopilotSpacesCatalogFixtures.copilotSpaceResourceAttribute();
 
@@ -58,7 +58,7 @@ class CopilotSpacesCatalogFixturesTest {
     }
 
     @Test
-    void copilotSpaceResourceAttributeInput_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSpaceResourceAttributeInputIsCopied() {
         final GitHubCopilotSpaceResourceAttributeInput fixture =
                 CopilotSpacesCatalogFixtures.copilotSpaceResourceAttributeInput();
 
@@ -68,7 +68,7 @@ class CopilotSpacesCatalogFixturesTest {
     }
 
     @Test
-    void copilotSpaceResourceAttributeInputMetadata_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSpaceResourceAttributeInputMetadataIsCopied() {
         final GitHubCopilotSpaceResourceAttributeInputMetadata fixture =
                 CopilotSpacesCatalogFixtures.copilotSpaceResourceAttributeInputMetadata();
 
@@ -78,7 +78,7 @@ class CopilotSpacesCatalogFixturesTest {
     }
 
     @Test
-    void copilotSpaceResourceAttributeMetadata_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSpaceResourceAttributeMetadataIsCopied() {
         final GitHubCopilotSpaceResourceAttributeMetadata fixture =
                 CopilotSpacesCatalogFixtures.copilotSpaceResourceAttributeMetadata();
 
@@ -88,7 +88,7 @@ class CopilotSpacesCatalogFixturesTest {
     }
 
     @Test
-    void copilotSpaceResourcesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSpaceResourcesPageIsCopied() {
         final GitHubCopilotSpaceResourcesPage fixture = CopilotSpacesCatalogFixtures.copilotSpaceResourcesPage();
 
         assertThat(GitHubCopilotSpaceResourcesPageBuilder.builder(fixture).build())
@@ -96,7 +96,7 @@ class CopilotSpacesCatalogFixturesTest {
     }
 
     @Test
-    void copilotSpaceTeamCollaborator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSpaceTeamCollaboratorIsCopied() {
         final GitHubCopilotSpaceTeamCollaborator fixture = CopilotSpacesCatalogFixtures.copilotSpaceTeamCollaborator();
 
         assertThat(GitHubCopilotSpaceTeamCollaboratorBuilder.builder(fixture).build())
@@ -104,7 +104,7 @@ class CopilotSpacesCatalogFixturesTest {
     }
 
     @Test
-    void copilotSpaceUserCollaborator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSpaceUserCollaboratorIsCopied() {
         final GitHubCopilotSpaceUserCollaborator fixture = CopilotSpacesCatalogFixtures.copilotSpaceUserCollaborator();
 
         assertThat(GitHubCopilotSpaceUserCollaboratorBuilder.builder(fixture).build())
@@ -112,35 +112,40 @@ class CopilotSpacesCatalogFixturesTest {
     }
 
     @Test
-    void copilotSpacesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSpacesPageIsCopied() {
         final GitHubCopilotSpacesPage fixture = CopilotSpacesCatalogFixtures.copilotSpacesPage();
 
         assertThat(GitHubCopilotSpacesPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createForOrgPayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreateForOrgPayload fixture = CopilotSpacesCatalogFixtures.createForOrgPayload();
+    void builder_shouldEqualTheFixture_whenCreateCopilotSpaceForOrgPayloadIsCopied() {
+        final GitHubCreateCopilotSpaceForOrgPayload fixture =
+                CopilotSpacesCatalogFixtures.createCopilotSpaceForOrgPayload();
 
-        assertThat(GitHubCreateForOrgPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubCreateCopilotSpaceForOrgPayloadBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
     }
 
     @Test
-    void createForUserPayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreateForUserPayload fixture = CopilotSpacesCatalogFixtures.createForUserPayload();
+    void builder_shouldEqualTheFixture_whenCreateCopilotSpaceForUserPayloadIsCopied() {
+        final GitHubCreateCopilotSpaceForUserPayload fixture =
+                CopilotSpacesCatalogFixtures.createCopilotSpaceForUserPayload();
 
-        assertThat(GitHubCreateForUserPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubCreateCopilotSpaceForUserPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
     }
 
     @Test
-    void createResourcePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateResourcePayloadIsCopied() {
         final GitHubCreateResourcePayload fixture = CopilotSpacesCatalogFixtures.createResourcePayload();
 
         assertThat(GitHubCreateResourcePayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateCollaboratorPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCollaboratorPayloadIsCopied() {
         final GitHubUpdateCollaboratorPayload fixture = CopilotSpacesCatalogFixtures.updateCollaboratorPayload();
 
         assertThat(GitHubUpdateCollaboratorPayloadBuilder.builder(fixture).build())
@@ -148,21 +153,26 @@ class CopilotSpacesCatalogFixturesTest {
     }
 
     @Test
-    void updateForOrgPayload_shouldEqualItsBuilderCopy() {
-        final GitHubUpdateForOrgPayload fixture = CopilotSpacesCatalogFixtures.updateForOrgPayload();
+    void builder_shouldEqualTheFixture_whenUpdateCopilotSpaceForOrgPayloadIsCopied() {
+        final GitHubUpdateCopilotSpaceForOrgPayload fixture =
+                CopilotSpacesCatalogFixtures.updateCopilotSpaceForOrgPayload();
 
-        assertThat(GitHubUpdateForOrgPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubUpdateCopilotSpaceForOrgPayloadBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
     }
 
     @Test
-    void updateForUserPayload_shouldEqualItsBuilderCopy() {
-        final GitHubUpdateForUserPayload fixture = CopilotSpacesCatalogFixtures.updateForUserPayload();
+    void builder_shouldEqualTheFixture_whenUpdateCopilotSpaceForUserPayloadIsCopied() {
+        final GitHubUpdateCopilotSpaceForUserPayload fixture =
+                CopilotSpacesCatalogFixtures.updateCopilotSpaceForUserPayload();
 
-        assertThat(GitHubUpdateForUserPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubUpdateCopilotSpaceForUserPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
     }
 
     @Test
-    void updateResourcePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateResourcePayloadIsCopied() {
         final GitHubUpdateResourcePayload fixture = CopilotSpacesCatalogFixtures.updateResourcePayload();
 
         assertThat(GitHubUpdateResourcePayloadBuilder.builder(fixture).build()).isEqualTo(fixture);

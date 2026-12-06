@@ -15,7 +15,7 @@ class GitHubAddPullRequestsToStackPayloadTest {
     @Test
     void constructor_shouldRefuseNull_whenPullRequestsIsNull() {
         final GitHubAddPullRequestsToStackPayloadBuilder builder = GitHubAddPullRequestsToStackPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.addPullRequestsToStackPayload())
+                        PullRequestsCatalogFixtures.addPullRequestsToStackPayload())
                 .pullRequests(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -26,7 +26,7 @@ class GitHubAddPullRequestsToStackPayloadTest {
     @Test
     void constructor_shouldRefuse_whenPullRequestsHasTooFewItems() {
         final GitHubAddPullRequestsToStackPayloadBuilder builder = GitHubAddPullRequestsToStackPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.addPullRequestsToStackPayload())
+                        PullRequestsCatalogFixtures.addPullRequestsToStackPayload())
                 .pullRequests(List.of());
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -37,7 +37,7 @@ class GitHubAddPullRequestsToStackPayloadTest {
     @Test
     void constructor_shouldRefuse_whenPullRequestsHasTooManyItems() {
         final GitHubAddPullRequestsToStackPayloadBuilder builder = GitHubAddPullRequestsToStackPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.addPullRequestsToStackPayload())
+                        PullRequestsCatalogFixtures.addPullRequestsToStackPayload())
                 .pullRequests(IntStream.rangeClosed(0, 100).mapToObj(i -> i + 1).toList());
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -49,7 +49,7 @@ class GitHubAddPullRequestsToStackPayloadTest {
     void constructor_shouldCopyPullRequests_whenSourceChanges() {
         final List<Integer> source = new ArrayList<>(List.of(1));
         final GitHubAddPullRequestsToStackPayload value = GitHubAddPullRequestsToStackPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.addPullRequestsToStackPayload())
+                        PullRequestsCatalogFixtures.addPullRequestsToStackPayload())
                 .pullRequests(source)
                 .build();
 

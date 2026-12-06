@@ -14,7 +14,9 @@ import java.util.Map;
 
 public final class EnterpriseAdminCatalogFixtures {
 
-    private EnterpriseAdminCatalogFixtures() {}
+    private EnterpriseAdminCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAccessibleRepository accessibleRepository() {
         return GitHubAccessibleRepositoryBuilder.builder()
@@ -1443,7 +1445,7 @@ public final class EnterpriseAdminCatalogFixtures {
 
     public static GitHubManageConfigNodes manageConfigNodes() {
         return GitHubManageConfigNodesBuilder.builder()
-                .topology(GitHubManageClusterTopology.SINGLENODE)
+                .topology(GitHubManageClusterTopology.SINGLE_NODE)
                 .nodes(List.of(manageConfigNodesNode()))
                 .build();
     }
@@ -1843,12 +1845,12 @@ public final class EnterpriseAdminCatalogFixtures {
         return GitHubManageSystemRequirementsNodeBuilder.builder()
                 .hostname("hostname")
                 .status(GitHubManageChecksResultIndicator.OK)
-                .rolesStatus(List.of(manageSystemRequirementsNodeRolesStatu()))
+                .rolesStatus(List.of(manageSystemRequirementsNodeRolesStatus()))
                 .build();
     }
 
-    public static GitHubManageSystemRequirementsNodeRolesStatu manageSystemRequirementsNodeRolesStatu() {
-        return GitHubManageSystemRequirementsNodeRolesStatuBuilder.builder()
+    public static GitHubManageSystemRequirementsNodeRolesStatus manageSystemRequirementsNodeRolesStatus() {
+        return GitHubManageSystemRequirementsNodeRolesStatusBuilder.builder()
                 .status(GitHubManageChecksResultIndicator.OK)
                 .role("role")
                 .build();
@@ -1985,7 +1987,7 @@ public final class EnterpriseAdminCatalogFixtures {
                 .schemaVersion("1.4.0")
                 .summary("Example vulnerability summary")
                 .details("details")
-                .aliases(List.of("aliase"))
+                .aliases(List.of("alias"))
                 .severity(List.of(osvVulnerabilitySeverity()))
                 .affected(List.of(osvVulnerabilityAffected()))
                 .references(List.of(osvVulnerabilityReference()))
@@ -1997,7 +1999,7 @@ public final class EnterpriseAdminCatalogFixtures {
 
     public static GitHubOsvVulnerabilityAffected osvVulnerabilityAffected() {
         return GitHubOsvVulnerabilityAffectedBuilder.builder()
-                .pkg(osvVulnerabilityAffectedPackage())
+                .packageValue(osvVulnerabilityAffectedPackage())
                 .ranges(List.of(osvVulnerabilityAffectedRange()))
                 .build();
     }

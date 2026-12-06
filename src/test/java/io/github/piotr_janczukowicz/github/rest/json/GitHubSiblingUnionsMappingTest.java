@@ -18,7 +18,7 @@ import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanni
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningLocationDetailsUnknown;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningLocationType;
 import io.github.piotr_janczukowicz.json.JsonDecodeException;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-class GitHubSiblingUnionsMappingTest extends GitHubMappingTest {
+class GitHubSiblingUnionsMappingTest extends BaseMappingTest {
 
     private static final String ACTIVITY = "/io/github/piotr_janczukowicz/github/api/activity/";
     private static final String PROJECTS = "/io/github/piotr_janczukowicz/github/api/projects/";

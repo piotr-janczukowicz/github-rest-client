@@ -15,7 +15,6 @@ import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundExcept
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubSinceRequest;
 import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
@@ -75,6 +74,7 @@ class GitHubEnterpriseAdminUsersApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(EnterpriseAdminCatalogFixtures.publicKeyFull());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /admin/keys");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -92,6 +92,7 @@ class GitHubEnterpriseAdminUsersApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(EnterpriseAdminCatalogFixtures.publicKeyFull());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /admin/keys");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("direction", "asc");
         });
@@ -103,14 +104,14 @@ class GitHubEnterpriseAdminUsersApiTest {
                 .thenReturn(response(
                         200, "[" + FileUtils.readString(GitHubPublicKeyFull.class, "public-key-full.json") + "]"));
 
-        final GitHubPage<GitHubPublicKeyFull> page = api().listPublicKeys(GitHubSinceRequest.of(2));
+        final GitHubPage<GitHubPublicKeyFull> page = api().listPublicKeys(GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(EnterpriseAdminCatalogFixtures.publicKeyFull());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /admin/keys");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -120,15 +121,15 @@ class GitHubEnterpriseAdminUsersApiTest {
                 .thenReturn(response(
                         200, "[" + FileUtils.readString(GitHubPublicKeyFull.class, "public-key-full.json") + "]"));
 
-        final GitHubPage<GitHubPublicKeyFull> page =
-                api().listPublicKeys(EnterpriseAdminCatalogFixtures.listPublicKeysFilter(), GitHubSinceRequest.of(2));
+        final GitHubPage<GitHubPublicKeyFull> page = api().listPublicKeys(
+                        EnterpriseAdminCatalogFixtures.listPublicKeysFilter(), GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(EnterpriseAdminCatalogFixtures.publicKeyFull());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /admin/keys");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
             softly.assertThat(request.uri()).hasParameter("direction", "asc");
         });
     }
@@ -156,13 +157,13 @@ class GitHubEnterpriseAdminUsersApiTest {
     @Test
     void listPublicKeys_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubEnterpriseAdminUsersApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown = catchThrowable(() -> api.listPublicKeys(request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -294,7 +295,7 @@ class GitHubEnterpriseAdminUsersApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

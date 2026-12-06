@@ -36,7 +36,7 @@ public final class GitHubUsersIssueTypesApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubIssueType> listIssueTypesForAuthenticatedUser() throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("users/list-issue-types-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         return caller.fetch(get(LIST_ISSUE_TYPES_FOR_AUTHENTICATED_USER), ISSUE_TYPE_LIST_TYPE);
     }
 
@@ -54,7 +54,7 @@ public final class GitHubUsersIssueTypesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubIssueType createIssueTypeForAuthenticatedUser(final GitHubIssueTypeRequest payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("users/create-issue-type-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(post(LIST_ISSUE_TYPES_FOR_AUTHENTICATED_USER), payload), GitHubIssueType.class);
     }
@@ -62,7 +62,7 @@ public final class GitHubUsersIssueTypesApi extends GitHubResourceApi {
     /**
      * Update issue type for authenticated user ({@code PUT /user/issue-types/{issue_type_id}}).
      *
-     * @param issueTypeId the issue_type_id
+     * @param issueTypeId the issue type id
      * @param payload the request body
      * @return the resource
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -74,7 +74,7 @@ public final class GitHubUsersIssueTypesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubIssueType updateIssueTypeForAuthenticatedUser(
             final long issueTypeId, final GitHubIssueTypeRequest payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("users/update-issue-type-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(payload, "payload");
         return caller.fetch(
                 caller.json(put(UPDATE_ISSUE_TYPE_FOR_AUTHENTICATED_USER, issueTypeId), payload),
@@ -84,7 +84,7 @@ public final class GitHubUsersIssueTypesApi extends GitHubResourceApi {
     /**
      * Delete issue type for authenticated user ({@code DELETE /user/issue-types/{issue_type_id}}).
      *
-     * @param issueTypeId the issue_type_id
+     * @param issueTypeId the issue type id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -92,7 +92,7 @@ public final class GitHubUsersIssueTypesApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteIssueTypeForAuthenticatedUser(final long issueTypeId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("users/delete-issue-type-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         caller.send(delete(UPDATE_ISSUE_TYPE_FOR_AUTHENTICATED_USER, issueTypeId));
     }
 }

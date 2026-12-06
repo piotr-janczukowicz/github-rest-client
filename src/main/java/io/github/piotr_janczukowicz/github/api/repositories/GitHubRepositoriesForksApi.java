@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.common.GitHubFullRepository;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -98,7 +98,7 @@ public final class GitHubRepositoriesForksApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_FORKS, filter.toQueryParameters(), request, MINIMAL_REPOSITORY_SPEC, owner, repo);
+        return list(LIST_FORKS, filter.toQueryParameters(), request, MINIMAL_REPOSITORY_SPEC, owner, repo);
     }
 
     /**

@@ -9,49 +9,49 @@ import org.junit.jupiter.api.Test;
 class ChecksCatalogFixturesTest {
 
     @Test
-    void checkAnnotation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckAnnotationIsCopied() {
         final GitHubCheckAnnotation fixture = ChecksCatalogFixtures.checkAnnotation();
 
         assertThat(GitHubCheckAnnotationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void checkRun_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckRunIsCopied() {
         final GitHubCheckRun fixture = ChecksCatalogFixtures.checkRun();
 
         assertThat(GitHubCheckRunBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void checkRunCheckSuite_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckRunCheckSuiteIsCopied() {
         final GitHubCheckRunCheckSuite fixture = ChecksCatalogFixtures.checkRunCheckSuite();
 
         assertThat(GitHubCheckRunCheckSuiteBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void checkRunOutput_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckRunOutputIsCopied() {
         final GitHubCheckRunOutput fixture = ChecksCatalogFixtures.checkRunOutput();
 
         assertThat(GitHubCheckRunOutputBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void checkRunsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckRunsPageIsCopied() {
         final GitHubCheckRunsPage fixture = ChecksCatalogFixtures.checkRunsPage();
 
         assertThat(GitHubCheckRunsPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void checkSuite_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckSuiteIsCopied() {
         final GitHubCheckSuite fixture = ChecksCatalogFixtures.checkSuite();
 
         assertThat(GitHubCheckSuiteBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void checkSuiteAutoTriggerCheck_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckSuiteAutoTriggerCheckIsCopied() {
         final GitHubCheckSuiteAutoTriggerCheck fixture = ChecksCatalogFixtures.checkSuiteAutoTriggerCheck();
 
         assertThat(GitHubCheckSuiteAutoTriggerCheckBuilder.builder(fixture).build())
@@ -59,35 +59,35 @@ class ChecksCatalogFixturesTest {
     }
 
     @Test
-    void checkSuitePreference_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckSuitePreferenceIsCopied() {
         final GitHubCheckSuitePreference fixture = ChecksCatalogFixtures.checkSuitePreference();
 
         assertThat(GitHubCheckSuitePreferenceBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void checkSuitePreferences_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckSuitePreferencesIsCopied() {
         final GitHubCheckSuitePreferences fixture = ChecksCatalogFixtures.checkSuitePreferences();
 
         assertThat(GitHubCheckSuitePreferencesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void checkSuitesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckSuitesPageIsCopied() {
         final GitHubCheckSuitesPage fixture = ChecksCatalogFixtures.checkSuitesPage();
 
         assertThat(GitHubCheckSuitesPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createCheckRunAction_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCheckRunActionIsCopied() {
         final GitHubCreateCheckRunAction fixture = ChecksCatalogFixtures.createCheckRunAction();
 
         assertThat(GitHubCreateCheckRunActionBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createCheckRunAnnotation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCheckRunAnnotationIsCopied() {
         final GitHubCreateCheckRunAnnotation fixture = ChecksCatalogFixtures.createCheckRunAnnotation();
 
         assertThat(GitHubCreateCheckRunAnnotationBuilder.builder(fixture).build())
@@ -95,63 +95,73 @@ class ChecksCatalogFixturesTest {
     }
 
     @Test
-    void createCheckRunImage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCheckRunImageIsCopied() {
         final GitHubCreateCheckRunImage fixture = ChecksCatalogFixtures.createCheckRunImage();
 
         assertThat(GitHubCreateCheckRunImageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createCheckRunOutput_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCheckRunOutputIsCopied() {
         final GitHubCreateCheckRunOutput fixture = ChecksCatalogFixtures.createCheckRunOutput();
 
         assertThat(GitHubCreateCheckRunOutputBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createCheckRunPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCheckRunPayloadIsCopied() {
         final GitHubCreateCheckRunPayload fixture = ChecksCatalogFixtures.createCheckRunPayload();
 
         assertThat(GitHubCreateCheckRunPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createSuitePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateSuitePayloadIsCopied() {
         final GitHubCreateSuitePayload fixture = ChecksCatalogFixtures.createSuitePayload();
 
         assertThat(GitHubCreateSuitePayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void deploymentSimple_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeploymentSimpleIsCopied() {
         final GitHubDeploymentSimple fixture = ChecksCatalogFixtures.deploymentSimple();
 
         assertThat(GitHubDeploymentSimpleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listForRefFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListForRefFilter fixture = ChecksCatalogFixtures.listForRefFilter();
+    void builder_shouldEqualTheFixture_whenListCheckRunsForRefFilterIsCopied() {
+        final GitHubListCheckRunsForRefFilter fixture = ChecksCatalogFixtures.listCheckRunsForRefFilter();
 
-        assertThat(GitHubListForRefFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubListCheckRunsForRefFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
     }
 
     @Test
-    void listForSuiteFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListForSuiteFilter fixture = ChecksCatalogFixtures.listForSuiteFilter();
+    void builder_shouldEqualTheFixture_whenListCheckRunsForSuiteFilterIsCopied() {
+        final GitHubListCheckRunsForSuiteFilter fixture = ChecksCatalogFixtures.listCheckRunsForSuiteFilter();
 
-        assertThat(GitHubListForSuiteFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubListCheckRunsForSuiteFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
     }
 
     @Test
-    void listSuitesForRefFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListSuitesForRefFilterIsCopied() {
         final GitHubListSuitesForRefFilter fixture = ChecksCatalogFixtures.listSuitesForRefFilter();
 
         assertThat(GitHubListSuitesForRefFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void setSuitesPreferencesAutoTriggerCheck_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCheckSuitePreferencesPayloadIsCopied() {
+        final GitHubSetCheckSuitePreferencesPayload fixture = ChecksCatalogFixtures.setCheckSuitePreferencesPayload();
+
+        assertThat(GitHubSetCheckSuitePreferencesPayloadBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenSetSuitesPreferencesAutoTriggerCheckIsCopied() {
         final GitHubSetSuitesPreferencesAutoTriggerCheck fixture =
                 ChecksCatalogFixtures.setSuitesPreferencesAutoTriggerCheck();
 
@@ -161,22 +171,14 @@ class ChecksCatalogFixturesTest {
     }
 
     @Test
-    void setSuitesPreferencesPayload_shouldEqualItsBuilderCopy() {
-        final GitHubSetSuitesPreferencesPayload fixture = ChecksCatalogFixtures.setSuitesPreferencesPayload();
-
-        assertThat(GitHubSetSuitesPreferencesPayloadBuilder.builder(fixture).build())
-                .isEqualTo(fixture);
-    }
-
-    @Test
-    void updateCheckRunAction_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCheckRunActionIsCopied() {
         final GitHubUpdateCheckRunAction fixture = ChecksCatalogFixtures.updateCheckRunAction();
 
         assertThat(GitHubUpdateCheckRunActionBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateCheckRunAnnotation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCheckRunAnnotationIsCopied() {
         final GitHubUpdateCheckRunAnnotation fixture = ChecksCatalogFixtures.updateCheckRunAnnotation();
 
         assertThat(GitHubUpdateCheckRunAnnotationBuilder.builder(fixture).build())
@@ -184,21 +186,21 @@ class ChecksCatalogFixturesTest {
     }
 
     @Test
-    void updateCheckRunImage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCheckRunImageIsCopied() {
         final GitHubUpdateCheckRunImage fixture = ChecksCatalogFixtures.updateCheckRunImage();
 
         assertThat(GitHubUpdateCheckRunImageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateCheckRunOutput_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCheckRunOutputIsCopied() {
         final GitHubUpdateCheckRunOutput fixture = ChecksCatalogFixtures.updateCheckRunOutput();
 
         assertThat(GitHubUpdateCheckRunOutputBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateCheckRunPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCheckRunPayloadIsCopied() {
         final GitHubUpdateCheckRunPayload fixture = ChecksCatalogFixtures.updateCheckRunPayload();
 
         assertThat(GitHubUpdateCheckRunPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);

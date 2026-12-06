@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class AgentTasksCatalogFixturesTest {
 
     @Test
-    void createTaskInRepoPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateTaskInRepoPayloadIsCopied() {
         final GitHubCreateTaskInRepoPayload fixture = AgentTasksCatalogFixtures.createTaskInRepoPayload();
 
         assertThat(GitHubCreateTaskInRepoPayloadBuilder.builder(fixture).build())
@@ -17,7 +17,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void createTaskInRepoResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateTaskInRepoResponseIsCopied() {
         final GitHubCreateTaskInRepoResponse fixture = AgentTasksCatalogFixtures.createTaskInRepoResponse();
 
         assertThat(GitHubCreateTaskInRepoResponseBuilder.builder(fixture).build())
@@ -25,7 +25,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void createTaskInRepoResponseArtifact_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateTaskInRepoResponseArtifactIsCopied() {
         final GitHubCreateTaskInRepoResponseArtifact fixture =
                 AgentTasksCatalogFixtures.createTaskInRepoResponseArtifact();
 
@@ -35,7 +35,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void createTaskInRepoResponseArtifactDataById_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateTaskInRepoResponseArtifactDataByIdIsCopied() {
         final GitHubCreateTaskInRepoResponseArtifactDataById fixture =
                 AgentTasksCatalogFixtures.createTaskInRepoResponseArtifactDataById();
 
@@ -45,7 +45,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void createTaskInRepoResponseArtifactDataByRef_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateTaskInRepoResponseArtifactDataByRefIsCopied() {
         final GitHubCreateTaskInRepoResponseArtifactDataByRef fixture =
                 AgentTasksCatalogFixtures.createTaskInRepoResponseArtifactDataByRef();
 
@@ -55,7 +55,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void createTaskInRepoResponseCreator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateTaskInRepoResponseCreatorIsCopied() {
         final GitHubCreateTaskInRepoResponseCreator fixture =
                 AgentTasksCatalogFixtures.createTaskInRepoResponseCreator();
 
@@ -64,7 +64,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void createTaskInRepoResponseCustomAgent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateTaskInRepoResponseCustomAgentIsCopied() {
         final GitHubCreateTaskInRepoResponseCustomAgent fixture =
                 AgentTasksCatalogFixtures.createTaskInRepoResponseCustomAgent();
 
@@ -74,7 +74,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void createTaskInRepoResponseOwner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateTaskInRepoResponseOwnerIsCopied() {
         final GitHubCreateTaskInRepoResponseOwner fixture = AgentTasksCatalogFixtures.createTaskInRepoResponseOwner();
 
         assertThat(GitHubCreateTaskInRepoResponseOwnerBuilder.builder(fixture).build())
@@ -82,7 +82,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void createTaskInRepoResponseRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateTaskInRepoResponseRepositoryIsCopied() {
         final GitHubCreateTaskInRepoResponseRepository fixture =
                 AgentTasksCatalogFixtures.createTaskInRepoResponseRepository();
 
@@ -92,7 +92,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void createTaskInRepoResponseUserCollaborator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateTaskInRepoResponseUserCollaboratorIsCopied() {
         final GitHubCreateTaskInRepoResponseUserCollaborator fixture =
                 AgentTasksCatalogFixtures.createTaskInRepoResponseUserCollaborator();
 
@@ -102,14 +102,14 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseIsCopied() {
         final GitHubGetTaskByIdResponse fixture = AgentTasksCatalogFixtures.getTaskByIdResponse();
 
         assertThat(GitHubGetTaskByIdResponseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getTaskByIdResponseArtifact_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseArtifactIsCopied() {
         final GitHubGetTaskByIdResponseArtifact fixture = AgentTasksCatalogFixtures.getTaskByIdResponseArtifact();
 
         assertThat(GitHubGetTaskByIdResponseArtifactBuilder.builder(fixture).build())
@@ -117,7 +117,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseArtifactDataById_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseArtifactDataByIdIsCopied() {
         final GitHubGetTaskByIdResponseArtifactDataById fixture =
                 AgentTasksCatalogFixtures.getTaskByIdResponseArtifactDataById();
 
@@ -127,7 +127,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseArtifactDataByRef_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseArtifactDataByRefIsCopied() {
         final GitHubGetTaskByIdResponseArtifactDataByRef fixture =
                 AgentTasksCatalogFixtures.getTaskByIdResponseArtifactDataByRef();
 
@@ -137,7 +137,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseCreator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseCreatorIsCopied() {
         final GitHubGetTaskByIdResponseCreator fixture = AgentTasksCatalogFixtures.getTaskByIdResponseCreator();
 
         assertThat(GitHubGetTaskByIdResponseCreatorBuilder.builder(fixture).build())
@@ -145,7 +145,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseCustomAgent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseCustomAgentIsCopied() {
         final GitHubGetTaskByIdResponseCustomAgent fixture = AgentTasksCatalogFixtures.getTaskByIdResponseCustomAgent();
 
         assertThat(GitHubGetTaskByIdResponseCustomAgentBuilder.builder(fixture).build())
@@ -153,7 +153,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseOwner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseOwnerIsCopied() {
         final GitHubGetTaskByIdResponseOwner fixture = AgentTasksCatalogFixtures.getTaskByIdResponseOwner();
 
         assertThat(GitHubGetTaskByIdResponseOwnerBuilder.builder(fixture).build())
@@ -161,7 +161,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseRepositoryIsCopied() {
         final GitHubGetTaskByIdResponseRepository fixture = AgentTasksCatalogFixtures.getTaskByIdResponseRepository();
 
         assertThat(GitHubGetTaskByIdResponseRepositoryBuilder.builder(fixture).build())
@@ -169,7 +169,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseSession_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseSessionIsCopied() {
         final GitHubGetTaskByIdResponseSession fixture = AgentTasksCatalogFixtures.getTaskByIdResponseSession();
 
         assertThat(GitHubGetTaskByIdResponseSessionBuilder.builder(fixture).build())
@@ -177,7 +177,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseSessionError_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseSessionErrorIsCopied() {
         final GitHubGetTaskByIdResponseSessionError fixture =
                 AgentTasksCatalogFixtures.getTaskByIdResponseSessionError();
 
@@ -186,7 +186,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseSessionOwner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseSessionOwnerIsCopied() {
         final GitHubGetTaskByIdResponseSessionOwner fixture =
                 AgentTasksCatalogFixtures.getTaskByIdResponseSessionOwner();
 
@@ -195,7 +195,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseSessionRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseSessionRepositoryIsCopied() {
         final GitHubGetTaskByIdResponseSessionRepository fixture =
                 AgentTasksCatalogFixtures.getTaskByIdResponseSessionRepository();
 
@@ -205,7 +205,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseSessionUsage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseSessionUsageIsCopied() {
         final GitHubGetTaskByIdResponseSessionUsage fixture =
                 AgentTasksCatalogFixtures.getTaskByIdResponseSessionUsage();
 
@@ -214,7 +214,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseSessionUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseSessionUserIsCopied() {
         final GitHubGetTaskByIdResponseSessionUser fixture = AgentTasksCatalogFixtures.getTaskByIdResponseSessionUser();
 
         assertThat(GitHubGetTaskByIdResponseSessionUserBuilder.builder(fixture).build())
@@ -222,7 +222,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByIdResponseUserCollaborator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByIdResponseUserCollaboratorIsCopied() {
         final GitHubGetTaskByIdResponseUserCollaborator fixture =
                 AgentTasksCatalogFixtures.getTaskByIdResponseUserCollaborator();
 
@@ -232,7 +232,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseIsCopied() {
         final GitHubGetTaskByRepoAndIdResponse fixture = AgentTasksCatalogFixtures.getTaskByRepoAndIdResponse();
 
         assertThat(GitHubGetTaskByRepoAndIdResponseBuilder.builder(fixture).build())
@@ -240,7 +240,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseArtifact_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseArtifactIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseArtifact fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseArtifact();
 
@@ -250,7 +250,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseArtifactDataById_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseArtifactDataByIdIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseArtifactDataById fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseArtifactDataById();
 
@@ -260,7 +260,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseArtifactDataByRef_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseArtifactDataByRefIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseArtifactDataByRef fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseArtifactDataByRef();
 
@@ -270,7 +270,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseCreator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseCreatorIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseCreator fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseCreator();
 
@@ -280,7 +280,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseCustomAgent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseCustomAgentIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseCustomAgent fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseCustomAgent();
 
@@ -290,7 +290,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseOwner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseOwnerIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseOwner fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseOwner();
 
@@ -299,7 +299,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseRepositoryIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseRepository fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseRepository();
 
@@ -309,7 +309,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseSession_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseSessionIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseSession fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseSession();
 
@@ -319,7 +319,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseSessionError_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseSessionErrorIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseSessionError fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseSessionError();
 
@@ -329,7 +329,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseSessionOwner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseSessionOwnerIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseSessionOwner fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseSessionOwner();
 
@@ -339,7 +339,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseSessionRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseSessionRepositoryIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseSessionRepository fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseSessionRepository();
 
@@ -349,7 +349,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseSessionUsage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseSessionUsageIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseSessionUsage fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseSessionUsage();
 
@@ -359,7 +359,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseSessionUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseSessionUserIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseSessionUser fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseSessionUser();
 
@@ -369,7 +369,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void getTaskByRepoAndIdResponseUserCollaborator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetTaskByRepoAndIdResponseUserCollaboratorIsCopied() {
         final GitHubGetTaskByRepoAndIdResponseUserCollaborator fixture =
                 AgentTasksCatalogFixtures.getTaskByRepoAndIdResponseUserCollaborator();
 
@@ -379,21 +379,21 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksFilterIsCopied() {
         final GitHubListTasksFilter fixture = AgentTasksCatalogFixtures.listTasksFilter();
 
         assertThat(GitHubListTasksFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listTasksForRepoFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksForRepoFilterIsCopied() {
         final GitHubListTasksForRepoFilter fixture = AgentTasksCatalogFixtures.listTasksForRepoFilter();
 
         assertThat(GitHubListTasksForRepoFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listTasksForRepoResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksForRepoResponseIsCopied() {
         final GitHubListTasksForRepoResponse fixture = AgentTasksCatalogFixtures.listTasksForRepoResponse();
 
         assertThat(GitHubListTasksForRepoResponseBuilder.builder(fixture).build())
@@ -401,14 +401,14 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksForRepoTask_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksForRepoTaskIsCopied() {
         final GitHubListTasksForRepoTask fixture = AgentTasksCatalogFixtures.listTasksForRepoTask();
 
         assertThat(GitHubListTasksForRepoTaskBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listTasksForRepoTaskArtifact_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksForRepoTaskArtifactIsCopied() {
         final GitHubListTasksForRepoTaskArtifact fixture = AgentTasksCatalogFixtures.listTasksForRepoTaskArtifact();
 
         assertThat(GitHubListTasksForRepoTaskArtifactBuilder.builder(fixture).build())
@@ -416,7 +416,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksForRepoTaskArtifactDataById_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksForRepoTaskArtifactDataByIdIsCopied() {
         final GitHubListTasksForRepoTaskArtifactDataById fixture =
                 AgentTasksCatalogFixtures.listTasksForRepoTaskArtifactDataById();
 
@@ -426,7 +426,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksForRepoTaskArtifactDataByRef_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksForRepoTaskArtifactDataByRefIsCopied() {
         final GitHubListTasksForRepoTaskArtifactDataByRef fixture =
                 AgentTasksCatalogFixtures.listTasksForRepoTaskArtifactDataByRef();
 
@@ -436,7 +436,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksForRepoTaskCreator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksForRepoTaskCreatorIsCopied() {
         final GitHubListTasksForRepoTaskCreator fixture = AgentTasksCatalogFixtures.listTasksForRepoTaskCreator();
 
         assertThat(GitHubListTasksForRepoTaskCreatorBuilder.builder(fixture).build())
@@ -444,7 +444,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksForRepoTaskCustomAgent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksForRepoTaskCustomAgentIsCopied() {
         final GitHubListTasksForRepoTaskCustomAgent fixture =
                 AgentTasksCatalogFixtures.listTasksForRepoTaskCustomAgent();
 
@@ -453,7 +453,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksForRepoTaskOwner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksForRepoTaskOwnerIsCopied() {
         final GitHubListTasksForRepoTaskOwner fixture = AgentTasksCatalogFixtures.listTasksForRepoTaskOwner();
 
         assertThat(GitHubListTasksForRepoTaskOwnerBuilder.builder(fixture).build())
@@ -461,7 +461,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksForRepoTaskRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksForRepoTaskRepositoryIsCopied() {
         final GitHubListTasksForRepoTaskRepository fixture = AgentTasksCatalogFixtures.listTasksForRepoTaskRepository();
 
         assertThat(GitHubListTasksForRepoTaskRepositoryBuilder.builder(fixture).build())
@@ -469,7 +469,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksForRepoTaskUserCollaborator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksForRepoTaskUserCollaboratorIsCopied() {
         final GitHubListTasksForRepoTaskUserCollaborator fixture =
                 AgentTasksCatalogFixtures.listTasksForRepoTaskUserCollaborator();
 
@@ -479,28 +479,28 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksResponseIsCopied() {
         final GitHubListTasksResponse fixture = AgentTasksCatalogFixtures.listTasksResponse();
 
         assertThat(GitHubListTasksResponseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listTasksTask_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksTaskIsCopied() {
         final GitHubListTasksTask fixture = AgentTasksCatalogFixtures.listTasksTask();
 
         assertThat(GitHubListTasksTaskBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listTasksTaskArtifact_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksTaskArtifactIsCopied() {
         final GitHubListTasksTaskArtifact fixture = AgentTasksCatalogFixtures.listTasksTaskArtifact();
 
         assertThat(GitHubListTasksTaskArtifactBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listTasksTaskArtifactDataById_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksTaskArtifactDataByIdIsCopied() {
         final GitHubListTasksTaskArtifactDataById fixture = AgentTasksCatalogFixtures.listTasksTaskArtifactDataById();
 
         assertThat(GitHubListTasksTaskArtifactDataByIdBuilder.builder(fixture).build())
@@ -508,7 +508,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksTaskArtifactDataByRef_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksTaskArtifactDataByRefIsCopied() {
         final GitHubListTasksTaskArtifactDataByRef fixture = AgentTasksCatalogFixtures.listTasksTaskArtifactDataByRef();
 
         assertThat(GitHubListTasksTaskArtifactDataByRefBuilder.builder(fixture).build())
@@ -516,14 +516,14 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksTaskCreator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksTaskCreatorIsCopied() {
         final GitHubListTasksTaskCreator fixture = AgentTasksCatalogFixtures.listTasksTaskCreator();
 
         assertThat(GitHubListTasksTaskCreatorBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listTasksTaskCustomAgent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksTaskCustomAgentIsCopied() {
         final GitHubListTasksTaskCustomAgent fixture = AgentTasksCatalogFixtures.listTasksTaskCustomAgent();
 
         assertThat(GitHubListTasksTaskCustomAgentBuilder.builder(fixture).build())
@@ -531,14 +531,14 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksTaskOwner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksTaskOwnerIsCopied() {
         final GitHubListTasksTaskOwner fixture = AgentTasksCatalogFixtures.listTasksTaskOwner();
 
         assertThat(GitHubListTasksTaskOwnerBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listTasksTaskRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksTaskRepositoryIsCopied() {
         final GitHubListTasksTaskRepository fixture = AgentTasksCatalogFixtures.listTasksTaskRepository();
 
         assertThat(GitHubListTasksTaskRepositoryBuilder.builder(fixture).build())
@@ -546,7 +546,7 @@ class AgentTasksCatalogFixturesTest {
     }
 
     @Test
-    void listTasksTaskUserCollaborator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTasksTaskUserCollaboratorIsCopied() {
         final GitHubListTasksTaskUserCollaborator fixture = AgentTasksCatalogFixtures.listTasksTaskUserCollaborator();
 
         assertThat(GitHubListTasksTaskUserCollaboratorBuilder.builder(fixture).build())

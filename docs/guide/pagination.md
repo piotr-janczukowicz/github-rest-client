@@ -8,9 +8,20 @@ URLs themselves, and to stop when there is no `rel="next"`. Search endpoints ret
 
 The library follows these rules. Each list method returns a `GitHubPage<T>` for one HTTP page. `next()` fetches the
 following page only when the `Link` header has one, and the other methods walk the remaining pages. Page size defaults
-to 100. A walk has no page cap unless `maxPages` is set on the client's
-`PaginationConfiguration`; a walk that reaches the cap throws `GitHubPaginationLimitExceededException`. Search walks stop
-at 1,000 items.
+to 100. A walk has no page cap unless `maxPages` is set on the `PaginationConfiguration` of the client's
+configuration; a walk that reaches the cap throws `PaginationLimitExceededException`, which reports the cap and the
+pages fetched. Search walks stop at 1,000 items.
+
+```java
+GitHubClientConfiguration clientConfiguration = GitHubClientConfiguration.builder()
+        .pagination(PaginationConfiguration.builder().maxPages(50).perPage(50).build())
+        .build();
+```
+
+A list method also takes a `GitHubPageRequest` for where to start and how large a page is: `GitHubPageRequest.byPage()`
+for the usual page numbers, or `GitHubPageNumberRequest.of(page, perPage)` for an explicit page and size. A few
+endpoints page by `since`, by cursor or by start index and take `bySince()`, `byCursor()`, `byDeliveryCursor()` or
+`byStartIndex()` instead; the other kinds are refused with `IllegalArgumentException`.
 
 ```java
 GitHubRepositoriesForksApi forks = new GitHubRepositoriesForksApi(caller);

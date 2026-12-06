@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -60,7 +60,7 @@ public final class GitHubUsersFollowersApi extends GitHubResourceApi {
     public GitHubPage<GitHubSimpleUser> listFollowersForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOLLOWERS_FOR_AUTHENTICATED_USER, Map.of(), request, SIMPLE_USER_SPEC);
+        return list(LIST_FOLLOWERS_FOR_AUTHENTICATED_USER, Map.of(), request, SIMPLE_USER_SPEC);
     }
 
     /**
@@ -86,7 +86,7 @@ public final class GitHubUsersFollowersApi extends GitHubResourceApi {
     public GitHubPage<GitHubSimpleUser> listFollowedByAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOLLOWED_BY_AUTHENTICATED_USER, Map.of(), request, SIMPLE_USER_SPEC);
+        return list(LIST_FOLLOWED_BY_AUTHENTICATED_USER, Map.of(), request, SIMPLE_USER_SPEC);
     }
 
     /**
@@ -157,7 +157,7 @@ public final class GitHubUsersFollowersApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOLLOWERS_FOR_USER, Map.of(), request, SIMPLE_USER_SPEC, username);
+        return list(LIST_FOLLOWERS_FOR_USER, Map.of(), request, SIMPLE_USER_SPEC, username);
     }
 
     /**
@@ -188,14 +188,14 @@ public final class GitHubUsersFollowersApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOLLOWING_FOR_USER, Map.of(), request, SIMPLE_USER_SPEC, username);
+        return list(LIST_FOLLOWING_FOR_USER, Map.of(), request, SIMPLE_USER_SPEC, username);
     }
 
     /**
      * Check following for user ({@code GET /users/{username}/following/{target_user}}).
      *
      * @param username the username
-     * @param targetUser the target_user
+     * @param targetUser the target user
      * @return whether the resource exists
      * @throws IllegalArgumentException if {@code username} or {@code targetUser} is blank
      * @throws IOException if the transport fails

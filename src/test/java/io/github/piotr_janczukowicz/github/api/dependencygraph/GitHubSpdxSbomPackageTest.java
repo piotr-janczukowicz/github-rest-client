@@ -20,7 +20,6 @@ class GitHubSpdxSbomPackageTest {
         return Stream.of(
                 Arguments.of("spdxId", valid().spdxId(null)),
                 Arguments.of("name", valid().name(null)),
-                Arguments.of("versionInfo", valid().versionInfo(null)),
                 Arguments.of("downloadLocation", valid().downloadLocation(null)));
     }
 

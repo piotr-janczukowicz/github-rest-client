@@ -82,7 +82,7 @@ import io.github.piotr_janczukowicz.github.api.billing.GitHubBillingCostCenterMe
 import io.github.piotr_janczukowicz.github.api.billing.GitHubBudgetBudgetScope;
 import io.github.piotr_janczukowicz.github.api.billing.GitHubBudgetBudgetType;
 import io.github.piotr_janczukowicz.github.api.billing.GitHubCreateCostCenterResponseState;
-import io.github.piotr_janczukowicz.github.api.billing.GitHubDeleteCostCenterCostCenterState;
+import io.github.piotr_janczukowicz.github.api.billing.GitHubDeleteCostCenterState;
 import io.github.piotr_janczukowicz.github.api.billing.GitHubGetAllCostCentersCostCenterState;
 import io.github.piotr_janczukowicz.github.api.billing.GitHubGetBudgetBudgetScope;
 import io.github.piotr_janczukowicz.github.api.billing.GitHubGetBudgetBudgetType;
@@ -94,8 +94,6 @@ import io.github.piotr_janczukowicz.github.api.branches.GitHubMergedUpstreamMerg
 import io.github.piotr_janczukowicz.github.api.campaigns.GitHubCampaignState;
 import io.github.piotr_janczukowicz.github.api.checks.GitHubCheckRunConclusion;
 import io.github.piotr_janczukowicz.github.api.checks.GitHubCheckRunStatus;
-import io.github.piotr_janczukowicz.github.api.checks.GitHubCheckSuiteConclusion;
-import io.github.piotr_janczukowicz.github.api.checks.GitHubCheckSuiteStatus;
 import io.github.piotr_janczukowicz.github.api.codequality.GitHubCodeQualityFindingRuleCategory;
 import io.github.piotr_janczukowicz.github.api.codequality.GitHubCodeQualityFindingRuleSeverity;
 import io.github.piotr_janczukowicz.github.api.codequality.GitHubCodeQualityFindingState;
@@ -142,7 +140,9 @@ import io.github.piotr_janczukowicz.github.api.codespaces.GitHubCodespaceMachine
 import io.github.piotr_janczukowicz.github.api.codespaces.GitHubCodespaceState;
 import io.github.piotr_janczukowicz.github.api.codespaces.GitHubCodespacesSecretVisibility;
 import io.github.piotr_janczukowicz.github.api.collaborators.GitHubRepositoryInvitationPermission;
+import io.github.piotr_janczukowicz.github.api.commits.GitHubCombinedCommitStatusState;
 import io.github.piotr_janczukowicz.github.api.commits.GitHubCommitComparisonStatus;
+import io.github.piotr_janczukowicz.github.api.commits.GitHubCommitStatusState;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAppPermissionRead;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAppPermissionReadWrite;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAppPermissionReadWriteAdmin;
@@ -150,6 +150,8 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubAppPermissionWrite;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorAssociation;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAutoMergeMethod;
 import io.github.piotr_janczukowicz.github.api.common.GitHubBypassResponseStatus;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCheckSuiteConclusion;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCheckSuiteStatus;
 import io.github.piotr_janczukowicz.github.api.common.GitHubCustomPropertySourceType;
 import io.github.piotr_janczukowicz.github.api.common.GitHubCustomPropertyValueType;
 import io.github.piotr_janczukowicz.github.api.common.GitHubCustomPropertyValuesEditableBy;
@@ -158,6 +160,7 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubDiffEntryStatus;
 import io.github.piotr_janczukowicz.github.api.common.GitHubDismissalRequestResponseStatus;
 import io.github.piotr_janczukowicz.github.api.common.GitHubEnterpriseTeamNotificationSetting;
 import io.github.piotr_janczukowicz.github.api.common.GitHubInstallationRepositorySelection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssueState;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueStateReason;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueTypeColor;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitMessage;
@@ -215,6 +218,7 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRulesetByp
 import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRulesetConditionsRepositoryPropertySource;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRulesetCurrentUserCanBypass;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRulesetTarget;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteResult;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteRuleEvaluationEnforcement;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteRuleEvaluationResult;
@@ -384,6 +388,7 @@ import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubGetAgentMergeE
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPullRequestMergeAsyncAction;
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPullRequestMergeAsyncMethod;
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPullRequestMergeAsyncStatus;
+import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPullRequestReviewState;
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPullRequestStackState;
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPutAgentMergeEnrollmentResponseAllowedAction;
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubReviewCommentCopilotCodeReviewSeverity;
@@ -432,14 +437,14 @@ import io.github.piotr_janczukowicz.github.api.teams.GitHubTeamRole;
 import io.github.piotr_janczukowicz.github.api.users.GitHubUserIssueFieldDataType;
 import io.github.piotr_janczukowicz.github.api.users.GitHubUserIssueFieldOptionColor;
 import io.github.piotr_janczukowicz.github.api.users.GitHubUserIssueFieldVisibility;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import java.nio.charset.StandardCharsets;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-class GitHubEnumDecodeTest extends GitHubMappingTest {
+class GitHubEnumDecodeTest extends BaseMappingTest {
 
     private static Stream<Arguments> openEnums() {
         return Stream.of(
@@ -844,10 +849,10 @@ class GitHubEnumDecodeTest extends GitHubMappingTest {
                         "\"__unknown__\"",
                         GitHubCreateCostCenterResponseState.UNRECOGNIZED),
                 Arguments.of(
-                        "io.github.piotr_janczukowicz.github.api.billing.GitHubDeleteCostCenterCostCenterState",
-                        GitHubDeleteCostCenterCostCenterState.class,
+                        "io.github.piotr_janczukowicz.github.api.billing.GitHubDeleteCostCenterState",
+                        GitHubDeleteCostCenterState.class,
                         "\"__unknown__\"",
-                        GitHubDeleteCostCenterCostCenterState.UNRECOGNIZED),
+                        GitHubDeleteCostCenterState.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.billing.GitHubGetAllCostCentersCostCenterState",
                         GitHubGetAllCostCentersCostCenterState.class,
@@ -903,16 +908,6 @@ class GitHubEnumDecodeTest extends GitHubMappingTest {
                         GitHubCheckRunStatus.class,
                         "\"__unknown__\"",
                         GitHubCheckRunStatus.UNRECOGNIZED),
-                Arguments.of(
-                        "io.github.piotr_janczukowicz.github.api.checks.GitHubCheckSuiteConclusion",
-                        GitHubCheckSuiteConclusion.class,
-                        "\"__unknown__\"",
-                        GitHubCheckSuiteConclusion.UNRECOGNIZED),
-                Arguments.of(
-                        "io.github.piotr_janczukowicz.github.api.checks.GitHubCheckSuiteStatus",
-                        GitHubCheckSuiteStatus.class,
-                        "\"__unknown__\"",
-                        GitHubCheckSuiteStatus.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.codequality.GitHubCodeQualityFindingRuleCategory",
                         GitHubCodeQualityFindingRuleCategory.class,
@@ -1144,10 +1139,20 @@ class GitHubEnumDecodeTest extends GitHubMappingTest {
                         "\"__unknown__\"",
                         GitHubRepositoryInvitationPermission.UNRECOGNIZED),
                 Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.commits.GitHubCombinedCommitStatusState",
+                        GitHubCombinedCommitStatusState.class,
+                        "\"__unknown__\"",
+                        GitHubCombinedCommitStatusState.UNRECOGNIZED),
+                Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.commits.GitHubCommitComparisonStatus",
                         GitHubCommitComparisonStatus.class,
                         "\"__unknown__\"",
                         GitHubCommitComparisonStatus.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.commits.GitHubCommitStatusState",
+                        GitHubCommitStatusState.class,
+                        "\"__unknown__\"",
+                        GitHubCommitStatusState.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.common.GitHubAppPermissionRead",
                         GitHubAppPermissionRead.class,
@@ -1183,6 +1188,16 @@ class GitHubEnumDecodeTest extends GitHubMappingTest {
                         GitHubBypassResponseStatus.class,
                         "\"__unknown__\"",
                         GitHubBypassResponseStatus.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.common.GitHubCheckSuiteConclusion",
+                        GitHubCheckSuiteConclusion.class,
+                        "\"__unknown__\"",
+                        GitHubCheckSuiteConclusion.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.common.GitHubCheckSuiteStatus",
+                        GitHubCheckSuiteStatus.class,
+                        "\"__unknown__\"",
+                        GitHubCheckSuiteStatus.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.common.GitHubCustomPropertySourceType",
                         GitHubCustomPropertySourceType.class,
@@ -1228,6 +1243,11 @@ class GitHubEnumDecodeTest extends GitHubMappingTest {
                         io.github.piotr_janczukowicz.github.api.common.GitHubIssueFieldDataType.class,
                         "\"__unknown__\"",
                         io.github.piotr_janczukowicz.github.api.common.GitHubIssueFieldDataType.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.common.GitHubIssueState",
+                        GitHubIssueState.class,
+                        "\"__unknown__\"",
+                        GitHubIssueState.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.common.GitHubIssueStateReason",
                         GitHubIssueStateReason.class,
@@ -1513,6 +1533,11 @@ class GitHubEnumDecodeTest extends GitHubMappingTest {
                         GitHubRepositoryRulesetTarget.class,
                         "\"__unknown__\"",
                         GitHubRepositoryRulesetTarget.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryVisibility",
+                        GitHubRepositoryVisibility.class,
+                        "\"__unknown__\"",
+                        GitHubRepositoryVisibility.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteResult",
                         GitHubRuleSuiteResult.class,
@@ -2363,6 +2388,11 @@ class GitHubEnumDecodeTest extends GitHubMappingTest {
                         GitHubPullRequestMergeAsyncStatus.class,
                         "\"__unknown__\"",
                         GitHubPullRequestMergeAsyncStatus.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPullRequestReviewState",
+                        GitHubPullRequestReviewState.class,
+                        "\"__unknown__\"",
+                        GitHubPullRequestReviewState.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPullRequestStackState",
                         GitHubPullRequestStackState.class,

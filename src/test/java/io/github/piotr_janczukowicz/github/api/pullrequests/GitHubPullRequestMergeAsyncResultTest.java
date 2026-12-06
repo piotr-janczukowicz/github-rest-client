@@ -12,7 +12,7 @@ class GitHubPullRequestMergeAsyncResultTest {
     @Test
     void constructor_shouldRefuseNull_whenStatusIsNull() {
         final GitHubPullRequestMergeAsyncResultBuilder builder = GitHubPullRequestMergeAsyncResultBuilder.builder(
-                        PullrequestsCatalogFixtures.pullRequestMergeAsyncResult())
+                        PullRequestsCatalogFixtures.pullRequestMergeAsyncResult())
                 .status(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -23,7 +23,7 @@ class GitHubPullRequestMergeAsyncResultTest {
     @Test
     void constructor_shouldRefuseNull_whenDetailsIsNull() {
         final GitHubPullRequestMergeAsyncResultBuilder builder = GitHubPullRequestMergeAsyncResultBuilder.builder(
-                        PullrequestsCatalogFixtures.pullRequestMergeAsyncResult())
+                        PullRequestsCatalogFixtures.pullRequestMergeAsyncResult())
                 .details(null);
 
         final Throwable thrown = catchThrowable(builder::build);

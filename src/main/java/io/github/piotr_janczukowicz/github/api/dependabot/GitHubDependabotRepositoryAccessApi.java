@@ -9,9 +9,10 @@ import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
+import java.util.Set;
 
 public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi {
     private static final String PARAM_ENTERPRISE = "enterprise";
@@ -63,14 +64,12 @@ public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubDependabotRepositoryAccessDetails repositoryAccessForEnterprise(
             final String enterprise, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("dependabot/repository-access-for-enterprise", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, "request");
         return caller.fetch(
                 caller.pageParameters(
-                        get(REPOSITORY_ACCESS_FOR_ENTERPRISE, enterprise),
-                        request,
-                        GitHubPageRequestKindValidators.PAGE),
+                        get(REPOSITORY_ACCESS_FOR_ENTERPRISE, enterprise), request, Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubDependabotRepositoryAccessDetails.class);
     }
 
@@ -89,7 +88,7 @@ public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void updateRepositoryAccessForEnterprise(
             final String enterprise, final GitHubUpdateRepositoryAccessPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("dependabot/update-repository-access-for-enterprise", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(patch(REPOSITORY_ACCESS_FOR_ENTERPRISE, enterprise), payload));
@@ -111,7 +110,8 @@ public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void setRepositoryAccessDefaultLevelForEnterprise(
             final String enterprise, final GitHubSetRepositoryAccessDefaultLevelPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "dependabot/set-repository-access-default-level-for-enterprise", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(SET_REPOSITORY_ACCESS_DEFAULT_LEVEL_FOR, enterprise), payload));
@@ -146,8 +146,7 @@ public final class GitHubDependabotRepositoryAccessApi extends GitHubResourceApi
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, "request");
         return caller.fetch(
-                caller.pageParameters(
-                        get(REPOSITORY_ACCESS_FOR_ORG, org), request, GitHubPageRequestKindValidators.PAGE),
+                caller.pageParameters(get(REPOSITORY_ACCESS_FOR_ORG, org), request, Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubDependabotRepositoryAccessDetails.class);
     }
 

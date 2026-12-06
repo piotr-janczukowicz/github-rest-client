@@ -13,7 +13,7 @@ class GitHubReviewCommentCopilotCodeReviewSourceTest {
     void constructor_shouldRefuseNull_whenKindIsNull() {
         final GitHubReviewCommentCopilotCodeReviewSourceBuilder builder =
                 GitHubReviewCommentCopilotCodeReviewSourceBuilder.builder(
-                                PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource())
+                                PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource())
                         .kind(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -25,7 +25,7 @@ class GitHubReviewCommentCopilotCodeReviewSourceTest {
     void constructor_shouldRefuseNull_whenNameIsNull() {
         final GitHubReviewCommentCopilotCodeReviewSourceBuilder builder =
                 GitHubReviewCommentCopilotCodeReviewSourceBuilder.builder(
-                                PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource())
+                                PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource())
                         .name(null);
 
         final Throwable thrown = catchThrowable(builder::build);

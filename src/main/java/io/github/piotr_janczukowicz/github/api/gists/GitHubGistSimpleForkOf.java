@@ -4,15 +4,12 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubGistSimpleForkOf(
         String url,
         String forksUrl,
@@ -32,9 +29,7 @@ public record GitHubGistSimpleForkOf(
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubSimpleUser user,
         String commentsUrl,
         @Nullable GitHubSimpleUser owner,
-        @Nullable Boolean truncated,
-        @Nullable List<Object> forks,
-        @Nullable List<Object> history) {
+        @Nullable Boolean truncated) {
     public GitHubGistSimpleForkOf {
         requireNonNull(url, "url");
         requireNonNull(forksUrl, "forksUrl");

@@ -19,7 +19,7 @@ class GitHubRerequestReviewersPayloadTest {
     void constructor_shouldCopyReviewers_whenSourceChanges() {
         final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubRerequestReviewersPayload value = GitHubRerequestReviewersPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.rerequestReviewersPayload())
+                        PullRequestsCatalogFixtures.rerequestReviewersPayload())
                 .teamReviewers(null)
                 .reviewers(source)
                 .build();
@@ -33,7 +33,7 @@ class GitHubRerequestReviewersPayloadTest {
     void constructor_shouldCopyTeamReviewers_whenSourceChanges() {
         final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubRerequestReviewersPayload value = GitHubRerequestReviewersPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.rerequestReviewersPayload())
+                        PullRequestsCatalogFixtures.rerequestReviewersPayload())
                 .reviewers(null)
                 .teamReviewers(source)
                 .build();
@@ -46,7 +46,7 @@ class GitHubRerequestReviewersPayloadTest {
     @Test
     void constructor_shouldRefuse_whenNoRequiredSetIsGiven() {
         final GitHubRerequestReviewersPayloadBuilder builder = GitHubRerequestReviewersPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.rerequestReviewersPayload())
+                        PullRequestsCatalogFixtures.rerequestReviewersPayload())
                 .reviewers(null)
                 .teamReviewers(null);
 
@@ -58,7 +58,7 @@ class GitHubRerequestReviewersPayloadTest {
     }
 
     private static GitHubRerequestReviewersPayloadBuilder valid() {
-        return GitHubRerequestReviewersPayloadBuilder.builder(PullrequestsCatalogFixtures.rerequestReviewersPayload());
+        return GitHubRerequestReviewersPayloadBuilder.builder(PullRequestsCatalogFixtures.rerequestReviewersPayload());
     }
 
     private static Stream<Arguments> metRequirements() {

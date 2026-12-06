@@ -7,6 +7,7 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitMessage;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitTitle;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestCreationPolicy;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestUpdateState;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitMessage;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitTitle;
 import java.time.Instant;
@@ -14,7 +15,9 @@ import java.util.List;
 
 public final class ActivityCatalogFixtures {
 
-    private ActivityCatalogFixtures() {}
+    private ActivityCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubActor actor() {
         return GitHubActorBuilder.builder()
@@ -107,7 +110,7 @@ public final class ActivityCatalogFixtures {
                 .description("description")
                 .emoji("emoji")
                 .id(3_000_000_000L)
-                .answerable(true)
+                .isAnswerable(true)
                 .name("name")
                 .nodeId("node_id")
                 .repositoryId(3_000_000_000L)
@@ -578,7 +581,7 @@ public final class ActivityCatalogFixtures {
                 .pullRequestCreationPolicy(GitHubPullRequestCreationPolicy.ALL)
                 .archived(true)
                 .disabled(true)
-                .visibility("visibility")
+                .visibility(GitHubRepositoryVisibility.PUBLIC)
                 .pushedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))

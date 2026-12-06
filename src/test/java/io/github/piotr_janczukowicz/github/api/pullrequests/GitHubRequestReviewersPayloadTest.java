@@ -19,7 +19,7 @@ class GitHubRequestReviewersPayloadTest {
     void constructor_shouldCopyReviewers_whenSourceChanges() {
         final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubRequestReviewersPayload value = GitHubRequestReviewersPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.requestReviewersPayload())
+                        PullRequestsCatalogFixtures.requestReviewersPayload())
                 .teamReviewers(null)
                 .reviewers(source)
                 .build();
@@ -33,7 +33,7 @@ class GitHubRequestReviewersPayloadTest {
     void constructor_shouldCopyTeamReviewers_whenSourceChanges() {
         final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubRequestReviewersPayload value = GitHubRequestReviewersPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.requestReviewersPayload())
+                        PullRequestsCatalogFixtures.requestReviewersPayload())
                 .reviewers(null)
                 .teamReviewers(source)
                 .build();
@@ -46,7 +46,7 @@ class GitHubRequestReviewersPayloadTest {
     @Test
     void constructor_shouldRefuse_whenNoRequiredSetIsGiven() {
         final GitHubRequestReviewersPayloadBuilder builder = GitHubRequestReviewersPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.requestReviewersPayload())
+                        PullRequestsCatalogFixtures.requestReviewersPayload())
                 .reviewers(null)
                 .teamReviewers(null);
 
@@ -58,7 +58,7 @@ class GitHubRequestReviewersPayloadTest {
     }
 
     private static GitHubRequestReviewersPayloadBuilder valid() {
-        return GitHubRequestReviewersPayloadBuilder.builder(PullrequestsCatalogFixtures.requestReviewersPayload());
+        return GitHubRequestReviewersPayloadBuilder.builder(PullRequestsCatalogFixtures.requestReviewersPayload());
     }
 
     private static Stream<Arguments> metRequirements() {

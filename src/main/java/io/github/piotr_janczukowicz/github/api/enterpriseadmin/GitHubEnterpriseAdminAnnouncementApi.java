@@ -28,7 +28,7 @@ public final class GitHubEnterpriseAdminAnnouncementApi extends GitHubResourceAp
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubAnnouncement getAnnouncement() throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-announcement", GitHubFlavor.GHES);
         return caller.fetch(get(GET_ANNOUNCEMENT), GitHubAnnouncement.class);
     }
 
@@ -45,7 +45,7 @@ public final class GitHubEnterpriseAdminAnnouncementApi extends GitHubResourceAp
     @Flavors(GitHubFlavor.GHES)
     @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubAnnouncement setAnnouncement(final GitHubAnnouncement payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/set-announcement", GitHubFlavor.GHES);
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(patch(GET_ANNOUNCEMENT), payload), GitHubAnnouncement.class);
     }
@@ -59,7 +59,7 @@ public final class GitHubEnterpriseAdminAnnouncementApi extends GitHubResourceAp
      */
     @Flavors(GitHubFlavor.GHES)
     public void removeAnnouncement() throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/remove-announcement", GitHubFlavor.GHES);
         caller.send(delete(GET_ANNOUNCEMENT));
     }
 }

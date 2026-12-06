@@ -4,15 +4,14 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubLicenseSimple;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubTeamRepository(
         long id,
         String nodeId,
@@ -85,7 +84,7 @@ public record GitHubTeamRepository(
         boolean hasPages,
         boolean archived,
         boolean disabled,
-        @Nullable String visibility,
+        @Nullable GitHubRepositoryVisibility visibility,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant pushedAt,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant createdAt,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant updatedAt,

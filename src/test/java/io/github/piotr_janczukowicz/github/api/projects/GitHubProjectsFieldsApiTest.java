@@ -93,7 +93,7 @@ class GitHubProjectsFieldsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -249,7 +249,7 @@ class GitHubProjectsFieldsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

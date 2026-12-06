@@ -43,7 +43,7 @@ public final class GitHubGitTagsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param tagSha the tag_sha
+     * @param tagSha the tag sha
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code tagSha} is blank
      * @throws IOException if the transport fails

@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubLabel;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -44,7 +44,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -60,7 +60,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -74,7 +74,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_LABELS_ON_ISSUE, Map.of(), request, LABEL_SPEC, owner, repo, issueNumber);
+        return list(LIST_LABELS_ON_ISSUE, Map.of(), request, LABEL_SPEC, owner, repo, issueNumber);
     }
 
     /**
@@ -82,7 +82,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param payload the request body
      * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -105,7 +105,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -123,7 +123,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param payload the request body
      * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -146,7 +146,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -165,7 +165,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -181,7 +181,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param name the name
      * @return the items
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
@@ -227,7 +227,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_LABELS_FOR_REPO, Map.of(), request, LABEL_SPEC, owner, repo);
+        return list(LIST_LABELS_FOR_REPO, Map.of(), request, LABEL_SPEC, owner, repo);
     }
 
     /**
@@ -331,7 +331,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param milestoneNumber the milestone_number
+     * @param milestoneNumber the milestone number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -347,7 +347,7 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param milestoneNumber the milestone_number
+     * @param milestoneNumber the milestone number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -361,6 +361,6 @@ public final class GitHubIssuesLabelsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_LABELS_FOR_MILESTONE, Map.of(), request, LABEL_SPEC, owner, repo, milestoneNumber);
+        return list(LIST_LABELS_FOR_MILESTONE, Map.of(), request, LABEL_SPEC, owner, repo, milestoneNumber);
     }
 }

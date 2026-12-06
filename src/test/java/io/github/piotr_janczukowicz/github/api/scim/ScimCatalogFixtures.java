@@ -6,7 +6,9 @@ import java.util.List;
 
 public final class ScimCatalogFixtures {
 
-    private ScimCatalogFixtures() {}
+    private ScimCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubListProvisionedIdentitiesFilter listProvisionedIdentitiesFilter() {
         return GitHubListProvisionedIdentitiesFilterBuilder.builder()

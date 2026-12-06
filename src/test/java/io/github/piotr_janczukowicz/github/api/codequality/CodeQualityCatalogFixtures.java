@@ -6,7 +6,9 @@ import java.util.List;
 
 public final class CodeQualityCatalogFixtures {
 
-    private CodeQualityCatalogFixtures() {}
+    private CodeQualityCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCodeQualityFinding codeQualityFinding() {
         return GitHubCodeQualityFindingBuilder.builder()

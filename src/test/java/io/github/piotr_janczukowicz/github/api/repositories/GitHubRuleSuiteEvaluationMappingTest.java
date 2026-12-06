@@ -7,13 +7,13 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteEvaluation;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteMetadataUnknown;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuitePullRequest;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteRequiredStatusChecks;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-class GitHubRuleSuiteEvaluationMappingTest extends GitHubMappingTest {
+class GitHubRuleSuiteEvaluationMappingTest extends BaseMappingTest {
 
     private static final String COMMON = "/io/github/piotr_janczukowicz/github/api/common/";
 

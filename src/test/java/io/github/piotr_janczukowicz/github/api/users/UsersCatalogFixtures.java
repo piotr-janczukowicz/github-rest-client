@@ -8,7 +8,9 @@ import java.util.List;
 
 public final class UsersCatalogFixtures {
 
-    private UsersCatalogFixtures() {}
+    private UsersCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAuthenticatedUser authenticatedUser() {
         return GitHubAuthenticatedUserBuilder.builder()
@@ -145,7 +147,7 @@ public final class UsersCatalogFixtures {
                 .keyId("key_id")
                 .publicKey("public_key")
                 .emails(List.of(gpgKeyEmail()))
-                .subkeys(List.of("value"))
+                .subkeys(List.of())
                 .canSign(true)
                 .canEncryptComms(true)
                 .canEncryptStorage(true)

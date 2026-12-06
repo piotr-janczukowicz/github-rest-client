@@ -8,7 +8,9 @@ import java.util.Map;
 
 public final class CommonCatalogFixtures {
 
-    private CommonCatalogFixtures() {}
+    private CommonCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubActionsPublicKey actionsPublicKey() {
         return GitHubActionsPublicKeyBuilder.builder()
@@ -704,7 +706,7 @@ public final class CommonCatalogFixtures {
                 .pullRequestCreationPolicy(GitHubPullRequestCreationPolicy.ALL)
                 .archived(true)
                 .disabled(true)
-                .visibility("public")
+                .visibility(GitHubRepositoryVisibility.PUBLIC)
                 .pushedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
@@ -866,7 +868,7 @@ public final class CommonCatalogFixtures {
                 .eventsUrl("events_url")
                 .htmlUrl("html_url")
                 .number(1)
-                .state("open")
+                .state(GitHubIssueState.OPEN)
                 .status(issueStatus())
                 .stateReason(GitHubIssueStateReason.COMPLETED)
                 .title("Widget creation fails in Safari on OS X 10.8")
@@ -1159,7 +1161,7 @@ public final class CommonCatalogFixtures {
                 .pullRequestCreationPolicy(GitHubPullRequestCreationPolicy.ALL)
                 .archived(true)
                 .disabled(true)
-                .visibility("visibility")
+                .visibility(GitHubRepositoryVisibility.PUBLIC)
                 .pushedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
@@ -1330,7 +1332,7 @@ public final class CommonCatalogFixtures {
                 .name("name")
                 .description("description")
                 .color("color")
-                .defaultLabel(true)
+                .isDefault(true)
                 .archivedBy(simpleUser())
                 .archivedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
@@ -1466,7 +1468,7 @@ public final class CommonCatalogFixtures {
                 .issue(link())
                 .reviewComments(link())
                 .reviewComment(link())
-                .selfLink(link())
+                .self(link())
                 .build();
     }
 
@@ -1675,7 +1677,7 @@ public final class CommonCatalogFixtures {
                 .pullRequestCreationPolicy(GitHubPullRequestCreationPolicy.ALL)
                 .archived(true)
                 .disabled(true)
-                .visibility("visibility")
+                .visibility(GitHubRepositoryVisibility.PUBLIC)
                 .pushedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
@@ -2164,7 +2166,7 @@ public final class CommonCatalogFixtures {
         return GitHubRepositoryRulesetConditionsRepositoryNameTargetRepositoryNameBuilder.builder()
                 .include(List.of("include"))
                 .exclude(List.of("exclude"))
-                .protectedRepos(true)
+                .isProtected(true)
                 .build();
     }
 

@@ -32,7 +32,7 @@ public final class GitHubEnterpriseAdminOrgsApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubOrganizationSimple createOrg(final GitHubCreateOrgPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/create-org", GitHubFlavor.GHES);
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(post(CREATE_ORG), payload), GitHubOrganizationSimple.class);
     }
@@ -52,7 +52,7 @@ public final class GitHubEnterpriseAdminOrgsApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHES)
     public GitHubUpdateOrgName updateOrgName(final String org, final GitHubUpdateOrgNamePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/update-org-name", GitHubFlavor.GHES);
         requireNotBlank(org, "org");
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(patch(UPDATE_ORG_NAME, org), payload), GitHubUpdateOrgName.class);

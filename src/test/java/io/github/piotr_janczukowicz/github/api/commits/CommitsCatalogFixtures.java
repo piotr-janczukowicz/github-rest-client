@@ -7,13 +7,15 @@ import java.util.List;
 
 public final class CommitsCatalogFixtures {
 
-    private CommitsCatalogFixtures() {}
+    private CommitsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubBranchShort branchShort() {
         return GitHubBranchShortBuilder.builder()
                 .name("name")
                 .commit(branchShortCommit())
-                .protectedBranch(true)
+                .isProtected(true)
                 .build();
     }
 
@@ -23,7 +25,7 @@ public final class CommitsCatalogFixtures {
 
     public static GitHubCombinedCommitStatus combinedCommitStatus() {
         return GitHubCombinedCommitStatusBuilder.builder()
-                .state("state")
+                .state(GitHubCombinedCommitStatusState.FAILURE)
                 .statuses(List.of(simpleCommitStatus()))
                 .sha("sha")
                 .totalCount(1)
@@ -58,7 +60,7 @@ public final class CommitsCatalogFixtures {
                 .avatarUrl("avatar_url")
                 .id(3_000_000_000L)
                 .nodeId("node_id")
-                .state("state")
+                .state(GitHubCommitStatusState.ERROR)
                 .description("description")
                 .targetUrl("target_url")
                 .context("context")
@@ -102,7 +104,7 @@ public final class CommitsCatalogFixtures {
                 .description("description")
                 .id(3_000_000_000L)
                 .nodeId("node_id")
-                .state("state")
+                .state(GitHubCommitStatusState.ERROR)
                 .context("context")
                 .targetUrl("target_url")
                 .required(true)

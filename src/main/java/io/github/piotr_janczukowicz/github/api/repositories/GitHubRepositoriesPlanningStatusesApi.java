@@ -37,7 +37,7 @@ public final class GitHubRepositoriesPlanningStatusesApi extends GitHubResourceA
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubPlanningStatus> listPlanningStatuses(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/list-planning-statuses", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         return caller.fetch(get(LIST_PLANNING_STATUSES, owner, repo), PLANNING_STATUS_LIST_TYPE);

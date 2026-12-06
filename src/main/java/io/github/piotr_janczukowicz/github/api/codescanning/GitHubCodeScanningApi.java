@@ -7,17 +7,17 @@ import io.github.piotr_janczukowicz.util.LazyValue;
 
 public final class GitHubCodeScanningApi {
 
-    private final LazyValue<GitHubCodeScanningCodeScanningApi> codeScanning;
+    private final LazyValue<GitHubCodeScanningAlertsApi> alerts;
     private final LazyValue<GitHubCodeScanningAlertDismissalRequestsApi> alertDismissalRequests;
 
     public GitHubCodeScanningApi(final GitHubCaller caller) {
         requireNonNull(caller, "caller");
-        this.codeScanning = new LazyValue<>(() -> new GitHubCodeScanningCodeScanningApi(caller));
+        this.alerts = new LazyValue<>(() -> new GitHubCodeScanningAlertsApi(caller));
         this.alertDismissalRequests = new LazyValue<>(() -> new GitHubCodeScanningAlertDismissalRequestsApi(caller));
     }
 
-    public GitHubCodeScanningCodeScanningApi codeScanning() {
-        return codeScanning.get();
+    public GitHubCodeScanningAlertsApi alerts() {
+        return alerts.get();
     }
 
     public GitHubCodeScanningAlertDismissalRequestsApi alertDismissalRequests() {

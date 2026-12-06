@@ -7,9 +7,9 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRuleset;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRulesetVersion;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRulesetVersionWithState;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -104,7 +104,7 @@ public final class GitHubOrganizationsRulesApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(GET_ORG_RULESETS, filter.toQueryParameters(), request, REPOSITORY_RULESET_SPEC, org);
+        return list(GET_ORG_RULESETS, filter.toQueryParameters(), request, REPOSITORY_RULESET_SPEC, org);
     }
 
     /**
@@ -129,7 +129,7 @@ public final class GitHubOrganizationsRulesApi extends GitHubResourceApi {
      * Get org ruleset ({@code GET /orgs/{org}/rulesets/{ruleset_id}}).
      *
      * @param org the org
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -144,7 +144,7 @@ public final class GitHubOrganizationsRulesApi extends GitHubResourceApi {
      * Update org ruleset ({@code PUT /orgs/{org}/rulesets/{ruleset_id}}).
      *
      * @param org the org
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -163,7 +163,7 @@ public final class GitHubOrganizationsRulesApi extends GitHubResourceApi {
      * Update org ruleset ({@code PUT /orgs/{org}/rulesets/{ruleset_id}}).
      *
      * @param org the org
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -178,7 +178,7 @@ public final class GitHubOrganizationsRulesApi extends GitHubResourceApi {
      * Delete org ruleset ({@code DELETE /orgs/{org}/rulesets/{ruleset_id}}).
      *
      * @param org the org
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -192,7 +192,7 @@ public final class GitHubOrganizationsRulesApi extends GitHubResourceApi {
      * Get org ruleset history ({@code GET /orgs/{org}/rulesets/{ruleset_id}/history}).
      *
      * @param org the org
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -207,7 +207,7 @@ public final class GitHubOrganizationsRulesApi extends GitHubResourceApi {
      * Get org ruleset history ({@code GET /orgs/{org}/rulesets/{ruleset_id}/history}).
      *
      * @param org the org
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -219,15 +219,15 @@ public final class GitHubOrganizationsRulesApi extends GitHubResourceApi {
             final String org, final long rulesetId, final GitHubPageRequest request) throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, "request");
-        return pageList(GET_ORG_RULESET_HISTORY, Map.of(), request, RULESET_VERSION_SPEC, org, rulesetId);
+        return list(GET_ORG_RULESET_HISTORY, Map.of(), request, RULESET_VERSION_SPEC, org, rulesetId);
     }
 
     /**
      * Get org ruleset version ({@code GET /orgs/{org}/rulesets/{ruleset_id}/history/{version_id}}).
      *
      * @param org the org
-     * @param rulesetId the ruleset_id
-     * @param versionId the version_id
+     * @param rulesetId the ruleset id
+     * @param versionId the version id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails

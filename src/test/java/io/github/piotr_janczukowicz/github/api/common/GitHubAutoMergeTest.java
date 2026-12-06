@@ -4,32 +4,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
-import java.util.stream.Stream;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Test;
 
 @UnitTest
 class GitHubAutoMergeTest {
 
-    private static GitHubAutoMergeBuilder valid() {
-        return GitHubAutoMergeBuilder.builder(CommonCatalogFixtures.autoMerge());
-    }
+    @Test
+    void constructor_shouldRefuseNull_whenEnabledByIsNull() {
+        final GitHubAutoMergeBuilder builder = GitHubAutoMergeBuilder.builder(CommonCatalogFixtures.autoMerge())
+                .enabledBy(null);
 
-    private static Stream<Arguments> requiredComponents() {
-        return Stream.of(
-                Arguments.of("enabledBy", valid().enabledBy(null)),
-                Arguments.of("mergeMethod", valid().mergeMethod(null)),
-                Arguments.of("commitTitle", valid().commitTitle(null)),
-                Arguments.of("commitMessage", valid().commitMessage(null)));
-    }
-
-    @MethodSource("requiredComponents")
-    @ParameterizedTest(name = "{0}")
-    void constructor_shouldRefuseNull_whenARequiredComponentIsNull(
-            final String component, final GitHubAutoMergeBuilder builder) {
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("enabledBy");
+    }
+
+    @Test
+    void constructor_shouldRefuseNull_whenMergeMethodIsNull() {
+        final GitHubAutoMergeBuilder builder = GitHubAutoMergeBuilder.builder(CommonCatalogFixtures.autoMerge())
+                .mergeMethod(null);
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("mergeMethod");
     }
 }

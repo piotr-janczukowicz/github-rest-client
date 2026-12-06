@@ -9,12 +9,12 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubListWebhookDeliverie
 import io.github.piotr_janczukowicz.github.api.common.GitHubUpdateWebhookConfigForRepoPayload;
 import io.github.piotr_janczukowicz.github.api.common.GitHubWebhookConfig;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
     private static final String PARAM_ORG = "org";
@@ -42,7 +43,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
             JsonTypes.listOf(GitHubHookDeliveryItem.class);
     private static final GitHubListSpec<GitHubOrgHook> ORG_HOOK_SPEC = GitHubListSpec.pages(ORG_HOOK_LIST_TYPE);
     private static final GitHubListSpec<GitHubHookDeliveryItem> HOOK_DELIVERY_ITEM_DELIVERY_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.DELIVERY_CURSOR, HOOK_DELIVERY_ITEM_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.DELIVERY_CURSOR), HOOK_DELIVERY_ITEM_LIST_TYPE);
 
     public GitHubOrganizationsWebhooksApi(final GitHubCaller caller) {
         super(caller);
@@ -76,7 +77,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, "request");
-        return pageList(LIST_WEBHOOKS, Map.of(), request, ORG_HOOK_SPEC, org);
+        return list(LIST_WEBHOOKS, Map.of(), request, ORG_HOOK_SPEC, org);
     }
 
     /**
@@ -101,7 +102,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * Get webhook ({@code GET /orgs/{org}/hooks/{hook_id}}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -116,7 +117,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * Update webhook ({@code PATCH /orgs/{org}/hooks/{hook_id}}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -135,7 +136,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * Update webhook ({@code PATCH /orgs/{org}/hooks/{hook_id}}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -150,7 +151,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * Delete webhook ({@code DELETE /orgs/{org}/hooks/{hook_id}}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -164,7 +165,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * Get webhook config for org ({@code GET /orgs/{org}/hooks/{hook_id}/config}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -180,7 +181,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * Update webhook config for org ({@code PATCH /orgs/{org}/hooks/{hook_id}/config}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -201,7 +202,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * Update webhook config for org ({@code PATCH /orgs/{org}/hooks/{hook_id}/config}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -216,7 +217,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * List webhook deliveries ({@code GET /orgs/{org}/hooks/{hook_id}/deliveries}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -232,7 +233,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * List webhook deliveries ({@code GET /orgs/{org}/hooks/{hook_id}/deliveries}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -249,7 +250,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * List webhook deliveries ({@code GET /orgs/{org}/hooks/{hook_id}/deliveries}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -266,7 +267,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * List webhook deliveries ({@code GET /orgs/{org}/hooks/{hook_id}/deliveries}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -284,7 +285,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_WEBHOOK_DELIVERIES,
                 filter.toQueryParameters(),
                 request,
@@ -297,8 +298,8 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * Get webhook delivery ({@code GET /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}}).
      *
      * @param org the org
-     * @param hookId the hook_id
-     * @param deliveryId the delivery_id
+     * @param hookId the hook id
+     * @param deliveryId the delivery id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -314,8 +315,8 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * Redeliver webhook delivery ({@code POST /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}/attempts}).
      *
      * @param org the org
-     * @param hookId the hook_id
-     * @param deliveryId the delivery_id
+     * @param hookId the hook id
+     * @param deliveryId the delivery id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -330,7 +331,7 @@ public final class GitHubOrganizationsWebhooksApi extends GitHubResourceApi {
      * Ping webhook ({@code POST /orgs/{org}/hooks/{hook_id}/pings}).
      *
      * @param org the org
-     * @param hookId the hook_id
+     * @param hookId the hook id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

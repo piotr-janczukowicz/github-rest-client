@@ -14,21 +14,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 class GitHubCreatePullRequestPayloadTest {
 
     @Test
-    void constructor_shouldRefuseBlank_whenTitleIsBlank() {
-        final GitHubCreatePullRequestPayloadBuilder builder = GitHubCreatePullRequestPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.createPullRequestPayload())
-                .issue(null)
-                .title(" ");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("title");
-    }
-
-    @Test
     void constructor_shouldRefuseNull_whenHeadIsNull() {
         final GitHubCreatePullRequestPayloadBuilder builder = GitHubCreatePullRequestPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.createPullRequestPayload())
+                        PullRequestsCatalogFixtures.createPullRequestPayload())
                 .head(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -37,20 +25,9 @@ class GitHubCreatePullRequestPayloadTest {
     }
 
     @Test
-    void constructor_shouldRefuseBlank_whenHeadIsBlank() {
-        final GitHubCreatePullRequestPayloadBuilder builder = GitHubCreatePullRequestPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.createPullRequestPayload())
-                .head(" ");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("head");
-    }
-
-    @Test
     void constructor_shouldRefuseNull_whenBaseIsNull() {
         final GitHubCreatePullRequestPayloadBuilder builder = GitHubCreatePullRequestPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.createPullRequestPayload())
+                        PullRequestsCatalogFixtures.createPullRequestPayload())
                 .base(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -59,20 +36,9 @@ class GitHubCreatePullRequestPayloadTest {
     }
 
     @Test
-    void constructor_shouldRefuseBlank_whenBaseIsBlank() {
-        final GitHubCreatePullRequestPayloadBuilder builder = GitHubCreatePullRequestPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.createPullRequestPayload())
-                .base(" ");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("base");
-    }
-
-    @Test
     void constructor_shouldRefuse_whenNoRequiredSetIsGiven() {
         final GitHubCreatePullRequestPayloadBuilder builder = GitHubCreatePullRequestPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.createPullRequestPayload())
+                        PullRequestsCatalogFixtures.createPullRequestPayload())
                 .title(null)
                 .issue(null);
 
@@ -84,7 +50,7 @@ class GitHubCreatePullRequestPayloadTest {
     }
 
     private static GitHubCreatePullRequestPayloadBuilder valid() {
-        return GitHubCreatePullRequestPayloadBuilder.builder(PullrequestsCatalogFixtures.createPullRequestPayload());
+        return GitHubCreatePullRequestPayloadBuilder.builder(PullRequestsCatalogFixtures.createPullRequestPayload());
     }
 
     private static Stream<Arguments> metRequirements() {

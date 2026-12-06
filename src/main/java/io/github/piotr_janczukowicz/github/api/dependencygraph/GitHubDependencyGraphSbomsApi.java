@@ -49,7 +49,7 @@ public final class GitHubDependencyGraphSbomsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param sbomUuid the sbom_uuid
+     * @param sbomUuid the sbom uuid
      * @return the location of the result, or empty while GitHub is still computing it (HTTP 202)
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code sbomUuid} is blank
      * @throws IOException if the transport fails
@@ -61,7 +61,7 @@ public final class GitHubDependencyGraphSbomsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<URI> fetchSbomReport(final String owner, final String repo, final String sbomUuid)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("dependency-graph/fetch-sbom-report", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(sbomUuid, "sbomUuid");
@@ -83,7 +83,7 @@ public final class GitHubDependencyGraphSbomsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubGenerateSbomReportResponse generateSbomReport(final String owner, final String repo)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("dependency-graph/generate-sbom-report", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(get(GENERATE_SBOM_REPORT, owner, repo), GitHubGenerateSbomReportResponse.class);

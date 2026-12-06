@@ -6,10 +6,10 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubCopilotAssigningTeam
 import io.github.piotr_janczukowicz.github.api.common.GitHubCopilotAssigningTeamUnknown;
 import io.github.piotr_janczukowicz.github.api.common.GitHubEnterpriseTeam;
 import io.github.piotr_janczukowicz.github.api.common.GitHubTeam;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
 
-class GitHubCopilotAssigningTeamMappingTest extends GitHubMappingTest {
+class GitHubCopilotAssigningTeamMappingTest extends BaseMappingTest {
 
     @Test
     void decode_shouldReturnTeam_whenJsonIsFullTeam() {

@@ -28,7 +28,7 @@ public sealed interface GitHubDeploymentPayloadValue
     record Fields(@JsonValue Map<String, Object> fields) implements GitHubDeploymentPayloadValue {
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
         public Fields {
-            fields = MapUtils.copyWithNullValues(requireNonNull(fields, "fields"));
+            fields = MapUtils.deepCopy(requireNonNull(fields, "fields"));
         }
     }
 

@@ -8,18 +8,18 @@ import io.github.piotr_janczukowicz.util.LazyValue;
 public final class GitHubCodespacesApi {
 
     private final LazyValue<GitHubCodespaceApi> codespace;
-    private final LazyValue<GitHubCodespacesOrganizationsApi> organizations;
-    private final LazyValue<GitHubCodespacesOrganizationSecretsApi> organizationSecrets;
     private final LazyValue<GitHubCodespacesMachinesApi> machines;
+    private final LazyValue<GitHubCodespacesOrganizationSecretsApi> organizationSecrets;
+    private final LazyValue<GitHubCodespacesOrganizationsApi> organizations;
     private final LazyValue<GitHubCodespacesRepositorySecretsApi> repositorySecrets;
     private final LazyValue<GitHubCodespacesSecretsApi> secrets;
 
     public GitHubCodespacesApi(final GitHubCaller caller) {
         requireNonNull(caller, "caller");
         this.codespace = new LazyValue<>(() -> new GitHubCodespaceApi(caller));
-        this.organizations = new LazyValue<>(() -> new GitHubCodespacesOrganizationsApi(caller));
-        this.organizationSecrets = new LazyValue<>(() -> new GitHubCodespacesOrganizationSecretsApi(caller));
         this.machines = new LazyValue<>(() -> new GitHubCodespacesMachinesApi(caller));
+        this.organizationSecrets = new LazyValue<>(() -> new GitHubCodespacesOrganizationSecretsApi(caller));
+        this.organizations = new LazyValue<>(() -> new GitHubCodespacesOrganizationsApi(caller));
         this.repositorySecrets = new LazyValue<>(() -> new GitHubCodespacesRepositorySecretsApi(caller));
         this.secrets = new LazyValue<>(() -> new GitHubCodespacesSecretsApi(caller));
     }
@@ -28,16 +28,16 @@ public final class GitHubCodespacesApi {
         return codespace.get();
     }
 
-    public GitHubCodespacesOrganizationsApi organizations() {
-        return organizations.get();
+    public GitHubCodespacesMachinesApi machines() {
+        return machines.get();
     }
 
     public GitHubCodespacesOrganizationSecretsApi organizationSecrets() {
         return organizationSecrets.get();
     }
 
-    public GitHubCodespacesMachinesApi machines() {
-        return machines.get();
+    public GitHubCodespacesOrganizationsApi organizations() {
+        return organizations.get();
     }
 
     public GitHubCodespacesRepositorySecretsApi repositorySecrets() {

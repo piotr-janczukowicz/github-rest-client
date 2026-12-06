@@ -6,17 +6,18 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.http.HttpUpsertOutcome;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubCodespacesRepositorySecretsApi extends GitHubResourceApi {
     private static final String PARAM_OWNER = "owner";
@@ -29,7 +30,7 @@ public final class GitHubCodespacesRepositorySecretsApi extends GitHubResourceAp
             PathTemplate.of("/repos/{owner}/{repo}/codespaces/secrets/{secret_name}");
     private static final GitHubListSpec<GitHubRepoCodespacesSecret> REPO_CODESPACES_SECRETS_PAGE_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubRepoCodespacesSecretsPage.class,
                     GitHubRepoCodespacesSecretsPage::secrets,
                     GitHubRepoCodespacesSecretsPage::totalCount);
@@ -73,11 +74,11 @@ public final class GitHubCodespacesRepositorySecretsApi extends GitHubResourceAp
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubRepoCodespacesSecret> listRepoSecrets(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/list-repo-secrets", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(LIST_REPO_SECRETS, Map.of(), request, REPO_CODESPACES_SECRETS_PAGE_SPEC, owner, repo);
+        return list(LIST_REPO_SECRETS, Map.of(), request, REPO_CODESPACES_SECRETS_PAGE_SPEC, owner, repo);
     }
 
     /**
@@ -94,7 +95,7 @@ public final class GitHubCodespacesRepositorySecretsApi extends GitHubResourceAp
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespacesPublicKey getRepoPublicKey(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/get-repo-public-key", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(get(GET_REPO_PUBLIC_KEY, owner, repo), GitHubCodespacesPublicKey.class);
@@ -105,7 +106,7 @@ public final class GitHubCodespacesRepositorySecretsApi extends GitHubResourceAp
      *
      * @param owner the owner
      * @param repo the repo
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code secretName} is blank
      * @throws IOException if the transport fails
@@ -116,7 +117,7 @@ public final class GitHubCodespacesRepositorySecretsApi extends GitHubResourceAp
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubRepoCodespacesSecret> getRepoSecret(
             final String owner, final String repo, final String secretName) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/get-repo-secret", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(secretName, PARAM_SECRETNAME);
@@ -128,7 +129,7 @@ public final class GitHubCodespacesRepositorySecretsApi extends GitHubResourceAp
      *
      * @param owner the owner
      * @param repo the repo
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @param payload the request body
      * @return {@link HttpUpsertOutcome#CREATED} when GitHub created the resource (HTTP 201),
      *     {@link HttpUpsertOutcome#UPDATED} when it replaced an existing one (HTTP 204)
@@ -146,7 +147,7 @@ public final class GitHubCodespacesRepositorySecretsApi extends GitHubResourceAp
             final String secretName,
             final GitHubCreateOrUpdateRepoSecretPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/create-or-update-repo-secret", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(secretName, PARAM_SECRETNAME);
@@ -159,7 +160,7 @@ public final class GitHubCodespacesRepositorySecretsApi extends GitHubResourceAp
      *
      * @param owner the owner
      * @param repo the repo
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code secretName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -168,7 +169,7 @@ public final class GitHubCodespacesRepositorySecretsApi extends GitHubResourceAp
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteRepoSecret(final String owner, final String repo, final String secretName) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/delete-repo-secret", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(secretName, PARAM_SECRETNAME);

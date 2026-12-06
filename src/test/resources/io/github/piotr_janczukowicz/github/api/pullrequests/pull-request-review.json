@@ -26,7 +26,7 @@
     "user_view_type": "public"
   },
   "body": "This looks great.",
-  "state": "CHANGES_REQUESTED",
+  "state": "APPROVED",
   "is_copilot_code_review": true,
   "copilot_code_review_effort": "copilot_code_review_effort",
   "html_url": "https://github.com/octocat/Hello-World/pull/12#pullrequestreview-80",

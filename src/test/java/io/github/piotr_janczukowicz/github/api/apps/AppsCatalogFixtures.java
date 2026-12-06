@@ -4,6 +4,7 @@ import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitMessage;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitTitle;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestCreationPolicy;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitMessage;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitTitle;
 import io.github.piotr_janczukowicz.github.api.common.GitHubWebhookConfigInsecureSsl;
@@ -14,7 +15,9 @@ import java.util.Map;
 
 public final class AppsCatalogFixtures {
 
-    private AppsCatalogFixtures() {}
+    private AppsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCheckTokenPayload checkTokenPayload() {
         return GitHubCheckTokenPayloadBuilder.builder()
@@ -187,7 +190,7 @@ public final class AppsCatalogFixtures {
                 .pullRequestCreationPolicy(GitHubPullRequestCreationPolicy.ALL)
                 .archived(true)
                 .disabled(true)
-                .visibility("visibility")
+                .visibility(GitHubRepositoryVisibility.PUBLIC)
                 .pushedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
@@ -311,7 +314,7 @@ public final class AppsCatalogFixtures {
                 .pullRequestCreationPolicy(GitHubPullRequestCreationPolicy.ALL)
                 .archived(true)
                 .disabled(true)
-                .visibility("visibility")
+                .visibility(GitHubRepositoryVisibility.PUBLIC)
                 .pushedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
@@ -399,7 +402,7 @@ public final class AppsCatalogFixtures {
     public static GitHubMarketplacePurchaseMarketplacePurchase marketplacePurchaseMarketplacePurchase() {
         return GitHubMarketplacePurchaseMarketplacePurchaseBuilder.builder()
                 .billingCycle("billing_cycle")
-                .nextBillingDate("next_billing_date")
+                .nextBillingDate(Instant.parse("2026-01-01T00:00:00Z"))
                 .isInstalled(true)
                 .unitCount(1)
                 .onFreeTrial(true)

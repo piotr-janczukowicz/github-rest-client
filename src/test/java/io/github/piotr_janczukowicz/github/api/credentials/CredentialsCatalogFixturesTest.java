@@ -9,9 +9,10 @@ import org.junit.jupiter.api.Test;
 class CredentialsCatalogFixturesTest {
 
     @Test
-    void revokePayload_shouldEqualItsBuilderCopy() {
-        final GitHubRevokePayload fixture = CredentialsCatalogFixtures.revokePayload();
+    void builder_shouldEqualTheFixture_whenRevokeCredentialsPayloadIsCopied() {
+        final GitHubRevokeCredentialsPayload fixture = CredentialsCatalogFixtures.revokeCredentialsPayload();
 
-        assertThat(GitHubRevokePayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubRevokeCredentialsPayloadBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
     }
 }

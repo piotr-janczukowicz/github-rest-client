@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class MigrationsCatalogFixturesTest {
 
     @Test
-    void getStatusForAuthenticatedUserFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetStatusForAuthenticatedUserFilterIsCopied() {
         final GitHubGetStatusForAuthenticatedUserFilter fixture =
                 MigrationsCatalogFixtures.getStatusForAuthenticatedUserFilter();
 
@@ -19,56 +19,57 @@ class MigrationsCatalogFixturesTest {
     }
 
     @Test
-    void importValue_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenImportValueIsCopied() {
         final GitHubImport fixture = MigrationsCatalogFixtures.importValue();
 
         assertThat(GitHubImportBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void importProjectChoice_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenImportProjectChoiceIsCopied() {
         final GitHubImportProjectChoice fixture = MigrationsCatalogFixtures.importProjectChoice();
 
         assertThat(GitHubImportProjectChoiceBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listForOrgFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListForOrgFilter fixture = MigrationsCatalogFixtures.listForOrgFilter();
+    void builder_shouldEqualTheFixture_whenListMigrationsForOrgFilterIsCopied() {
+        final GitHubListMigrationsForOrgFilter fixture = MigrationsCatalogFixtures.listMigrationsForOrgFilter();
 
-        assertThat(GitHubListForOrgFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubListMigrationsForOrgFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
     }
 
     @Test
-    void mapCommitAuthorPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenMapCommitAuthorPayloadIsCopied() {
         final GitHubMapCommitAuthorPayload fixture = MigrationsCatalogFixtures.mapCommitAuthorPayload();
 
         assertThat(GitHubMapCommitAuthorPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void migration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenMigrationIsCopied() {
         final GitHubMigration fixture = MigrationsCatalogFixtures.migration();
 
         assertThat(GitHubMigrationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void porterAuthor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPorterAuthorIsCopied() {
         final GitHubPorterAuthor fixture = MigrationsCatalogFixtures.porterAuthor();
 
         assertThat(GitHubPorterAuthorBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void porterLargeFile_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPorterLargeFileIsCopied() {
         final GitHubPorterLargeFile fixture = MigrationsCatalogFixtures.porterLargeFile();
 
         assertThat(GitHubPorterLargeFileBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void setLfsPreferencePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetLfsPreferencePayloadIsCopied() {
         final GitHubSetLfsPreferencePayload fixture = MigrationsCatalogFixtures.setLfsPreferencePayload();
 
         assertThat(GitHubSetLfsPreferencePayloadBuilder.builder(fixture).build())
@@ -76,31 +77,32 @@ class MigrationsCatalogFixturesTest {
     }
 
     @Test
-    void startForAuthenticatedUserPayload_shouldEqualItsBuilderCopy() {
-        final GitHubStartForAuthenticatedUserPayload fixture =
-                MigrationsCatalogFixtures.startForAuthenticatedUserPayload();
-
-        assertThat(GitHubStartForAuthenticatedUserPayloadBuilder.builder(fixture)
-                        .build())
-                .isEqualTo(fixture);
-    }
-
-    @Test
-    void startForOrgPayload_shouldEqualItsBuilderCopy() {
-        final GitHubStartForOrgPayload fixture = MigrationsCatalogFixtures.startForOrgPayload();
-
-        assertThat(GitHubStartForOrgPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
-    }
-
-    @Test
-    void startImportPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenStartImportPayloadIsCopied() {
         final GitHubStartImportPayload fixture = MigrationsCatalogFixtures.startImportPayload();
 
         assertThat(GitHubStartImportPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateImportPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenStartMigrationForAuthenticatedUserPayloadIsCopied() {
+        final GitHubStartMigrationForAuthenticatedUserPayload fixture =
+                MigrationsCatalogFixtures.startMigrationForAuthenticatedUserPayload();
+
+        assertThat(GitHubStartMigrationForAuthenticatedUserPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenStartMigrationForOrgPayloadIsCopied() {
+        final GitHubStartMigrationForOrgPayload fixture = MigrationsCatalogFixtures.startMigrationForOrgPayload();
+
+        assertThat(GitHubStartMigrationForOrgPayloadBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenUpdateImportPayloadIsCopied() {
         final GitHubUpdateImportPayload fixture = MigrationsCatalogFixtures.updateImportPayload();
 
         assertThat(GitHubUpdateImportPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);

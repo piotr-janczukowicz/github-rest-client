@@ -4,18 +4,19 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
     private static final String PARAM_FILTER = "filter";
@@ -34,9 +35,9 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
             JsonTypes.listOf(GitHubDependabotAlert.class);
     private static final GitHubListSpec<GitHubDependabotAlertWithRepository>
             DEPENDABOT_ALERT_WITH_REPOSITORY_CURSOR_SPEC = GitHubListSpec.array(
-                    GitHubPageRequestKindValidators.CURSOR, DEPENDABOT_ALERT_WITH_REPOSITORY_LIST_TYPE);
+                    Set.of(GitHubPageRequestKind.CURSOR), DEPENDABOT_ALERT_WITH_REPOSITORY_LIST_TYPE);
     private static final GitHubListSpec<GitHubDependabotAlert> DEPENDABOT_ALERT_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, DEPENDABOT_ALERT_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.CURSOR), DEPENDABOT_ALERT_LIST_TYPE);
 
     public GitHubDependabotAlertsApi(final GitHubCaller caller) {
         super(caller);
@@ -107,7 +108,7 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
         requireNotBlank(enterprise, "enterprise");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ALERTS_FOR_ENTERPRISE,
                 filter.toQueryParameters(),
                 request,
@@ -178,7 +179,7 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
         requireNotBlank(org, "org");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ALERTS_FOR_ORG,
                 filter.toQueryParameters(),
                 request,
@@ -198,7 +199,8 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubDependabotAlert> listAlertsForRepo(final String owner, final String repo)
             throws IOException {
-        return listAlertsForRepo(owner, repo, GitHubListAlertsForRepoFilter.empty(), GitHubPageRequest.byCursor());
+        return listAlertsForRepo(
+                owner, repo, GitHubListDependabotAlertsForRepoFilter.empty(), GitHubPageRequest.byCursor());
     }
 
     /**
@@ -215,7 +217,7 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubDependabotAlert> listAlertsForRepo(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        return listAlertsForRepo(owner, repo, GitHubListAlertsForRepoFilter.empty(), request);
+        return listAlertsForRepo(owner, repo, GitHubListDependabotAlertsForRepoFilter.empty(), request);
     }
 
     /**
@@ -231,7 +233,8 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubDependabotAlert> listAlertsForRepo(
-            final String owner, final String repo, final GitHubListAlertsForRepoFilter filter) throws IOException {
+            final String owner, final String repo, final GitHubListDependabotAlertsForRepoFilter filter)
+            throws IOException {
         return listAlertsForRepo(owner, repo, filter, GitHubPageRequest.byCursor());
     }
 
@@ -251,14 +254,14 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
     public GitHubPage<GitHubDependabotAlert> listAlertsForRepo(
             final String owner,
             final String repo,
-            final GitHubListAlertsForRepoFilter filter,
+            final GitHubListDependabotAlertsForRepoFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ALERTS_FOR_REPO, filter.toQueryParameters(), request, DEPENDABOT_ALERT_CURSOR_SPEC, owner, repo);
     }
 
@@ -267,7 +270,7 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param alertNumber the alert_number
+     * @param alertNumber the alert number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -285,7 +288,7 @@ public final class GitHubDependabotAlertsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param alertNumber the alert_number
+     * @param alertNumber the alert number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank

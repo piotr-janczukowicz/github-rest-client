@@ -11,8 +11,8 @@ import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueComment;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubSinceRequest;
 import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
@@ -52,6 +52,7 @@ class GitHubIssuesCommentsApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issueComment());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/issues/comments");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -69,6 +70,7 @@ class GitHubIssuesCommentsApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issueComment());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/issues/comments");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("sort", "created");
         });
@@ -81,14 +83,14 @@ class GitHubIssuesCommentsApiTest {
                         200, "[" + FileUtils.readString(GitHubIssueComment.class, "issue-comment.json") + "]"));
 
         final GitHubPage<GitHubIssueComment> page =
-                api().listCommentsForRepo("owner", "repo", GitHubSinceRequest.of(2));
+                api().listCommentsForRepo("owner", "repo", GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issueComment());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/issues/comments");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -99,14 +101,17 @@ class GitHubIssuesCommentsApiTest {
                         200, "[" + FileUtils.readString(GitHubIssueComment.class, "issue-comment.json") + "]"));
 
         final GitHubPage<GitHubIssueComment> page = api().listCommentsForRepo(
-                        "owner", "repo", IssuesCatalogFixtures.listCommentsForRepoFilter(), GitHubSinceRequest.of(2));
+                        "owner",
+                        "repo",
+                        IssuesCatalogFixtures.listCommentsForRepoFilter(),
+                        GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issueComment());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/issues/comments");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
             softly.assertThat(request.uri()).hasParameter("sort", "created");
         });
     }
@@ -136,13 +141,13 @@ class GitHubIssuesCommentsApiTest {
     @Test
     void listCommentsForRepo_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubIssuesCommentsApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown = catchThrowable(() -> api.listCommentsForRepo("owner", "repo", request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -360,6 +365,7 @@ class GitHubIssuesCommentsApiTest {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issueComment());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/issues/3000000000/comments");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -378,6 +384,7 @@ class GitHubIssuesCommentsApiTest {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.issueComment());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/issues/3000000000/comments");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
@@ -390,7 +397,7 @@ class GitHubIssuesCommentsApiTest {
                         200, "[" + FileUtils.readString(GitHubIssueComment.class, "issue-comment.json") + "]"));
 
         final GitHubPage<GitHubIssueComment> page =
-                api().listComments("owner", "repo", 3_000_000_000L, GitHubSinceRequest.of(2));
+                api().listComments("owner", "repo", 3_000_000_000L, GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -398,7 +405,7 @@ class GitHubIssuesCommentsApiTest {
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/issues/3000000000/comments");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -413,7 +420,7 @@ class GitHubIssuesCommentsApiTest {
                         "repo",
                         3_000_000_000L,
                         IssuesCatalogFixtures.listCommentsFilter(),
-                        GitHubSinceRequest.of(2));
+                        GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -421,7 +428,8 @@ class GitHubIssuesCommentsApiTest {
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/issues/3000000000/comments");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
     }
 
@@ -450,13 +458,13 @@ class GitHubIssuesCommentsApiTest {
     @Test
     void listComments_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubIssuesCommentsApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown = catchThrowable(() -> api.listComments("owner", "repo", 3_000_000_000L, request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

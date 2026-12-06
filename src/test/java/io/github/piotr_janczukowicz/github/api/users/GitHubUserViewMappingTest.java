@@ -6,16 +6,12 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubUserViewType;
 import io.github.piotr_janczukowicz.json.JsonDecodeException;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * The branch is told by the shape of the body (deduction), never by {@code user_view_type}: that property is optional
- * in both branches, so it is a plain field that reports the wire value.
- */
-class GitHubUserViewMappingTest extends GitHubMappingTest {
+class GitHubUserViewMappingTest extends BaseMappingTest {
 
     @Test
     void decode_shouldReturnPublicUser_whenPublicFixture() {

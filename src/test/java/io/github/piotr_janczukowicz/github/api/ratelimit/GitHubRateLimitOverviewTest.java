@@ -12,7 +12,7 @@ class GitHubRateLimitOverviewTest {
     @Test
     void constructor_shouldRefuseNull_whenResourcesIsNull() {
         final GitHubRateLimitOverviewBuilder builder = GitHubRateLimitOverviewBuilder.builder(
-                        RatelimitCatalogFixtures.rateLimitOverview())
+                        RateLimitCatalogFixtures.rateLimitOverview())
                 .resources(null);
 
         final Throwable thrown = catchThrowable(builder::build);

@@ -4,13 +4,13 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubCodeSearchIndexStatus;
 import io.github.piotr_janczukowicz.github.api.common.GitHubLicenseSimple;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitMessage;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitTitle;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestCreationPolicy;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryPermissions;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitMessage;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitTitle;
@@ -19,7 +19,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubPullRequestEventPullRequestRepo(
         long id,
         String url,
@@ -94,7 +93,7 @@ public record GitHubPullRequestEventPullRequestRepo(
         @Nullable GitHubPullRequestCreationPolicy pullRequestCreationPolicy,
         @Nullable Boolean archived,
         @Nullable Boolean disabled,
-        @Nullable String visibility,
+        @Nullable GitHubRepositoryVisibility visibility,
         @Nullable Instant pushedAt,
         @Nullable Instant createdAt,
         @Nullable Instant updatedAt,
@@ -115,7 +114,6 @@ public record GitHubPullRequestEventPullRequestRepo(
         @Nullable Integer watchers,
 
         @Nullable Instant starredAt,
-
         @Nullable Boolean anonymousAccessEnabled,
         @Nullable GitHubCodeSearchIndexStatus codeSearchIndexStatus) {
     public GitHubPullRequestEventPullRequestRepo {

@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -33,7 +33,7 @@ public final class GitHubGistsCommentsApi extends GitHubResourceApi {
     /**
      * List comments ({@code GET /gists/{gist_id}/comments}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
@@ -46,7 +46,7 @@ public final class GitHubGistsCommentsApi extends GitHubResourceApi {
     /**
      * List comments ({@code GET /gists/{gist_id}/comments}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code gistId} is blank
@@ -58,13 +58,13 @@ public final class GitHubGistsCommentsApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(gistId, PARAM_GISTID);
         requireNonNull(request, "request");
-        return pageList(LIST_COMMENTS, Map.of(), request, GIST_COMMENT_SPEC, gistId);
+        return list(LIST_COMMENTS, Map.of(), request, GIST_COMMENT_SPEC, gistId);
     }
 
     /**
      * Create comment ({@code POST /gists/{gist_id}/comments}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code gistId} is blank
@@ -82,8 +82,8 @@ public final class GitHubGistsCommentsApi extends GitHubResourceApi {
     /**
      * Get comment ({@code GET /gists/{gist_id}/comments/{comment_id}}).
      *
-     * @param gistId the gist_id
-     * @param commentId the comment_id
+     * @param gistId the gist id
+     * @param commentId the comment id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
@@ -97,8 +97,8 @@ public final class GitHubGistsCommentsApi extends GitHubResourceApi {
     /**
      * Update comment ({@code PATCH /gists/{gist_id}/comments/{comment_id}}).
      *
-     * @param gistId the gist_id
-     * @param commentId the comment_id
+     * @param gistId the gist id
+     * @param commentId the comment id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code gistId} is blank
@@ -116,8 +116,8 @@ public final class GitHubGistsCommentsApi extends GitHubResourceApi {
     /**
      * Delete comment ({@code DELETE /gists/{gist_id}/comments/{comment_id}}).
      *
-     * @param gistId the gist_id
-     * @param commentId the comment_id
+     * @param gistId the gist id
+     * @param commentId the comment id
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

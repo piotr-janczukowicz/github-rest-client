@@ -1,7 +1,6 @@
 package io.github.piotr_janczukowicz.github.api.gitdatabase;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
@@ -27,24 +26,5 @@ class GitHubGetTreeFilterTest {
         final Map<String, String> query = filter.toQueryParameters();
 
         assertThat(query).isEmpty();
-    }
-
-    @Test
-    void recursively_shouldHoldOnlyItsValues_whenCalled() {
-        final GitHubGetTreeFilter value = GitHubGetTreeFilter.recursively();
-
-        assertSoftly(softly -> {
-            softly.assertThat(value)
-                    .isEqualTo(
-                            GitHubGetTreeFilterBuilder.builder().recursive("1").build());
-            softly.assertThat(value.recursive()).isEqualTo("1");
-        });
-    }
-
-    @Test
-    void recursively_shouldSendOnlyItsValues_whenQueried() {
-        final Map<String, String> query = GitHubGetTreeFilter.recursively().toQueryParameters();
-
-        assertThat(query).containsExactly(Map.entry("recursive", "1"));
     }
 }

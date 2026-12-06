@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class DependencyGraphCatalogFixturesTest {
 
     @Test
-    void checkLicenseComplianceForPackagesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckLicenseComplianceForPackagesPayloadIsCopied() {
         final GitHubCheckLicenseComplianceForPackagesPayload fixture =
                 DependencyGraphCatalogFixtures.checkLicenseComplianceForPackagesPayload();
 
@@ -19,7 +19,7 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void checkLicenseComplianceForPackagesPurlResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckLicenseComplianceForPackagesPurlResultIsCopied() {
         final GitHubCheckLicenseComplianceForPackagesPurlResult fixture =
                 DependencyGraphCatalogFixtures.checkLicenseComplianceForPackagesPurlResult();
 
@@ -29,7 +29,7 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void checkLicenseComplianceForPackagesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckLicenseComplianceForPackagesResponseIsCopied() {
         final GitHubCheckLicenseComplianceForPackagesResponse fixture =
                 DependencyGraphCatalogFixtures.checkLicenseComplianceForPackagesResponse();
 
@@ -39,7 +39,7 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void createRepositorySnapshotPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepositorySnapshotPayloadIsCopied() {
         final GitHubCreateRepositorySnapshotPayload fixture =
                 DependencyGraphCatalogFixtures.createRepositorySnapshotPayload();
 
@@ -48,7 +48,7 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void createRepositorySnapshotResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepositorySnapshotResponseIsCopied() {
         final GitHubCreateRepositorySnapshotResponse fixture =
                 DependencyGraphCatalogFixtures.createRepositorySnapshotResponse();
 
@@ -58,14 +58,14 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void dependency_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependencyIsCopied() {
         final GitHubDependency fixture = DependencyGraphCatalogFixtures.dependency();
 
         assertThat(GitHubDependencyBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void dependencyGraphDiffEntry_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependencyGraphDiffEntryIsCopied() {
         final GitHubDependencyGraphDiffEntry fixture = DependencyGraphCatalogFixtures.dependencyGraphDiffEntry();
 
         assertThat(GitHubDependencyGraphDiffEntryBuilder.builder(fixture).build())
@@ -73,7 +73,7 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void dependencyGraphDiffVulnerability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependencyGraphDiffVulnerabilityIsCopied() {
         final GitHubDependencyGraphDiffVulnerability fixture =
                 DependencyGraphCatalogFixtures.dependencyGraphDiffVulnerability();
 
@@ -83,7 +83,7 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void dependencyGraphSpdxSbom_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependencyGraphSpdxSbomIsCopied() {
         final GitHubDependencyGraphSpdxSbom fixture = DependencyGraphCatalogFixtures.dependencyGraphSpdxSbom();
 
         assertThat(GitHubDependencyGraphSpdxSbomBuilder.builder(fixture).build())
@@ -91,14 +91,14 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void diffRangeFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDiffRangeFilterIsCopied() {
         final GitHubDiffRangeFilter fixture = DependencyGraphCatalogFixtures.diffRangeFilter();
 
         assertThat(GitHubDiffRangeFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void enterpriseLicensePolicyItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseLicensePolicyItemIsCopied() {
         final GitHubEnterpriseLicensePolicyItem fixture = DependencyGraphCatalogFixtures.enterpriseLicensePolicyItem();
 
         assertThat(GitHubEnterpriseLicensePolicyItemBuilder.builder(fixture).build())
@@ -106,7 +106,7 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseLicensePolicyItemLicense_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseLicensePolicyItemLicenseIsCopied() {
         final GitHubEnterpriseLicensePolicyItemLicense fixture =
                 DependencyGraphCatalogFixtures.enterpriseLicensePolicyItemLicense();
 
@@ -116,7 +116,7 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseLicensePolicyItemLicenses_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseLicensePolicyItemLicensesIsCopied() {
         final GitHubEnterpriseLicensePolicyItemLicenses fixture =
                 DependencyGraphCatalogFixtures.enterpriseLicensePolicyItemLicenses();
 
@@ -126,7 +126,7 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseLicensePolicyItemPackage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseLicensePolicyItemPackageIsCopied() {
         final GitHubEnterpriseLicensePolicyItemPackage fixture =
                 DependencyGraphCatalogFixtures.enterpriseLicensePolicyItemPackage();
 
@@ -136,7 +136,7 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseLicensePolicyResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseLicensePolicyResponseIsCopied() {
         final GitHubEnterpriseLicensePolicyResponse fixture =
                 DependencyGraphCatalogFixtures.enterpriseLicensePolicyResponse();
 
@@ -145,7 +145,7 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void generateSbomReportResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGenerateSbomReportResponseIsCopied() {
         final GitHubGenerateSbomReportResponse fixture = DependencyGraphCatalogFixtures.generateSbomReportResponse();
 
         assertThat(GitHubGenerateSbomReportResponseBuilder.builder(fixture).build())
@@ -153,63 +153,63 @@ class DependencyGraphCatalogFixturesTest {
     }
 
     @Test
-    void manifest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManifestIsCopied() {
         final GitHubManifest fixture = DependencyGraphCatalogFixtures.manifest();
 
         assertThat(GitHubManifestBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manifestFile_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManifestFileIsCopied() {
         final GitHubManifestFile fixture = DependencyGraphCatalogFixtures.manifestFile();
 
         assertThat(GitHubManifestFileBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void snapshotDetector_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSnapshotDetectorIsCopied() {
         final GitHubSnapshotDetector fixture = DependencyGraphCatalogFixtures.snapshotDetector();
 
         assertThat(GitHubSnapshotDetectorBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void snapshotJob_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSnapshotJobIsCopied() {
         final GitHubSnapshotJob fixture = DependencyGraphCatalogFixtures.snapshotJob();
 
         assertThat(GitHubSnapshotJobBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void spdxSbom_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSpdxSbomIsCopied() {
         final GitHubSpdxSbom fixture = DependencyGraphCatalogFixtures.spdxSbom();
 
         assertThat(GitHubSpdxSbomBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void spdxSbomCreationInfo_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSpdxSbomCreationInfoIsCopied() {
         final GitHubSpdxSbomCreationInfo fixture = DependencyGraphCatalogFixtures.spdxSbomCreationInfo();
 
         assertThat(GitHubSpdxSbomCreationInfoBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void spdxSbomExternalRef_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSpdxSbomExternalRefIsCopied() {
         final GitHubSpdxSbomExternalRef fixture = DependencyGraphCatalogFixtures.spdxSbomExternalRef();
 
         assertThat(GitHubSpdxSbomExternalRefBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void spdxSbomPackage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSpdxSbomPackageIsCopied() {
         final GitHubSpdxSbomPackage fixture = DependencyGraphCatalogFixtures.spdxSbomPackage();
 
         assertThat(GitHubSpdxSbomPackageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void spdxSbomRelationship_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSpdxSbomRelationshipIsCopied() {
         final GitHubSpdxSbomRelationship fixture = DependencyGraphCatalogFixtures.spdxSbomRelationship();
 
         assertThat(GitHubSpdxSbomRelationshipBuilder.builder(fixture).build()).isEqualTo(fixture);

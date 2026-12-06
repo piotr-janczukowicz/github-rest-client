@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubDeployment;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.http.HttpStatus;
@@ -104,7 +104,7 @@ public final class GitHubDeploymentApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_DEPLOYMENTS, filter.toQueryParameters(), request, DEPLOYMENT_SPEC, owner, repo);
+        return list(LIST_DEPLOYMENTS, filter.toQueryParameters(), request, DEPLOYMENT_SPEC, owner, repo);
     }
 
     /**
@@ -138,7 +138,7 @@ public final class GitHubDeploymentApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param deploymentId the deployment_id
+     * @param deploymentId the deployment id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -156,7 +156,7 @@ public final class GitHubDeploymentApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param deploymentId the deployment_id
+     * @param deploymentId the deployment id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

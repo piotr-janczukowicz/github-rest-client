@@ -7,17 +7,18 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.GhesVersions;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 
 public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceApi {
     private static final String GHES_VERSIONS_SINCE_3_23 = "3.23";
@@ -44,8 +45,9 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
             SECRET_SCANNING_CUSTOM_PATTERN_WITH_DRY_RUN_LIST_TYPE =
                     JsonTypes.listOf(GitHubSecretScanningCustomPatternWithDryRun.class);
     private static final GitHubListSpec<GitHubSecretScanningCustomPatternWithDryRun>
-            SECRET_SCANNING_CUSTOM_PATTERN_WITH_DRY_RUN_CURSOR_SPEC = GitHubListSpec.array(
-                    GitHubPageRequestKindValidators.CURSOR, SECRET_SCANNING_CUSTOM_PATTERN_WITH_DRY_RUN_LIST_TYPE);
+            SECRET_SCANNING_CUSTOM_PATTERN_WITH_DRY_RUN_CURSOR_UNSIZED_SPEC = GitHubListSpec.array(
+                            Set.of(GitHubPageRequestKind.CURSOR), SECRET_SCANNING_CUSTOM_PATTERN_WITH_DRY_RUN_LIST_TYPE)
+                    .withoutPerPage();
 
     public GitHubSecretScanningCustomPatternsApi(final GitHubCaller caller) {
         super(caller);
@@ -60,7 +62,6 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> listOrgCustomPatterns(final String org)
             throws IOException {
@@ -79,7 +80,6 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> listOrgCustomPatterns(
             final String org, final GitHubPageRequest request) throws IOException {
@@ -97,7 +97,6 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> listOrgCustomPatterns(
             final String org, final GitHubListSecretScanningCustomPatternsFilter filter) throws IOException {
@@ -116,23 +115,21 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> listOrgCustomPatterns(
             final String org,
             final GitHubListSecretScanningCustomPatternsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("secret-scanning/list-org-custom-patterns", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ORG_CUSTOM_PATTERNS,
                 filter.toQueryParameters(),
                 request,
-                SECRET_SCANNING_CUSTOM_PATTERN_WITH_DRY_RUN_CURSOR_SPEC,
+                SECRET_SCANNING_CUSTOM_PATTERN_WITH_DRY_RUN_CURSOR_UNSIZED_SPEC,
                 org);
     }
 
@@ -147,12 +144,10 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubBulkCreateSecretScanningCustomPatternsResult bulkCreateOrgCustomPatterns(
             final String org, final GitHubBulkCreateSecretScanningCustomPatternsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("secret-scanning/bulk-create-org-custom-patterns", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -170,12 +165,10 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public void bulkDeleteOrgCustomPatterns(
             final String org, final GitHubBulkDeleteSecretScanningCustomPatternsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("secret-scanning/bulk-delete-org-custom-patterns", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(delete(LIST_ORG_CUSTOM_PATTERNS, org), payload));
@@ -185,7 +178,7 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * Update org custom pattern ({@code PATCH /orgs/{org}/secret-scanning/custom-patterns/{pattern_id}}).
      *
      * @param org the org
-     * @param patternId the pattern_id
+     * @param patternId the pattern id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -193,13 +186,11 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubSecretScanningCustomPattern updateOrgCustomPattern(
             final String org, final long patternId, final GitHubUpdateSecretScanningCustomPatternPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("secret-scanning/update-org-custom-pattern", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -217,7 +208,6 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> listRepoCustomPatterns(
             final String owner, final String repo) throws IOException {
@@ -237,7 +227,6 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> listRepoCustomPatterns(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
@@ -256,7 +245,6 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> listRepoCustomPatterns(
             final String owner, final String repo, final GitHubListSecretScanningCustomPatternsFilter filter)
@@ -277,7 +265,6 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubSecretScanningCustomPatternWithDryRun> listRepoCustomPatterns(
             final String owner,
@@ -285,17 +272,16 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
             final GitHubListSecretScanningCustomPatternsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("secret-scanning/list-repo-custom-patterns", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_REPO_CUSTOM_PATTERNS,
                 filter.toQueryParameters(),
                 request,
-                SECRET_SCANNING_CUSTOM_PATTERN_WITH_DRY_RUN_CURSOR_SPEC,
+                SECRET_SCANNING_CUSTOM_PATTERN_WITH_DRY_RUN_CURSOR_UNSIZED_SPEC,
                 owner,
                 repo);
     }
@@ -312,13 +298,11 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubBulkCreateSecretScanningCustomPatternsResult bulkCreateRepoCustomPatterns(
             final String owner, final String repo, final GitHubBulkCreateSecretScanningCustomPatternsPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("secret-scanning/bulk-create-repo-custom-patterns", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -338,13 +322,11 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public void bulkDeleteRepoCustomPatterns(
             final String owner, final String repo, final GitHubBulkDeleteSecretScanningCustomPatternsPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("secret-scanning/bulk-delete-repo-custom-patterns", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -356,7 +338,7 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      *
      * @param owner the owner
      * @param repo the repo
-     * @param patternId the pattern_id
+     * @param patternId the pattern id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -364,7 +346,6 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubSecretScanningCustomPattern updateRepoCustomPattern(
             final String owner,
@@ -372,8 +353,7 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
             final long patternId,
             final GitHubUpdateSecretScanningCustomPatternPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("secret-scanning/update-repo-custom-pattern", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -462,16 +442,16 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
             final GitHubListEnterpriseCustomPatternsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireFlavor("secret-scanning/list-enterprise-custom-patterns", GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion("secret-scanning/list-enterprise-custom-patterns", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ENTERPRISE_CUSTOM_PATTERNS,
                 filter.toQueryParameters(),
                 request,
-                SECRET_SCANNING_CUSTOM_PATTERN_WITH_DRY_RUN_CURSOR_SPEC,
+                SECRET_SCANNING_CUSTOM_PATTERN_WITH_DRY_RUN_CURSOR_UNSIZED_SPEC,
                 enterprise);
     }
 
@@ -492,8 +472,8 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubBulkCreateEnterpriseCustomPatternsResult bulkCreateEnterpriseCustomPatterns(
             final String enterprise, final GitHubBulkCreateEnterpriseCustomPatternsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireFlavor("secret-scanning/bulk-create-enterprise-custom-patterns", GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion("secret-scanning/bulk-create-enterprise-custom-patterns", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -518,8 +498,8 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public void bulkDeleteEnterpriseCustomPatterns(
             final String enterprise, final GitHubBulkDeleteEnterpriseCustomPatternsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireFlavor("secret-scanning/bulk-delete-enterprise-custom-patterns", GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion("secret-scanning/bulk-delete-enterprise-custom-patterns", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(delete(LIST_ENTERPRISE_CUSTOM_PATTERNS, enterprise), payload));
@@ -530,7 +510,7 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
      * /enterprises/{enterprise}/secret-scanning/custom-patterns/{pattern_id}}).
      *
      * @param enterprise the enterprise
-     * @param patternId the pattern_id
+     * @param patternId the pattern id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
@@ -545,8 +525,8 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     public GitHubSecretScanningCustomPattern updateEnterpriseCustomPattern(
             final String enterprise, final long patternId, final GitHubUpdateSecretScanningCustomPatternPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireFlavor("secret-scanning/update-enterprise-custom-pattern", GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion("secret-scanning/update-enterprise-custom-pattern", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(

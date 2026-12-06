@@ -511,7 +511,7 @@
           "watchers": 1
         }
       },
-      "mismatch": "the example omits a property the schema requires"
+      "refused": "required missing at /has_discussions"
     },
     {
       "from": "cloud#/components/examples/full-repository-default-response/value",

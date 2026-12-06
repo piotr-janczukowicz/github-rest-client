@@ -27,7 +27,7 @@ import io.github.piotr_janczukowicz.github.api.agenttasks.GitHubListTasksTaskArt
 import io.github.piotr_janczukowicz.github.api.agenttasks.GitHubListTasksTaskArtifactDataByRef;
 import io.github.piotr_janczukowicz.github.api.agenttasks.GitHubListTasksTaskArtifactDataUnknown;
 import io.github.piotr_janczukowicz.json.JsonTypes;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -35,7 +35,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-class AgentArtifactDataDeserializerMappingTest extends GitHubMappingTest {
+class AgentArtifactDataDeserializerMappingTest extends BaseMappingTest {
 
     private static Stream<Arguments> unions() {
         return Stream.of(

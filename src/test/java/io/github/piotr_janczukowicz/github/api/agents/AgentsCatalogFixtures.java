@@ -5,7 +5,9 @@ import java.util.List;
 
 public final class AgentsCatalogFixtures {
 
-    private AgentsCatalogFixtures() {}
+    private AgentsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubActionsSecretsPage actionsSecretsPage() {
         return GitHubActionsSecretsPageBuilder.builder()

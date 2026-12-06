@@ -12,7 +12,7 @@ class GitHubSubmitReviewPayloadTest {
     @Test
     void constructor_shouldRefuseNull_whenEventIsNull() {
         final GitHubSubmitReviewPayloadBuilder builder = GitHubSubmitReviewPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.submitReviewPayload())
+                        PullRequestsCatalogFixtures.submitReviewPayload())
                 .event(null);
 
         final Throwable thrown = catchThrowable(builder::build);

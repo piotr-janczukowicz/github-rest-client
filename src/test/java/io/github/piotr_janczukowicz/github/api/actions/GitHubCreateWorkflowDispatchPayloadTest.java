@@ -84,14 +84,16 @@ class GitHubCreateWorkflowDispatchPayloadTest {
 
     @Test
     void constructor_shouldCopyInputs_whenSourceChanges() {
-        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> nested = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> source = new HashMap<>(Map.of("key", nested));
         final GitHubCreateWorkflowDispatchPayload value = GitHubCreateWorkflowDispatchPayloadBuilder.builder(
                         ActionsCatalogFixtures.createWorkflowDispatchPayload())
                 .inputs(source)
                 .build();
 
         source.clear();
+        nested.clear();
 
-        assertThat(value.inputs()).isEqualTo(Map.of("key", "value"));
+        assertThat(value.inputs()).isEqualTo(Map.of("key", Map.of("key", "value")));
     }
 }

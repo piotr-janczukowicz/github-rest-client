@@ -3,16 +3,14 @@ package io.github.piotr_janczukowicz.github.api.actions;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
-import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.GhesVersions;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
-import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -20,9 +18,12 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
     private static final String GHES_VERSIONS_SINCE_3_23 = "3.23";
+    private static final String OPERATION_ACTIONS_DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB =
+            "actions/download-step-logs-for-workflow-run-job";
     private static final String PARAM_OWNER = "owner";
     private static final String PARAM_REPO = "repo";
     private static final PathTemplate GET_JOB_FOR_WORKFLOW_RUN =
@@ -36,7 +37,7 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
     private static final PathTemplate LIST_JOBS_FOR_WORKFLOW_RUN =
             PathTemplate.of("/repos/{owner}/{repo}/actions/runs/{run_id}/jobs");
     private static final GitHubListSpec<GitHubJob> JOBS_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE, GitHubJobs.class, GitHubJobs::jobs, GitHubJobs::totalCount);
+            Set.of(GitHubPageRequestKind.PAGE), GitHubJobs.class, GitHubJobs::jobs, GitHubJobs::totalCount);
 
     public GitHubActionsWorkflowJobsApi(final GitHubCaller caller) {
         super(caller);
@@ -47,7 +48,7 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param jobId the job_id
+     * @param jobId the job id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -65,7 +66,7 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param jobId the job_id
+     * @param jobId the job id
      * @return the location GitHub redirects to
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -83,9 +84,11 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param jobId the job_id
+     * @param jobId the job id
+     * @param out the stream to write the content to
      * @return the number of bytes written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code out} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -102,9 +105,11 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param jobId the job_id
+     * @param jobId the job id
+     * @param target the file to write the content to
      * @return the file that was written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code target} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -122,19 +127,17 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param jobId the job_id
-     * @param stepNumber the step_number
+     * @param jobId the job id
+     * @param stepNumber the step number
      * @return the location GitHub redirects to
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public URI downloadStepLogsForWorkflowRunJob(
             final String owner, final String repo, final long jobId, final long stepNumber) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion(OPERATION_ACTIONS_DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.location(get(DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, owner, repo, jobId, stepNumber));
@@ -146,20 +149,20 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param jobId the job_id
-     * @param stepNumber the step_number
+     * @param jobId the job id
+     * @param stepNumber the step number
+     * @param out the stream to write the content to
      * @return the number of bytes written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code out} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public long downloadStepLogsForWorkflowRunJob(
             final String owner, final String repo, final long jobId, final long stepNumber, final OutputStream out)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion(OPERATION_ACTIONS_DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(out, "out");
@@ -172,20 +175,20 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param jobId the job_id
-     * @param stepNumber the step_number
+     * @param jobId the job id
+     * @param stepNumber the step number
+     * @param target the file to write the content to
      * @return the file that was written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code target} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public Path downloadStepLogsForWorkflowRunJob(
             final String owner, final String repo, final long jobId, final long stepNumber, final Path target)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion(OPERATION_ACTIONS_DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(target, "target");
@@ -198,8 +201,8 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
-     * @param attemptNumber the attempt_number
+     * @param runId the run id
+     * @param attemptNumber the attempt number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -216,8 +219,8 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
-     * @param attemptNumber the attempt_number
+     * @param runId the run id
+     * @param attemptNumber the attempt number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -235,7 +238,7 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_JOBS_FOR_WORKFLOW_RUN_ATTEMPT, Map.of(), request, JOBS_SPEC, owner, repo, runId, attemptNumber);
     }
 
@@ -244,7 +247,7 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -261,7 +264,7 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -280,7 +283,7 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -299,7 +302,7 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -319,6 +322,6 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_JOBS_FOR_WORKFLOW_RUN, filter.toQueryParameters(), request, JOBS_SPEC, owner, repo, runId);
+        return list(LIST_JOBS_FOR_WORKFLOW_RUN, filter.toQueryParameters(), request, JOBS_SPEC, owner, repo, runId);
     }
 }

@@ -6,7 +6,9 @@ import java.util.List;
 
 public final class PrivateRegistriesCatalogFixtures {
 
-    private PrivateRegistriesCatalogFixtures() {}
+    private PrivateRegistriesCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCreateOrgPrivateRegistryPayload createOrgPrivateRegistryPayload() {
         return GitHubCreateOrgPrivateRegistryPayloadBuilder.builder()

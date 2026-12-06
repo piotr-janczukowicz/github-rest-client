@@ -97,7 +97,7 @@ class GitHubMigrationsUsersApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -107,7 +107,7 @@ class GitHubMigrationsUsersApiTest {
                 .thenReturn(response(200, FileUtils.readString(GitHubMigration.class, "migration.json")));
 
         final GitHubMigration result =
-                api().startForAuthenticatedUser(MigrationsCatalogFixtures.startForAuthenticatedUserPayload());
+                api().startForAuthenticatedUser(MigrationsCatalogFixtures.startMigrationForAuthenticatedUserPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -122,8 +122,8 @@ class GitHubMigrationsUsersApiTest {
     void startForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(
-                () -> api().startForAuthenticatedUser(MigrationsCatalogFixtures.startForAuthenticatedUserPayload()));
+        final Throwable thrown = catchThrowable(() ->
+                api().startForAuthenticatedUser(MigrationsCatalogFixtures.startMigrationForAuthenticatedUserPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -397,7 +397,7 @@ class GitHubMigrationsUsersApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 }

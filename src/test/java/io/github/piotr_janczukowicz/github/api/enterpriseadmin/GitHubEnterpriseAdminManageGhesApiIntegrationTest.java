@@ -565,12 +565,12 @@ class GitHubEnterpriseAdminManageGhesApiIntegrationTest {
                                         + "]")
                                 .getBytes(StandardCharsets.UTF_8)));
 
-        final GitHubManageDownloadUpgradeResult result = call(api -> api.downloadManageUpgrade(
+        final GitHubDownloadManageUpgradeResult result = call(api -> api.downloadManageUpgrade(
                 new GitHubManagementCredentials("secret"),
                 EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload()));
 
         assertThat(result)
-                .isEqualTo(new GitHubManageDownloadUpgradeResult.Ok(
+                .isEqualTo(new GitHubDownloadManageUpgradeResult.Ok(
                         List.of(EnterpriseAdminCatalogFixtures.manageDownloadUpgradeNodeResult())));
         HTTP.verifyRequested(POST, "/manage/v1/upgrade/download");
         HTTP.verifyBody(
@@ -592,12 +592,12 @@ class GitHubEnterpriseAdminManageGhesApiIntegrationTest {
                                         "manage-download-upgrade-orchestration.json"))
                                 .getBytes(StandardCharsets.UTF_8)));
 
-        final GitHubManageDownloadUpgradeResult result = call(api -> api.downloadManageUpgrade(
+        final GitHubDownloadManageUpgradeResult result = call(api -> api.downloadManageUpgrade(
                 new GitHubManagementCredentials("secret"),
                 EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload()));
 
         assertThat(result)
-                .isEqualTo(new GitHubManageDownloadUpgradeResult.Accepted(
+                .isEqualTo(new GitHubDownloadManageUpgradeResult.Accepted(
                         EnterpriseAdminCatalogFixtures.manageDownloadUpgradeOrchestration()));
         HTTP.verifyRequested(POST, "/manage/v1/upgrade/download");
         HTTP.verifyBody(
@@ -634,11 +634,11 @@ class GitHubEnterpriseAdminManageGhesApiIntegrationTest {
                                         + "]")
                                 .getBytes(StandardCharsets.UTF_8)));
 
-        final GitHubManageDownloadUpgradeResult result =
+        final GitHubDownloadManageUpgradeResult result =
                 call(api -> api.downloadManageUpgrade(new GitHubManagementCredentials("secret")));
 
         assertThat(result)
-                .isEqualTo(new GitHubManageDownloadUpgradeResult.Ok(
+                .isEqualTo(new GitHubDownloadManageUpgradeResult.Ok(
                         List.of(EnterpriseAdminCatalogFixtures.manageDownloadUpgradeNodeResult())));
         HTTP.verifyRequested(POST, "/manage/v1/upgrade/download");
         HTTP.verifyAbsentBody(POST, "/manage/v1/upgrade/download");
@@ -656,11 +656,11 @@ class GitHubEnterpriseAdminManageGhesApiIntegrationTest {
                                         "manage-download-upgrade-orchestration.json"))
                                 .getBytes(StandardCharsets.UTF_8)));
 
-        final GitHubManageDownloadUpgradeResult result =
+        final GitHubDownloadManageUpgradeResult result =
                 call(api -> api.downloadManageUpgrade(new GitHubManagementCredentials("secret")));
 
         assertThat(result)
-                .isEqualTo(new GitHubManageDownloadUpgradeResult.Accepted(
+                .isEqualTo(new GitHubDownloadManageUpgradeResult.Accepted(
                         EnterpriseAdminCatalogFixtures.manageDownloadUpgradeOrchestration()));
         HTTP.verifyRequested(POST, "/manage/v1/upgrade/download");
         HTTP.verifyAbsentBody(POST, "/manage/v1/upgrade/download");

@@ -11,13 +11,13 @@ import io.github.piotr_janczukowicz.github.api.enterpriseadmin.GitHubUpdateAudit
 import io.github.piotr_janczukowicz.github.api.enterpriseadmin.GitHubUpdateAuditLogStreamPayloadBuilder;
 import io.github.piotr_janczukowicz.github.api.enterpriseadmin.GitHubUpdateAuditLogStreamType;
 import io.github.piotr_janczukowicz.github.api.enterpriseadmin.GitHubUpdateAuditLogStreamVendorSpecific;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-class GitHubSiblingWrapperDecodeTest extends GitHubMappingTest {
+class GitHubSiblingWrapperDecodeTest extends BaseMappingTest {
 
     private static Stream<Arguments> wrapped() {
         return Stream.of(

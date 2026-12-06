@@ -14,6 +14,7 @@ import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubSearchEnvelope;
+import io.github.piotr_janczukowicz.http.HttpBody;
 import io.github.piotr_janczukowicz.http.HttpHeaders;
 import io.github.piotr_janczukowicz.http.HttpMethod;
 import io.github.piotr_janczukowicz.http.HttpRequest;
@@ -28,8 +29,8 @@ import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
 class GitHubGenericApiTest {
 
     private static final JsonType<List<String>> STRINGS = JsonTypes.listOf(String.class);
+    private static final JsonType<Wrapper> WRAPPER = JsonTypes.of(Wrapper.class);
     private static final String API_VERSION_HEADER = "X-GitHub-Api-Version";
 
     private HttpTransport transport;
@@ -79,9 +81,11 @@ class GitHubGenericApiTest {
     }
 
     @Test
-    void fetch_shouldSendJsonBodyAndContentType_whenPostWithJsonBody() throws Exception {
+    void fetch_shouldSendBodyAndContentTypeHeader_whenPostWithBodyAndContentType() throws Exception {
         when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[]"));
-        final GitHubGenericRequest request = GitHubGenericRequest.post("/x").withJsonBody(Map.of("a", 1));
+        final GitHubGenericRequest request = GitHubGenericRequest.post("/x")
+                .withHeaders(HttpHeaders.of(CONTENT_TYPE, "application/json"))
+                .withBody(HttpBody.of("{\"a\":1}".getBytes(StandardCharsets.UTF_8)));
 
         api().fetch(request, STRINGS);
         final HttpRequest sent = HttpTransportMocks.captureSingleRequest(transport);
@@ -131,10 +135,10 @@ class GitHubGenericApiTest {
     }
 
     @Test
-    void fetchText_shouldReturnTextWithRequestedAccept_whenResponseIsOk() throws Exception {
+    void findText_shouldReturnTextWithRequestedAccept_whenResponseIsOk() throws Exception {
         when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "diff --git"));
 
-        final Optional<String> text = api().fetchText(GitHubGenericRequest.get("/x"), "application/vnd.github.diff");
+        final Optional<String> text = api().findText(GitHubGenericRequest.get("/x"), "application/vnd.github.diff");
         final HttpRequest sent = HttpTransportMocks.captureSingleRequest(transport);
 
         assertSoftly(softly -> {
@@ -144,10 +148,10 @@ class GitHubGenericApiTest {
     }
 
     @Test
-    void fetchText_shouldReturnEmpty_whenStatusIsNotFound() throws Exception {
+    void findText_shouldReturnEmpty_whenStatusIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(HttpStatus.NOT_FOUND.code(), "{}"));
 
-        final Optional<String> text = api().fetchText(GitHubGenericRequest.get("/x"), "text/plain");
+        final Optional<String> text = api().findText(GitHubGenericRequest.get("/x"), "text/plain");
 
         assertThat(text).isEmpty();
     }
@@ -181,20 +185,20 @@ class GitHubGenericApiTest {
     }
 
     @Test
-    void fetchText_shouldThrow_whenRequestNull() {
+    void findText_shouldThrow_whenRequestNull() {
         final GitHubGenericApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.fetchText(null, "text/plain"));
+        final Throwable thrown = catchThrowable(() -> api.findText(null, "text/plain"));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
     }
 
     @Test
-    void fetchText_shouldThrow_whenMediaTypeNull() {
+    void findText_shouldThrow_whenMediaTypeNull() {
         final GitHubGenericApi api = api();
         final GitHubGenericRequest request = GitHubGenericRequest.get("/x");
 
-        final Throwable thrown = catchThrowable(() -> api.fetchText(request, null));
+        final Throwable thrown = catchThrowable(() -> api.findText(request, null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("mediaType");
     }
@@ -228,7 +232,7 @@ class GitHubGenericApiTest {
     void list_shouldThrow_whenRequestHasBody() {
         final GitHubGenericApi api = api();
         final GitHubGenericRequest request =
-                GitHubGenericRequest.get("/versions").withJsonBody(Map.of("a", 1));
+                GitHubGenericRequest.get("/versions").withBody(HttpBody.of(new byte[] {1}));
         final GitHubPageRequest page = GitHubPageRequest.byPage();
 
         final Throwable thrown = catchThrowable(() -> api.list(request, page, STRINGS));
@@ -247,6 +251,128 @@ class GitHubGenericApiTest {
     }
 
     @Test
+    void send_shouldSendHead_whenRequestIsHead() throws Exception {
+        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), ""));
+
+        final HttpResponse sent = api().send(GitHubGenericRequest.of(HttpMethod.HEAD, "/x"));
+        final HttpRequest request = HttpTransportMocks.captureSingleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(request.method()).isEqualTo(HttpMethod.HEAD);
+            softly.assertThat(sent.hasStatus(HttpStatus.OK)).isTrue();
+        });
+    }
+
+    @Test
+    void list_shouldReturnFirstPage_whenRequestPagesBySince() throws Exception {
+        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[\"a\"]"));
+
+        final GitHubPage<String> page =
+                api().list(GitHubGenericRequest.get("/users"), GitHubPageRequest.bySince(), STRINGS);
+
+        assertThat(page.items()).containsExactly("a");
+    }
+
+    @Test
+    void list_shouldReturnFirstPage_whenRequestPagesByCursor() throws Exception {
+        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[\"a\"]"));
+
+        final GitHubPage<String> page =
+                api().list(GitHubGenericRequest.get("/events"), GitHubPageRequest.byCursor(), STRINGS);
+
+        assertThat(page.items()).containsExactly("a");
+    }
+
+    @Test
+    void list_shouldReturnFirstPage_whenRequestPagesByDeliveryCursor() throws Exception {
+        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[\"a\"]"));
+
+        final GitHubPage<String> page =
+                api().list(GitHubGenericRequest.get("/deliveries"), GitHubPageRequest.byDeliveryCursor(), STRINGS);
+
+        assertThat(page.items()).containsExactly("a");
+    }
+
+    @Test
+    void list_shouldReturnFirstPage_whenRequestHasNoPaging() throws Exception {
+        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[\"a\"]"));
+
+        final GitHubPage<String> page =
+                api().list(GitHubGenericRequest.get("/versions"), GitHubPageRequest.none(), STRINGS);
+        final HttpRequest sent = HttpTransportMocks.captureSingleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items()).containsExactly("a");
+            softly.assertThat(sent.uri().getQuery()).isNull();
+        });
+    }
+
+    @Test
+    void list_shouldThrow_whenRequestPagesByStartIndex() {
+        final GitHubGenericApi api = api();
+        final GitHubGenericRequest request = GitHubGenericRequest.get("/scim");
+        final GitHubPageRequest page = GitHubPageRequest.byStartIndex();
+
+        final Throwable thrown = catchThrowable(() -> api.list(request, page, STRINGS));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("START_INDEX");
+    }
+
+    @Test
+    void list_shouldReadItemsOfWrapper_whenBodyWrapsTheArray() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(HttpStatus.OK.code(), "{\"total_count\":2,\"runs\":[\"a\",\"b\"]}"));
+
+        final GitHubPage<String> page =
+                api().list(GitHubGenericRequest.get("/runs"), GitHubPageRequest.byPage(), WRAPPER, Wrapper::runs);
+
+        assertThat(page.items()).containsExactly("a", "b");
+    }
+
+    @Test
+    void list_shouldReturnNoItems_whenWrapperHasNoArray() throws Exception {
+        when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "{\"total_count\":0}"));
+
+        final GitHubPage<String> page =
+                api().list(GitHubGenericRequest.get("/runs"), GitHubPageRequest.byPage(), WRAPPER, Wrapper::runs);
+
+        assertThat(page.items()).isEmpty();
+    }
+
+    @Test
+    void list_shouldThrow_whenWrapperItemsNull() {
+        final GitHubGenericApi api = api();
+        final GitHubGenericRequest request = GitHubGenericRequest.get("/runs");
+        final GitHubPageRequest page = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.list(request, page, WRAPPER, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("items");
+    }
+
+    @Test
+    void list_shouldThrow_whenWrapperTypeNull() {
+        final GitHubGenericApi api = api();
+        final GitHubGenericRequest request = GitHubGenericRequest.get("/runs");
+        final GitHubPageRequest page = GitHubPageRequest.byPage();
+
+        final Throwable thrown = catchThrowable(() -> api.list(request, page, null, Wrapper::runs));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("type");
+    }
+
+    @Test
+    void list_shouldThrow_whenWrapperRequestPagesByStartIndex() {
+        final GitHubGenericApi api = api();
+        final GitHubGenericRequest request = GitHubGenericRequest.get("/runs");
+        final GitHubPageRequest page = GitHubPageRequest.byStartIndex();
+
+        final Throwable thrown = catchThrowable(() -> api.list(request, page, WRAPPER, Wrapper::runs));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("START_INDEX");
+    }
+
+    @Test
     void search_shouldMapEnvelope_whenResponseIsOk() throws Exception {
         when(transport.execute(any())).thenReturn(response(HttpStatus.OK.code(), "[\"a\",\"b\"]"));
 
@@ -258,6 +384,8 @@ class GitHubGenericApiTest {
 
         assertThat(page.items()).containsExactly("a", "b");
     }
+
+    private record Wrapper(int totalCount, @Nullable List<String> runs) {}
 
     private GitHubGenericApi api() {
         return new GitHubGenericApi(TestClients.caller(transport));

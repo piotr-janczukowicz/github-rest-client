@@ -7,7 +7,9 @@ import java.util.List;
 
 public final class CodeSecurityCatalogFixtures {
 
-    private CodeSecurityCatalogFixtures() {}
+    private CodeSecurityCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAttachConfigurationPayload attachConfigurationPayload() {
         return GitHubAttachConfigurationPayloadBuilder.builder()

@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubRelease;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -67,7 +67,7 @@ public final class GitHubReleaseApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(LIST_RELEASES, Map.of(), request, RELEASE_SPEC, owner, repo);
+        return list(LIST_RELEASES, Map.of(), request, RELEASE_SPEC, owner, repo);
     }
 
     /**
@@ -151,7 +151,7 @@ public final class GitHubReleaseApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -169,7 +169,7 @@ public final class GitHubReleaseApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -191,7 +191,7 @@ public final class GitHubReleaseApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -208,7 +208,7 @@ public final class GitHubReleaseApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

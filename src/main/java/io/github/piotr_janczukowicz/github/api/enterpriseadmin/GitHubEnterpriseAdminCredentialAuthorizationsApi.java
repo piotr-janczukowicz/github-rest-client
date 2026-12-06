@@ -45,7 +45,7 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
     @Flavors(GitHubFlavor.GHEC)
     public GitHubGrantCredentialAuthorizationsResponse grantCredentialAuthorizations(
             final String enterprise, final GitHubGrantCredentialAuthorizationsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/grant-credential-authorizations", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -86,7 +86,7 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
     public GitHubRevokeDelegatedCredentialAuthorizationsResponse revokeDelegatedCredentialAuthorizations(
             final String enterprise, final GitHubRevokeDelegatedCredentialAuthorizationsFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/revoke-delegated-credential-authorizations", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, "filter");
         return caller.fetch(
@@ -110,7 +110,7 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
     @Flavors(GitHubFlavor.GHEC)
     public GitHubRevokeAllCredentialAuthorizationsResponse revokeAllCredentialAuthorizations(
             final String enterprise, final GitHubRevokeAllCredentialAuthorizationsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/revoke-all-credential-authorizations", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -132,7 +132,7 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
     @Flavors(GitHubFlavor.GHEC)
     public GitHubRevokeAllCredentialAuthorizationsResponse revokeAllCredentialAuthorizations(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/revoke-all-credential-authorizations", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 post(REVOKE_ALL_CREDENTIAL_AUTHORIZATIONS, enterprise),
@@ -155,7 +155,7 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
     @Flavors(GitHubFlavor.GHEC)
     public GitHubRevokeCredentialTypeForEnterpriseResponse revokeCredentialTypeForEnterprise(
             final String enterprise, final GitHubRevokeCredentialTypeForEnterprisePayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/revoke-credential-type-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -183,7 +183,7 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
             final String username,
             final GitHubRevokeCredentialAuthorizationsForUserPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/revoke-credential-authorizations-for-user", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -207,7 +207,7 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
     @Flavors(GitHubFlavor.GHEC)
     public GitHubRevokeCredentialAuthorizationsForUserResponse revokeCredentialAuthorizationsForUser(
             final String enterprise, final String username) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/revoke-credential-authorizations-for-user", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(username, PARAM_USERNAME);
         return caller.fetch(
@@ -233,7 +233,7 @@ public final class GitHubEnterpriseAdminCredentialAuthorizationsApi extends GitH
     public GitHubRevokeCredentialTypeForUserResponse revokeCredentialTypeForUser(
             final String enterprise, final String username, final GitHubRevokeCredentialTypeForUserPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/revoke-credential-type-for-user", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);

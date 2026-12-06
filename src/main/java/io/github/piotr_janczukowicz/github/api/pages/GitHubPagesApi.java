@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.http.HttpStatus;
@@ -147,7 +147,7 @@ public final class GitHubPagesApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(LIST_PAGES_BUILDS, Map.of(), request, PAGE_BUILD_SPEC, owner, repo);
+        return list(LIST_PAGES_BUILDS, Map.of(), request, PAGE_BUILD_SPEC, owner, repo);
     }
 
     /**
@@ -187,7 +187,7 @@ public final class GitHubPagesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param buildId the build_id
+     * @param buildId the build id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -227,7 +227,7 @@ public final class GitHubPagesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pagesDeploymentId the pages_deployment_id
+     * @param pagesDeploymentId the pages deployment id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code pagesDeploymentId} is blank
      * @throws IOException if the transport fails
@@ -247,7 +247,7 @@ public final class GitHubPagesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pagesDeploymentId the pages_deployment_id
+     * @param pagesDeploymentId the pages deployment id
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code pagesDeploymentId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -275,7 +275,7 @@ public final class GitHubPagesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubPagesHealthCheck> getPagesHealthCheck(final String owner, final String repo)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/get-pages-health-check", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetchExcept(
@@ -303,7 +303,7 @@ public final class GitHubPagesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public HttpComputed<GitHubPagesHealthCheck> getPagesHealthCheck(
             final String owner, final String repo, final HttpAcceptedPolling polling) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/get-pages-health-check", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(polling, "polling");

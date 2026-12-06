@@ -23,11 +23,11 @@ import io.github.piotr_janczukowicz.github.api.projects.GitHubAddProjectFieldIss
 import io.github.piotr_janczukowicz.github.api.projects.GitHubAddProjectFieldIteration;
 import io.github.piotr_janczukowicz.github.api.projects.GitHubAddProjectFieldPayload;
 import io.github.piotr_janczukowicz.github.api.projects.GitHubAddProjectFieldSingleSelect;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-class GitHubDeductionUnionsMappingTest extends GitHubMappingTest {
+class GitHubDeductionUnionsMappingTest extends BaseMappingTest {
 
     private static final String SINGLE_SELECT_OPTIONS = "\"single_select_options\": [{\"name\": \"Todo\"}]";
     private static final String ITERATION_CONFIGURATION =

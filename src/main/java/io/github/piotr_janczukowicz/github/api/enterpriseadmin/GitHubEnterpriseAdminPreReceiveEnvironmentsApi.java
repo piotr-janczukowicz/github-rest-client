@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -94,11 +94,10 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
     @Flavors(GitHubFlavor.GHES)
     public GitHubPage<GitHubPreReceiveEnvironment> listPreReceiveEnvironments(
             final GitHubListPreReceiveEnvironmentsFilter filter, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/list-pre-receive-environments", GitHubFlavor.GHES);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
-                LIST_PRE_RECEIVE_ENVIRONMENTS, filter.toQueryParameters(), request, PRE_RECEIVE_ENVIRONMENT_SPEC);
+        return list(LIST_PRE_RECEIVE_ENVIRONMENTS, filter.toQueryParameters(), request, PRE_RECEIVE_ENVIRONMENT_SPEC);
     }
 
     /**
@@ -114,7 +113,7 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
     @Flavors(GitHubFlavor.GHES)
     public GitHubPreReceiveEnvironment createPreReceiveEnvironment(
             final GitHubCreatePreReceiveEnvironmentPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/create-pre-receive-environment", GitHubFlavor.GHES);
         requireNonNull(payload, "payload");
         return caller.fetch(
                 caller.json(post(LIST_PRE_RECEIVE_ENVIRONMENTS), payload), GitHubPreReceiveEnvironment.class);
@@ -123,7 +122,7 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
     /**
      * Get pre receive environment ({@code GET /admin/pre-receive-environments/{pre_receive_environment_id}}).
      *
-     * @param preReceiveEnvironmentId the pre_receive_environment_id
+     * @param preReceiveEnvironmentId the pre receive environment id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -132,7 +131,7 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
     @Flavors(GitHubFlavor.GHES)
     public Optional<GitHubPreReceiveEnvironment> getPreReceiveEnvironment(final long preReceiveEnvironmentId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-pre-receive-environment", GitHubFlavor.GHES);
         return caller.find(
                 get(GET_PRE_RECEIVE_ENVIRONMENT, preReceiveEnvironmentId), GitHubPreReceiveEnvironment.class);
     }
@@ -140,7 +139,7 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
     /**
      * Update pre receive environment ({@code PATCH /admin/pre-receive-environments/{pre_receive_environment_id}}).
      *
-     * @param preReceiveEnvironmentId the pre_receive_environment_id
+     * @param preReceiveEnvironmentId the pre receive environment id
      * @param payload the request body
      * @return the resource
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -152,7 +151,7 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
     public GitHubPreReceiveEnvironment updatePreReceiveEnvironment(
             final long preReceiveEnvironmentId, final GitHubUpdatePreReceiveEnvironmentPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/update-pre-receive-environment", GitHubFlavor.GHES);
         requireNonNull(payload, "payload");
         return caller.fetch(
                 caller.json(patch(GET_PRE_RECEIVE_ENVIRONMENT, preReceiveEnvironmentId), payload),
@@ -162,7 +161,7 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
     /**
      * Update pre receive environment ({@code PATCH /admin/pre-receive-environments/{pre_receive_environment_id}}).
      *
-     * @param preReceiveEnvironmentId the pre_receive_environment_id
+     * @param preReceiveEnvironmentId the pre receive environment id
      * @return the resource
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -171,7 +170,7 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
     @Flavors(GitHubFlavor.GHES)
     public GitHubPreReceiveEnvironment updatePreReceiveEnvironment(final long preReceiveEnvironmentId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/update-pre-receive-environment", GitHubFlavor.GHES);
         return caller.fetch(
                 patch(GET_PRE_RECEIVE_ENVIRONMENT, preReceiveEnvironmentId), GitHubPreReceiveEnvironment.class);
     }
@@ -179,14 +178,14 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
     /**
      * Delete pre receive environment ({@code DELETE /admin/pre-receive-environments/{pre_receive_environment_id}}).
      *
-     * @param preReceiveEnvironmentId the pre_receive_environment_id
+     * @param preReceiveEnvironmentId the pre receive environment id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
      */
     @Flavors(GitHubFlavor.GHES)
     public void deletePreReceiveEnvironment(final long preReceiveEnvironmentId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/delete-pre-receive-environment", GitHubFlavor.GHES);
         caller.send(delete(GET_PRE_RECEIVE_ENVIRONMENT, preReceiveEnvironmentId));
     }
 
@@ -194,7 +193,7 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
      * Start pre receive environment download ({@code POST
      * /admin/pre-receive-environments/{pre_receive_environment_id}/downloads}).
      *
-     * @param preReceiveEnvironmentId the pre_receive_environment_id
+     * @param preReceiveEnvironmentId the pre receive environment id
      * @return the resource
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -203,7 +202,7 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
     @Flavors(GitHubFlavor.GHES)
     public GitHubPreReceiveEnvironmentDownloadStatus startPreReceiveEnvironmentDownload(
             final long preReceiveEnvironmentId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/start-pre-receive-environment-download", GitHubFlavor.GHES);
         return caller.fetch(
                 post(START_PRE_RECEIVE_ENVIRONMENT_DOWNLOAD, preReceiveEnvironmentId),
                 GitHubPreReceiveEnvironmentDownloadStatus.class);
@@ -213,7 +212,7 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
      * Get download status for pre receive environment ({@code GET
      * /admin/pre-receive-environments/{pre_receive_environment_id}/downloads/latest}).
      *
-     * @param preReceiveEnvironmentId the pre_receive_environment_id
+     * @param preReceiveEnvironmentId the pre receive environment id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -222,7 +221,7 @@ public final class GitHubEnterpriseAdminPreReceiveEnvironmentsApi extends GitHub
     @Flavors(GitHubFlavor.GHES)
     public Optional<GitHubPreReceiveEnvironmentDownloadStatus> getDownloadStatusForPreReceiveEnvironment(
             final long preReceiveEnvironmentId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-download-status-for-pre-receive-environment", GitHubFlavor.GHES);
         return caller.find(
                 get(GET_DOWNLOAD_STATUS_FOR_PRE_RECEIVE_ENVI, preReceiveEnvironmentId),
                 GitHubPreReceiveEnvironmentDownloadStatus.class);

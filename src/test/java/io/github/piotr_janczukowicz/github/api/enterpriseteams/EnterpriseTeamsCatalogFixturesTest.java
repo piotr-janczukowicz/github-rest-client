@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class EnterpriseTeamsCatalogFixturesTest {
 
     @Test
-    void bulkAddEnterpriseTeamMembershipsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBulkAddEnterpriseTeamMembershipsPayloadIsCopied() {
         final GitHubBulkAddEnterpriseTeamMembershipsPayload fixture =
                 EnterpriseTeamsCatalogFixtures.bulkAddEnterpriseTeamMembershipsPayload();
 
@@ -19,7 +19,7 @@ class EnterpriseTeamsCatalogFixturesTest {
     }
 
     @Test
-    void bulkAddEnterpriseTeamOrganizationsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBulkAddEnterpriseTeamOrganizationsPayloadIsCopied() {
         final GitHubBulkAddEnterpriseTeamOrganizationsPayload fixture =
                 EnterpriseTeamsCatalogFixtures.bulkAddEnterpriseTeamOrganizationsPayload();
 
@@ -29,7 +29,7 @@ class EnterpriseTeamsCatalogFixturesTest {
     }
 
     @Test
-    void bulkRemoveEnterpriseTeamMembershipsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBulkRemoveEnterpriseTeamMembershipsPayloadIsCopied() {
         final GitHubBulkRemoveEnterpriseTeamMembershipsPayload fixture =
                 EnterpriseTeamsCatalogFixtures.bulkRemoveEnterpriseTeamMembershipsPayload();
 
@@ -39,7 +39,7 @@ class EnterpriseTeamsCatalogFixturesTest {
     }
 
     @Test
-    void bulkRemoveEnterpriseTeamOrganizationsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBulkRemoveEnterpriseTeamOrganizationsPayloadIsCopied() {
         final GitHubBulkRemoveEnterpriseTeamOrganizationsPayload fixture =
                 EnterpriseTeamsCatalogFixtures.bulkRemoveEnterpriseTeamOrganizationsPayload();
 
@@ -49,7 +49,7 @@ class EnterpriseTeamsCatalogFixturesTest {
     }
 
     @Test
-    void createEnterpriseTeamPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateEnterpriseTeamPayloadIsCopied() {
         final GitHubCreateEnterpriseTeamPayload fixture = EnterpriseTeamsCatalogFixtures.createEnterpriseTeamPayload();
 
         assertThat(GitHubCreateEnterpriseTeamPayloadBuilder.builder(fixture).build())
@@ -57,7 +57,7 @@ class EnterpriseTeamsCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseTeamWithMemberCount_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseTeamWithMemberCountIsCopied() {
         final GitHubEnterpriseTeamWithMemberCount fixture =
                 EnterpriseTeamsCatalogFixtures.enterpriseTeamWithMemberCount();
 
@@ -66,7 +66,7 @@ class EnterpriseTeamsCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseTeamPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseTeamPayloadIsCopied() {
         final GitHubUpdateEnterpriseTeamPayload fixture = EnterpriseTeamsCatalogFixtures.updateEnterpriseTeamPayload();
 
         assertThat(GitHubUpdateEnterpriseTeamPayloadBuilder.builder(fixture).build())

@@ -180,7 +180,7 @@ class GitHubCopilotUserManagementApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -651,7 +651,7 @@ class GitHubCopilotUserManagementApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -776,15 +776,13 @@ class GitHubCopilotUserManagementApiTest {
                                 GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResponse.class,
                                 "cancel-copilot-seat-assignment-for-enterprise-teams-response.json")));
 
-        final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult result =
-                api().cancelCopilotSeatsForEnterpriseTeams(
-                                "enterprise",
-                                CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsPayload());
+        final GitHubCancelCopilotSeatsForEnterpriseTeamsResult result = api().cancelCopilotSeatsForEnterpriseTeams(
+                        "enterprise", CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(result)
-                    .isEqualTo(new GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.Ok(
+                    .isEqualTo(new GitHubCancelCopilotSeatsForEnterpriseTeamsResult.Ok(
                             CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsResponse()));
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("DELETE /enterprises/enterprise/copilot/billing/selected_enterprise_teams");
@@ -800,15 +798,13 @@ class GitHubCopilotUserManagementApiTest {
                                 GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse.class,
                                 "cancel-copilot-seat-assignment-for-enterprise-teams-accepted-response.json")));
 
-        final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult result =
-                api().cancelCopilotSeatsForEnterpriseTeams(
-                                "enterprise",
-                                CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsPayload());
+        final GitHubCancelCopilotSeatsForEnterpriseTeamsResult result = api().cancelCopilotSeatsForEnterpriseTeams(
+                        "enterprise", CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(result)
-                    .isEqualTo(new GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.Accepted(
+                    .isEqualTo(new GitHubCancelCopilotSeatsForEnterpriseTeamsResult.Accepted(
                             CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse()));
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("DELETE /enterprises/enterprise/copilot/billing/selected_enterprise_teams");

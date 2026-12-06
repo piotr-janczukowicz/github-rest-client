@@ -8,19 +8,19 @@ import io.github.piotr_janczukowicz.util.LazyValue;
 public final class GitHubBranchesApi {
 
     private final LazyValue<GitHubBranchApi> branch;
-    private final LazyValue<GitHubBranchesBranchProtectionApi> branchProtection;
+    private final LazyValue<GitHubBranchProtectionApi> branchProtection;
 
     public GitHubBranchesApi(final GitHubCaller caller) {
         requireNonNull(caller, "caller");
         this.branch = new LazyValue<>(() -> new GitHubBranchApi(caller));
-        this.branchProtection = new LazyValue<>(() -> new GitHubBranchesBranchProtectionApi(caller));
+        this.branchProtection = new LazyValue<>(() -> new GitHubBranchProtectionApi(caller));
     }
 
     public GitHubBranchApi branch() {
         return branch.get();
     }
 
-    public GitHubBranchesBranchProtectionApi branchProtection() {
+    public GitHubBranchProtectionApi branchProtection() {
         return branchProtection.get();
     }
 }

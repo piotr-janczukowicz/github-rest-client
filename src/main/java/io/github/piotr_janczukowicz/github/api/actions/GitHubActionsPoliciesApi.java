@@ -7,16 +7,17 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.GhesVersions;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
     private static final String GHES_VERSIONS_SINCE_3_23 = "3.23";
@@ -38,13 +39,13 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
     private static final PathTemplate GET_ENTERPRISE_ACTIONS_POLICY =
             PathTemplate.of("/enterprises/{enterprise}/actions/policies/{policy_id}");
     private static final GitHubListSpec<GitHubActionsPolicy> ACTIONS_POLICIES_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubActionsPolicies.class,
             GitHubActionsPolicies::policies,
             GitHubActionsPolicies::totalCount);
     private static final GitHubListSpec<GitHubActionsPolicy> ACTIONS_POLICIES_FOR_ENTERPRISE_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubActionsPoliciesForEnterprise.class,
                     GitHubActionsPoliciesForEnterprise::policies,
                     GitHubActionsPoliciesForEnterprise::totalCount);
@@ -62,7 +63,6 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getOrgActionsPolicies(final String org) throws IOException {
         return getOrgActionsPolicies(org, GitHubGetOrgActionsPoliciesFilter.empty(), GitHubPageRequest.byPage());
@@ -79,7 +79,6 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getOrgActionsPolicies(final String org, final GitHubPageRequest request)
             throws IOException {
@@ -97,7 +96,6 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getOrgActionsPolicies(
             final String org, final GitHubGetOrgActionsPoliciesFilter filter) throws IOException {
@@ -116,17 +114,15 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getOrgActionsPolicies(
             final String org, final GitHubGetOrgActionsPoliciesFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("actions/get-org-actions-policies", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(GET_ORG_ACTIONS_POLICIES, filter.toQueryParameters(), request, ACTIONS_POLICIES_SPEC, org);
+        return list(GET_ORG_ACTIONS_POLICIES, filter.toQueryParameters(), request, ACTIONS_POLICIES_SPEC, org);
     }
 
     /**
@@ -140,12 +136,10 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubActionsPolicy createOrgActionsPolicy(
             final String org, final GitHubCreateOrgActionsPolicyPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("actions/create-org-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(caller.json(post(GET_ORG_ACTIONS_POLICIES, org), payload), GitHubActionsPolicy.class);
@@ -155,17 +149,15 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * Get org actions policy ({@code GET /orgs/{org}/actions/policies/{policy_id}}).
      *
      * @param org the org
-     * @param policyId the policy_id
+     * @param policyId the policy id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public Optional<GitHubActionsPolicy> getOrgActionsPolicy(final String org, final long policyId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("actions/get-org-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         return caller.find(get(GET_ORG_ACTIONS_POLICY, org, policyId), GitHubActionsPolicy.class);
     }
@@ -174,7 +166,7 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * Update org actions policy ({@code PUT /orgs/{org}/actions/policies/{policy_id}}).
      *
      * @param org the org
-     * @param policyId the policy_id
+     * @param policyId the policy id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -182,13 +174,11 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubActionsPolicy updateOrgActionsPolicy(
             final String org, final long policyId, final GitHubUpdateOrgActionsPolicyPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("actions/update-org-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -199,16 +189,14 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * Delete org actions policy ({@code DELETE /orgs/{org}/actions/policies/{policy_id}}).
      *
      * @param org the org
-     * @param policyId the policy_id
+     * @param policyId the policy id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public void deleteOrgActionsPolicy(final String org, final long policyId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("actions/delete-org-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(GET_ORG_ACTIONS_POLICY, org, policyId));
     }
@@ -223,7 +211,6 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getRepoActionsPolicies(final String owner, final String repo)
             throws IOException {
@@ -243,7 +230,6 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getRepoActionsPolicies(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
@@ -262,7 +248,6 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getRepoActionsPolicies(
             final String owner, final String repo, final GitHubGetRepoActionsPoliciesFilter filter) throws IOException {
@@ -282,7 +267,6 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getRepoActionsPolicies(
             final String owner,
@@ -290,14 +274,12 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
             final GitHubGetRepoActionsPoliciesFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("actions/get-repo-actions-policies", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
-                GET_REPO_ACTIONS_POLICIES, filter.toQueryParameters(), request, ACTIONS_POLICIES_SPEC, owner, repo);
+        return list(GET_REPO_ACTIONS_POLICIES, filter.toQueryParameters(), request, ACTIONS_POLICIES_SPEC, owner, repo);
     }
 
     /**
@@ -312,13 +294,11 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubActionsPolicy createRepoActionsPolicy(
             final String owner, final String repo, final GitHubCreateRepoActionsPolicyPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("actions/create-repo-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -331,18 +311,16 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param policyId the policy_id
+     * @param policyId the policy id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public Optional<GitHubActionsPolicy> getRepoActionsPolicy(
             final String owner, final String repo, final long policyId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("actions/get-repo-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.find(get(GET_REPO_ACTIONS_POLICY, owner, repo, policyId), GitHubActionsPolicy.class);
@@ -353,7 +331,7 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param policyId the policy_id
+     * @param policyId the policy id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -361,7 +339,6 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubActionsPolicy updateRepoActionsPolicy(
             final String owner,
@@ -369,8 +346,7 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
             final long policyId,
             final GitHubUpdateRepoActionsPolicyPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("actions/update-repo-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -383,16 +359,14 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param policyId the policy_id
+     * @param policyId the policy id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public void deleteRepoActionsPolicy(final String owner, final String repo, final long policyId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireGhesVersion("actions/delete-repo-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(delete(GET_REPO_ACTIONS_POLICY, owner, repo, policyId));
@@ -432,11 +406,11 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubPage<GitHubActionsPolicy> getEnterpriseActionsPolicies(
             final String enterprise, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireFlavor("actions/get-enterprise-actions-policies", GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion("actions/get-enterprise-actions-policies", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 GET_ENTERPRISE_ACTIONS_POLICIES, Map.of(), request, ACTIONS_POLICIES_FOR_ENTERPRISE_SPEC, enterprise);
     }
 
@@ -457,8 +431,8 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public GitHubActionsPolicy createEnterpriseActionsPolicy(
             final String enterprise, final GitHubCreateEnterpriseActionsPolicyPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireFlavor("actions/create-enterprise-actions-policy", GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion("actions/create-enterprise-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -469,7 +443,7 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * Get enterprise actions policy ({@code GET /enterprises/{enterprise}/actions/policies/{policy_id}}).
      *
      * @param enterprise the enterprise
-     * @param policyId the policy_id
+     * @param policyId the policy id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
@@ -481,8 +455,8 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public Optional<GitHubActionsPolicy> getEnterpriseActionsPolicy(final String enterprise, final long policyId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireFlavor("actions/get-enterprise-actions-policy", GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion("actions/get-enterprise-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.find(get(GET_ENTERPRISE_ACTIONS_POLICY, enterprise, policyId), GitHubActionsPolicy.class);
     }
@@ -491,7 +465,7 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * Update enterprise actions policy ({@code PUT /enterprises/{enterprise}/actions/policies/{policy_id}}).
      *
      * @param enterprise the enterprise
-     * @param policyId the policy_id
+     * @param policyId the policy id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
@@ -506,8 +480,8 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
     public GitHubActionsPolicy updateEnterpriseActionsPolicy(
             final String enterprise, final long policyId, final GitHubUpdateEnterpriseActionsPolicyPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireFlavor("actions/update-enterprise-actions-policy", GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion("actions/update-enterprise-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -519,7 +493,7 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
      * Delete enterprise actions policy ({@code DELETE /enterprises/{enterprise}/actions/policies/{policy_id}}).
      *
      * @param enterprise the enterprise
-     * @param policyId the policy_id
+     * @param policyId the policy id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -529,8 +503,8 @@ public final class GitHubActionsPoliciesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_23)
     public void deleteEnterpriseActionsPolicy(final String enterprise, final long policyId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_23, "");
+        requireFlavor("actions/delete-enterprise-actions-policy", GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireGhesVersion("actions/delete-enterprise-actions-policy", GHES_VERSIONS_SINCE_3_23, "");
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         caller.send(delete(GET_ENTERPRISE_ACTIONS_POLICY, enterprise, policyId));
     }

@@ -30,7 +30,7 @@ public final class GitHubInteractionsUserApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubInteractionLimitResponse> getRestrictionsForAuthenticatedUser() throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/get-restrictions-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         return caller.fetchExcept(get(GET_RESTRICTIONS_FOR_AUTHENTICATED_USER), GitHubInteractionLimitResponse.class);
     }
 
@@ -49,7 +49,7 @@ public final class GitHubInteractionsUserApi extends GitHubResourceApi {
     @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubInteractionLimitResponse setRestrictionsForAuthenticatedUser(final GitHubInteractionLimit payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/set-restrictions-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(payload, "payload");
         return caller.fetch(
                 caller.json(put(GET_RESTRICTIONS_FOR_AUTHENTICATED_USER), payload),
@@ -66,7 +66,7 @@ public final class GitHubInteractionsUserApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void removeRestrictionsForAuthenticatedUser() throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/remove-restrictions-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         caller.send(delete(GET_RESTRICTIONS_FOR_AUTHENTICATED_USER));
     }
 }

@@ -106,7 +106,7 @@
       "pull_request_creation_policy": "all",
       "archived": true,
       "disabled": true,
-      "visibility": "visibility",
+      "visibility": "public",
       "license": {
         "key": "mit",
         "name": "MIT License",

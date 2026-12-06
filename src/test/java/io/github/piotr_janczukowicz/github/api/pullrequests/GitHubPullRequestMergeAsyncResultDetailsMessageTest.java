@@ -13,7 +13,7 @@ class GitHubPullRequestMergeAsyncResultDetailsMessageTest {
     void constructor_shouldRefuseNull_whenMessageIsNull() {
         final GitHubPullRequestMergeAsyncResultDetailsMessageBuilder builder =
                 GitHubPullRequestMergeAsyncResultDetailsMessageBuilder.builder(
-                                PullrequestsCatalogFixtures.pullRequestMergeAsyncResultDetailsMessage())
+                                PullRequestsCatalogFixtures.pullRequestMergeAsyncResultDetailsMessage())
                         .message(null);
 
         final Throwable thrown = catchThrowable(builder::build);

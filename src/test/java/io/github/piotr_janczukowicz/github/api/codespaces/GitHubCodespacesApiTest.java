@@ -27,16 +27,16 @@ class GitHubCodespacesApiTest {
 
         final List<Object> first = List.of(
                 target.codespace(),
-                target.organizations(),
-                target.organizationSecrets(),
                 target.machines(),
+                target.organizationSecrets(),
+                target.organizations(),
                 target.repositorySecrets(),
                 target.secrets());
         final List<Object> second = List.of(
                 target.codespace(),
-                target.organizations(),
-                target.organizationSecrets(),
                 target.machines(),
+                target.organizationSecrets(),
+                target.organizations(),
                 target.repositorySecrets(),
                 target.secrets());
 

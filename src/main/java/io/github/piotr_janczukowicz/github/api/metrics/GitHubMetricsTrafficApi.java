@@ -65,7 +65,7 @@ public final class GitHubMetricsTrafficApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCloneTraffic getClones(final String owner, final String repo, final GitHubGetClonesFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/get-clones", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
@@ -87,7 +87,7 @@ public final class GitHubMetricsTrafficApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubContentTraffic> getTopPaths(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/get-top-paths", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(get(GET_TOP_PATHS, owner, repo), CONTENT_TRAFFIC_LIST_TYPE);
@@ -107,7 +107,7 @@ public final class GitHubMetricsTrafficApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubReferrerTraffic> getTopReferrers(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/get-top-referrers", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(get(GET_TOP_REFERRERS, owner, repo), REFERRER_TRAFFIC_LIST_TYPE);
@@ -147,7 +147,7 @@ public final class GitHubMetricsTrafficApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubViewTraffic getViews(final String owner, final String repo, final GitHubGetClonesFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/get-views", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");

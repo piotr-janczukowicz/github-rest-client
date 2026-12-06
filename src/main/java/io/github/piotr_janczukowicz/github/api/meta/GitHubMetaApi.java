@@ -83,7 +83,7 @@ public final class GitHubMetaApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<String> getAllVersions() throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("meta/get-all-versions", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         return caller.fetch(get(GET_ALL_VERSIONS), STRING_LIST_TYPE);
     }
 

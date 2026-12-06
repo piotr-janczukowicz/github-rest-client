@@ -4,7 +4,9 @@ import java.time.Instant;
 
 public final class DeployKeysCatalogFixtures {
 
-    private DeployKeysCatalogFixtures() {}
+    private DeployKeysCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCreateDeployKeyPayload createDeployKeyPayload() {
         return GitHubCreateDeployKeyPayloadBuilder.builder()

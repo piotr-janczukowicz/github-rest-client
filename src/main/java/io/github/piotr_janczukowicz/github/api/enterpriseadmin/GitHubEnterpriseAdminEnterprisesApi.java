@@ -32,7 +32,7 @@ public final class GitHubEnterpriseAdminEnterprisesApi extends GitHubResourceApi
      */
     @Flavors(GitHubFlavor.GHEC)
     public GitHubEnterpriseAccessRestrictions disableAccessRestrictions(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/disable-access-restrictions", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, "enterprise");
         return caller.fetch(post(DISABLE_ACCESS_RESTRICTIONS, enterprise), GitHubEnterpriseAccessRestrictions.class);
     }
@@ -49,7 +49,7 @@ public final class GitHubEnterpriseAdminEnterprisesApi extends GitHubResourceApi
      */
     @Flavors(GitHubFlavor.GHEC)
     public GitHubEnterpriseAccessRestrictions enableAccessRestrictions(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/enable-access-restrictions", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, "enterprise");
         return caller.fetch(post(ENABLE_ACCESS_RESTRICTIONS, enterprise), GitHubEnterpriseAccessRestrictions.class);
     }

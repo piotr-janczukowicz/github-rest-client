@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class GitHubPullRequestReviewTest {
 
     private static GitHubPullRequestReviewBuilder valid() {
-        return GitHubPullRequestReviewBuilder.builder(PullrequestsCatalogFixtures.pullRequestReview());
+        return GitHubPullRequestReviewBuilder.builder(PullRequestsCatalogFixtures.pullRequestReview());
     }
 
     private static Stream<Arguments> requiredComponents() {

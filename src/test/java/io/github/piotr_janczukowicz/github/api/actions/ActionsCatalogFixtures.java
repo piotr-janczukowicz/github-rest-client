@@ -1,6 +1,8 @@
 package io.github.piotr_janczukowicz.github.api.actions;
 
 import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCheckSuiteConclusion;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCheckSuiteStatus;
 import io.github.piotr_janczukowicz.github.api.common.GitHubDeploymentReviewerType;
 import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRuleEnforcement;
@@ -11,7 +13,9 @@ import java.util.Map;
 
 public final class ActionsCatalogFixtures {
 
-    private ActionsCatalogFixtures() {}
+    private ActionsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubActionsArtifactAndLogRetention actionsArtifactAndLogRetention() {
         return GitHubActionsArtifactAndLogRetentionBuilder.builder().days(1).build();
@@ -834,15 +838,6 @@ public final class ActionsCatalogFixtures {
                 .build();
     }
 
-    public static GitHubGetActionsCacheListFilter getActionsCacheListFilter() {
-        return GitHubGetActionsCacheListFilterBuilder.builder()
-                .ref("ref")
-                .key("key")
-                .sort(GitHubActionsCacheListSort.CREATED_AT)
-                .direction(GitHubDirection.ASC)
-                .build();
-    }
-
     public static GitHubGetConcurrencyGroupForRepositoryFilter getConcurrencyGroupForRepositoryFilter() {
         return GitHubGetConcurrencyGroupForRepositoryFilterBuilder.builder()
                 .aheadOfRun(1)
@@ -915,6 +910,15 @@ public final class ActionsCatalogFixtures {
 
     public static GitHubJobs jobs() {
         return GitHubJobsBuilder.builder().totalCount(1).jobs(List.of(job())).build();
+    }
+
+    public static GitHubListActionsCachesFilter listActionsCachesFilter() {
+        return GitHubListActionsCachesFilterBuilder.builder()
+                .ref("ref")
+                .key("key")
+                .sort(GitHubActionsCacheListSort.CREATED_AT)
+                .direction(GitHubDirection.ASC)
+                .build();
     }
 
     public static GitHubListArtifactsForRepoFilter listArtifactsForRepoFilter() {
@@ -1624,8 +1628,8 @@ public final class ActionsCatalogFixtures {
                 .runAttempt(1)
                 .referencedWorkflows(List.of(referencedWorkflow()))
                 .event("push")
-                .status("completed")
-                .conclusion("neutral")
+                .status(GitHubCheckSuiteStatus.QUEUED)
+                .conclusion(GitHubCheckSuiteConclusion.SUCCESS)
                 .workflowId(3_000_000_000L)
                 .url("https://api.github.com/repos/github/hello-world/actions/runs/5")
                 .htmlUrl("https://github.com/github/hello-world/suites/4")

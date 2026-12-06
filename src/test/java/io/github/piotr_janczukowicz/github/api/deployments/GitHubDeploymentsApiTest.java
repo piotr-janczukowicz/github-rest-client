@@ -27,16 +27,16 @@ class GitHubDeploymentsApiTest {
 
         final List<Object> first = List.of(
                 target.deployment(),
-                target.statuses(),
-                target.environments(),
                 target.branchPolicies(),
-                target.protectionRules());
+                target.environments(),
+                target.protectionRules(),
+                target.statuses());
         final List<Object> second = List.of(
                 target.deployment(),
-                target.statuses(),
-                target.environments(),
                 target.branchPolicies(),
-                target.protectionRules());
+                target.environments(),
+                target.protectionRules(),
+                target.statuses());
 
         assertThat(second)
                 .usingElementComparator((left, right) -> left == right ? 0 : 1)

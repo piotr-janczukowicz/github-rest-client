@@ -1,6 +1,7 @@
 package io.github.piotr_janczukowicz.github.api.teams;
 
 import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubTeamOwnershipType;
 import io.github.piotr_janczukowicz.github.api.common.GitHubUserViewType;
 import io.github.piotr_janczukowicz.json.OptionalNull;
@@ -9,7 +10,9 @@ import java.util.List;
 
 public final class TeamsCatalogFixtures {
 
-    private TeamsCatalogFixtures() {}
+    private TeamsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCreateOrUpdateIdpGroupConnectionsInOrgGroup createOrUpdateIdpGroupConnectionsInOrgGroup() {
         return GitHubCreateOrUpdateIdpGroupConnectionsInOrgGroupBuilder.builder()
@@ -334,7 +337,7 @@ public final class TeamsCatalogFixtures {
                 .hasPages(true)
                 .archived(true)
                 .disabled(true)
-                .visibility("visibility")
+                .visibility(GitHubRepositoryVisibility.PUBLIC)
                 .pushedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))

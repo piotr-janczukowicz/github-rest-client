@@ -14,7 +14,7 @@ class GitHubRemoveReviewersPayloadTest {
     @Test
     void constructor_shouldRefuseNull_whenReviewersIsNull() {
         final GitHubRemoveReviewersPayloadBuilder builder = GitHubRemoveReviewersPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.removeReviewersPayload())
+                        PullRequestsCatalogFixtures.removeReviewersPayload())
                 .reviewers(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -26,7 +26,7 @@ class GitHubRemoveReviewersPayloadTest {
     void constructor_shouldCopyReviewers_whenSourceChanges() {
         final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubRemoveReviewersPayload value = GitHubRemoveReviewersPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.removeReviewersPayload())
+                        PullRequestsCatalogFixtures.removeReviewersPayload())
                 .reviewers(source)
                 .build();
 
@@ -39,7 +39,7 @@ class GitHubRemoveReviewersPayloadTest {
     void constructor_shouldCopyTeamReviewers_whenSourceChanges() {
         final List<String> source = new ArrayList<>(List.of("item-0"));
         final GitHubRemoveReviewersPayload value = GitHubRemoveReviewersPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.removeReviewersPayload())
+                        PullRequestsCatalogFixtures.removeReviewersPayload())
                 .teamReviewers(source)
                 .build();
 

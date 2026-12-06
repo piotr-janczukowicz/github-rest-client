@@ -7,23 +7,23 @@ import io.github.piotr_janczukowicz.util.LazyValue;
 
 public final class GitHubCopilotSpacesApi {
 
-    private final LazyValue<GitHubCopilotSpacesCollaboratorsApi> collaborators;
     private final LazyValue<GitHubCopilotSpaceApi> copilotSpace;
+    private final LazyValue<GitHubCopilotSpacesCollaboratorsApi> collaborators;
     private final LazyValue<GitHubCopilotSpacesResourcesApi> resources;
 
     public GitHubCopilotSpacesApi(final GitHubCaller caller) {
         requireNonNull(caller, "caller");
-        this.collaborators = new LazyValue<>(() -> new GitHubCopilotSpacesCollaboratorsApi(caller));
         this.copilotSpace = new LazyValue<>(() -> new GitHubCopilotSpaceApi(caller));
+        this.collaborators = new LazyValue<>(() -> new GitHubCopilotSpacesCollaboratorsApi(caller));
         this.resources = new LazyValue<>(() -> new GitHubCopilotSpacesResourcesApi(caller));
-    }
-
-    public GitHubCopilotSpacesCollaboratorsApi collaborators() {
-        return collaborators.get();
     }
 
     public GitHubCopilotSpaceApi copilotSpace() {
         return copilotSpace.get();
+    }
+
+    public GitHubCopilotSpacesCollaboratorsApi collaborators() {
+        return collaborators.get();
     }
 
     public GitHubCopilotSpacesResourcesApi resources() {

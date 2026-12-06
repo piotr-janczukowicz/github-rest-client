@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class CodeScanningCatalogFixturesTest {
 
     @Test
-    void codeScanningAiScanEnablement_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAiScanEnablementIsCopied() {
         final GitHubCodeScanningAiScanEnablement fixture = CodeScanningCatalogFixtures.codeScanningAiScanEnablement();
 
         assertThat(GitHubCodeScanningAiScanEnablementBuilder.builder(fixture).build())
@@ -17,7 +17,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAiScanEnablementUpdate_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAiScanEnablementUpdateIsCopied() {
         final GitHubCodeScanningAiScanEnablementUpdate fixture =
                 CodeScanningCatalogFixtures.codeScanningAiScanEnablementUpdate();
 
@@ -27,7 +27,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAiScanOrgEnablementUpdate_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAiScanOrgEnablementUpdateIsCopied() {
         final GitHubCodeScanningAiScanOrgEnablementUpdate fixture =
                 CodeScanningCatalogFixtures.codeScanningAiScanOrgEnablementUpdate();
 
@@ -37,7 +37,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAiScanOrgSettings_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAiScanOrgSettingsIsCopied() {
         final GitHubCodeScanningAiScanOrgSettings fixture = CodeScanningCatalogFixtures.codeScanningAiScanOrgSettings();
 
         assertThat(GitHubCodeScanningAiScanOrgSettingsBuilder.builder(fixture).build())
@@ -45,14 +45,14 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlert_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertIsCopied() {
         final GitHubCodeScanningAlert fixture = CodeScanningCatalogFixtures.codeScanningAlert();
 
         assertThat(GitHubCodeScanningAlertBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeScanningAlertDismissalRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertDismissalRequestIsCopied() {
         final GitHubCodeScanningAlertDismissalRequest fixture =
                 CodeScanningCatalogFixtures.codeScanningAlertDismissalRequest();
 
@@ -62,7 +62,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlertDismissalRequestData_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertDismissalRequestDataIsCopied() {
         final GitHubCodeScanningAlertDismissalRequestData fixture =
                 CodeScanningCatalogFixtures.codeScanningAlertDismissalRequestData();
 
@@ -72,7 +72,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlertDismissalRequestOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertDismissalRequestOrganizationIsCopied() {
         final GitHubCodeScanningAlertDismissalRequestOrganization fixture =
                 CodeScanningCatalogFixtures.codeScanningAlertDismissalRequestOrganization();
 
@@ -82,7 +82,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlertDismissalRequestRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertDismissalRequestRepositoryIsCopied() {
         final GitHubCodeScanningAlertDismissalRequestRepository fixture =
                 CodeScanningCatalogFixtures.codeScanningAlertDismissalRequestRepository();
 
@@ -92,7 +92,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlertDismissalRequestRequester_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertDismissalRequestRequesterIsCopied() {
         final GitHubCodeScanningAlertDismissalRequestRequester fixture =
                 CodeScanningCatalogFixtures.codeScanningAlertDismissalRequestRequester();
 
@@ -102,7 +102,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlertInstance_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertInstanceIsCopied() {
         final GitHubCodeScanningAlertInstance fixture = CodeScanningCatalogFixtures.codeScanningAlertInstance();
 
         assertThat(GitHubCodeScanningAlertInstanceBuilder.builder(fixture).build())
@@ -110,7 +110,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlertInstanceList_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertInstanceListIsCopied() {
         final GitHubCodeScanningAlertInstanceList fixture = CodeScanningCatalogFixtures.codeScanningAlertInstanceList();
 
         assertThat(GitHubCodeScanningAlertInstanceListBuilder.builder(fixture).build())
@@ -118,7 +118,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlertInstanceListMessage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertInstanceListMessageIsCopied() {
         final GitHubCodeScanningAlertInstanceListMessage fixture =
                 CodeScanningCatalogFixtures.codeScanningAlertInstanceListMessage();
 
@@ -128,7 +128,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlertInstanceMessage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertInstanceMessageIsCopied() {
         final GitHubCodeScanningAlertInstanceMessage fixture =
                 CodeScanningCatalogFixtures.codeScanningAlertInstanceMessage();
 
@@ -138,14 +138,14 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlertItems_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertItemsIsCopied() {
         final GitHubCodeScanningAlertItems fixture = CodeScanningCatalogFixtures.codeScanningAlertItems();
 
         assertThat(GitHubCodeScanningAlertItemsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeScanningAlertLinkedIssue_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertLinkedIssueIsCopied() {
         final GitHubCodeScanningAlertLinkedIssue fixture = CodeScanningCatalogFixtures.codeScanningAlertLinkedIssue();
 
         assertThat(GitHubCodeScanningAlertLinkedIssueBuilder.builder(fixture).build())
@@ -153,7 +153,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlertLocation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertLocationIsCopied() {
         final GitHubCodeScanningAlertLocation fixture = CodeScanningCatalogFixtures.codeScanningAlertLocation();
 
         assertThat(GitHubCodeScanningAlertLocationBuilder.builder(fixture).build())
@@ -161,14 +161,14 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAlertRule_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertRuleIsCopied() {
         final GitHubCodeScanningAlertRule fixture = CodeScanningCatalogFixtures.codeScanningAlertRule();
 
         assertThat(GitHubCodeScanningAlertRuleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeScanningAlertRuleSummary_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAlertRuleSummaryIsCopied() {
         final GitHubCodeScanningAlertRuleSummary fixture = CodeScanningCatalogFixtures.codeScanningAlertRuleSummary();
 
         assertThat(GitHubCodeScanningAlertRuleSummaryBuilder.builder(fixture).build())
@@ -176,14 +176,14 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAnalysis_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAnalysisIsCopied() {
         final GitHubCodeScanningAnalysis fixture = CodeScanningCatalogFixtures.codeScanningAnalysis();
 
         assertThat(GitHubCodeScanningAnalysisBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeScanningAnalysisDeletion_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAnalysisDeletionIsCopied() {
         final GitHubCodeScanningAnalysisDeletion fixture = CodeScanningCatalogFixtures.codeScanningAnalysisDeletion();
 
         assertThat(GitHubCodeScanningAnalysisDeletionBuilder.builder(fixture).build())
@@ -191,7 +191,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAnalysisTool_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAnalysisToolIsCopied() {
         final GitHubCodeScanningAnalysisTool fixture = CodeScanningCatalogFixtures.codeScanningAnalysisTool();
 
         assertThat(GitHubCodeScanningAnalysisToolBuilder.builder(fixture).build())
@@ -199,14 +199,14 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAutofix_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAutofixIsCopied() {
         final GitHubCodeScanningAutofix fixture = CodeScanningCatalogFixtures.codeScanningAutofix();
 
         assertThat(GitHubCodeScanningAutofixBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeScanningAutofixCommits_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAutofixCommitsIsCopied() {
         final GitHubCodeScanningAutofixCommits fixture = CodeScanningCatalogFixtures.codeScanningAutofixCommits();
 
         assertThat(GitHubCodeScanningAutofixCommitsBuilder.builder(fixture).build())
@@ -214,7 +214,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningAutofixCommitsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningAutofixCommitsResponseIsCopied() {
         final GitHubCodeScanningAutofixCommitsResponse fixture =
                 CodeScanningCatalogFixtures.codeScanningAutofixCommitsResponse();
 
@@ -224,7 +224,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningCodeqlDatabase_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningCodeqlDatabaseIsCopied() {
         final GitHubCodeScanningCodeqlDatabase fixture = CodeScanningCatalogFixtures.codeScanningCodeqlDatabase();
 
         assertThat(GitHubCodeScanningCodeqlDatabaseBuilder.builder(fixture).build())
@@ -232,7 +232,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningDefaultSetup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningDefaultSetupIsCopied() {
         final GitHubCodeScanningDefaultSetup fixture = CodeScanningCatalogFixtures.codeScanningDefaultSetup();
 
         assertThat(GitHubCodeScanningDefaultSetupBuilder.builder(fixture).build())
@@ -240,7 +240,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningDefaultSetupUpdate_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningDefaultSetupUpdateIsCopied() {
         final GitHubCodeScanningDefaultSetupUpdate fixture =
                 CodeScanningCatalogFixtures.codeScanningDefaultSetupUpdate();
 
@@ -249,7 +249,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningDefaultSetupUpdateResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningDefaultSetupUpdateResponseIsCopied() {
         final GitHubCodeScanningDefaultSetupUpdateResponse fixture =
                 CodeScanningCatalogFixtures.codeScanningDefaultSetupUpdateResponse();
 
@@ -259,7 +259,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningOrganizationAlertItems_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningOrganizationAlertItemsIsCopied() {
         final GitHubCodeScanningOrganizationAlertItems fixture =
                 CodeScanningCatalogFixtures.codeScanningOrganizationAlertItems();
 
@@ -269,7 +269,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningSarifsReceipt_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningSarifsReceiptIsCopied() {
         final GitHubCodeScanningSarifsReceipt fixture = CodeScanningCatalogFixtures.codeScanningSarifsReceipt();
 
         assertThat(GitHubCodeScanningSarifsReceiptBuilder.builder(fixture).build())
@@ -277,7 +277,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningSarifsStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningSarifsStatusIsCopied() {
         final GitHubCodeScanningSarifsStatus fixture = CodeScanningCatalogFixtures.codeScanningSarifsStatus();
 
         assertThat(GitHubCodeScanningSarifsStatusBuilder.builder(fixture).build())
@@ -285,7 +285,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningVariantAnalysis_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningVariantAnalysisIsCopied() {
         final GitHubCodeScanningVariantAnalysis fixture = CodeScanningCatalogFixtures.codeScanningVariantAnalysis();
 
         assertThat(GitHubCodeScanningVariantAnalysisBuilder.builder(fixture).build())
@@ -293,7 +293,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningVariantAnalysisRepoTask_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningVariantAnalysisRepoTaskIsCopied() {
         final GitHubCodeScanningVariantAnalysisRepoTask fixture =
                 CodeScanningCatalogFixtures.codeScanningVariantAnalysisRepoTask();
 
@@ -303,7 +303,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningVariantAnalysisRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningVariantAnalysisRepositoryIsCopied() {
         final GitHubCodeScanningVariantAnalysisRepository fixture =
                 CodeScanningCatalogFixtures.codeScanningVariantAnalysisRepository();
 
@@ -313,7 +313,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningVariantAnalysisScannedRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningVariantAnalysisScannedRepositoryIsCopied() {
         final GitHubCodeScanningVariantAnalysisScannedRepository fixture =
                 CodeScanningCatalogFixtures.codeScanningVariantAnalysisScannedRepository();
 
@@ -323,7 +323,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningVariantAnalysisSkippedRepoGroup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningVariantAnalysisSkippedRepoGroupIsCopied() {
         final GitHubCodeScanningVariantAnalysisSkippedRepoGroup fixture =
                 CodeScanningCatalogFixtures.codeScanningVariantAnalysisSkippedRepoGroup();
 
@@ -333,7 +333,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningVariantAnalysisSkippedRepositories_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningVariantAnalysisSkippedRepositoriesIsCopied() {
         final GitHubCodeScanningVariantAnalysisSkippedRepositories fixture =
                 CodeScanningCatalogFixtures.codeScanningVariantAnalysisSkippedRepositories();
 
@@ -343,7 +343,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void codeScanningVariantAnalysisSkippedRepositoriesNotFoundRepos_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeScanningVariantAnalysisSkippedRepositoriesNotFoundReposIsCopied() {
         final GitHubCodeScanningVariantAnalysisSkippedRepositoriesNotFoundRepos fixture =
                 CodeScanningCatalogFixtures.codeScanningVariantAnalysisSkippedRepositoriesNotFoundRepos();
 
@@ -353,7 +353,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void createVariantAnalysisPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateVariantAnalysisPayloadIsCopied() {
         final GitHubCreateVariantAnalysisPayload fixture = CodeScanningCatalogFixtures.createVariantAnalysisPayload();
 
         assertThat(GitHubCreateVariantAnalysisPayloadBuilder.builder(fixture).build())
@@ -361,14 +361,14 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void deleteAnalysisFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeleteAnalysisFilterIsCopied() {
         final GitHubDeleteAnalysisFilter fixture = CodeScanningCatalogFixtures.deleteAnalysisFilter();
 
         assertThat(GitHubDeleteAnalysisFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listAlertInstancesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAlertInstancesFilterIsCopied() {
         final GitHubListAlertInstancesFilter fixture = CodeScanningCatalogFixtures.listAlertInstancesFilter();
 
         assertThat(GitHubListAlertInstancesFilterBuilder.builder(fixture).build())
@@ -376,7 +376,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void listAlertsForEnterpriseFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAlertsForEnterpriseFilterIsCopied() {
         final GitHubListAlertsForEnterpriseFilter fixture = CodeScanningCatalogFixtures.listAlertsForEnterpriseFilter();
 
         assertThat(GitHubListAlertsForEnterpriseFilterBuilder.builder(fixture).build())
@@ -384,14 +384,14 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void listAlertsForOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAlertsForOrgFilterIsCopied() {
         final GitHubListAlertsForOrgFilter fixture = CodeScanningCatalogFixtures.listAlertsForOrgFilter();
 
         assertThat(GitHubListAlertsForOrgFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listAlertsForRepoFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAlertsForRepoFilterIsCopied() {
         final GitHubListAlertsForRepoFilter fixture = CodeScanningCatalogFixtures.listAlertsForRepoFilter();
 
         assertThat(GitHubListAlertsForRepoFilterBuilder.builder(fixture).build())
@@ -399,7 +399,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void listDismissalRequestsForRepoFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListDismissalRequestsForRepoFilterIsCopied() {
         final GitHubListDismissalRequestsForRepoFilter fixture =
                 CodeScanningCatalogFixtures.listDismissalRequestsForRepoFilter();
 
@@ -409,7 +409,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void listOrgDismissalRequestsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListOrgDismissalRequestsFilterIsCopied() {
         final GitHubListOrgDismissalRequestsFilter fixture =
                 CodeScanningCatalogFixtures.listOrgDismissalRequestsFilter();
 
@@ -418,7 +418,7 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void listRecentAnalysesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRecentAnalysesFilterIsCopied() {
         final GitHubListRecentAnalysesFilter fixture = CodeScanningCatalogFixtures.listRecentAnalysesFilter();
 
         assertThat(GitHubListRecentAnalysesFilterBuilder.builder(fixture).build())
@@ -426,14 +426,14 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void pullRequestsOnAlerts_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestsOnAlertsIsCopied() {
         final GitHubPullRequestsOnAlerts fixture = CodeScanningCatalogFixtures.pullRequestsOnAlerts();
 
         assertThat(GitHubPullRequestsOnAlertsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void reviewDismissalRequestPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReviewDismissalRequestPayloadIsCopied() {
         final GitHubReviewDismissalRequestPayload fixture = CodeScanningCatalogFixtures.reviewDismissalRequestPayload();
 
         assertThat(GitHubReviewDismissalRequestPayloadBuilder.builder(fixture).build())
@@ -441,14 +441,14 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
-    void updateAlertPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateAlertPayloadIsCopied() {
         final GitHubUpdateAlertPayload fixture = CodeScanningCatalogFixtures.updateAlertPayload();
 
         assertThat(GitHubUpdateAlertPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void uploadSarifPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUploadSarifPayloadIsCopied() {
         final GitHubUploadSarifPayload fixture = CodeScanningCatalogFixtures.uploadSarifPayload();
 
         assertThat(GitHubUploadSarifPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);

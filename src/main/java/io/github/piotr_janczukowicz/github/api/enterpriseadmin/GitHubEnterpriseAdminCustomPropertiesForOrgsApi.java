@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -55,7 +55,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesForOrgsApi extends GitHu
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public List<GitHubOrganizationCustomProperty> customPropertiesForOrgsGetEnterpriseDefinitions(
             final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-orgs-get-enterprise-definitions",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(CUSTOM_PROPERTIES_FOR_ORGS_GET_ENTERPRIS, enterprise), ORGANIZATION_CUSTOM_PROPERTY_LIST_TYPE);
@@ -79,7 +82,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesForOrgsApi extends GitHu
     public List<GitHubOrganizationCustomProperty> customPropertiesForOrgsCreateOrUpdateEnterpriseDefinitions(
             final String enterprise, final GitHubCreateOrUpdateEnterpriseDefinitionsPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-orgs-create-or-update-enterprise-definitions",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -92,7 +98,7 @@ public final class GitHubEnterpriseAdminCustomPropertiesForOrgsApi extends GitHu
      * /enterprises/{enterprise}/org-properties/schema/{custom_property_name}}).
      *
      * @param enterprise the enterprise
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code customPropertyName} is blank
      * @throws IOException if the transport fails
@@ -103,7 +109,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesForOrgsApi extends GitHu
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubOrganizationCustomProperty> customPropertiesForOrgsGetEnterpriseDefinition(
             final String enterprise, final String customPropertyName) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-orgs-get-enterprise-definition",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(customPropertyName, PARAM_CUSTOMPROPERTYNAME);
         return caller.find(
@@ -116,7 +125,7 @@ public final class GitHubEnterpriseAdminCustomPropertiesForOrgsApi extends GitHu
      * /enterprises/{enterprise}/org-properties/schema/{custom_property_name}}).
      *
      * @param enterprise the enterprise
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code customPropertyName} is blank
@@ -132,7 +141,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesForOrgsApi extends GitHu
             final String customPropertyName,
             final GitHubOrganizationCustomPropertyPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-orgs-create-or-update-enterprise-definition",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(customPropertyName, PARAM_CUSTOMPROPERTYNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -146,7 +158,7 @@ public final class GitHubEnterpriseAdminCustomPropertiesForOrgsApi extends GitHu
      * /enterprises/{enterprise}/org-properties/schema/{custom_property_name}}).
      *
      * @param enterprise the enterprise
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @throws IllegalArgumentException if {@code enterprise} or {@code customPropertyName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -156,7 +168,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesForOrgsApi extends GitHu
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void customPropertiesForOrgsDeleteEnterpriseDefinition(
             final String enterprise, final String customPropertyName) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-orgs-delete-enterprise-definition",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(customPropertyName, PARAM_CUSTOMPROPERTYNAME);
         caller.send(delete(CUSTOM_PROPERTIES_FOR_ORGS_GET_ENTERPR_2, enterprise, customPropertyName));
@@ -195,10 +210,13 @@ public final class GitHubEnterpriseAdminCustomPropertiesForOrgsApi extends GitHu
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubPage<GitHubEnterpriseOrgPropertyValues> customPropertiesForOrgsGetEnterpriseValues(
             final String enterprise, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-orgs-get-enterprise-values",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 CUSTOM_PROPERTIES_FOR_ORGS_GET_ENTERPR_3,
                 Map.of(),
                 request,
@@ -222,7 +240,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesForOrgsApi extends GitHu
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void customPropertiesForOrgsCreateOrUpdateEnterpriseValues(
             final String enterprise, final GitHubCreateOrUpdateEnterpriseValuesPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-orgs-create-or-update-enterprise-values",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(patch(CUSTOM_PROPERTIES_FOR_ORGS_GET_ENTERPR_3, enterprise), payload));

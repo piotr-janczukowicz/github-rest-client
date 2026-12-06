@@ -5,7 +5,7 @@
       "json": {
         "$ref": "#/components/examples/enterprise-organization-installation"
       },
-      "refused": "required missing at /client_id"
+      "refused": "required missing at /id"
     }
   ]
 }

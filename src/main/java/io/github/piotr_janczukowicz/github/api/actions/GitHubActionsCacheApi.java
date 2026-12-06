@@ -6,15 +6,16 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
+import java.util.Set;
 
 public final class GitHubActionsCacheApi extends GitHubResourceApi {
     private static final String PARAM_ENTERPRISE = "enterprise";
@@ -51,12 +52,12 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
             PathTemplate.of("/repos/{owner}/{repo}/actions/cache/usage-policy");
     private static final GitHubListSpec<GitHubActionsCacheUsageByRepository> ACTIONS_CACHE_USAGES_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubActionsCacheUsages.class,
                     GitHubActionsCacheUsages::repositoryCacheUsages,
                     GitHubActionsCacheUsages::totalCount);
     private static final GitHubListSpec<GitHubActionsCache> ACTIONS_CACHE_LIST_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubActionsCacheList.class,
             GitHubActionsCacheList::actionsCaches,
             GitHubActionsCacheList::totalCount);
@@ -80,7 +81,8 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubActionsCacheRetentionLimitForEnterprise getActionsCacheRetentionLimitForEnterprise(
             final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "actions/get-actions-cache-retention-limit-for-enterprise", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_ACTIONS_CACHE_RETENTION_LIMIT_FOR_EN, enterprise),
@@ -103,7 +105,8 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void setActionsCacheRetentionLimitForEnterprise(
             final String enterprise, final GitHubActionsCacheRetentionLimitForEnterprise payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "actions/set-actions-cache-retention-limit-for-enterprise", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_ACTIONS_CACHE_RETENTION_LIMIT_FOR_EN, enterprise), payload));
@@ -124,7 +127,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubActionsCacheStorageLimitForEnterprise getActionsCacheStorageLimitForEnterprise(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/get-actions-cache-storage-limit-for-enterprise", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_ACTIONS_CACHE_STORAGE_LIMIT_FOR_ENTE, enterprise),
@@ -147,7 +150,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void setActionsCacheStorageLimitForEnterprise(
             final String enterprise, final GitHubActionsCacheStorageLimitForEnterprise payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/set-actions-cache-storage-limit-for-enterprise", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_ACTIONS_CACHE_STORAGE_LIMIT_FOR_ENTE, enterprise), payload));
@@ -168,7 +171,8 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubActionsCacheRetentionLimitForOrganization getActionsCacheRetentionLimitForOrganization(
             final String org) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "actions/get-actions-cache-retention-limit-for-organization", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
                 get(GET_ACTIONS_CACHE_RETENTION_LIMIT_FOR_OR, org),
@@ -191,7 +195,8 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void setActionsCacheRetentionLimitForOrganization(
             final String org, final GitHubActionsCacheRetentionLimitForOrganization payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "actions/set-actions-cache-retention-limit-for-organization", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_ACTIONS_CACHE_RETENTION_LIMIT_FOR_OR, org), payload));
@@ -211,7 +216,8 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubActionsCacheStorageLimitForOrganization getActionsCacheStorageLimitForOrganization(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "actions/get-actions-cache-storage-limit-for-organization", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
                 get(GET_ACTIONS_CACHE_STORAGE_LIMIT_FOR_ORGA, org),
@@ -233,7 +239,8 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void setActionsCacheStorageLimitForOrganization(
             final String org, final GitHubActionsCacheStorageLimitForOrganization payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "actions/set-actions-cache-storage-limit-for-organization", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_ACTIONS_CACHE_STORAGE_LIMIT_FOR_ORGA, org), payload));
@@ -282,7 +289,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
             final String org, final GitHubPageRequest request) throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, "request");
-        return pageList(GET_ACTIONS_CACHE_USAGE_BY_REPO_FOR_ORG, Map.of(), request, ACTIONS_CACHE_USAGES_SPEC, org);
+        return list(GET_ACTIONS_CACHE_USAGE_BY_REPO_FOR_ORG, Map.of(), request, ACTIONS_CACHE_USAGES_SPEC, org);
     }
 
     /**
@@ -301,7 +308,8 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubActionsCacheRetentionLimitForRepository getActionsCacheRetentionLimitForRepository(
             final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "actions/get-actions-cache-retention-limit-for-repository", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(
@@ -327,7 +335,8 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     public void setActionsCacheRetentionLimitForRepository(
             final String owner, final String repo, final GitHubActionsCacheRetentionLimitForRepository payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "actions/set-actions-cache-retention-limit-for-repository", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -349,7 +358,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubActionsCacheStorageLimitForRepository getActionsCacheStorageLimitForRepository(
             final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/get-actions-cache-storage-limit-for-repository", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(
@@ -374,7 +383,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     public void setActionsCacheStorageLimitForRepository(
             final String owner, final String repo, final GitHubActionsCacheStorageLimitForRepository payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/set-actions-cache-storage-limit-for-repository", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -410,7 +419,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubActionsCache> getActionsCacheList(final String owner, final String repo)
             throws IOException {
-        return getActionsCacheList(owner, repo, GitHubGetActionsCacheListFilter.empty(), GitHubPageRequest.byPage());
+        return getActionsCacheList(owner, repo, GitHubListActionsCachesFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -427,7 +436,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubActionsCache> getActionsCacheList(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        return getActionsCacheList(owner, repo, GitHubGetActionsCacheListFilter.empty(), request);
+        return getActionsCacheList(owner, repo, GitHubListActionsCachesFilter.empty(), request);
     }
 
     /**
@@ -443,7 +452,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubActionsCache> getActionsCacheList(
-            final String owner, final String repo, final GitHubGetActionsCacheListFilter filter) throws IOException {
+            final String owner, final String repo, final GitHubListActionsCachesFilter filter) throws IOException {
         return getActionsCacheList(owner, repo, filter, GitHubPageRequest.byPage());
     }
 
@@ -463,15 +472,14 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     public GitHubPage<GitHubActionsCache> getActionsCacheList(
             final String owner,
             final String repo,
-            final GitHubGetActionsCacheListFilter filter,
+            final GitHubListActionsCachesFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
-                GET_ACTIONS_CACHE_LIST, filter.toQueryParameters(), request, ACTIONS_CACHE_LIST_SPEC, owner, repo);
+        return list(GET_ACTIONS_CACHE_LIST, filter.toQueryParameters(), request, ACTIONS_CACHE_LIST_SPEC, owner, repo);
     }
 
     /**
@@ -502,7 +510,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param cacheId the cache_id
+     * @param cacheId the cache id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -527,7 +535,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubActionsCacheUsageOrgEnterprise getActionsCacheUsageForEnterprise(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("actions/get-actions-cache-usage-for-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_ACTIONS_CACHE_USAGE_FOR_ENTERPRISE, enterprise), GitHubActionsCacheUsageOrgEnterprise.class);
@@ -546,7 +554,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHES)
     public GitHubActionsCacheUsagePolicyEnterprise getActionsCacheUsagePolicyForEnterprise(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("actions/get-actions-cache-usage-policy-for-enterprise", GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_ACTIONS_CACHE_USAGE_POLICY_FOR_ENTER, enterprise),
@@ -568,7 +576,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHES)
     public void setActionsCacheUsagePolicyForEnterprise(
             final String enterprise, final GitHubActionsCacheUsagePolicyEnterprise payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("actions/set-actions-cache-usage-policy-for-enterprise", GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(patch(GET_ACTIONS_CACHE_USAGE_POLICY_FOR_ENTER, enterprise), payload));
@@ -588,7 +596,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHES)
     public GitHubActionsCacheUsagePolicyForRepository getActionsCacheUsagePolicy(final String owner, final String repo)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("actions/get-actions-cache-usage-policy", GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(
@@ -611,7 +619,7 @@ public final class GitHubActionsCacheApi extends GitHubResourceApi {
     public void setActionsCacheUsagePolicy(
             final String owner, final String repo, final GitHubActionsCacheUsagePolicyForRepository payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("actions/set-actions-cache-usage-policy", GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);

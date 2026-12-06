@@ -6,18 +6,19 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubCodeQualityApi extends GitHubResourceApi {
     private static final String PARAM_OWNER = "owner";
@@ -30,7 +31,7 @@ public final class GitHubCodeQualityApi extends GitHubResourceApi {
     private static final JsonType<List<GitHubCodeQualityFinding>> CODE_QUALITY_FINDING_LIST_TYPE =
             JsonTypes.listOf(GitHubCodeQualityFinding.class);
     private static final GitHubListSpec<GitHubCodeQualityFinding> CODE_QUALITY_FINDING_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, CODE_QUALITY_FINDING_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.CURSOR), CODE_QUALITY_FINDING_LIST_TYPE);
 
     public GitHubCodeQualityApi(final GitHubCaller caller) {
         super(caller);
@@ -116,12 +117,12 @@ public final class GitHubCodeQualityApi extends GitHubResourceApi {
             final GitHubListFindingsForRepoFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("code-quality/list-findings-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_FINDINGS_FOR_REPO,
                 filter.toQueryParameters(),
                 request,
@@ -135,7 +136,7 @@ public final class GitHubCodeQualityApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param findingNumber the finding_number
+     * @param findingNumber the finding number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -146,7 +147,7 @@ public final class GitHubCodeQualityApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubCodeQualityFinding> getFinding(
             final String owner, final String repo, final long findingNumber) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("code-quality/get-finding", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.find(get(GET_FINDING, owner, repo, findingNumber), GitHubCodeQualityFinding.class);
@@ -166,7 +167,7 @@ public final class GitHubCodeQualityApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodeQualitySetup getSetup(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("code-quality/get-setup", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(get(GET_SETUP, owner, repo), GitHubCodeQualitySetup.class);
@@ -189,7 +190,7 @@ public final class GitHubCodeQualityApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubCodeQualitySetupUpdateResponse> updateSetup(
             final String owner, final String repo, final GitHubCodeQualitySetupUpdate payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("code-quality/update-setup", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, "payload");

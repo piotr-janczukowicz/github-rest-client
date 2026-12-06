@@ -157,7 +157,7 @@ class GitHubDeploymentsProtectionRulesApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(DeploymentsCatalogFixtures.customDeploymentRuleIntegrationsPage()
-                            .availableCustomDeploymentRuleIntegrations());
+                            .availableCustomDeploymentProtectionRuleIntegrations());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/environments/environment_name/deployment_protection_rules/apps");
             softly.assertThat(request.uri()).hasParameter("page", "1");
@@ -181,7 +181,7 @@ class GitHubDeploymentsProtectionRulesApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items())
                     .containsExactlyElementsOf(DeploymentsCatalogFixtures.customDeploymentRuleIntegrationsPage()
-                            .availableCustomDeploymentRuleIntegrations());
+                            .availableCustomDeploymentProtectionRuleIntegrations());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/environments/environment_name/deployment_protection_rules/apps");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
@@ -210,7 +210,7 @@ class GitHubDeploymentsProtectionRulesApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -15,7 +14,7 @@ class GitHubCreateReviewCommentPayloadTest {
 
     private static GitHubCreateReviewCommentPayloadBuilder valid() {
         return GitHubCreateReviewCommentPayloadBuilder.builder(
-                PullrequestsCatalogFixtures.createReviewCommentPayload());
+                PullRequestsCatalogFixtures.createReviewCommentPayload());
     }
 
     private static Stream<Arguments> requiredComponents() {
@@ -32,38 +31,5 @@ class GitHubCreateReviewCommentPayloadTest {
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
-    }
-
-    @Test
-    void constructor_shouldRefuseBlank_whenBodyIsBlank() {
-        final GitHubCreateReviewCommentPayloadBuilder builder = GitHubCreateReviewCommentPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.createReviewCommentPayload())
-                .body(" ");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("body");
-    }
-
-    @Test
-    void constructor_shouldRefuseBlank_whenCommitIdIsBlank() {
-        final GitHubCreateReviewCommentPayloadBuilder builder = GitHubCreateReviewCommentPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.createReviewCommentPayload())
-                .commitId(" ");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("commitId");
-    }
-
-    @Test
-    void constructor_shouldRefuseBlank_whenPathIsBlank() {
-        final GitHubCreateReviewCommentPayloadBuilder builder = GitHubCreateReviewCommentPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.createReviewCommentPayload())
-                .path(" ");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("path");
     }
 }

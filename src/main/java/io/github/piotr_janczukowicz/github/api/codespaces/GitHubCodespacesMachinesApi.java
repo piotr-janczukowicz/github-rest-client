@@ -57,7 +57,7 @@ public final class GitHubCodespacesMachinesApi extends GitHubResourceApi {
     public GitHubCodespaceMachinesPage repoMachinesForAuthenticatedUser(
             final String owner, final String repo, final GitHubRepoMachinesForAuthenticatedUserFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/repo-machines-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         requireNonNull(filter, "filter");
@@ -69,7 +69,7 @@ public final class GitHubCodespacesMachinesApi extends GitHubResourceApi {
     /**
      * Codespace machines for authenticated user ({@code GET /user/codespaces/{codespace_name}/machines}).
      *
-     * @param codespaceName the codespace_name
+     * @param codespaceName the codespace name
      * @return the resource
      * @throws IllegalArgumentException if {@code codespaceName} is blank
      * @throws IOException if the transport fails
@@ -80,7 +80,7 @@ public final class GitHubCodespacesMachinesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCodespaceMachinesPage codespaceMachinesForAuthenticatedUser(final String codespaceName)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("codespaces/codespace-machines-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(codespaceName, "codespaceName");
         return caller.fetch(
                 get(CODESPACE_MACHINES_FOR_AUTHENTICATED_USE, codespaceName), GitHubCodespaceMachinesPage.class);

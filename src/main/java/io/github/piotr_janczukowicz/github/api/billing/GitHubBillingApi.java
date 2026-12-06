@@ -7,38 +7,38 @@ import io.github.piotr_janczukowicz.util.LazyValue;
 
 public final class GitHubBillingApi {
 
+    private final LazyValue<GitHubBillingAdvancedSecurityApi> advancedSecurity;
     private final LazyValue<GitHubBillingBudgetsApi> budgets;
-    private final LazyValue<GitHubBillingUsageApi> usage;
     private final LazyValue<GitHubBillingCostCentersApi> costCenters;
+    private final LazyValue<GitHubBillingUsageApi> usage;
     private final LazyValue<GitHubBillingUsageReportsApi> usageReports;
-    private final LazyValue<GitHubBillingBillingApi> billing;
 
     public GitHubBillingApi(final GitHubCaller caller) {
         requireNonNull(caller, "caller");
+        this.advancedSecurity = new LazyValue<>(() -> new GitHubBillingAdvancedSecurityApi(caller));
         this.budgets = new LazyValue<>(() -> new GitHubBillingBudgetsApi(caller));
-        this.usage = new LazyValue<>(() -> new GitHubBillingUsageApi(caller));
         this.costCenters = new LazyValue<>(() -> new GitHubBillingCostCentersApi(caller));
+        this.usage = new LazyValue<>(() -> new GitHubBillingUsageApi(caller));
         this.usageReports = new LazyValue<>(() -> new GitHubBillingUsageReportsApi(caller));
-        this.billing = new LazyValue<>(() -> new GitHubBillingBillingApi(caller));
+    }
+
+    public GitHubBillingAdvancedSecurityApi advancedSecurity() {
+        return advancedSecurity.get();
     }
 
     public GitHubBillingBudgetsApi budgets() {
         return budgets.get();
     }
 
-    public GitHubBillingUsageApi usage() {
-        return usage.get();
-    }
-
     public GitHubBillingCostCentersApi costCenters() {
         return costCenters.get();
     }
 
-    public GitHubBillingUsageReportsApi usageReports() {
-        return usageReports.get();
+    public GitHubBillingUsageApi usage() {
+        return usage.get();
     }
 
-    public GitHubBillingBillingApi billing() {
-        return billing.get();
+    public GitHubBillingUsageReportsApi usageReports() {
+        return usageReports.get();
     }
 }

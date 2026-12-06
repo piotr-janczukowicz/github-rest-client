@@ -89,11 +89,47 @@ class GitHubCreateArtifactDeploymentRecordPayloadTest {
     }
 
     @Test
+    void constructor_shouldRefuse_whenDigestIsTooShort() {
+        final GitHubCreateArtifactDeploymentRecordPayloadBuilder builder =
+                GitHubCreateArtifactDeploymentRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactDeploymentRecordPayload())
+                        .digest("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenDigestHasTheExactLength() {
+        final GitHubCreateArtifactDeploymentRecordPayloadBuilder builder =
+                GitHubCreateArtifactDeploymentRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactDeploymentRecordPayload())
+                        .digest("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenDigestIsTooLong() {
+        final GitHubCreateArtifactDeploymentRecordPayloadBuilder builder =
+                GitHubCreateArtifactDeploymentRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactDeploymentRecordPayload())
+                        .digest("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaax");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void constructor_shouldRefuse_whenDigestDoesNotMatchThePattern() {
         final GitHubCreateArtifactDeploymentRecordPayloadBuilder builder =
                 GitHubCreateArtifactDeploymentRecordPayloadBuilder.builder(
                                 OrganizationsCatalogFixtures.createArtifactDeploymentRecordPayload())
-                        .digest("x");
+                        .digest("x".repeat(71));
 
         final Throwable thrown = catchThrowable(builder::build);
 
@@ -350,6 +386,18 @@ class GitHubCreateArtifactDeploymentRecordPayloadTest {
     }
 
     @Test
+    void constructor_shouldAccept_whenGithubRepositoryHasTheMinimumLength() {
+        final GitHubCreateArtifactDeploymentRecordPayloadBuilder builder =
+                GitHubCreateArtifactDeploymentRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactDeploymentRecordPayload())
+                        .githubRepository("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
     void constructor_shouldRefuse_whenGithubRepositoryIsTooLong() {
         final GitHubCreateArtifactDeploymentRecordPayloadBuilder builder =
                 GitHubCreateArtifactDeploymentRecordPayloadBuilder.builder(
@@ -362,6 +410,18 @@ class GitHubCreateArtifactDeploymentRecordPayloadTest {
     }
 
     @Test
+    void constructor_shouldAccept_whenGithubRepositoryHasTheMaximumLength() {
+        final GitHubCreateArtifactDeploymentRecordPayloadBuilder builder =
+                GitHubCreateArtifactDeploymentRecordPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.createArtifactDeploymentRecordPayload())
+                        .githubRepository("x".repeat(100));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
     void constructor_shouldRefuse_whenGithubRepositoryDoesNotMatchThePattern() {
         final GitHubCreateArtifactDeploymentRecordPayloadBuilder builder =
                 GitHubCreateArtifactDeploymentRecordPayloadBuilder.builder(
@@ -371,41 +431,5 @@ class GitHubCreateArtifactDeploymentRecordPayloadTest {
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("githubRepository");
-    }
-
-    @Test
-    void constructor_shouldRefuse_whenDigestIsTooShort() {
-        final GitHubCreateArtifactDeploymentRecordPayloadBuilder builder =
-                GitHubCreateArtifactDeploymentRecordPayloadBuilder.builder(
-                                OrganizationsCatalogFixtures.createArtifactDeploymentRecordPayload())
-                        .digest("sha256:" + "a".repeat(63));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void constructor_shouldAccept_whenDigestHasTheExactLength() {
-        final GitHubCreateArtifactDeploymentRecordPayloadBuilder builder =
-                GitHubCreateArtifactDeploymentRecordPayloadBuilder.builder(
-                                OrganizationsCatalogFixtures.createArtifactDeploymentRecordPayload())
-                        .digest("sha256:" + "a".repeat(64));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isNull();
-    }
-
-    @Test
-    void constructor_shouldRefuse_whenDigestIsTooLong() {
-        final GitHubCreateArtifactDeploymentRecordPayloadBuilder builder =
-                GitHubCreateArtifactDeploymentRecordPayloadBuilder.builder(
-                                OrganizationsCatalogFixtures.createArtifactDeploymentRecordPayload())
-                        .digest("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaax");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 }

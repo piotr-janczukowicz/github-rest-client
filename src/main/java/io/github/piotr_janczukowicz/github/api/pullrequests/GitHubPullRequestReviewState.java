@@ -1,0 +1,40 @@
+package io.github.piotr_janczukowicz.github.api.pullrequests;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import io.github.piotr_janczukowicz.util.EnumUtils;
+
+public enum GitHubPullRequestReviewState {
+    APPROVED("APPROVED"),
+    CHANGES_REQUESTED("CHANGES_REQUESTED"),
+    COMMENTED("COMMENTED"),
+    DISMISSED("DISMISSED"),
+    PENDING("PENDING"),
+    UNRECOGNIZED("unrecognized");
+
+    private static final EnumUtils.ValueIndex<GitHubPullRequestReviewState> VALUE_INDEX =
+            EnumUtils.index(GitHubPullRequestReviewState.class, GitHubPullRequestReviewState::value);
+
+    private final String value;
+
+    GitHubPullRequestReviewState(final String value) {
+        this.value = value;
+    }
+
+    @JsonValue
+    public String value() {
+        return value;
+    }
+
+    /**
+     * Resolves the constant that has {@code value}.
+     *
+     * @param value the value of a constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
+     * @throws NullPointerException if {@code value} is {@code null}
+     */
+    @JsonCreator
+    public static GitHubPullRequestReviewState of(final String value) {
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
+    }
+}

@@ -79,23 +79,23 @@ class GitHubChecksSuitesApiIntegrationTest {
                 GitHubApiStubSupport.okJson(
                         FileUtils.readString(GitHubCheckSuitePreference.class, "check-suite-preference.json")));
 
-        final GitHubCheckSuitePreference result = call(
-                api -> api.setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setSuitesPreferencesPayload()));
+        final GitHubCheckSuitePreference result = call(api ->
+                api.setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setCheckSuitePreferencesPayload()));
 
         assertThat(result).isEqualTo(ChecksCatalogFixtures.checkSuitePreference());
         HTTP.verifyRequested(PATCH, "/repos/owner/repo/check-suites/preferences");
         HTTP.verifyBody(
                 PATCH,
                 "/repos/owner/repo/check-suites/preferences",
-                GitHubApiStubSupport.json(ChecksCatalogFixtures.setSuitesPreferencesPayload()));
+                GitHubApiStubSupport.json(ChecksCatalogFixtures.setCheckSuitePreferencesPayload()));
         HTTP.verifyHeader(PATCH, "/repos/owner/repo/check-suites/preferences", "Content-Type", "application/json");
     }
 
     @Test
     void setSuitesPreferences_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PATCH, "/repos/owner/repo/check-suites/preferences", GitHubApiStubSupport.notFound());
-        final IoFunction<GitHubChecksSuitesApi, Object> request =
-                api -> api.setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setSuitesPreferencesPayload());
+        final IoFunction<GitHubChecksSuitesApi, Object> request = api ->
+                api.setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setCheckSuitePreferencesPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 

@@ -6,12 +6,12 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.common.GitHubCommit;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestSimple;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubCommitApi extends GitHubResourceApi {
     private static final String PARAM_ACCEPT = "Accept";
@@ -39,7 +40,7 @@ public final class GitHubCommitApi extends GitHubResourceApi {
             JsonTypes.listOf(GitHubBranchShort.class);
     private static final JsonType<List<GitHubPullRequestSimple>> PULL_REQUEST_SIMPLE_LIST_TYPE =
             JsonTypes.listOf(GitHubPullRequestSimple.class);
-    private static final GitHubListSpec<GitHubCommit> COMMIT_SINCE_SPEC = GitHubListSpec.since(COMMIT_LIST_TYPE);
+    private static final GitHubListSpec<GitHubCommit> COMMIT_SPEC = GitHubListSpec.pages(COMMIT_LIST_TYPE);
     private static final GitHubListSpec<GitHubPullRequestSimple> PULL_REQUEST_SIMPLE_SPEC =
             GitHubListSpec.pages(PULL_REQUEST_SIMPLE_LIST_TYPE);
 
@@ -58,7 +59,7 @@ public final class GitHubCommitApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubCommit> listCommits(final String owner, final String repo) throws IOException {
-        return listCommits(owner, repo, GitHubListCommitsFilter.empty(), GitHubPageRequest.bySince());
+        return listCommits(owner, repo, GitHubListCommitsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -92,7 +93,7 @@ public final class GitHubCommitApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubCommit> listCommits(
             final String owner, final String repo, final GitHubListCommitsFilter filter) throws IOException {
-        return listCommits(owner, repo, filter, GitHubPageRequest.bySince());
+        return listCommits(owner, repo, filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -118,7 +119,7 @@ public final class GitHubCommitApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_COMMITS, filter.toQueryParameters(), request, COMMIT_SINCE_SPEC, owner, repo);
+        return list(LIST_COMMITS, filter.toQueryParameters(), request, COMMIT_SPEC, owner, repo);
     }
 
     /**
@@ -126,7 +127,7 @@ public final class GitHubCommitApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commitSha the commit_sha
+     * @param commitSha the commit sha
      * @return the items
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code commitSha} is blank
      * @throws IOException if the transport fails
@@ -145,7 +146,7 @@ public final class GitHubCommitApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commitSha the commit_sha
+     * @param commitSha the commit sha
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code commitSha} is blank
      * @throws IOException if the transport fails
@@ -161,7 +162,7 @@ public final class GitHubCommitApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commitSha the commit_sha
+     * @param commitSha the commit sha
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code commitSha} is blank
@@ -176,7 +177,7 @@ public final class GitHubCommitApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(commitSha, "commitSha");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_PULL_REQUESTS_ASSOCIATED_WITH_COMMI,
                 Map.of(),
                 request,
@@ -223,7 +224,7 @@ public final class GitHubCommitApi extends GitHubResourceApi {
         requireNotBlank(ref, PARAM_REF);
         requireNonNull(request, PARAM_REQUEST);
         return caller.find(
-                caller.pageParameters(get(GET_COMMIT, owner, repo, ref), request, GitHubPageRequestKindValidators.PAGE),
+                caller.pageParameters(get(GET_COMMIT, owner, repo, ref), request, Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubCommit.class);
     }
 
@@ -319,7 +320,7 @@ public final class GitHubCommitApi extends GitHubResourceApi {
         requireNonNull(request, PARAM_REQUEST);
         return caller.find(
                 caller.pageParameters(
-                        get(COMPARE_COMMITS, owner, repo, basehead), request, GitHubPageRequestKindValidators.PAGE),
+                        get(COMPARE_COMMITS, owner, repo, basehead), request, Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubCommitComparison.class);
     }
 

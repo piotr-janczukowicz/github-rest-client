@@ -44,7 +44,7 @@ class GitHubCodeScanningAnalysisTest {
     void constructor_shouldRefuse_whenCommitShaIsTooShort() {
         final GitHubCodeScanningAnalysisBuilder builder = GitHubCodeScanningAnalysisBuilder.builder(
                         CodeScanningCatalogFixtures.codeScanningAnalysis())
-                .commitSha("0".repeat(39));
+                .commitSha("000000000000000000000000000000000000000");
 
         final Throwable thrown = catchThrowable(builder::build);
 
@@ -55,7 +55,7 @@ class GitHubCodeScanningAnalysisTest {
     void constructor_shouldAccept_whenCommitShaHasTheMinimumLength() {
         final GitHubCodeScanningAnalysisBuilder builder = GitHubCodeScanningAnalysisBuilder.builder(
                         CodeScanningCatalogFixtures.codeScanningAnalysis())
-                .commitSha("0".repeat(40));
+                .commitSha("0000000000000000000000000000000000000000");
 
         final Throwable thrown = catchThrowable(builder::build);
 
@@ -81,6 +81,6 @@ class GitHubCodeScanningAnalysisTest {
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("commitSha");
     }
 }

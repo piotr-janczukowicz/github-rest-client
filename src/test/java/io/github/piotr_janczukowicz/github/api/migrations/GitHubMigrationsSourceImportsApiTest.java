@@ -382,7 +382,6 @@ class GitHubMigrationsSourceImportsApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(MigrationsCatalogFixtures.porterAuthor());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/import/authors");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
@@ -398,7 +397,6 @@ class GitHubMigrationsSourceImportsApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(MigrationsCatalogFixtures.porterAuthor());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/import/authors");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("since", "2");
         });
     }
@@ -422,7 +420,7 @@ class GitHubMigrationsSourceImportsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

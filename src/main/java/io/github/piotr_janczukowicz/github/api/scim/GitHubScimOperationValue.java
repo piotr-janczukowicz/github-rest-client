@@ -7,8 +7,6 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.json.ValueUnion;
-import io.github.piotr_janczukowicz.util.ListUtils;
-import io.github.piotr_janczukowicz.util.MapUtils;
 import java.util.List;
 import java.util.Map;
 
@@ -46,14 +44,14 @@ public sealed interface GitHubScimOperationValue
     record Fields(@JsonValue Map<String, Object> fields) implements GitHubScimOperationValue {
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
         public Fields {
-            fields = MapUtils.copyWithNullValues(requireNonNull(fields, "fields"));
+            requireNonNull(fields, "fields");
         }
     }
 
     record Values(@JsonValue List<Object> values) implements GitHubScimOperationValue {
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
         public Values {
-            values = ListUtils.copyOf(values, "values");
+            requireNonNull(values, "values");
         }
     }
 }

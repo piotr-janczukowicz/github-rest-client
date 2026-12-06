@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.json.JsonDecodeException;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
 
-class GitHubScimUserListMappingTest extends GitHubMappingTest {
+class GitHubScimUserListMappingTest extends BaseMappingTest {
 
     @Test
     void decode_shouldFail_whenTotalResultsIsMissing() {

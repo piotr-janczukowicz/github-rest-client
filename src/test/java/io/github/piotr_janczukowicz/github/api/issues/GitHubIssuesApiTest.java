@@ -26,11 +26,11 @@ class GitHubIssuesApiTest {
         final GitHubIssuesApi target = new GitHubIssuesApi(caller);
 
         final List<Object> first = List.of(
+                target.issue(),
                 target.artifacts(),
                 target.assignees(),
                 target.comments(),
                 target.events(),
-                target.issue(),
                 target.issueDependencies(),
                 target.issueFieldValues(),
                 target.labels(),
@@ -38,11 +38,11 @@ class GitHubIssuesApiTest {
                 target.subIssues(),
                 target.timeline());
         final List<Object> second = List.of(
+                target.issue(),
                 target.artifacts(),
                 target.assignees(),
                 target.comments(),
                 target.events(),
-                target.issue(),
                 target.issueDependencies(),
                 target.issueFieldValues(),
                 target.labels(),

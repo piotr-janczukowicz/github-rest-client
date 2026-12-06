@@ -14,7 +14,7 @@ class GitHubPullRequestMergeAsyncResultDetailsAcceptedTest {
 
     private static GitHubPullRequestMergeAsyncResultDetailsAcceptedBuilder valid() {
         return GitHubPullRequestMergeAsyncResultDetailsAcceptedBuilder.builder(
-                PullrequestsCatalogFixtures.pullRequestMergeAsyncResultDetailsAccepted());
+                PullRequestsCatalogFixtures.pullRequestMergeAsyncResultDetailsAccepted());
     }
 
     private static Stream<Arguments> requiredComponents() {

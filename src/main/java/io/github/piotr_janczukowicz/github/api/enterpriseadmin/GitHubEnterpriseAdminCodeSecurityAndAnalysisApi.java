@@ -40,7 +40,8 @@ public final class GitHubEnterpriseAdminCodeSecurityAndAnalysisApi extends GitHu
     @Deprecated(since = SINCE_2024_09_27)
     public GitHubEnterpriseSecurityAnalysisSettings getSecurityAnalysisSettingsForEnterprise(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "secret-scanning/get-security-analysis-settings-for-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_SECURITY_ANALYSIS_SETTINGS_FOR_ENTER, enterprise),
@@ -66,7 +67,10 @@ public final class GitHubEnterpriseAdminCodeSecurityAndAnalysisApi extends GitHu
     public void patchSecurityAnalysisSettingsForEnterprise(
             final String enterprise, final GitHubPatchSecurityAnalysisSettingsForEnterprisePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "secret-scanning/patch-security-analysis-settings-for-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, "payload");
         caller.send(caller.json(patch(GET_SECURITY_ANALYSIS_SETTINGS_FOR_ENTER, enterprise), payload));
@@ -87,7 +91,10 @@ public final class GitHubEnterpriseAdminCodeSecurityAndAnalysisApi extends GitHu
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @Deprecated(since = SINCE_2024_09_27)
     public void patchSecurityAnalysisSettingsForEnterprise(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "secret-scanning/patch-security-analysis-settings-for-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         caller.send(patch(GET_SECURITY_ANALYSIS_SETTINGS_FOR_ENTER, enterprise));
     }
@@ -97,7 +104,7 @@ public final class GitHubEnterpriseAdminCodeSecurityAndAnalysisApi extends GitHu
      * /enterprises/{enterprise}/{security_product}/{enablement}}).
      *
      * @param enterprise the enterprise
-     * @param securityProduct the security_product
+     * @param securityProduct the security product
      * @param enablement the enablement
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws NullPointerException if {@code securityProduct} or {@code enablement} is {@code null}
@@ -114,7 +121,10 @@ public final class GitHubEnterpriseAdminCodeSecurityAndAnalysisApi extends GitHu
             final GitHubEnterpriseSecurityProduct securityProduct,
             final GitHubEnterpriseSecurityProductEnablement enablement)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "secret-scanning/post-security-product-enablement-for-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(securityProduct, "securityProduct");
         requireNonNull(enablement, "enablement");

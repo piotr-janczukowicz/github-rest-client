@@ -21,14 +21,14 @@ class GitHubUpdatePagesSitePayloadTest {
                 .buildType(null)
                 .source(null)
                 .cname(null)
-                .sitePublic(null)
+                .isPublic(null)
                 .httpsEnforced(null);
 
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("at least one of buildType, source, cname, sitePublic or httpsEnforced is required");
+                .hasMessage("at least one of buildType, source, cname, isPublic or httpsEnforced is required");
     }
 
     private static GitHubUpdatePagesSitePayloadBuilder valid() {
@@ -42,42 +42,42 @@ class GitHubUpdatePagesSitePayloadTest {
                         valid().buildType(GitHubPagesBuildType.LEGACY)
                                 .source(null)
                                 .cname(null)
-                                .sitePublic(null)
+                                .isPublic(null)
                                 .httpsEnforced(null)),
                 Arguments.of(
                         "only source is given",
                         valid().buildType(null)
                                 .source(GitHubUpdatePagesSiteSource.of(GitHubPagesSourcePreset.GH_PAGES))
                                 .cname(null)
-                                .sitePublic(null)
+                                .isPublic(null)
                                 .httpsEnforced(null)),
                 Arguments.of(
                         "only cname is given",
                         valid().buildType(null)
                                 .source(null)
                                 .cname(OptionalNull.of("item"))
-                                .sitePublic(null)
+                                .isPublic(null)
                                 .httpsEnforced(null)),
                 Arguments.of(
-                        "only site public is given",
+                        "only is public is given",
                         valid().buildType(null)
                                 .source(null)
                                 .cname(null)
-                                .sitePublic(true)
+                                .isPublic(true)
                                 .httpsEnforced(null)),
                 Arguments.of(
                         "only https enforced is given",
                         valid().buildType(null)
                                 .source(null)
                                 .cname(null)
-                                .sitePublic(null)
+                                .isPublic(null)
                                 .httpsEnforced(true)),
                 Arguments.of(
                         "cname is explicitly null",
                         valid().buildType(null)
                                 .source(null)
                                 .cname(OptionalNull.ofNull())
-                                .sitePublic(null)
+                                .isPublic(null)
                                 .httpsEnforced(null)));
     }
 

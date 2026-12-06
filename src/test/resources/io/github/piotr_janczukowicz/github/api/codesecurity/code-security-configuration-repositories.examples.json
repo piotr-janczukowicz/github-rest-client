@@ -8,7 +8,7 @@
           "$ref": "#/components/examples/simple-repository"
         }
       },
-      "refused": "required missing at /repository/node_id"
+      "refused": "required missing at /repository/id"
     }
   ]
 }

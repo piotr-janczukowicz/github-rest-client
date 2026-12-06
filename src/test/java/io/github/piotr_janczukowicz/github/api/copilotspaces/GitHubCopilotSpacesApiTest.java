@@ -25,8 +25,8 @@ class GitHubCopilotSpacesApiTest {
         final GitHubCaller caller = GitHubApiTestClients.caller(HttpTransportMocks.mock());
         final GitHubCopilotSpacesApi target = new GitHubCopilotSpacesApi(caller);
 
-        final List<Object> first = List.of(target.collaborators(), target.copilotSpace(), target.resources());
-        final List<Object> second = List.of(target.collaborators(), target.copilotSpace(), target.resources());
+        final List<Object> first = List.of(target.copilotSpace(), target.collaborators(), target.resources());
+        final List<Object> second = List.of(target.copilotSpace(), target.collaborators(), target.resources());
 
         assertThat(second)
                 .usingElementComparator((left, right) -> left == right ? 0 : 1)

@@ -12,7 +12,7 @@ class GitHubCopilotCodeReviewRequestTest {
     @Test
     void constructor_shouldRefuseNull_whenNodeIdIsNull() {
         final GitHubCopilotCodeReviewRequestBuilder builder = GitHubCopilotCodeReviewRequestBuilder.builder(
-                        PullrequestsCatalogFixtures.copilotCodeReviewRequest())
+                        PullRequestsCatalogFixtures.copilotCodeReviewRequest())
                 .nodeId(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -23,7 +23,7 @@ class GitHubCopilotCodeReviewRequestTest {
     @Test
     void constructor_shouldRefuseNull_whenStateIsNull() {
         final GitHubCopilotCodeReviewRequestBuilder builder = GitHubCopilotCodeReviewRequestBuilder.builder(
-                        PullrequestsCatalogFixtures.copilotCodeReviewRequest())
+                        PullRequestsCatalogFixtures.copilotCodeReviewRequest())
                 .state(null);
 
         final Throwable thrown = catchThrowable(builder::build);

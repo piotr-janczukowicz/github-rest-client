@@ -9,21 +9,21 @@ import org.junit.jupiter.api.Test;
 class AgentsCatalogFixturesTest {
 
     @Test
-    void actionsSecretsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsSecretsPageIsCopied() {
         final GitHubActionsSecretsPage fixture = AgentsCatalogFixtures.actionsSecretsPage();
 
         assertThat(GitHubActionsSecretsPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsVariablesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsVariablesPageIsCopied() {
         final GitHubActionsVariablesPage fixture = AgentsCatalogFixtures.actionsVariablesPage();
 
         assertThat(GitHubActionsVariablesPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createOrUpdateOrgSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateOrgSecretPayloadIsCopied() {
         final GitHubCreateOrUpdateOrgSecretPayload fixture = AgentsCatalogFixtures.createOrUpdateOrgSecretPayload();
 
         assertThat(GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(fixture).build())
@@ -31,7 +31,7 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateRepoSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateRepoSecretPayloadIsCopied() {
         final GitHubCreateOrUpdateRepoSecretPayload fixture = AgentsCatalogFixtures.createOrUpdateRepoSecretPayload();
 
         assertThat(GitHubCreateOrUpdateRepoSecretPayloadBuilder.builder(fixture).build())
@@ -39,7 +39,7 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void createOrgVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrgVariablePayloadIsCopied() {
         final GitHubCreateOrgVariablePayload fixture = AgentsCatalogFixtures.createOrgVariablePayload();
 
         assertThat(GitHubCreateOrgVariablePayloadBuilder.builder(fixture).build())
@@ -47,7 +47,7 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void createRepoVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepoVariablePayloadIsCopied() {
         final GitHubCreateRepoVariablePayload fixture = AgentsCatalogFixtures.createRepoVariablePayload();
 
         assertThat(GitHubCreateRepoVariablePayloadBuilder.builder(fixture).build())
@@ -55,14 +55,14 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void orgActionsSecretsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgActionsSecretsPageIsCopied() {
         final GitHubOrgActionsSecretsPage fixture = AgentsCatalogFixtures.orgActionsSecretsPage();
 
         assertThat(GitHubOrgActionsSecretsPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void orgActionsVariablesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgActionsVariablesPageIsCopied() {
         final GitHubOrgActionsVariablesPage fixture = AgentsCatalogFixtures.orgActionsVariablesPage();
 
         assertThat(GitHubOrgActionsVariablesPageBuilder.builder(fixture).build())
@@ -70,7 +70,7 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void orgSecretSelectedRepositoriesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgSecretSelectedRepositoriesPageIsCopied() {
         final GitHubOrgSecretSelectedRepositoriesPage fixture =
                 AgentsCatalogFixtures.orgSecretSelectedRepositoriesPage();
 
@@ -80,7 +80,7 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void orgVariableSelectedRepositoriesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgVariableSelectedRepositoriesPageIsCopied() {
         final GitHubOrgVariableSelectedRepositoriesPage fixture =
                 AgentsCatalogFixtures.orgVariableSelectedRepositoriesPage();
 
@@ -90,7 +90,7 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void repoOrganizationSecretsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepoOrganizationSecretsPageIsCopied() {
         final GitHubRepoOrganizationSecretsPage fixture = AgentsCatalogFixtures.repoOrganizationSecretsPage();
 
         assertThat(GitHubRepoOrganizationSecretsPageBuilder.builder(fixture).build())
@@ -98,7 +98,7 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void repoOrganizationVariablesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepoOrganizationVariablesPageIsCopied() {
         final GitHubRepoOrganizationVariablesPage fixture = AgentsCatalogFixtures.repoOrganizationVariablesPage();
 
         assertThat(GitHubRepoOrganizationVariablesPageBuilder.builder(fixture).build())
@@ -106,7 +106,7 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void setSelectedReposForOrgSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelectedReposForOrgSecretPayloadIsCopied() {
         final GitHubSetSelectedReposForOrgSecretPayload fixture =
                 AgentsCatalogFixtures.setSelectedReposForOrgSecretPayload();
 
@@ -116,7 +116,7 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void setSelectedReposForOrgVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelectedReposForOrgVariablePayloadIsCopied() {
         final GitHubSetSelectedReposForOrgVariablePayload fixture =
                 AgentsCatalogFixtures.setSelectedReposForOrgVariablePayload();
 
@@ -126,7 +126,7 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void updateOrgVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrgVariablePayloadIsCopied() {
         final GitHubUpdateOrgVariablePayload fixture = AgentsCatalogFixtures.updateOrgVariablePayload();
 
         assertThat(GitHubUpdateOrgVariablePayloadBuilder.builder(fixture).build())
@@ -134,7 +134,7 @@ class AgentsCatalogFixturesTest {
     }
 
     @Test
-    void updateRepoVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateRepoVariablePayloadIsCopied() {
         final GitHubUpdateRepoVariablePayload fixture = AgentsCatalogFixtures.updateRepoVariablePayload();
 
         assertThat(GitHubUpdateRepoVariablePayloadBuilder.builder(fixture).build())

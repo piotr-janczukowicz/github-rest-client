@@ -43,7 +43,7 @@ public final class GitHubGitTreesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param treeSha the tree_sha
+     * @param treeSha the tree sha
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code treeSha} is blank
      * @throws IOException if the transport fails
@@ -59,7 +59,7 @@ public final class GitHubGitTreesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param treeSha the tree_sha
+     * @param treeSha the tree sha
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code treeSha} is blank

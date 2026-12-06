@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.piotr_janczukowicz.github.api.copilotspaces.CopilotSpacesStubFixtures;
 import io.github.piotr_janczukowicz.github.api.copilotspaces.GitHubCopilotSpaceCollaborator;
 import io.github.piotr_janczukowicz.github.api.copilotspaces.GitHubCopilotSpaceCollaboratorUnknown;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
 
-class GitHubCopilotSpaceCollaboratorDeserializerMappingTest extends GitHubMappingTest {
+class GitHubCopilotSpaceCollaboratorDeserializerMappingTest extends BaseMappingTest {
 
     @Test
     void decode_shouldReturnUserCollaborator_whenActorTypeUser() {

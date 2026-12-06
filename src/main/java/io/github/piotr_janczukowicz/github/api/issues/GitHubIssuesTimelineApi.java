@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -32,7 +32,7 @@ public final class GitHubIssuesTimelineApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -49,7 +49,7 @@ public final class GitHubIssuesTimelineApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -68,7 +68,7 @@ public final class GitHubIssuesTimelineApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -90,7 +90,7 @@ public final class GitHubIssuesTimelineApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -110,7 +110,7 @@ public final class GitHubIssuesTimelineApi extends GitHubResourceApi {
         requireNotBlank(repo, "repo");
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_EVENTS_FOR_TIMELINE,
                 filter.toQueryParameters(),
                 request,

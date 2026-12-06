@@ -9,56 +9,56 @@ import org.junit.jupiter.api.Test;
 class MetricsCatalogFixturesTest {
 
     @Test
-    void cloneTraffic_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCloneTrafficIsCopied() {
         final GitHubCloneTraffic fixture = MetricsCatalogFixtures.cloneTraffic();
 
         assertThat(GitHubCloneTrafficBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void commitActivity_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitActivityIsCopied() {
         final GitHubCommitActivity fixture = MetricsCatalogFixtures.commitActivity();
 
         assertThat(GitHubCommitActivityBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void communityHealthFile_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommunityHealthFileIsCopied() {
         final GitHubCommunityHealthFile fixture = MetricsCatalogFixtures.communityHealthFile();
 
         assertThat(GitHubCommunityHealthFileBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void communityProfile_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommunityProfileIsCopied() {
         final GitHubCommunityProfile fixture = MetricsCatalogFixtures.communityProfile();
 
         assertThat(GitHubCommunityProfileBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void communityProfileFiles_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommunityProfileFilesIsCopied() {
         final GitHubCommunityProfileFiles fixture = MetricsCatalogFixtures.communityProfileFiles();
 
         assertThat(GitHubCommunityProfileFilesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void contentTraffic_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenContentTrafficIsCopied() {
         final GitHubContentTraffic fixture = MetricsCatalogFixtures.contentTraffic();
 
         assertThat(GitHubContentTrafficBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void contributorActivity_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenContributorActivityIsCopied() {
         final GitHubContributorActivity fixture = MetricsCatalogFixtures.contributorActivity();
 
         assertThat(GitHubContributorActivityBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void contributorActivityWeek_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenContributorActivityWeekIsCopied() {
         final GitHubContributorActivityWeek fixture = MetricsCatalogFixtures.contributorActivityWeek();
 
         assertThat(GitHubContributorActivityWeekBuilder.builder(fixture).build())
@@ -66,35 +66,35 @@ class MetricsCatalogFixturesTest {
     }
 
     @Test
-    void getClonesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetClonesFilterIsCopied() {
         final GitHubGetClonesFilter fixture = MetricsCatalogFixtures.getClonesFilter();
 
         assertThat(GitHubGetClonesFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void participationStats_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenParticipationStatsIsCopied() {
         final GitHubParticipationStats fixture = MetricsCatalogFixtures.participationStats();
 
         assertThat(GitHubParticipationStatsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void referrerTraffic_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReferrerTrafficIsCopied() {
         final GitHubReferrerTraffic fixture = MetricsCatalogFixtures.referrerTraffic();
 
         assertThat(GitHubReferrerTrafficBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void traffic_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTrafficIsCopied() {
         final GitHubTraffic fixture = MetricsCatalogFixtures.traffic();
 
         assertThat(GitHubTrafficBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void viewTraffic_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenViewTrafficIsCopied() {
         final GitHubViewTraffic fixture = MetricsCatalogFixtures.viewTraffic();
 
         assertThat(GitHubViewTrafficBuilder.builder(fixture).build()).isEqualTo(fixture);

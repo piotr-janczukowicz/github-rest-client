@@ -18,7 +18,7 @@ public final class GitHubClassroomApi extends GitHubResourceApi {
     /**
      * Get an assignment ({@code GET /assignments/{assignment_id}}).
      *
-     * @param assignmentId the assignment_id
+     * @param assignmentId the assignment id
      * @throws UnsupportedOperationException always: the operation has been removed
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
@@ -27,14 +27,14 @@ public final class GitHubClassroomApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     @Deprecated(since = SINCE_2026_05_22)
     public void getAnAssignment(final long assignmentId) {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("classroom/get-an-assignment", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         throw new UnsupportedOperationException(REMOVED_MESSAGE);
     }
 
     /**
      * List accepted assignments for an assignment ({@code GET /assignments/{assignment_id}/accepted_assignments}).
      *
-     * @param assignmentId the assignment_id
+     * @param assignmentId the assignment id
      * @throws UnsupportedOperationException always: the operation has been removed
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
@@ -43,14 +43,14 @@ public final class GitHubClassroomApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     @Deprecated(since = SINCE_2026_05_22)
     public void listAcceptedAssignmentsForAnAssignment(final long assignmentId) {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("classroom/list-accepted-assignments-for-an-assignment", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         throw new UnsupportedOperationException(REMOVED_MESSAGE);
     }
 
     /**
      * Get assignment grades ({@code GET /assignments/{assignment_id}/grades}).
      *
-     * @param assignmentId the assignment_id
+     * @param assignmentId the assignment id
      * @throws UnsupportedOperationException always: the operation has been removed
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
@@ -59,7 +59,7 @@ public final class GitHubClassroomApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     @Deprecated(since = SINCE_2026_05_22)
     public void getAssignmentGrades(final long assignmentId) {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("classroom/get-assignment-grades", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         throw new UnsupportedOperationException(REMOVED_MESSAGE);
     }
 
@@ -74,14 +74,14 @@ public final class GitHubClassroomApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     @Deprecated(since = SINCE_2026_05_22)
     public void listClassrooms() {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("classroom/list-classrooms", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         throw new UnsupportedOperationException(REMOVED_MESSAGE);
     }
 
     /**
      * Get aclassroom ({@code GET /classrooms/{classroom_id}}).
      *
-     * @param classroomId the classroom_id
+     * @param classroomId the classroom id
      * @throws UnsupportedOperationException always: the operation has been removed
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
@@ -90,14 +90,14 @@ public final class GitHubClassroomApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     @Deprecated(since = SINCE_2026_05_22)
     public void getAClassroom(final long classroomId) {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("classroom/get-a-classroom", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         throw new UnsupportedOperationException(REMOVED_MESSAGE);
     }
 
     /**
      * List assignments for aclassroom ({@code GET /classrooms/{classroom_id}/assignments}).
      *
-     * @param classroomId the classroom_id
+     * @param classroomId the classroom id
      * @throws UnsupportedOperationException always: the operation has been removed
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
      *     {@code GHEC}
@@ -106,7 +106,7 @@ public final class GitHubClassroomApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     @Deprecated(since = SINCE_2026_05_22)
     public void listAssignmentsForAClassroom(final long classroomId) {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("classroom/list-assignments-for-a-classroom", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         throw new UnsupportedOperationException(REMOVED_MESSAGE);
     }
 }

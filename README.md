@@ -10,7 +10,7 @@ GitHub Enterprise Cloud and GitHub Enterprise Server, with pagination and rate-l
 [![Codacy Coverage](https://app.codacy.com/project/badge/Coverage/b1f7def0919f47b88374ae4bd4fdc531)](https://app.codacy.com/gh/piotr-janczukowicz/github-rest-client/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_coverage)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/b1f7def0919f47b88374ae4bd4fdc531)](https://app.codacy.com/gh/piotr-janczukowicz/github-rest-client/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 
-**API version:** `2026-03-10` · **Last updated:** 2026-11-29
+**API version:** `2026-03-10`
 
 ## Why this library
 
@@ -62,20 +62,20 @@ try (GitHubClient client = GitHubClients.create(AuthenticationProviders.bearer(S
 A resource is reached through the `GitHub` aggregator, `github.<area>().<group>().<method>(...)`, for example
 `github.issues().issue()`. The method names follow GitHub's operation names, and the Javadoc of each method names the
 HTTP request it sends. Request bodies are `...Payload` records and query filters are `...Filter` records; both have a
-`...Builder` (`GitHubCreatePayloadBuilder`), and a filter has `empty()`. A lookup of one resource returns an `Optional`
+`...Builder` (`GitHubCreateIssuePayloadBuilder`), and a filter has `empty()`. A lookup of one resource returns an `Optional`
 (a 404 is an empty result), and a list returns a `GitHubPage`.
 
 ```java
 GitHubIssueApi issues = github.issues().issue();
 
-GitHubIssue created = issues.create("octocat", "Hello-World", GitHubCreatePayloadBuilder.builder()
-        .title("Found a bug")
+GitHubIssue created = issues.create("octocat", "Hello-World", GitHubCreateIssuePayloadBuilder.builder()
+        .title(GitHubCreateIssueTitle.of("Found a bug"))
         .assignees(List.of("octocat"))
         .build());
 
 Optional<GitHubIssue> found = issues.get("octocat", "Hello-World", created.number());   // empty on 404
 
-GitHubListForRepoFilter filter = GitHubListForRepoFilterBuilder.builder()
+GitHubListIssuesForRepoFilter filter = GitHubListIssuesForRepoFilterBuilder.builder()
         .state(GitHubListIssuesState.OPEN)
         .labels("bug")
         .build();
@@ -113,7 +113,7 @@ with the flavors that have it. Give the client a flavor to reject a call its pro
 
 ```java
 GitHubClientConfiguration clientConfiguration = GitHubClientConfiguration.builder()
-        .configuration(HttpClientConfiguration.of(URI.create("https://HOST/api/v3/")))
+        .baseUri(URI.create("https://HOST/api/v3/"))
         .flavor(GitHubFlavor.GHES)
         .ghesVersion(new GhesVersion(3, 22))
         .build();
@@ -132,7 +132,7 @@ another client. GitHub's rules are in its
 | You have | Use |
 |---|---|
 | A personal access token (prefer fine-grained) | `AuthenticationProviders.bearer(token)` |
-| A token that changes, such as an OAuth user token | `AuthenticationProviders.bearer(() -> currentToken())`, optionally with a refresh function |
+| A token that changes, such as an OAuth user token | `AuthenticationProviders.bearer(() -> currentToken())`, optionally with a predicate that decides whether a rejected token can be renewed |
 | A GitHub App installation | `GitHubInstallationAuthenticationProviders.create(...)`: signs the JWT, fetches and renews the token |
 | The app itself, for app-level endpoints | `GitHubAppAuthenticationProviders.app(appId, privateKeyPem)` |
 | An OAuth app, for endpoints that take its client credentials | `AuthenticationProviders.basic(clientId, clientSecret)` |
@@ -154,7 +154,6 @@ The [user guide](docs/guide/README.md) has a chapter for each topic below.
 | [Generic API](docs/guide/generic-api.md) | `github.generic()` sends any REST call through the same client when a typed method is broken or missing; the API version stays fixed |
 | [Good to know](docs/guide/good-to-know.md) | Newer GitHub data, file uploads, deprecated operations, logging, and the caveats of the schema descriptions |
 | [Known issues](docs/guide/known-issues.md) | Where GitHub's API description is wrong or ambiguous, what this library does about it and what you see |
-| [Live smoke tests](docs/guide/smoke-tests.md) | Running the opt-in tests against api.github.com |
 
 ## Limitations
 
@@ -168,9 +167,12 @@ The [user guide](docs/guide/README.md) has a chapter for each topic below.
 ## Disclaimer
 
 This library is built on the OpenAPI JSON schemas that GitHub publishes in
-[github/rest-api-description](https://github.com/github/rest-api-description/tree/main/descriptions-next), and the
-caveats of that project apply here too (see [Good to know](docs/guide/good-to-know.md#schema-caveats)).
+[github/rest-api-description](https://github.com/github/rest-api-description/tree/main/descriptions-next), which are
+licensed under the MIT license, and the caveats of that project apply here too (see [Good to know](docs/guide/good-to-know.md#schema-caveats)).
 
-**Only smoke tests have been run on the live GitHub environment, covering particular feature sets. Not every endpoint has
-been tested. This library is new and not yet proven in production, and is meant to surface errors in the schemas and the code. Verify the behavior of
-any endpoint you depend on before using it in production.**
+**github-rest-client is tested with unit tests against recorded and mocked responses that follow the API description GitHub publishes. Verify the behavior of any endpoint you depend on before using it in production. This library is new and not yet proven in production.**
+
+## License
+
+[MIT](LICENSE). The notice of the GitHub API descriptions this library is built on is in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

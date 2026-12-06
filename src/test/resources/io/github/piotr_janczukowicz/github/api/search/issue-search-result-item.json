@@ -135,7 +135,7 @@
       ]
     }
   ],
-  "state": "state",
+  "state": "open",
   "state_reason": "state_reason",
   "milestone": {
     "url": "https://api.github.com/repos/octocat/Hello-World/milestones/1",
@@ -321,7 +321,7 @@
     "pull_request_creation_policy": "all",
     "archived": true,
     "disabled": true,
-    "visibility": "visibility",
+    "visibility": "public",
     "pushed_at": "2026-01-01T00:00:00Z",
     "created_at": "2026-01-01T00:00:00Z",
     "updated_at": "2026-01-01T00:00:00Z",

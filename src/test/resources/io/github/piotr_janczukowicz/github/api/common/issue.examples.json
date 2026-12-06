@@ -574,14 +574,14 @@
       "json": {
         "$ref": "#/components/examples/issue"
       },
-      "refused": "required missing at /node_id"
+      "refused": "required missing at /id"
     },
     {
       "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1issues~1{issue_number}/get/responses/200/content/application~1json/examples/pinned_comment/value",
       "json": {
         "$ref": "#/components/examples/issue-with-pinned-comment"
       },
-      "refused": "required missing at /node_id"
+      "refused": "required missing at /id"
     }
   ]
 }

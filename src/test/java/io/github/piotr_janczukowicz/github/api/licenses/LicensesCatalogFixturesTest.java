@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class LicensesCatalogFixturesTest {
 
     @Test
-    void getAllCommonlyUsedFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAllCommonlyUsedFilterIsCopied() {
         final GitHubGetAllCommonlyUsedFilter fixture = LicensesCatalogFixtures.getAllCommonlyUsedFilter();
 
         assertThat(GitHubGetAllCommonlyUsedFilterBuilder.builder(fixture).build())
@@ -17,28 +17,29 @@ class LicensesCatalogFixturesTest {
     }
 
     @Test
-    void getForRepoFilter_shouldEqualItsBuilderCopy() {
-        final GitHubGetForRepoFilter fixture = LicensesCatalogFixtures.getForRepoFilter();
+    void builder_shouldEqualTheFixture_whenGetLicenseForRepoFilterIsCopied() {
+        final GitHubGetLicenseForRepoFilter fixture = LicensesCatalogFixtures.getLicenseForRepoFilter();
 
-        assertThat(GitHubGetForRepoFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
+        assertThat(GitHubGetLicenseForRepoFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
     }
 
     @Test
-    void license_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLicenseIsCopied() {
         final GitHubLicense fixture = LicensesCatalogFixtures.license();
 
         assertThat(GitHubLicenseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void licenseContent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLicenseContentIsCopied() {
         final GitHubLicenseContent fixture = LicensesCatalogFixtures.licenseContent();
 
         assertThat(GitHubLicenseContentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void licenseContentLinks_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLicenseContentLinksIsCopied() {
         final GitHubLicenseContentLinks fixture = LicensesCatalogFixtures.licenseContentLinks();
 
         assertThat(GitHubLicenseContentLinksBuilder.builder(fixture).build()).isEqualTo(fixture);

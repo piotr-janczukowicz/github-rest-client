@@ -25,8 +25,8 @@ class GitHubCodeScanningApiTest {
         final GitHubCaller caller = GitHubApiTestClients.caller(HttpTransportMocks.mock());
         final GitHubCodeScanningApi target = new GitHubCodeScanningApi(caller);
 
-        final List<Object> first = List.of(target.codeScanning(), target.alertDismissalRequests());
-        final List<Object> second = List.of(target.codeScanning(), target.alertDismissalRequests());
+        final List<Object> first = List.of(target.alerts(), target.alertDismissalRequests());
+        final List<Object> second = List.of(target.alerts(), target.alertDismissalRequests());
 
         assertThat(second)
                 .usingElementComparator((left, right) -> left == right ? 0 : 1)

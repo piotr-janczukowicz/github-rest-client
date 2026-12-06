@@ -2,7 +2,9 @@ package io.github.piotr_janczukowicz.github.api.search;
 
 import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorAssociation;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssueState;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestCreationPolicy;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubUserType;
 import io.github.piotr_janczukowicz.github.api.common.GitHubUserViewType;
 import java.time.Instant;
@@ -10,7 +12,9 @@ import java.util.List;
 
 public final class SearchCatalogFixtures {
 
-    private SearchCatalogFixtures() {}
+    private SearchCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCodeSearchResultItem codeSearchResultItem() {
         return GitHubCodeSearchResultItemBuilder.builder()
@@ -120,7 +124,7 @@ public final class SearchCatalogFixtures {
                 .parentIssueUrl("parent_issue_url")
                 .issueDependenciesSummary(CommonCatalogFixtures.issueDependenciesSummary())
                 .issueFieldValues(List.of(CommonCatalogFixtures.issueFieldValue()))
-                .state("state")
+                .state(GitHubIssueState.OPEN)
                 .stateReason("state_reason")
                 .milestone(CommonCatalogFixtures.milestone())
                 .comments(1)
@@ -151,7 +155,7 @@ public final class SearchCatalogFixtures {
                 .url("url")
                 .name("name")
                 .color("color")
-                .defaultValue(true)
+                .isDefault(true)
                 .description("description")
                 .archivedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .archivedBy(CommonCatalogFixtures.simpleUser())
@@ -290,7 +294,7 @@ public final class SearchCatalogFixtures {
                 .pullRequestCreationPolicy(GitHubPullRequestCreationPolicy.ALL)
                 .archived(true)
                 .disabled(true)
-                .visibility("visibility")
+                .visibility(GitHubRepositoryVisibility.PUBLIC)
                 .license(CommonCatalogFixtures.licenseSimple())
                 .permissions(repoSearchResultItemPermissions())
                 .textMatches(List.of(searchTextMatchItem()))

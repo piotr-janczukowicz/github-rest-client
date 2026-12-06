@@ -7,9 +7,9 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPushRuleBypassRequest;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -102,11 +102,10 @@ public final class GitHubOrganizationsBypassRequestsApi extends GitHubResourceAp
     public GitHubPage<GitHubPushRuleBypassRequest> listPushBypassRequests(
             final String org, final GitHubListPushBypassRequestsFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("orgs/list-push-bypass-requests", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, "org");
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
-                LIST_PUSH_BYPASS_REQUESTS, filter.toQueryParameters(), request, PUSH_RULE_BYPASS_REQUEST_SPEC, org);
+        return list(LIST_PUSH_BYPASS_REQUESTS, filter.toQueryParameters(), request, PUSH_RULE_BYPASS_REQUEST_SPEC, org);
     }
 }

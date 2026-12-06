@@ -6,18 +6,19 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
     private static final String PARAM_OWNER = "owner";
@@ -40,7 +41,7 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -60,7 +61,7 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -82,7 +83,7 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -104,7 +105,7 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -123,12 +124,12 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
             final GitHubListIssueArtifactsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("issues/list-issue-artifacts", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_ISSUE_ARTIFACTS,
                 filter.toQueryParameters(),
                 request,
@@ -143,7 +144,7 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -160,7 +161,7 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
             final long issueNumber,
             final GitHubCreateIssueArtifactPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("issues/create-issue-artifact", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, "payload");
@@ -173,8 +174,8 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
-     * @param artifactNumber the artifact_number
+     * @param issueNumber the issue number
+     * @param artifactNumber the artifact number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -194,8 +195,8 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
-     * @param artifactNumber the artifact_number
+     * @param issueNumber the issue number
+     * @param artifactNumber the artifact number
      * @param request the page to start at
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -213,7 +214,7 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
             final long artifactNumber,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("issues/get-issue-artifact", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
@@ -221,7 +222,7 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
                 caller.pageParameters(
                         get(GET_ISSUE_ARTIFACT, owner, repo, issueNumber, artifactNumber),
                         request,
-                        GitHubPageRequestKindValidators.PAGE),
+                        Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubGetIssueArtifactResponse.class);
     }
 
@@ -230,8 +231,8 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
-     * @param artifactNumber the artifact_number
+     * @param issueNumber the issue number
+     * @param artifactNumber the artifact number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -249,7 +250,7 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
             final long artifactNumber,
             final GitHubUpdateIssueArtifactPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("issues/update-issue-artifact", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, "payload");
@@ -263,8 +264,8 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
-     * @param artifactNumber the artifact_number
+     * @param issueNumber the issue number
+     * @param artifactNumber the artifact number
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -275,7 +276,7 @@ public final class GitHubIssuesArtifactsApi extends GitHubResourceApi {
     public void deleteIssueArtifact(
             final String owner, final String repo, final long issueNumber, final long artifactNumber)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("issues/delete-issue-artifact", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(delete(GET_ISSUE_ARTIFACT, owner, repo, issueNumber, artifactNumber));

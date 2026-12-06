@@ -4,16 +4,17 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubPrivateRegistriesApi extends GitHubResourceApi {
     private static final String PARAM_ORG = "org";
@@ -24,7 +25,7 @@ public final class GitHubPrivateRegistriesApi extends GitHubResourceApi {
             PathTemplate.of("/orgs/{org}/private-registries/{secret_name}");
     private static final GitHubListSpec<GitHubOrgPrivateRegistryConfiguration>
             ORG_PRIVATE_REGISTRY_CONFIGURATIONS_PAGE_SPEC = GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubOrgPrivateRegistryConfigurationsPage.class,
                     GitHubOrgPrivateRegistryConfigurationsPage::configurations,
                     GitHubOrgPrivateRegistryConfigurationsPage::totalCount);
@@ -62,8 +63,7 @@ public final class GitHubPrivateRegistriesApi extends GitHubResourceApi {
             final String org, final GitHubPageRequest request) throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, "request");
-        return pageList(
-                LIST_ORG_PRIVATE_REGISTRIES, Map.of(), request, ORG_PRIVATE_REGISTRY_CONFIGURATIONS_PAGE_SPEC, org);
+        return list(LIST_ORG_PRIVATE_REGISTRIES, Map.of(), request, ORG_PRIVATE_REGISTRY_CONFIGURATIONS_PAGE_SPEC, org);
     }
 
     /**
@@ -104,7 +104,7 @@ public final class GitHubPrivateRegistriesApi extends GitHubResourceApi {
      * Get org private registry ({@code GET /orgs/{org}/private-registries/{secret_name}}).
      *
      * @param org the org
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code secretName} is blank
      * @throws IOException if the transport fails
@@ -121,7 +121,7 @@ public final class GitHubPrivateRegistriesApi extends GitHubResourceApi {
      * Update org private registry ({@code PATCH /orgs/{org}/private-registries/{secret_name}}).
      *
      * @param org the org
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @param payload the request body
      * @throws IllegalArgumentException if {@code org} or {@code secretName} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -141,7 +141,7 @@ public final class GitHubPrivateRegistriesApi extends GitHubResourceApi {
      * Delete org private registry ({@code DELETE /orgs/{org}/private-registries/{secret_name}}).
      *
      * @param org the org
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @throws IllegalArgumentException if {@code org} or {@code secretName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

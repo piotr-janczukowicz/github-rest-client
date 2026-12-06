@@ -13,8 +13,8 @@ import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubCursorRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubSinceRequest;
 import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
@@ -172,7 +172,7 @@ class GitHubSecurityAdvisoriesRepositoryAdvisoriesApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -323,7 +323,7 @@ class GitHubSecurityAdvisoriesRepositoryAdvisoriesApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -679,6 +679,7 @@ class GitHubSecurityAdvisoriesRepositoryAdvisoriesApiTest {
                     .containsExactly(SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryComment());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/security-advisories/ghsa_id/comments");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -705,6 +706,7 @@ class GitHubSecurityAdvisoriesRepositoryAdvisoriesApiTest {
                     .containsExactly(SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryComment());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/security-advisories/ghsa_id/comments");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
@@ -721,7 +723,7 @@ class GitHubSecurityAdvisoriesRepositoryAdvisoriesApiTest {
                                 + "]"));
 
         final GitHubPage<GitHubRepositoryAdvisoryComment> page =
-                api().listRepositoryAdvisoryComments("owner", "repo", "ghsa_id", GitHubSinceRequest.of(2));
+                api().listRepositoryAdvisoryComments("owner", "repo", "ghsa_id", GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -730,7 +732,7 @@ class GitHubSecurityAdvisoriesRepositoryAdvisoriesApiTest {
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/security-advisories/ghsa_id/comments");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -749,7 +751,7 @@ class GitHubSecurityAdvisoriesRepositoryAdvisoriesApiTest {
                         "repo",
                         "ghsa_id",
                         SecurityAdvisoriesCatalogFixtures.listRepositoryAdvisoryCommentsFilter(),
-                        GitHubSinceRequest.of(2));
+                        GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -758,7 +760,8 @@ class GitHubSecurityAdvisoriesRepositoryAdvisoriesApiTest {
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/security-advisories/ghsa_id/comments");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
     }
 
@@ -787,14 +790,14 @@ class GitHubSecurityAdvisoriesRepositoryAdvisoriesApiTest {
     @Test
     void listRepositoryAdvisoryComments_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubSecurityAdvisoriesRepositoryAdvisoriesApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown =
                 catchThrowable(() -> api.listRepositoryAdvisoryComments("owner", "repo", "ghsa_id", request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

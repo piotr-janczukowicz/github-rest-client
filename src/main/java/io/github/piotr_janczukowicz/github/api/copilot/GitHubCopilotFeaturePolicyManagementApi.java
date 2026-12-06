@@ -32,7 +32,7 @@ public final class GitHubCopilotFeaturePolicyManagementApi extends GitHubResourc
     @Flavors(GitHubFlavor.GHEC)
     public GitHubGetOrganizationFeaturePoliciesResponse getOrganizationFeaturePolicies(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-organization-feature-policies", GitHubFlavor.GHEC);
         requireNotBlank(org, "org");
         return caller.fetch(
                 get(GET_ORGANIZATION_FEATURE_POLICIES, org), GitHubGetOrganizationFeaturePoliciesResponse.class);
@@ -53,7 +53,7 @@ public final class GitHubCopilotFeaturePolicyManagementApi extends GitHubResourc
     @Flavors(GitHubFlavor.GHEC)
     public GitHubUpdateOrganizationFeaturePoliciesResponse updateOrganizationFeaturePolicies(
             final String org, final GitHubUpdateOrganizationFeaturePoliciesPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/update-organization-feature-policies", GitHubFlavor.GHEC);
         requireNotBlank(org, "org");
         requireNonNull(payload, "payload");
         return caller.fetch(

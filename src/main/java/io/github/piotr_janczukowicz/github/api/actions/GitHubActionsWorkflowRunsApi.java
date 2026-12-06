@@ -7,12 +7,12 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubDeployment;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
@@ -22,6 +22,7 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
     private static final String PARAM_FILTER = "filter";
@@ -66,7 +67,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
     private static final JsonType<List<GitHubDeployment>> DEPLOYMENT_LIST_TYPE =
             JsonTypes.listOf(GitHubDeployment.class);
     private static final GitHubListSpec<GitHubWorkflowRun> WORKFLOW_RUNS_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubWorkflowRuns.class,
             GitHubWorkflowRuns::workflowRuns,
             GitHubWorkflowRuns::totalCount);
@@ -80,7 +81,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param jobId the job_id
+     * @param jobId the job id
      * @param payload the request body
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -101,7 +102,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param jobId the job_id
+     * @param jobId the job id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -186,8 +187,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, "request");
-        return pageList(
-                LIST_WORKFLOW_RUNS_FOR_REPO, filter.toQueryParameters(), request, WORKFLOW_RUNS_SPEC, owner, repo);
+        return list(LIST_WORKFLOW_RUNS_FOR_REPO, filter.toQueryParameters(), request, WORKFLOW_RUNS_SPEC, owner, repo);
     }
 
     /**
@@ -195,7 +195,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -211,7 +211,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -235,7 +235,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -251,7 +251,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -269,7 +269,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -278,7 +278,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void approveWorkflowRun(final String owner, final String repo, final long runId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/approve-workflow-run", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(post(APPROVE_WORKFLOW_RUN, owner, repo, runId));
@@ -289,8 +289,8 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
-     * @param attemptNumber the attempt_number
+     * @param runId the run id
+     * @param attemptNumber the attempt number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -306,8 +306,8 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
-     * @param attemptNumber the attempt_number
+     * @param runId the run id
+     * @param attemptNumber the attempt number
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -336,8 +336,8 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
-     * @param attemptNumber the attempt_number
+     * @param runId the run id
+     * @param attemptNumber the attempt number
      * @return the location GitHub redirects to
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -356,10 +356,12 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
-     * @param attemptNumber the attempt_number
+     * @param runId the run id
+     * @param attemptNumber the attempt number
+     * @param out the stream to write the content to
      * @return the number of bytes written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code out} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -378,10 +380,12 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
-     * @param attemptNumber the attempt_number
+     * @param runId the run id
+     * @param attemptNumber the attempt number
+     * @param target the file to write the content to
      * @return the file that was written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code target} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -399,7 +403,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -416,7 +420,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param payload the request body
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -437,7 +441,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -453,7 +457,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @return the location GitHub redirects to
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -470,9 +474,11 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
+     * @param out the stream to write the content to
      * @return the number of bytes written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code out} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -489,9 +495,11 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
+     * @param target the file to write the content to
      * @return the file that was written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code target} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -508,7 +516,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -524,7 +532,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -543,7 +551,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param payload the request body
      * @return the items
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -569,7 +577,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param payload the request body
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -590,7 +598,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -606,7 +614,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param payload the request body
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -627,7 +635,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -643,7 +651,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -654,7 +662,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubWorkflowRunUsage> getWorkflowRunUsage(final String owner, final String repo, final long runId)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/get-workflow-run-usage", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.find(get(GET_WORKFLOW_RUN_USAGE, owner, repo, runId), GitHubWorkflowRunUsage.class);
@@ -665,7 +673,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param workflowId the workflow_id
+     * @param workflowId the workflow id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code workflowId} is blank
      * @throws IOException if the transport fails
@@ -682,7 +690,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param workflowId the workflow_id
+     * @param workflowId the workflow id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code workflowId} is blank
@@ -701,7 +709,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param workflowId the workflow_id
+     * @param workflowId the workflow id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code workflowId} is blank
@@ -720,7 +728,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param workflowId the workflow_id
+     * @param workflowId the workflow id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -741,7 +749,7 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
         requireNotBlank(workflowId, "workflowId");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_WORKFLOW_RUNS, filter.toQueryParameters(), request, WORKFLOW_RUNS_SPEC, owner, repo, workflowId);
     }
 }

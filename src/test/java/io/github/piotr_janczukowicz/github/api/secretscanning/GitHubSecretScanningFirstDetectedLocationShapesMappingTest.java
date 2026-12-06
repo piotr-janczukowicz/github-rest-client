@@ -4,18 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.json.JsonDecodeException;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * The location is read by common-core's {@code @PresenceUnion}: the first property only one branch declares picks it,
- * shared properties such as {@code html_url} never decide, the Actions log location needs all five of its names, and
- * any other object is kept as {@link GitHubSecretScanningFirstDetectedLocationUnknown}.
- */
-class GitHubSecretScanningFirstDetectedLocationShapesMappingTest extends GitHubMappingTest {
+class GitHubSecretScanningFirstDetectedLocationShapesMappingTest extends BaseMappingTest {
 
     private static final GitHubSecretScanningLocationActionsLog ACTIONS_LOG =
             new GitHubSecretScanningLocationActionsLog(".github/workflows/build.yml", 1, 1, 1, 1);

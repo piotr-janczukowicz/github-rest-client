@@ -4,18 +4,19 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
     private static final String PARAM_ARCHIVEFORMAT = "archiveFormat";
@@ -30,7 +31,7 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
     private static final PathTemplate LIST_WORKFLOW_RUN_ARTIFACTS =
             PathTemplate.of("/repos/{owner}/{repo}/actions/runs/{run_id}/artifacts");
     private static final GitHubListSpec<GitHubArtifact> ARTIFACTS_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubArtifacts.class,
             GitHubArtifacts::artifacts,
             GitHubArtifacts::totalCount);
@@ -110,7 +111,7 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_ARTIFACTS_FOR_REPO, filter.toQueryParameters(), request, ARTIFACTS_SPEC, owner, repo);
+        return list(LIST_ARTIFACTS_FOR_REPO, filter.toQueryParameters(), request, ARTIFACTS_SPEC, owner, repo);
     }
 
     /**
@@ -118,7 +119,7 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param artifactId the artifact_id
+     * @param artifactId the artifact id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -136,7 +137,7 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param artifactId the artifact_id
+     * @param artifactId the artifact id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -152,8 +153,8 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param artifactId the artifact_id
-     * @param archiveFormat the archive_format
+     * @param artifactId the artifact id
+     * @param archiveFormat the archive format
      * @return the location GitHub redirects to
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code archiveFormat} is {@code null}
@@ -177,11 +178,12 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param artifactId the artifact_id
-     * @param archiveFormat the archive_format
+     * @param artifactId the artifact id
+     * @param archiveFormat the archive format
+     * @param out the stream to write the content to
      * @return the number of bytes written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws NullPointerException if {@code archiveFormat} is {@code null}
+     * @throws NullPointerException if {@code archiveFormat} or {@code out} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -204,11 +206,12 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param artifactId the artifact_id
-     * @param archiveFormat the archive_format
+     * @param artifactId the artifact id
+     * @param archiveFormat the archive format
+     * @param target the file to write the content to
      * @return the file that was written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
-     * @throws NullPointerException if {@code archiveFormat} is {@code null}
+     * @throws NullPointerException if {@code archiveFormat} or {@code target} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -231,7 +234,7 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -248,7 +251,7 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -267,7 +270,7 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -286,7 +289,7 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -306,7 +309,7 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_WORKFLOW_RUN_ARTIFACTS, filter.toQueryParameters(), request, ARTIFACTS_SPEC, owner, repo, runId);
     }
 }

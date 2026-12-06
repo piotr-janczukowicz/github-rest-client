@@ -9,28 +9,28 @@ import org.junit.jupiter.api.Test;
 class SecurityAdvisoriesCatalogFixturesTest {
 
     @Test
-    void advisoryCwe_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAdvisoryCweIsCopied() {
         final GitHubAdvisoryCwe fixture = SecurityAdvisoriesCatalogFixtures.advisoryCwe();
 
         assertThat(GitHubAdvisoryCweBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void advisoryIdentifier_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAdvisoryIdentifierIsCopied() {
         final GitHubAdvisoryIdentifier fixture = SecurityAdvisoriesCatalogFixtures.advisoryIdentifier();
 
         assertThat(GitHubAdvisoryIdentifierBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void advisoryPackage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAdvisoryPackageIsCopied() {
         final GitHubAdvisoryPackage fixture = SecurityAdvisoriesCatalogFixtures.advisoryPackage();
 
         assertThat(GitHubAdvisoryPackageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createPrivateVulnerabilityReportPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreatePrivateVulnerabilityReportPayloadIsCopied() {
         final GitHubCreatePrivateVulnerabilityReportPayload fixture =
                 SecurityAdvisoriesCatalogFixtures.createPrivateVulnerabilityReportPayload();
 
@@ -40,7 +40,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void createRepositoryAdvisoryCommentPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepositoryAdvisoryCommentPayloadIsCopied() {
         final GitHubCreateRepositoryAdvisoryCommentPayload fixture =
                 SecurityAdvisoriesCatalogFixtures.createRepositoryAdvisoryCommentPayload();
 
@@ -50,7 +50,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void createRepositoryAdvisoryPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepositoryAdvisoryPayloadIsCopied() {
         final GitHubCreateRepositoryAdvisoryPayload fixture =
                 SecurityAdvisoriesCatalogFixtures.createRepositoryAdvisoryPayload();
 
@@ -59,21 +59,21 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void globalAdvisory_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGlobalAdvisoryIsCopied() {
         final GitHubGlobalAdvisory fixture = SecurityAdvisoriesCatalogFixtures.globalAdvisory();
 
         assertThat(GitHubGlobalAdvisoryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void globalAdvisoryCredit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGlobalAdvisoryCreditIsCopied() {
         final GitHubGlobalAdvisoryCredit fixture = SecurityAdvisoriesCatalogFixtures.globalAdvisoryCredit();
 
         assertThat(GitHubGlobalAdvisoryCreditBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listGlobalAdvisoriesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListGlobalAdvisoriesFilterIsCopied() {
         final GitHubListGlobalAdvisoriesFilter fixture = SecurityAdvisoriesCatalogFixtures.listGlobalAdvisoriesFilter();
 
         assertThat(GitHubListGlobalAdvisoriesFilterBuilder.builder(fixture).build())
@@ -81,7 +81,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void listRepositoryAdvisoriesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepositoryAdvisoriesFilterIsCopied() {
         final GitHubListRepositoryAdvisoriesFilter fixture =
                 SecurityAdvisoriesCatalogFixtures.listRepositoryAdvisoriesFilter();
 
@@ -90,7 +90,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void listRepositoryAdvisoryCommentsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepositoryAdvisoryCommentsFilterIsCopied() {
         final GitHubListRepositoryAdvisoryCommentsFilter fixture =
                 SecurityAdvisoriesCatalogFixtures.listRepositoryAdvisoryCommentsFilter();
 
@@ -100,14 +100,14 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryAdvisory_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryAdvisoryIsCopied() {
         final GitHubRepositoryAdvisory fixture = SecurityAdvisoriesCatalogFixtures.repositoryAdvisory();
 
         assertThat(GitHubRepositoryAdvisoryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repositoryAdvisoryComment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryAdvisoryCommentIsCopied() {
         final GitHubRepositoryAdvisoryComment fixture = SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryComment();
 
         assertThat(GitHubRepositoryAdvisoryCommentBuilder.builder(fixture).build())
@@ -115,7 +115,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryAdvisoryCredit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryAdvisoryCreditIsCopied() {
         final GitHubRepositoryAdvisoryCredit fixture = SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryCredit();
 
         assertThat(GitHubRepositoryAdvisoryCreditBuilder.builder(fixture).build())
@@ -123,7 +123,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryAdvisoryCreditPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryAdvisoryCreditPayloadIsCopied() {
         final GitHubRepositoryAdvisoryCreditPayload fixture =
                 SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryCreditPayload();
 
@@ -132,7 +132,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryAdvisoryCreditSummary_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryAdvisoryCreditSummaryIsCopied() {
         final GitHubRepositoryAdvisoryCreditSummary fixture =
                 SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryCreditSummary();
 
@@ -141,7 +141,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryAdvisoryPackagePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryAdvisoryPackagePayloadIsCopied() {
         final GitHubRepositoryAdvisoryPackagePayload fixture =
                 SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryPackagePayload();
 
@@ -151,7 +151,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryAdvisorySubmission_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryAdvisorySubmissionIsCopied() {
         final GitHubRepositoryAdvisorySubmission fixture =
                 SecurityAdvisoriesCatalogFixtures.repositoryAdvisorySubmission();
 
@@ -160,7 +160,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryAdvisoryVulnerability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryAdvisoryVulnerabilityIsCopied() {
         final GitHubRepositoryAdvisoryVulnerability fixture =
                 SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryVulnerability();
 
@@ -169,7 +169,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void repositoryAdvisoryVulnerabilityPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryAdvisoryVulnerabilityPayloadIsCopied() {
         final GitHubRepositoryAdvisoryVulnerabilityPayload fixture =
                 SecurityAdvisoriesCatalogFixtures.repositoryAdvisoryVulnerabilityPayload();
 
@@ -179,7 +179,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void updateRepositoryAdvisoryCommentPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateRepositoryAdvisoryCommentPayloadIsCopied() {
         final GitHubUpdateRepositoryAdvisoryCommentPayload fixture =
                 SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryCommentPayload();
 
@@ -189,7 +189,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void updateRepositoryAdvisoryPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateRepositoryAdvisoryPayloadIsCopied() {
         final GitHubUpdateRepositoryAdvisoryPayload fixture =
                 SecurityAdvisoriesCatalogFixtures.updateRepositoryAdvisoryPayload();
 
@@ -198,7 +198,7 @@ class SecurityAdvisoriesCatalogFixturesTest {
     }
 
     @Test
-    void vulnerability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenVulnerabilityIsCopied() {
         final GitHubVulnerability fixture = SecurityAdvisoriesCatalogFixtures.vulnerability();
 
         assertThat(GitHubVulnerabilityBuilder.builder(fixture).build()).isEqualTo(fixture);

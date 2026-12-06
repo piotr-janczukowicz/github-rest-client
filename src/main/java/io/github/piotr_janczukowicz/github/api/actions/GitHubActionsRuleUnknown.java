@@ -13,6 +13,16 @@ public record GitHubActionsRuleUnknown(@JsonAnyGetter Map<String, Object> proper
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public GitHubActionsRuleUnknown {
         requireNonNull(properties, "properties");
-        properties = MapUtils.copyWithNullValues(properties);
+        properties = MapUtils.deepCopy(properties);
+    }
+
+    /**
+     * Describes the branch by the keys of its properties, with no value, so that logging it does not write the body.
+     *
+     * @return the description
+     */
+    @Override
+    public String toString() {
+        return "GitHubActionsRuleUnknown[propertyKeys=" + properties.keySet() + "]";
     }
 }

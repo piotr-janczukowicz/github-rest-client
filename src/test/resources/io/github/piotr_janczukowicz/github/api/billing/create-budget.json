@@ -9,7 +9,7 @@
     "budget_amount": 1,
     "prevent_further_usage": true,
     "budget_product_sku": "actions_linux",
-    "budget_type": "SkuPricing",
+    "budget_type": "ProductPricing",
     "budget_alerting": {
       "will_alert": true,
       "alert_recipients": [

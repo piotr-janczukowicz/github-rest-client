@@ -35,14 +35,16 @@ class GitHubUpdateResourcePayloadTest {
 
     @Test
     void constructor_shouldCopyMetadata_whenSourceChanges() {
-        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> nested = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> source = new HashMap<>(Map.of("key", nested));
         final GitHubUpdateResourcePayload value = GitHubUpdateResourcePayloadBuilder.builder(
                         CopilotSpacesCatalogFixtures.updateResourcePayload())
                 .metadata(source)
                 .build();
 
         source.clear();
+        nested.clear();
 
-        assertThat(value.metadata()).isEqualTo(Map.of("key", "value"));
+        assertThat(value.metadata()).isEqualTo(Map.of("key", Map.of("key", "value")));
     }
 }

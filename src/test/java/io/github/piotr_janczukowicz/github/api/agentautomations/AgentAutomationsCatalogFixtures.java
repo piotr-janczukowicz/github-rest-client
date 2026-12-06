@@ -5,7 +5,9 @@ import java.util.List;
 
 public final class AgentAutomationsCatalogFixtures {
 
-    private AgentAutomationsCatalogFixtures() {}
+    private AgentAutomationsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAutomationAlertTrigger automationAlertTrigger() {
         return GitHubAutomationAlertTriggerBuilder.builder()
@@ -388,7 +390,7 @@ public final class AgentAutomationsCatalogFixtures {
                 .triggers(automationTriggerPayload())
                 .prompt("prompt")
                 .model("model")
-                .reasoningEffort(GitHubAutomationReasoningEffort.NONE)
+                .reasoningEffort(GitHubAutomationReasoningEffort.EMPTY)
                 .tools(List.of("tool"))
                 .enabled(true)
                 .type(GitHubCreateRepoAutomationType.PERSONAL)
@@ -444,7 +446,7 @@ public final class AgentAutomationsCatalogFixtures {
                 .requireActorWritePermission(true)
                 .continuousHistory(true)
                 .model("model")
-                .reasoningEffort(GitHubAutomationReasoningEffort.NONE)
+                .reasoningEffort(GitHubAutomationReasoningEffort.EMPTY)
                 .triggers(automationTriggerPayload())
                 .prompt("prompt")
                 .tools(List.of("tool"))

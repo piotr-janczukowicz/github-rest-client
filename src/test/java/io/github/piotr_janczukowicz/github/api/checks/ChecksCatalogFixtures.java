@@ -1,12 +1,16 @@
 package io.github.piotr_janczukowicz.github.api.checks;
 
 import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCheckSuiteConclusion;
+import io.github.piotr_janczukowicz.github.api.common.GitHubCheckSuiteStatus;
 import java.time.Instant;
 import java.util.List;
 
 public final class ChecksCatalogFixtures {
 
-    private ChecksCatalogFixtures() {}
+    private ChecksCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCheckAnnotation checkAnnotation() {
         return GitHubCheckAnnotationBuilder.builder()
@@ -195,8 +199,8 @@ public final class ChecksCatalogFixtures {
                 .build();
     }
 
-    public static GitHubListForRefFilter listForRefFilter() {
-        return GitHubListForRefFilterBuilder.builder()
+    public static GitHubListCheckRunsForRefFilter listCheckRunsForRefFilter() {
+        return GitHubListCheckRunsForRefFilterBuilder.builder()
                 .checkName("check_name")
                 .status(GitHubCheckRunQueryStatus.QUEUED)
                 .filter(GitHubCheckRunFilterMode.LATEST)
@@ -204,8 +208,8 @@ public final class ChecksCatalogFixtures {
                 .build();
     }
 
-    public static GitHubListForSuiteFilter listForSuiteFilter() {
-        return GitHubListForSuiteFilterBuilder.builder()
+    public static GitHubListCheckRunsForSuiteFilter listCheckRunsForSuiteFilter() {
+        return GitHubListCheckRunsForSuiteFilterBuilder.builder()
                 .checkName("check_name")
                 .status(GitHubCheckRunQueryStatus.QUEUED)
                 .filter(GitHubCheckRunFilterMode.LATEST)
@@ -219,16 +223,16 @@ public final class ChecksCatalogFixtures {
                 .build();
     }
 
+    public static GitHubSetCheckSuitePreferencesPayload setCheckSuitePreferencesPayload() {
+        return GitHubSetCheckSuitePreferencesPayloadBuilder.builder()
+                .autoTriggerChecks(List.of(setSuitesPreferencesAutoTriggerCheck()))
+                .build();
+    }
+
     public static GitHubSetSuitesPreferencesAutoTriggerCheck setSuitesPreferencesAutoTriggerCheck() {
         return GitHubSetSuitesPreferencesAutoTriggerCheckBuilder.builder()
                 .appId(3_000_000_000L)
                 .setting(true)
-                .build();
-    }
-
-    public static GitHubSetSuitesPreferencesPayload setSuitesPreferencesPayload() {
-        return GitHubSetSuitesPreferencesPayloadBuilder.builder()
-                .autoTriggerChecks(List.of(setSuitesPreferencesAutoTriggerCheck()))
                 .build();
     }
 

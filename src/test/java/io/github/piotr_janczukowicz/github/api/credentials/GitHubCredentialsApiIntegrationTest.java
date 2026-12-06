@@ -31,18 +31,21 @@ class GitHubCredentialsApiIntegrationTest {
     void revoke_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
         HTTP.stub(POST, "/credentials/revoke", GitHubApiStubSupport.noContent());
 
-        run(api -> api.revoke(CredentialsCatalogFixtures.revokePayload()));
+        run(api -> api.revoke(CredentialsCatalogFixtures.revokeCredentialsPayload()));
 
         HTTP.verifyRequested(POST, "/credentials/revoke");
         HTTP.verifyBody(
-                POST, "/credentials/revoke", GitHubApiStubSupport.json(CredentialsCatalogFixtures.revokePayload()));
+                POST,
+                "/credentials/revoke",
+                GitHubApiStubSupport.json(CredentialsCatalogFixtures.revokeCredentialsPayload()));
         HTTP.verifyHeader(POST, "/credentials/revoke", "Content-Type", "application/json");
     }
 
     @Test
     void revoke_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/credentials/revoke", GitHubApiStubSupport.notFound());
-        final IoConsumer<GitHubCredentialsApi> request = api -> api.revoke(CredentialsCatalogFixtures.revokePayload());
+        final IoConsumer<GitHubCredentialsApi> request =
+                api -> api.revoke(CredentialsCatalogFixtures.revokeCredentialsPayload());
 
         final Throwable thrown = catchThrowable(() -> run(request));
 

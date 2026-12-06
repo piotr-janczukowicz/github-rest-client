@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubLicenseSimple;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -82,7 +82,7 @@ public final class GitHubLicensesApi extends GitHubResourceApi {
             final GitHubGetAllCommonlyUsedFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(GET_ALL_COMMONLY_USED, filter.toQueryParameters(), request, LICENSE_SIMPLE_SPEC);
+        return list(GET_ALL_COMMONLY_USED, filter.toQueryParameters(), request, LICENSE_SIMPLE_SPEC);
     }
 
     /**
@@ -110,7 +110,7 @@ public final class GitHubLicensesApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubLicenseContent> getForRepo(final String owner, final String repo) throws IOException {
-        return getForRepo(owner, repo, GitHubGetForRepoFilter.empty());
+        return getForRepo(owner, repo, GitHubGetLicenseForRepoFilter.empty());
     }
 
     /**
@@ -126,7 +126,7 @@ public final class GitHubLicensesApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubLicenseContent> getForRepo(
-            final String owner, final String repo, final GitHubGetForRepoFilter filter) throws IOException {
+            final String owner, final String repo, final GitHubGetLicenseForRepoFilter filter) throws IOException {
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         requireNonNull(filter, "filter");

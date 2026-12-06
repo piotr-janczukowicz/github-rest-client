@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -110,11 +110,11 @@ public final class GitHubDependabotAlertDismissalRequestsApi extends GitHubResou
     public GitHubPage<GitHubDependabotDismissalRequest> listDismissalRequestsForOrg(
             final String org, final GitHubListDismissalRequestsForOrgFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("dependabot/list-dismissal-requests-for-org", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, "org");
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_DISMISSAL_REQUESTS_FOR_ORG,
                 filter.toQueryParameters(),
                 request,
@@ -204,12 +204,12 @@ public final class GitHubDependabotAlertDismissalRequestsApi extends GitHubResou
             final GitHubListDismissalRequestsForRepoFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("dependabot/list-dismissal-requests-for-repo", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_DISMISSAL_REQUESTS_FOR_REPO,
                 filter.toQueryParameters(),
                 request,
@@ -223,7 +223,7 @@ public final class GitHubDependabotAlertDismissalRequestsApi extends GitHubResou
      *
      * @param owner the owner
      * @param repo the repo
-     * @param alertNumber the alert_number
+     * @param alertNumber the alert number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -234,7 +234,7 @@ public final class GitHubDependabotAlertDismissalRequestsApi extends GitHubResou
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubDependabotDismissalRequest> getDismissalRequestForRepo(
             final String owner, final String repo, final long alertNumber) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("dependabot/get-dismissal-request-for-repo", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.find(
@@ -247,7 +247,7 @@ public final class GitHubDependabotAlertDismissalRequestsApi extends GitHubResou
      *
      * @param owner the owner
      * @param repo the repo
-     * @param alertNumber the alert_number
+     * @param alertNumber the alert number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -264,7 +264,7 @@ public final class GitHubDependabotAlertDismissalRequestsApi extends GitHubResou
             final long alertNumber,
             final GitHubCreateDismissalRequestPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("dependabot/create-dismissal-request-for-repo", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, "payload");
@@ -279,7 +279,7 @@ public final class GitHubDependabotAlertDismissalRequestsApi extends GitHubResou
      *
      * @param owner the owner
      * @param repo the repo
-     * @param alertNumber the alert_number
+     * @param alertNumber the alert number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -296,7 +296,7 @@ public final class GitHubDependabotAlertDismissalRequestsApi extends GitHubResou
             final long alertNumber,
             final GitHubReviewDismissalRequestPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("dependabot/review-dismissal-request-for-repo", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, "payload");
@@ -311,7 +311,7 @@ public final class GitHubDependabotAlertDismissalRequestsApi extends GitHubResou
      *
      * @param owner the owner
      * @param repo the repo
-     * @param alertNumber the alert_number
+     * @param alertNumber the alert number
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -321,7 +321,7 @@ public final class GitHubDependabotAlertDismissalRequestsApi extends GitHubResou
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void cancelDismissalRequestForRepo(final String owner, final String repo, final long alertNumber)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("dependabot/cancel-dismissal-request-for-repo", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(delete(GET_DISMISSAL_REQUEST_FOR_REPO, owner, repo, alertNumber));

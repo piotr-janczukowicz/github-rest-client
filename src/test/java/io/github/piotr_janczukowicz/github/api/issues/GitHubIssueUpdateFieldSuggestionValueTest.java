@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
@@ -88,5 +89,29 @@ class GitHubIssueUpdateFieldSuggestionValueTest {
                 new GitHubIssueUpdateFieldSuggestionValueUnknown(true);
 
         assertThat((Boolean) value.value()).isTrue();
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubIssueUpdateFieldSuggestionValueUnknownHoldsAMap() {
+        final GitHubIssueUpdateFieldSuggestionValueUnknown unknown =
+                new GitHubIssueUpdateFieldSuggestionValueUnknown(Map.of("key", "secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubIssueUpdateFieldSuggestionValueUnknown[keys=[key]]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubIssueUpdateFieldSuggestionValueUnknownHoldsAList() {
+        final GitHubIssueUpdateFieldSuggestionValueUnknown unknown =
+                new GitHubIssueUpdateFieldSuggestionValueUnknown(List.of("secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubIssueUpdateFieldSuggestionValueUnknown[type=List]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubIssueUpdateFieldSuggestionValueUnknownHoldsAFlag() {
+        final GitHubIssueUpdateFieldSuggestionValueUnknown unknown =
+                new GitHubIssueUpdateFieldSuggestionValueUnknown(true);
+
+        assertThat(unknown.toString()).isEqualTo("GitHubIssueUpdateFieldSuggestionValueUnknown[type=Boolean]");
     }
 }

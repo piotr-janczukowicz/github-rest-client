@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -45,7 +45,8 @@ public final class GitHubUsersEmailsApi extends GitHubResourceApi {
     @SuppressWarnings("PMD.LinguisticNaming")
     public List<GitHubEmail> setPrimaryEmailVisibilityForAuthenticatedUser(
             final GitHubSetPrimaryEmailVisibilityPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "users/set-primary-email-visibility-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(caller.json(patch(SET_PRIMARY_EMAIL_VISIBILITY_FOR_AUTHENT), payload), EMAIL_LIST_TYPE);
     }
@@ -72,7 +73,7 @@ public final class GitHubUsersEmailsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubEmail> listEmailsForAuthenticatedUser(final GitHubPageRequest request) throws IOException {
         requireNonNull(request, "request");
-        return pageList(LIST_EMAILS_FOR_AUTHENTICATED_USER, Map.of(), request, EMAIL_SPEC);
+        return list(LIST_EMAILS_FOR_AUTHENTICATED_USER, Map.of(), request, EMAIL_SPEC);
     }
 
     /**
@@ -146,6 +147,6 @@ public final class GitHubUsersEmailsApi extends GitHubResourceApi {
     public GitHubPage<GitHubEmail> listPublicEmailsForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, "request");
-        return pageList(LIST_PUBLIC_EMAILS_FOR_AUTHENTICATED_USE, Map.of(), request, EMAIL_SPEC);
+        return list(LIST_PUBLIC_EMAILS_FOR_AUTHENTICATED_USE, Map.of(), request, EMAIL_SPEC);
     }
 }

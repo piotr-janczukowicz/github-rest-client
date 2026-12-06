@@ -65,14 +65,14 @@ class GitHubPullRequestApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubPullRequest.class, "pull-request.json")));
 
         final GitHubPullRequest result =
-                call(api -> api.create("owner", "repo", PullrequestsCatalogFixtures.createPullRequestPayload()));
+                call(api -> api.create("owner", "repo", PullRequestsCatalogFixtures.createPullRequestPayload()));
 
-        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequest());
+        assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequest());
         HTTP.verifyRequested(POST, "/repos/owner/repo/pulls");
         HTTP.verifyBody(
                 POST,
                 "/repos/owner/repo/pulls",
-                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.createPullRequestPayload()));
+                GitHubApiStubSupport.json(PullRequestsCatalogFixtures.createPullRequestPayload()));
         HTTP.verifyHeader(POST, "/repos/owner/repo/pulls", "Content-Type", "application/json");
     }
 
@@ -80,7 +80,7 @@ class GitHubPullRequestApiIntegrationTest {
     void create_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/repos/owner/repo/pulls", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubPullRequestApi, Object> request =
-                api -> api.create("owner", "repo", PullrequestsCatalogFixtures.createPullRequestPayload());
+                api -> api.create("owner", "repo", PullRequestsCatalogFixtures.createPullRequestPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -97,7 +97,7 @@ class GitHubPullRequestApiIntegrationTest {
 
         final Optional<GitHubPullRequest> result = call(api -> api.get("owner", "repo", 3_000_000_000L));
 
-        assertThat(result).contains(PullrequestsCatalogFixtures.pullRequest());
+        assertThat(result).contains(PullRequestsCatalogFixtures.pullRequest());
         HTTP.verifyRequested(GET, "/repos/owner/repo/pulls/3000000000");
         HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pulls/3000000000");
     }
@@ -164,14 +164,14 @@ class GitHubPullRequestApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubPullRequest.class, "pull-request.json")));
 
         final GitHubPullRequest result = call(api ->
-                api.update("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.updatePullRequestPayload()));
+                api.update("owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.updatePullRequestPayload()));
 
-        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequest());
+        assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequest());
         HTTP.verifyRequested(PATCH, "/repos/owner/repo/pulls/3000000000");
         HTTP.verifyBody(
                 PATCH,
                 "/repos/owner/repo/pulls/3000000000",
-                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.updatePullRequestPayload()));
+                GitHubApiStubSupport.json(PullRequestsCatalogFixtures.updatePullRequestPayload()));
         HTTP.verifyHeader(PATCH, "/repos/owner/repo/pulls/3000000000", "Content-Type", "application/json");
     }
 
@@ -179,7 +179,7 @@ class GitHubPullRequestApiIntegrationTest {
     void update_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PATCH, "/repos/owner/repo/pulls/3000000000", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubPullRequestApi, Object> request = api ->
-                api.update("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.updatePullRequestPayload());
+                api.update("owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.updatePullRequestPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -196,7 +196,7 @@ class GitHubPullRequestApiIntegrationTest {
 
         final GitHubPullRequest result = call(api -> api.update("owner", "repo", 3_000_000_000L));
 
-        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequest());
+        assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequest());
         HTTP.verifyRequested(PATCH, "/repos/owner/repo/pulls/3000000000");
         HTTP.verifyAbsentBody(PATCH, "/repos/owner/repo/pulls/3000000000");
     }
@@ -267,14 +267,14 @@ class GitHubPullRequestApiIntegrationTest {
                         FileUtils.readString(GitHubPullRequestMergeResult.class, "pull-request-merge-result.json")));
 
         final GitHubPullRequestMergeResult result = call(api ->
-                api.merge("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.mergePullRequestPayload()));
+                api.merge("owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.mergePullRequestPayload()));
 
-        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestMergeResult());
+        assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestMergeResult());
         HTTP.verifyRequested(PUT, "/repos/owner/repo/pulls/3000000000/merge");
         HTTP.verifyBody(
                 PUT,
                 "/repos/owner/repo/pulls/3000000000/merge",
-                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.mergePullRequestPayload()));
+                GitHubApiStubSupport.json(PullRequestsCatalogFixtures.mergePullRequestPayload()));
         HTTP.verifyHeader(PUT, "/repos/owner/repo/pulls/3000000000/merge", "Content-Type", "application/json");
     }
 
@@ -282,7 +282,7 @@ class GitHubPullRequestApiIntegrationTest {
     void merge_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PUT, "/repos/owner/repo/pulls/3000000000/merge", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubPullRequestApi, Object> request = api ->
-                api.merge("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.mergePullRequestPayload());
+                api.merge("owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.mergePullRequestPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -300,7 +300,7 @@ class GitHubPullRequestApiIntegrationTest {
 
         final GitHubPullRequestMergeResult result = call(api -> api.merge("owner", "repo", 3_000_000_000L));
 
-        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestMergeResult());
+        assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestMergeResult());
         HTTP.verifyRequested(PUT, "/repos/owner/repo/pulls/3000000000/merge");
         HTTP.verifyAbsentBody(PUT, "/repos/owner/repo/pulls/3000000000/merge");
     }
@@ -325,14 +325,14 @@ class GitHubPullRequestApiIntegrationTest {
                         GitHubPullRequestMergeAsyncResult.class, "pull-request-merge-async-result.json")));
 
         final GitHubPullRequestMergeAsyncResult result = call(api -> api.mergeAsync(
-                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.mergePullRequestAsyncPayload()));
+                "owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.mergePullRequestAsyncPayload()));
 
-        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestMergeAsyncResult());
+        assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestMergeAsyncResult());
         HTTP.verifyRequested(PUT, "/repos/owner/repo/pulls/3000000000/merge-async");
         HTTP.verifyBody(
                 PUT,
                 "/repos/owner/repo/pulls/3000000000/merge-async",
-                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.mergePullRequestAsyncPayload()));
+                GitHubApiStubSupport.json(PullRequestsCatalogFixtures.mergePullRequestAsyncPayload()));
         HTTP.verifyHeader(PUT, "/repos/owner/repo/pulls/3000000000/merge-async", "Content-Type", "application/json");
     }
 
@@ -340,7 +340,7 @@ class GitHubPullRequestApiIntegrationTest {
     void mergeAsync_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PUT, "/repos/owner/repo/pulls/3000000000/merge-async", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubPullRequestApi, Object> request = api -> api.mergeAsync(
-                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.mergePullRequestAsyncPayload());
+                "owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.mergePullRequestAsyncPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -358,7 +358,7 @@ class GitHubPullRequestApiIntegrationTest {
 
         final GitHubPullRequestMergeAsyncResult result = call(api -> api.mergeAsync("owner", "repo", 3_000_000_000L));
 
-        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestMergeAsyncResult());
+        assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestMergeAsyncResult());
         HTTP.verifyRequested(PUT, "/repos/owner/repo/pulls/3000000000/merge-async");
         HTTP.verifyAbsentBody(PUT, "/repos/owner/repo/pulls/3000000000/merge-async");
     }
@@ -385,7 +385,7 @@ class GitHubPullRequestApiIntegrationTest {
         final Optional<GitHubPullRequestMergeAsyncResult> result =
                 call(api -> api.getMergeAsyncResult("owner", "repo", 3_000_000_000L, "uuid"));
 
-        assertThat(result).contains(PullrequestsCatalogFixtures.pullRequestMergeAsyncResult());
+        assertThat(result).contains(PullRequestsCatalogFixtures.pullRequestMergeAsyncResult());
         HTTP.verifyRequested(GET, "/repos/owner/repo/pulls/3000000000/merge-async/uuid");
         HTTP.verifyAbsentBody(GET, "/repos/owner/repo/pulls/3000000000/merge-async/uuid");
     }
@@ -410,14 +410,14 @@ class GitHubPullRequestApiIntegrationTest {
                         GitHubPullRequestBranchUpdateResult.class, "pull-request-branch-update-result.json")));
 
         final GitHubPullRequestBranchUpdateResult result = call(api -> api.updateBranch(
-                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.updatePullRequestBranchPayload()));
+                "owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.updatePullRequestBranchPayload()));
 
-        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestBranchUpdateResult());
+        assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestBranchUpdateResult());
         HTTP.verifyRequested(PUT, "/repos/owner/repo/pulls/3000000000/update-branch");
         HTTP.verifyBody(
                 PUT,
                 "/repos/owner/repo/pulls/3000000000/update-branch",
-                GitHubApiStubSupport.json(PullrequestsCatalogFixtures.updatePullRequestBranchPayload()));
+                GitHubApiStubSupport.json(PullRequestsCatalogFixtures.updatePullRequestBranchPayload()));
         HTTP.verifyHeader(PUT, "/repos/owner/repo/pulls/3000000000/update-branch", "Content-Type", "application/json");
     }
 
@@ -425,7 +425,7 @@ class GitHubPullRequestApiIntegrationTest {
     void updateBranch_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PUT, "/repos/owner/repo/pulls/3000000000/update-branch", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubPullRequestApi, Object> request = api -> api.updateBranch(
-                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.updatePullRequestBranchPayload());
+                "owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.updatePullRequestBranchPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -444,7 +444,7 @@ class GitHubPullRequestApiIntegrationTest {
         final GitHubPullRequestBranchUpdateResult result =
                 call(api -> api.updateBranch("owner", "repo", 3_000_000_000L));
 
-        assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestBranchUpdateResult());
+        assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestBranchUpdateResult());
         HTTP.verifyRequested(PUT, "/repos/owner/repo/pulls/3000000000/update-branch");
         HTTP.verifyAbsentBody(PUT, "/repos/owner/repo/pulls/3000000000/update-branch");
     }

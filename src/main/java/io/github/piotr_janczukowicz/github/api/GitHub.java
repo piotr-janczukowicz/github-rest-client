@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import io.github.piotr_janczukowicz.github.api.actions.GitHubActionsApi;
 import io.github.piotr_janczukowicz.github.api.activity.GitHubActivityApi;
-import io.github.piotr_janczukowicz.github.api.agentautomations.GitHubAgentAutomationApi;
+import io.github.piotr_janczukowicz.github.api.agentautomations.GitHubAgentAutomationsApi;
 import io.github.piotr_janczukowicz.github.api.agents.GitHubAgentsApi;
-import io.github.piotr_janczukowicz.github.api.agenttasks.GitHubAgentTaskApi;
+import io.github.piotr_janczukowicz.github.api.agenttasks.GitHubAgentTasksApi;
 import io.github.piotr_janczukowicz.github.api.announcementbanners.GitHubAnnouncementBannersApi;
 import io.github.piotr_janczukowicz.github.api.apps.GitHubAppsApi;
 import io.github.piotr_janczukowicz.github.api.billing.GitHubBillingApi;
@@ -17,7 +17,7 @@ import io.github.piotr_janczukowicz.github.api.classroom.GitHubClassroomApi;
 import io.github.piotr_janczukowicz.github.api.codequality.GitHubCodeQualityApi;
 import io.github.piotr_janczukowicz.github.api.codescanning.GitHubCodeScanningApi;
 import io.github.piotr_janczukowicz.github.api.codesecurity.GitHubCodeSecurityApi;
-import io.github.piotr_janczukowicz.github.api.codesofconduct.GitHubCodeOfConductApi;
+import io.github.piotr_janczukowicz.github.api.codesofconduct.GitHubCodesOfConductApi;
 import io.github.piotr_janczukowicz.github.api.codespaces.GitHubCodespacesApi;
 import io.github.piotr_janczukowicz.github.api.collaborators.GitHubCollaboratorsApi;
 import io.github.piotr_janczukowicz.github.api.commits.GitHubCommitsApi;
@@ -67,9 +67,9 @@ public final class GitHub {
 
     private final LazyValue<GitHubActionsApi> actions;
     private final LazyValue<GitHubActivityApi> activity;
-    private final LazyValue<GitHubAgentAutomationApi> agentAutomations;
+    private final LazyValue<GitHubAgentAutomationsApi> agentAutomations;
     private final LazyValue<GitHubAgentsApi> agents;
-    private final LazyValue<GitHubAgentTaskApi> agentTasks;
+    private final LazyValue<GitHubAgentTasksApi> agentTasks;
     private final LazyValue<GitHubAnnouncementBannersApi> announcementBanners;
     private final LazyValue<GitHubAppsApi> apps;
     private final LazyValue<GitHubBillingApi> billing;
@@ -80,7 +80,7 @@ public final class GitHub {
     private final LazyValue<GitHubCodeQualityApi> codeQuality;
     private final LazyValue<GitHubCodeScanningApi> codeScanning;
     private final LazyValue<GitHubCodeSecurityApi> codeSecurity;
-    private final LazyValue<GitHubCodeOfConductApi> codeOfConduct;
+    private final LazyValue<GitHubCodesOfConductApi> codesOfConduct;
     private final LazyValue<GitHubCodespacesApi> codespaces;
     private final LazyValue<GitHubCollaboratorsApi> collaborators;
     private final LazyValue<GitHubCommitsApi> commits;
@@ -127,9 +127,9 @@ public final class GitHub {
         requireNonNull(caller, "caller");
         this.actions = new LazyValue<>(() -> new GitHubActionsApi(caller));
         this.activity = new LazyValue<>(() -> new GitHubActivityApi(caller));
-        this.agentAutomations = new LazyValue<>(() -> new GitHubAgentAutomationApi(caller));
+        this.agentAutomations = new LazyValue<>(() -> new GitHubAgentAutomationsApi(caller));
         this.agents = new LazyValue<>(() -> new GitHubAgentsApi(caller));
-        this.agentTasks = new LazyValue<>(() -> new GitHubAgentTaskApi(caller));
+        this.agentTasks = new LazyValue<>(() -> new GitHubAgentTasksApi(caller));
         this.announcementBanners = new LazyValue<>(() -> new GitHubAnnouncementBannersApi(caller));
         this.apps = new LazyValue<>(() -> new GitHubAppsApi(caller));
         this.billing = new LazyValue<>(() -> new GitHubBillingApi(caller));
@@ -140,7 +140,7 @@ public final class GitHub {
         this.codeQuality = new LazyValue<>(() -> new GitHubCodeQualityApi(caller));
         this.codeScanning = new LazyValue<>(() -> new GitHubCodeScanningApi(caller));
         this.codeSecurity = new LazyValue<>(() -> new GitHubCodeSecurityApi(caller));
-        this.codeOfConduct = new LazyValue<>(() -> new GitHubCodeOfConductApi(caller));
+        this.codesOfConduct = new LazyValue<>(() -> new GitHubCodesOfConductApi(caller));
         this.codespaces = new LazyValue<>(() -> new GitHubCodespacesApi(caller));
         this.collaborators = new LazyValue<>(() -> new GitHubCollaboratorsApi(caller));
         this.commits = new LazyValue<>(() -> new GitHubCommitsApi(caller));
@@ -196,7 +196,7 @@ public final class GitHub {
         return activity.get();
     }
 
-    public GitHubAgentAutomationApi agentAutomations() {
+    public GitHubAgentAutomationsApi agentAutomations() {
         return agentAutomations.get();
     }
 
@@ -204,7 +204,7 @@ public final class GitHub {
         return agents.get();
     }
 
-    public GitHubAgentTaskApi agentTasks() {
+    public GitHubAgentTasksApi agentTasks() {
         return agentTasks.get();
     }
 
@@ -248,8 +248,8 @@ public final class GitHub {
         return codeSecurity.get();
     }
 
-    public GitHubCodeOfConductApi codeOfConduct() {
-        return codeOfConduct.get();
+    public GitHubCodesOfConductApi codesOfConduct() {
+        return codesOfConduct.get();
     }
 
     public GitHubCodespacesApi codespaces() {

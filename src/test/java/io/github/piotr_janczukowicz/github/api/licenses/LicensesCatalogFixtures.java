@@ -5,14 +5,16 @@ import java.util.List;
 
 public final class LicensesCatalogFixtures {
 
-    private LicensesCatalogFixtures() {}
+    private LicensesCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubGetAllCommonlyUsedFilter getAllCommonlyUsedFilter() {
         return GitHubGetAllCommonlyUsedFilterBuilder.builder().featured(true).build();
     }
 
-    public static GitHubGetForRepoFilter getForRepoFilter() {
-        return GitHubGetForRepoFilterBuilder.builder().ref("ref").build();
+    public static GitHubGetLicenseForRepoFilter getLicenseForRepoFilter() {
+        return GitHubGetLicenseForRepoFilterBuilder.builder().ref("ref").build();
     }
 
     public static GitHubLicense license() {

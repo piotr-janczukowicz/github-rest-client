@@ -9,7 +9,7 @@
         "email": "octocat@github.com",
         "role": "direct_member",
         "created_at": "2016-11-30T06:46:10-08:00",
-        "failed_at": "",
+        "failed_at": null,
         "failed_reason": "",
         "inviter": {
           "login": "other_user",
@@ -34,8 +34,7 @@
         "team_count": 2,
         "invitation_teams_url": "https://api.github.com/organizations/2/invitations/1/teams",
         "invitation_source": "member"
-      },
-      "mismatch": "the example writes an empty string for a date-time, which the model reads as null"
+      }
     },
     {
       "from": "cloud#/components/examples/organization-invitation/value",

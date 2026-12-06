@@ -3,7 +3,6 @@ package io.github.piotr_janczukowicz.github.api.organizations;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubTeamSimple;
 import io.github.piotr_janczukowicz.github.api.common.GitHubUserType;
 import io.github.piotr_janczukowicz.github.api.common.GitHubUserViewType;
@@ -12,7 +11,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubUserRoleAssignment(
         @Nullable GitHubOrganizationRoleAssignment assignment,
         @Nullable List<GitHubTeamSimple> inheritedFrom,
@@ -38,7 +36,6 @@ public record GitHubUserRoleAssignment(
         boolean siteAdmin,
 
         @Nullable Instant starredAt,
-
         @Nullable GitHubUserViewType userViewType) {
     public GitHubUserRoleAssignment {
         requireNonNull(login, "login");

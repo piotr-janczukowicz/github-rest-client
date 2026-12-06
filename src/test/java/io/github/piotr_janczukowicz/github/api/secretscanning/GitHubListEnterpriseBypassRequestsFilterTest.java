@@ -18,7 +18,7 @@ class GitHubListEnterpriseBypassRequestsFilterTest {
                         .reviewer("reviewer")
                         .requester("requester")
                         .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
-                        .requestStatus(GitHubListEnterpriseBypassRequestsRequestStatus.COMPLETED)
+                        .requestStatus(GitHubListEnterpriseBypassRequestStatus.COMPLETED)
                         .build();
 
         final Map<String, String> query = filter.toQueryParameters();

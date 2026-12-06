@@ -248,7 +248,7 @@
         "project_url": "https://api.github.com/orgs/octo-org/projectsV2/1",
         "item_url": "https://api.github.com/orgs/octo-org/projectsV2/1/items/18"
       },
-      "refused": "required missing at /content/head/repo/owner/node_id"
+      "refused": "required missing at /content/head/repo/forks"
     },
     {
       "from": "cloud#/components/examples/projects-v2-item-simple/value",
@@ -498,7 +498,7 @@
         "project_url": "https://api.github.com/users/octocat/projectsV2/1",
         "item_url": "https://api.github.com/users/octocat/projectsV2/1/items/18"
       },
-      "refused": "required missing at /content/head/repo/owner/node_id"
+      "refused": "required missing at /content/head/repo/forks"
     }
   ]
 }

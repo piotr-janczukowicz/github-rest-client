@@ -83,10 +83,43 @@ class GitHubClusterDeploymentRecordItemTest {
     }
 
     @Test
+    void constructor_shouldRefuse_whenDigestIsTooShort() {
+        final GitHubClusterDeploymentRecordItemBuilder builder = GitHubClusterDeploymentRecordItemBuilder.builder(
+                        OrganizationsCatalogFixtures.clusterDeploymentRecordItem())
+                .digest("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenDigestHasTheExactLength() {
+        final GitHubClusterDeploymentRecordItemBuilder builder = GitHubClusterDeploymentRecordItemBuilder.builder(
+                        OrganizationsCatalogFixtures.clusterDeploymentRecordItem())
+                .digest("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenDigestIsTooLong() {
+        final GitHubClusterDeploymentRecordItemBuilder builder = GitHubClusterDeploymentRecordItemBuilder.builder(
+                        OrganizationsCatalogFixtures.clusterDeploymentRecordItem())
+                .digest("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaax");
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void constructor_shouldRefuse_whenDigestDoesNotMatchThePattern() {
         final GitHubClusterDeploymentRecordItemBuilder builder = GitHubClusterDeploymentRecordItemBuilder.builder(
                         OrganizationsCatalogFixtures.clusterDeploymentRecordItem())
-                .digest("x");
+                .digest("x".repeat(71));
 
         final Throwable thrown = catchThrowable(builder::build);
 
@@ -171,6 +204,17 @@ class GitHubClusterDeploymentRecordItemTest {
     }
 
     @Test
+    void constructor_shouldAccept_whenGithubRepositoryHasTheMaximumLength() {
+        final GitHubClusterDeploymentRecordItemBuilder builder = GitHubClusterDeploymentRecordItemBuilder.builder(
+                        OrganizationsCatalogFixtures.clusterDeploymentRecordItem())
+                .githubRepository("x".repeat(100));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
     void constructor_shouldRefuse_whenGithubRepositoryDoesNotMatchThePattern() {
         final GitHubClusterDeploymentRecordItemBuilder builder = GitHubClusterDeploymentRecordItemBuilder.builder(
                         OrganizationsCatalogFixtures.clusterDeploymentRecordItem())
@@ -216,38 +260,5 @@ class GitHubClusterDeploymentRecordItemTest {
         source.clear();
 
         assertThat(value.runtimeRisks()).isEqualTo(List.of(GitHubArtifactRuntimeRisk.CRITICAL_RESOURCE));
-    }
-
-    @Test
-    void constructor_shouldRefuse_whenDigestIsTooShort() {
-        final GitHubClusterDeploymentRecordItemBuilder builder = GitHubClusterDeploymentRecordItemBuilder.builder(
-                        OrganizationsCatalogFixtures.clusterDeploymentRecordItem())
-                .digest("sha256:" + "a".repeat(63));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void constructor_shouldAccept_whenDigestHasTheExactLength() {
-        final GitHubClusterDeploymentRecordItemBuilder builder = GitHubClusterDeploymentRecordItemBuilder.builder(
-                        OrganizationsCatalogFixtures.clusterDeploymentRecordItem())
-                .digest("sha256:" + "a".repeat(64));
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isNull();
-    }
-
-    @Test
-    void constructor_shouldRefuse_whenDigestIsTooLong() {
-        final GitHubClusterDeploymentRecordItemBuilder builder = GitHubClusterDeploymentRecordItemBuilder.builder(
-                        OrganizationsCatalogFixtures.clusterDeploymentRecordItem())
-                .digest("sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaax");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
     }
 }

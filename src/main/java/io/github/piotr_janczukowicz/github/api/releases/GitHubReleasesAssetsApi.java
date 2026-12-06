@@ -5,10 +5,10 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubReleaseAsset;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.http.HttpBody;
@@ -43,7 +43,7 @@ public final class GitHubReleasesAssetsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param assetId the asset_id
+     * @param assetId the asset id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -61,9 +61,11 @@ public final class GitHubReleasesAssetsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param assetId the asset_id
+     * @param assetId the asset id
+     * @param out the stream to write the content to
      * @return the number of bytes written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code out} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws GitHubNotFoundException if GitHub answers 404
@@ -82,9 +84,11 @@ public final class GitHubReleasesAssetsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param assetId the asset_id
+     * @param assetId the asset id
+     * @param target the file to write the content to
      * @return the file that was written
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code target} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws GitHubNotFoundException if GitHub answers 404
@@ -103,7 +107,7 @@ public final class GitHubReleasesAssetsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param assetId the asset_id
+     * @param assetId the asset id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -126,7 +130,7 @@ public final class GitHubReleasesAssetsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param assetId the asset_id
+     * @param assetId the asset id
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -144,7 +148,7 @@ public final class GitHubReleasesAssetsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param assetId the asset_id
+     * @param assetId the asset id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -160,7 +164,7 @@ public final class GitHubReleasesAssetsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -176,7 +180,7 @@ public final class GitHubReleasesAssetsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -190,7 +194,7 @@ public final class GitHubReleasesAssetsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(LIST_RELEASE_ASSETS, Map.of(), request, RELEASE_ASSET_SPEC, owner, repo, releaseId);
+        return list(LIST_RELEASE_ASSETS, Map.of(), request, RELEASE_ASSET_SPEC, owner, repo, releaseId);
     }
 
     /**
@@ -198,7 +202,7 @@ public final class GitHubReleasesAssetsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @param body the content to send, from bytes, a file or a stream
      * @param contentType the media type of the content, sent as {@code Content-Type}
      * @param filter the query parameters

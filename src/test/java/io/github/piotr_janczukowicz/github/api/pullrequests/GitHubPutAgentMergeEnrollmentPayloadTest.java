@@ -14,7 +14,7 @@ class GitHubPutAgentMergeEnrollmentPayloadTest {
     @Test
     void constructor_shouldRefuseNull_whenAllowedActionsIsNull() {
         final GitHubPutAgentMergeEnrollmentPayloadBuilder builder = GitHubPutAgentMergeEnrollmentPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.putAgentMergeEnrollmentPayload())
+                        PullRequestsCatalogFixtures.putAgentMergeEnrollmentPayload())
                 .allowedActions(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -25,7 +25,7 @@ class GitHubPutAgentMergeEnrollmentPayloadTest {
     @Test
     void constructor_shouldRefuse_whenAllowedActionsHasTooFewItems() {
         final GitHubPutAgentMergeEnrollmentPayloadBuilder builder = GitHubPutAgentMergeEnrollmentPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.putAgentMergeEnrollmentPayload())
+                        PullRequestsCatalogFixtures.putAgentMergeEnrollmentPayload())
                 .allowedActions(List.of());
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -38,7 +38,7 @@ class GitHubPutAgentMergeEnrollmentPayloadTest {
         final List<GitHubPutAgentMergeEnrollmentAllowedAction> source =
                 new ArrayList<>(List.of(GitHubPutAgentMergeEnrollmentAllowedAction.FIX_CI));
         final GitHubPutAgentMergeEnrollmentPayload value = GitHubPutAgentMergeEnrollmentPayloadBuilder.builder(
-                        PullrequestsCatalogFixtures.putAgentMergeEnrollmentPayload())
+                        PullRequestsCatalogFixtures.putAgentMergeEnrollmentPayload())
                 .allowedActions(source)
                 .build();
 

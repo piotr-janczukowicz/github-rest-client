@@ -73,7 +73,7 @@ class GitHubRepositoryApiTest {
                         "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
 
         final GitHubPage<GitHubMinimalRepository> page =
-                api().listForOrg("org", RepositoriesCatalogFixtures.listForOrgFilter());
+                api().listForOrg("org", RepositoriesCatalogFixtures.listRepositoriesForOrgFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -110,8 +110,10 @@ class GitHubRepositoryApiTest {
                         200,
                         "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
 
-        final GitHubPage<GitHubMinimalRepository> page =
-                api().listForOrg("org", RepositoriesCatalogFixtures.listForOrgFilter(), GitHubPageNumberRequest.of(2));
+        final GitHubPage<GitHubMinimalRepository> page = api().listForOrg(
+                        "org",
+                        RepositoriesCatalogFixtures.listRepositoriesForOrgFilter(),
+                        GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -127,7 +129,7 @@ class GitHubRepositoryApiTest {
     void listForOrg_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubRepositoryApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", (GitHubListForOrgFilter) null));
+        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", (GitHubListRepositoriesForOrgFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -152,7 +154,7 @@ class GitHubRepositoryApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -172,7 +174,8 @@ class GitHubRepositoryApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubFullRepository.class, "full-repository.json")));
 
-        final GitHubFullRepository result = api().createInOrg("org", RepositoriesCatalogFixtures.createInOrgPayload());
+        final GitHubFullRepository result =
+                api().createInOrg("org", RepositoriesCatalogFixtures.createRepositoryInOrgPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -187,8 +190,8 @@ class GitHubRepositoryApiTest {
     void createInOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown =
-                catchThrowable(() -> api().createInOrg("org", RepositoriesCatalogFixtures.createInOrgPayload()));
+        final Throwable thrown = catchThrowable(
+                () -> api().createInOrg("org", RepositoriesCatalogFixtures.createRepositoryInOrgPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -207,7 +210,7 @@ class GitHubRepositoryApiTest {
     @ValueSource(strings = {"", " "})
     void createInOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubRepositoryApi api = api();
-        final GitHubCreateInOrgPayload payload = RepositoriesCatalogFixtures.createInOrgPayload();
+        final GitHubCreateRepositoryInOrgPayload payload = RepositoriesCatalogFixtures.createRepositoryInOrgPayload();
 
         final Throwable thrown = catchThrowable(() -> api.createInOrg(value, payload));
 
@@ -255,7 +258,8 @@ class GitHubRepositoryApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubFullRepository.class, "full-repository.json")));
 
-        final GitHubFullRepository result = api().update("owner", "repo", RepositoriesCatalogFixtures.updatePayload());
+        final GitHubFullRepository result =
+                api().update("owner", "repo", RepositoriesCatalogFixtures.updateRepositoryPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -270,8 +274,8 @@ class GitHubRepositoryApiTest {
     void update_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown =
-                catchThrowable(() -> api().update("owner", "repo", RepositoriesCatalogFixtures.updatePayload()));
+        final Throwable thrown = catchThrowable(
+                () -> api().update("owner", "repo", RepositoriesCatalogFixtures.updateRepositoryPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -290,7 +294,7 @@ class GitHubRepositoryApiTest {
     @ValueSource(strings = {"", " "})
     void update_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubRepositoryApi api = api();
-        final GitHubUpdatePayload payload = RepositoriesCatalogFixtures.updatePayload();
+        final GitHubUpdateRepositoryPayload payload = RepositoriesCatalogFixtures.updateRepositoryPayload();
 
         final Throwable thrown = catchThrowable(() -> api.update(value, "repo", payload));
 
@@ -474,7 +478,7 @@ class GitHubRepositoryApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -497,11 +501,11 @@ class GitHubRepositoryApiTest {
                         FileUtils.readString(
                                 GitHubAutomatedSecurityFixesStatus.class, "automated-security-fixes-status.json")));
 
-        final GitHubAutomatedSecurityFixesStatus result = api().checkAutomatedSecurityFixes("owner", "repo");
+        final Optional<GitHubAutomatedSecurityFixesStatus> result = api().checkAutomatedSecurityFixes("owner", "repo");
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(RepositoriesCatalogFixtures.automatedSecurityFixesStatus());
+            softly.assertThat(result).contains(RepositoriesCatalogFixtures.automatedSecurityFixesStatus());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/automated-security-fixes");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
@@ -509,12 +513,12 @@ class GitHubRepositoryApiTest {
     }
 
     @Test
-    void checkAutomatedSecurityFixes_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+    void checkAutomatedSecurityFixes_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> api().checkAutomatedSecurityFixes("owner", "repo"));
+        final Optional<GitHubAutomatedSecurityFixesStatus> result = api().checkAutomatedSecurityFixes("owner", "repo");
 
-        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        assertThat(result).isEmpty();
     }
 
     @ParameterizedTest
@@ -802,7 +806,7 @@ class GitHubRepositoryApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -930,23 +934,23 @@ class GitHubRepositoryApiTest {
                         200,
                         FileUtils.readString(GitHubImmutableReleasesStatus.class, "immutable-releases-status.json")));
 
-        final GitHubImmutableReleasesStatus result = api().checkImmutableReleases("owner", "repo");
+        final Optional<GitHubImmutableReleasesStatus> result = api().checkImmutableReleases("owner", "repo");
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(RepositoriesCatalogFixtures.immutableReleasesStatus());
+            softly.assertThat(result).contains(RepositoriesCatalogFixtures.immutableReleasesStatus());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/immutable-releases");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
     }
 
     @Test
-    void checkImmutableReleases_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+    void checkImmutableReleases_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> api().checkImmutableReleases("owner", "repo"));
+        final Optional<GitHubImmutableReleasesStatus> result = api().checkImmutableReleases("owner", "repo");
 
-        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        assertThat(result).isEmpty();
     }
 
     @ParameterizedTest
@@ -1289,7 +1293,7 @@ class GitHubRepositoryApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -1355,7 +1359,7 @@ class GitHubRepositoryApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -1426,7 +1430,7 @@ class GitHubRepositoryApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -1498,7 +1502,7 @@ class GitHubRepositoryApiTest {
                         response(200, FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json")));
 
         final GitHubMinimalRepository result =
-                api().transfer("owner", "repo", RepositoriesCatalogFixtures.transferPayload());
+                api().transfer("owner", "repo", RepositoriesCatalogFixtures.transferRepositoryPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -1513,8 +1517,8 @@ class GitHubRepositoryApiTest {
     void transfer_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown =
-                catchThrowable(() -> api().transfer("owner", "repo", RepositoriesCatalogFixtures.transferPayload()));
+        final Throwable thrown = catchThrowable(
+                () -> api().transfer("owner", "repo", RepositoriesCatalogFixtures.transferRepositoryPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -1533,7 +1537,7 @@ class GitHubRepositoryApiTest {
     @ValueSource(strings = {"", " "})
     void transfer_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubRepositoryApi api = api();
-        final GitHubTransferPayload payload = RepositoriesCatalogFixtures.transferPayload();
+        final GitHubTransferRepositoryPayload payload = RepositoriesCatalogFixtures.transferRepositoryPayload();
 
         final Throwable thrown = catchThrowable(() -> api.transfer(value, "repo", payload));
 
@@ -1644,7 +1648,9 @@ class GitHubRepositoryApiTest {
                 .thenReturn(response(200, FileUtils.readString(GitHubFullRepository.class, "full-repository.json")));
 
         final GitHubFullRepository result = api().createUsingTemplate(
-                        "template_owner", "template_repo", RepositoriesCatalogFixtures.createUsingTemplatePayload());
+                        "template_owner",
+                        "template_repo",
+                        RepositoriesCatalogFixtures.createRepositoryUsingTemplatePayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -1661,7 +1667,9 @@ class GitHubRepositoryApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(() -> api().createUsingTemplate(
-                        "template_owner", "template_repo", RepositoriesCatalogFixtures.createUsingTemplatePayload()));
+                        "template_owner",
+                        "template_repo",
+                        RepositoriesCatalogFixtures.createRepositoryUsingTemplatePayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -1680,7 +1688,8 @@ class GitHubRepositoryApiTest {
     @ValueSource(strings = {"", " "})
     void createUsingTemplate_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubRepositoryApi api = api();
-        final GitHubCreateUsingTemplatePayload payload = RepositoriesCatalogFixtures.createUsingTemplatePayload();
+        final GitHubCreateRepositoryUsingTemplatePayload payload =
+                RepositoriesCatalogFixtures.createRepositoryUsingTemplatePayload();
 
         final Throwable thrown = catchThrowable(() -> api.createUsingTemplate(value, "template_repo", payload));
 
@@ -1701,7 +1710,6 @@ class GitHubRepositoryApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.minimalRepository());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repositories");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
@@ -1713,13 +1721,12 @@ class GitHubRepositoryApiTest {
                         "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
 
         final GitHubPage<GitHubMinimalRepository> page =
-                api().listPublic(RepositoriesCatalogFixtures.listPublicFilter());
+                api().listPublic(RepositoriesCatalogFixtures.listPublicRepositoriesFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.minimalRepository());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repositories");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("visibility", "all");
         });
     }
@@ -1737,7 +1744,6 @@ class GitHubRepositoryApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.minimalRepository());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repositories");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("since", "2");
         });
     }
@@ -1750,13 +1756,12 @@ class GitHubRepositoryApiTest {
                         "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
 
         final GitHubPage<GitHubMinimalRepository> page =
-                api().listPublic(RepositoriesCatalogFixtures.listPublicFilter(), GitHubSinceRequest.of(2));
+                api().listPublic(RepositoriesCatalogFixtures.listPublicRepositoriesFilter(), GitHubSinceRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.minimalRepository());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repositories");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("since", "2");
             softly.assertThat(request.uri()).hasParameter("visibility", "all");
         });
@@ -1766,7 +1771,7 @@ class GitHubRepositoryApiTest {
     void listPublic_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubRepositoryApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.listPublic((GitHubListPublicFilter) null));
+        final Throwable thrown = catchThrowable(() -> api.listPublic((GitHubListPublicRepositoriesFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -1791,7 +1796,7 @@ class GitHubRepositoryApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -1806,6 +1811,7 @@ class GitHubRepositoryApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/repos");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -1815,13 +1821,14 @@ class GitHubRepositoryApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubRepository.class, "repository.json") + "]"));
 
-        final GitHubPage<GitHubRepository> page =
-                api().listForAuthenticatedUser(RepositoriesCatalogFixtures.listForAuthenticatedUserFilter());
+        final GitHubPage<GitHubRepository> page = api().listForAuthenticatedUser(
+                        RepositoriesCatalogFixtures.listRepositoriesForAuthenticatedUserFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/repos");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("visibility", "all");
         });
@@ -1832,14 +1839,14 @@ class GitHubRepositoryApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubRepository.class, "repository.json") + "]"));
 
-        final GitHubPage<GitHubRepository> page = api().listForAuthenticatedUser(GitHubCursorRequest.after("c"));
+        final GitHubPage<GitHubRepository> page = api().listForAuthenticatedUser(GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/repos");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -1849,14 +1856,15 @@ class GitHubRepositoryApiTest {
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubRepository.class, "repository.json") + "]"));
 
         final GitHubPage<GitHubRepository> page = api().listForAuthenticatedUser(
-                        RepositoriesCatalogFixtures.listForAuthenticatedUserFilter(), GitHubCursorRequest.after("c"));
+                        RepositoriesCatalogFixtures.listRepositoriesForAuthenticatedUserFilter(),
+                        GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.repository());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /user/repos");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("after", "c");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
             softly.assertThat(request.uri()).hasParameter("visibility", "all");
         });
     }
@@ -1865,8 +1873,8 @@ class GitHubRepositoryApiTest {
     void listForAuthenticatedUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubRepositoryApi api = api();
 
-        final Throwable thrown =
-                catchThrowable(() -> api.listForAuthenticatedUser((GitHubListForAuthenticatedUserFilter) null));
+        final Throwable thrown = catchThrowable(
+                () -> api.listForAuthenticatedUser((GitHubListRepositoriesForAuthenticatedUserFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -1885,13 +1893,13 @@ class GitHubRepositoryApiTest {
     @Test
     void listForAuthenticatedUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubRepositoryApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown = catchThrowable(() -> api.listForAuthenticatedUser(request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -1900,8 +1908,8 @@ class GitHubRepositoryApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubFullRepository.class, "full-repository.json")));
 
-        final GitHubFullRepository result =
-                api().createForAuthenticatedUser(RepositoriesCatalogFixtures.createForAuthenticatedUserPayload());
+        final GitHubFullRepository result = api().createForAuthenticatedUser(
+                        RepositoriesCatalogFixtures.createRepositoryForAuthenticatedUserPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -1916,8 +1924,8 @@ class GitHubRepositoryApiTest {
     void createForAuthenticatedUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() ->
-                api().createForAuthenticatedUser(RepositoriesCatalogFixtures.createForAuthenticatedUserPayload()));
+        final Throwable thrown = catchThrowable(() -> api().createForAuthenticatedUser(
+                        RepositoriesCatalogFixtures.createRepositoryForAuthenticatedUserPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -1958,7 +1966,7 @@ class GitHubRepositoryApiTest {
                         "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
 
         final GitHubPage<GitHubMinimalRepository> page =
-                api().listForUser("username", RepositoriesCatalogFixtures.listForUserFilter());
+                api().listForUser("username", RepositoriesCatalogFixtures.listRepositoriesForUserFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -1996,7 +2004,9 @@ class GitHubRepositoryApiTest {
                         "[" + FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json") + "]"));
 
         final GitHubPage<GitHubMinimalRepository> page = api().listForUser(
-                        "username", RepositoriesCatalogFixtures.listForUserFilter(), GitHubPageNumberRequest.of(2));
+                        "username",
+                        RepositoriesCatalogFixtures.listRepositoriesForUserFilter(),
+                        GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -2012,7 +2022,8 @@ class GitHubRepositoryApiTest {
     void listForUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubRepositoryApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.listForUser("username", (GitHubListForUserFilter) null));
+        final Throwable thrown =
+                catchThrowable(() -> api.listForUser("username", (GitHubListRepositoriesForUserFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -2037,7 +2048,7 @@ class GitHubRepositoryApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -2129,7 +2140,7 @@ class GitHubRepositoryApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

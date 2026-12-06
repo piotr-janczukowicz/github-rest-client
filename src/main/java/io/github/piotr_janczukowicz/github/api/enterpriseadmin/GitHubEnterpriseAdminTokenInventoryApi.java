@@ -6,13 +6,13 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubEnterpriseAdminTokenInventoryApi extends GitHubResourceApi {
     private static final String SINCE_2026_09_29 = "2026-09-29";
@@ -36,7 +37,7 @@ public final class GitHubEnterpriseAdminTokenInventoryApi extends GitHubResource
             JsonTypes.listOf(GitHubEnterpriseTokenInventoryItem.class);
     private static final GitHubListSpec<GitHubEnterpriseTokenInventoryItem>
             ENTERPRISE_TOKEN_INVENTORY_ITEM_CURSOR_SPEC = GitHubListSpec.array(
-                    GitHubPageRequestKindValidators.CURSOR, ENTERPRISE_TOKEN_INVENTORY_ITEM_LIST_TYPE);
+                    Set.of(GitHubPageRequestKind.CURSOR), ENTERPRISE_TOKEN_INVENTORY_ITEM_LIST_TYPE);
 
     public GitHubEnterpriseAdminTokenInventoryApi(final GitHubCaller caller) {
         super(caller);
@@ -122,11 +123,11 @@ public final class GitHubEnterpriseAdminTokenInventoryApi extends GitHubResource
             final GitHubListEnterpriseTokenInventoryFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/list-enterprise-token-inventory", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_ENTERPRISE_TOKEN_INVENTORY,
                 filter.toQueryParameters(),
                 request,
@@ -150,7 +151,7 @@ public final class GitHubEnterpriseAdminTokenInventoryApi extends GitHubResource
     public GitHubEnterpriseTokenInventoryExport createEnterpriseTokenInventoryExport(
             final String enterprise, final GitHubCreateEnterpriseTokenInventoryExportPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/create-enterprise-token-inventory-export", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -171,7 +172,7 @@ public final class GitHubEnterpriseAdminTokenInventoryApi extends GitHubResource
     @Flavors(GitHubFlavor.GHEC)
     public GitHubEnterpriseTokenInventoryExport createEnterpriseTokenInventoryExport(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/create-enterprise-token-inventory-export", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 post(CREATE_ENTERPRISE_TOKEN_INVENTORY_EXPORT, enterprise), GitHubEnterpriseTokenInventoryExport.class);
@@ -183,7 +184,7 @@ public final class GitHubEnterpriseAdminTokenInventoryApi extends GitHubResource
      * <p>When GitHub redirects, use {@link #getEnterpriseTokenInventoryExportLocation} for the location.
      *
      * @param enterprise the enterprise
-     * @param exportId the export_id
+     * @param exportId the export id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code exportId} is blank
      * @throws IOException if the transport fails
@@ -193,7 +194,7 @@ public final class GitHubEnterpriseAdminTokenInventoryApi extends GitHubResource
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubEnterpriseTokenInventoryExport> getEnterpriseTokenInventoryExport(
             final String enterprise, final String exportId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/get-enterprise-token-inventory-export", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(exportId, "exportId");
         return caller.find(
@@ -206,7 +207,7 @@ public final class GitHubEnterpriseAdminTokenInventoryApi extends GitHubResource
      * /enterprises/{enterprise}/credentials/exports/{export_id}}).
      *
      * @param enterprise the enterprise
-     * @param exportId the export_id
+     * @param exportId the export id
      * @return the location when GitHub redirects, or empty when it answers with the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code exportId} is blank
      * @throws IOException if the transport fails
@@ -217,7 +218,7 @@ public final class GitHubEnterpriseAdminTokenInventoryApi extends GitHubResource
     @Flavors(GitHubFlavor.GHEC)
     public Optional<URI> getEnterpriseTokenInventoryExportLocation(final String enterprise, final String exportId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/get-enterprise-token-inventory-export", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(exportId, "exportId");
         return caller.findLocation(get(GET_ENTERPRISE_TOKEN_INVENTORY_EXPORT, enterprise, exportId));
@@ -227,7 +228,7 @@ public final class GitHubEnterpriseAdminTokenInventoryApi extends GitHubResource
      * Get enterprise token inventory item ({@code GET /enterprises/{enterprise}/credentials/{inventory_id}}).
      *
      * @param enterprise the enterprise
-     * @param inventoryId the inventory_id
+     * @param inventoryId the inventory id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code inventoryId} is blank
      * @throws IOException if the transport fails
@@ -239,7 +240,7 @@ public final class GitHubEnterpriseAdminTokenInventoryApi extends GitHubResource
     @Deprecated(since = SINCE_2026_09_29)
     public Optional<GitHubEnterpriseTokenInventoryItem> getEnterpriseTokenInventoryItem(
             final String enterprise, final String inventoryId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/get-enterprise-token-inventory-item", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(inventoryId, "inventoryId");
         return caller.find(

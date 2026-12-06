@@ -33,7 +33,7 @@ public final class GitHubCopilotCloudAgentManagementApi extends GitHubResourceAp
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubGetCopilotCloudAgentConfigurationResponse getCopilotCloudAgentConfiguration(
             final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-copilot-cloud-agent-configuration", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         return caller.fetch(

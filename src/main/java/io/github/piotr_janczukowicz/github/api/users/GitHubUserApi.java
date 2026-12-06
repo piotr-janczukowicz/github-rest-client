@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -73,7 +73,7 @@ public final class GitHubUserApi extends GitHubResourceApi {
     /**
      * Get by id ({@code GET /user/{account_id}}).
      *
-     * @param accountId the account_id
+     * @param accountId the account id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -104,7 +104,7 @@ public final class GitHubUserApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubSimpleUser> list(final GitHubPageRequest request) throws IOException {
         requireNonNull(request, "request");
-        return pageList(LIST, Map.of(), request, SIMPLE_USER_SINCE_SPEC);
+        return list(LIST, Map.of(), request, SIMPLE_USER_SINCE_SPEC);
     }
 
     /**

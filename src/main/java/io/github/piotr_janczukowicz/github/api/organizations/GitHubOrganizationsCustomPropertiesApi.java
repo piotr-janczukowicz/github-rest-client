@@ -8,9 +8,9 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubCustomProperty;
 import io.github.piotr_janczukowicz.github.api.common.GitHubCustomPropertySetPayload;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -69,7 +69,10 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubOrganizationExternalPropertyInstallation>
             externalPropertiesForReposGetOrganizationAppInstallations(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "orgs/external-properties-for-repos-get-organization-app-installations",
+                GitHubFlavor.CLOUD,
+                GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
                 get(EXTERNAL_PROPERTIES_FOR_REPOS_GET_ORGANI, org),
@@ -93,7 +96,10 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubOrganizationExternalPropertyInstallation externalPropertiesForReposRegisterOrganizationAppInstallation(
             final String org, final GitHubExternalPropertiesRegisterInstallationPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "orgs/external-properties-for-repos-register-organization-app-installation",
+                GitHubFlavor.CLOUD,
+                GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -116,7 +122,10 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubExternalProperty> externalPropertiesForReposGetOrganizationDefinitions(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "orgs/external-properties-for-repos-get-organization-definitions",
+                GitHubFlavor.CLOUD,
+                GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(get(EXTERNAL_PROPERTIES_FOR_REPOS_GET_ORGA_2, org), EXTERNAL_PROPERTY_LIST_TYPE);
     }
@@ -137,7 +146,10 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void externalPropertiesForReposCreateOrUpdateOrganizationValues(
             final String org, final GitHubExternalPropertiesCreateOrUpdateValuesPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "orgs/external-properties-for-repos-create-or-update-organization-values",
+                GitHubFlavor.CLOUD,
+                GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(patch(EXTERNAL_PROPERTIES_FOR_REPOS_CREATE_OR, org), payload));
@@ -148,7 +160,7 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
      * /orgs/{org}/properties/installations/values/{property_name}}).
      *
      * @param org the org
-     * @param propertyName the property_name
+     * @param propertyName the property name
      * @param payload the request body
      * @throws IllegalArgumentException if {@code org} or {@code propertyName} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -163,7 +175,10 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
             final String propertyName,
             final GitHubExternalPropertiesCreateOrUpdatePropertyValuesPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "orgs/external-properties-for-repos-create-or-update-values-for-organization-property",
+                GitHubFlavor.CLOUD,
+                GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(propertyName, "propertyName");
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -175,7 +190,7 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
      * /orgs/{org}/properties/installations/values/{property_name}}).
      *
      * @param org the org
-     * @param propertyName the property_name
+     * @param propertyName the property name
      * @throws IllegalArgumentException if {@code org} or {@code propertyName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -185,7 +200,8 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void externalPropertiesForReposDeleteOrganizationValues(final String org, final String propertyName)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "orgs/external-properties-for-repos-delete-organization-values", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(propertyName, "propertyName");
         caller.send(delete(EXTERNAL_PROPERTIES_FOR_REPOS_CREATE_O_2, org, propertyName));
@@ -231,7 +247,7 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
      * /orgs/{org}/properties/schema/{custom_property_name}}).
      *
      * @param org the org
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code customPropertyName} is blank
      * @throws IOException if the transport fails
@@ -250,7 +266,7 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
      * /orgs/{org}/properties/schema/{custom_property_name}}).
      *
      * @param org the org
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code customPropertyName} is blank
@@ -274,7 +290,7 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
      * /orgs/{org}/properties/schema/{custom_property_name}}).
      *
      * @param org the org
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @throws IllegalArgumentException if {@code org} or {@code customPropertyName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -354,7 +370,7 @@ public final class GitHubOrganizationsCustomPropertiesApi extends GitHubResource
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 CUSTOM_PROPERTIES_FOR_REPOS_GET_ORGANI_3,
                 filter.toQueryParameters(),
                 request,

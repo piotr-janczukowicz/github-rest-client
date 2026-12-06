@@ -30,7 +30,7 @@
   },
   "marketplace_purchase": {
     "billing_cycle": "billing_cycle",
-    "next_billing_date": "next_billing_date",
+    "next_billing_date": "2026-01-01T00:00:00Z",
     "is_installed": true,
     "unit_count": 1,
     "on_free_trial": true,

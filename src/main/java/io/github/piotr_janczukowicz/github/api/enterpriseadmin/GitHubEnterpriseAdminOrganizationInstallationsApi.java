@@ -7,9 +7,9 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubInstallation;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -90,10 +90,10 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubPage<GitHubInstallableOrganization> installableOrganizations(
             final String enterprise, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-apps/installable-organizations", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(INSTALLABLE_ORGANIZATIONS, Map.of(), request, INSTALLABLE_ORGANIZATION_SPEC, enterprise);
+        return list(INSTALLABLE_ORGANIZATIONS, Map.of(), request, INSTALLABLE_ORGANIZATION_SPEC, enterprise);
     }
 
     /**
@@ -133,11 +133,14 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubPage<GitHubAccessibleRepository> installableOrganizationAccessibleRepositories(
             final String enterprise, final String org, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-apps/installable-organization-accessible-repositories",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 INSTALLABLE_ORGANIZATION_ACCESSIBLE_REPO,
                 Map.of(),
                 request,
@@ -181,11 +184,11 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubPage<GitHubEnterpriseOrganizationInstallation> organizationInstallations(
             final String enterprise, final String org, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-apps/organization-installations", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 ORGANIZATION_INSTALLATIONS,
                 Map.of(),
                 request,
@@ -212,7 +215,7 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
     public GitHubInstallation createInstallation(
             final String enterprise, final String org, final GitHubCreateInstallationPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-apps/create-installation", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -226,7 +229,7 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
      *
      * @param enterprise the enterprise
      * @param org the org
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -236,7 +239,7 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void deleteInstallation(final String enterprise, final String org, final long installationId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-apps/delete-installation", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(DELETE_INSTALLATION, enterprise, org, installationId));
@@ -248,7 +251,7 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
      *
      * @param enterprise the enterprise
      * @param org the org
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
      * @throws IOException if the transport fails
@@ -268,7 +271,7 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
      *
      * @param enterprise the enterprise
      * @param org the org
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
@@ -282,11 +285,11 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
     public GitHubPage<GitHubAccessibleRepository> organizationInstallationRepositories(
             final String enterprise, final String org, final long installationId, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-apps/organization-installation-repositories", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 ORGANIZATION_INSTALLATION_REPOSITORIES,
                 Map.of(),
                 request,
@@ -302,7 +305,7 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
      *
      * @param enterprise the enterprise
      * @param org the org
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
@@ -319,7 +322,10 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
             final long installationId,
             final GitHubChangeRepositoryAccessSelectionPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-apps/change-installation-repository-access-selection",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -334,7 +340,7 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
      *
      * @param enterprise the enterprise
      * @param org the org
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @param payload the request body
      * @return the items
      * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
@@ -351,7 +357,7 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
             final long installationId,
             final GitHubGrantRepositoryAccessPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-apps/grant-repository-access-to-installation", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -366,7 +372,7 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
      *
      * @param enterprise the enterprise
      * @param org the org
-     * @param installationId the installation_id
+     * @param installationId the installation id
      * @param payload the request body
      * @return the items
      * @throws IllegalArgumentException if {@code enterprise} or {@code org} is blank
@@ -383,7 +389,7 @@ public final class GitHubEnterpriseAdminOrganizationInstallationsApi extends Git
             final long installationId,
             final GitHubRemoveRepositoryAccessPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-apps/remove-repository-access-to-installation", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);

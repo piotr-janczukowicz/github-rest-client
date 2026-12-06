@@ -9,7 +9,9 @@ import java.util.List;
 
 public final class SecretScanningCatalogFixtures {
 
-    private SecretScanningCatalogFixtures() {}
+    private SecretScanningCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubBulkCreateEnterpriseCustomPatternsPayload bulkCreateEnterpriseCustomPatternsPayload() {
         return GitHubBulkCreateEnterpriseCustomPatternsPayloadBuilder.builder()
@@ -89,7 +91,7 @@ public final class SecretScanningCatalogFixtures {
                 .reviewer("reviewer")
                 .requester("requester")
                 .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
-                .requestStatus(GitHubListEnterpriseBypassRequestsRequestStatus.COMPLETED)
+                .requestStatus(GitHubListEnterpriseBypassRequestStatus.COMPLETED)
                 .build();
     }
 
@@ -108,7 +110,7 @@ public final class SecretScanningCatalogFixtures {
                 .reviewer("reviewer")
                 .requester("requester")
                 .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
-                .requestStatus(GitHubListEnterpriseDismissalRequestsRequestStatus.COMPLETED)
+                .requestStatus(GitHubListEnterpriseDismissalRequestStatus.COMPLETED)
                 .build();
     }
 
@@ -118,7 +120,7 @@ public final class SecretScanningCatalogFixtures {
                 .reviewer("reviewer")
                 .requester("requester")
                 .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
-                .requestStatus(GitHubListOrgBypassRequestsRequestStatus.COMPLETED)
+                .requestStatus(GitHubListOrgBypassRequestStatus.COMPLETED)
                 .build();
     }
 
@@ -128,7 +130,7 @@ public final class SecretScanningCatalogFixtures {
                 .reviewer("reviewer")
                 .requester("requester")
                 .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
-                .requestStatus(GitHubListOrgDismissalRequestsRequestStatus.COMPLETED)
+                .requestStatus(GitHubListOrgDismissalRequestStatus.COMPLETED)
                 .build();
     }
 
@@ -148,7 +150,7 @@ public final class SecretScanningCatalogFixtures {
                 .reviewer("reviewer")
                 .requester("requester")
                 .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
-                .requestStatus(GitHubListRepoBypassRequestsRequestStatus.COMPLETED)
+                .requestStatus(GitHubListRepoBypassRequestStatus.COMPLETED)
                 .build();
     }
 
@@ -157,7 +159,7 @@ public final class SecretScanningCatalogFixtures {
                 .reviewer("reviewer")
                 .requester("requester")
                 .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
-                .requestStatus(GitHubListRepoDismissalRequestsRequestStatus.COMPLETED)
+                .requestStatus(GitHubListRepoDismissalRequestStatus.COMPLETED)
                 .build();
     }
 

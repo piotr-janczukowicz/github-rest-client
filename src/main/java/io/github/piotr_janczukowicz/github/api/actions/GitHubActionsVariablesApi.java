@@ -7,16 +7,17 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubActionsVariable;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
 import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationActionsVariable;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubActionsVariablesApi extends GitHubResourceApi {
     private static final String PARAM_ENVIRONMENTNAME = "environmentName";
@@ -43,18 +44,18 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
             PathTemplate.of("/repos/{owner}/{repo}/environments/{environment_name}/variables/{name}");
     private static final GitHubListSpec<GitHubOrganizationActionsVariable> ORGANIZATION_ACTIONS_VARIABLES_MAX_30_SPEC =
             GitHubListSpec.wrapped(
-                            GitHubPageRequestKindValidators.PAGE,
+                            Set.of(GitHubPageRequestKind.PAGE),
                             GitHubOrganizationActionsVariables.class,
                             GitHubOrganizationActionsVariables::variables,
                             GitHubOrganizationActionsVariables::totalCount)
                     .withMaxPerPage(30);
     private static final GitHubListSpec<GitHubMinimalRepository> SELECTED_REPOSITORIES_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubSelectedRepositories.class,
             GitHubSelectedRepositories::repositories,
             GitHubSelectedRepositories::totalCount);
     private static final GitHubListSpec<GitHubActionsVariable> ACTIONS_VARIABLES_MAX_30_SPEC = GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubActionsVariables.class,
                     GitHubActionsVariables::variables,
                     GitHubActionsVariables::totalCount)
@@ -92,7 +93,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
             final String org, final GitHubPageRequest request) throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_ORG_VARIABLES, Map.of(), request, ORGANIZATION_ACTIONS_VARIABLES_MAX_30_SPEC, org);
+        return list(LIST_ORG_VARIABLES, Map.of(), request, ORGANIZATION_ACTIONS_VARIABLES_MAX_30_SPEC, org);
     }
 
     /**
@@ -194,7 +195,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(name, PARAM_NAME);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_SELECTED_REPOS_FOR_ORG_VARIABLE, Map.of(), request, SELECTED_REPOSITORIES_SPEC, org, name);
+        return list(LIST_SELECTED_REPOS_FOR_ORG_VARIABLE, Map.of(), request, SELECTED_REPOSITORIES_SPEC, org, name);
     }
 
     /**
@@ -223,7 +224,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
      *
      * @param org the org
      * @param name the name
-     * @param repositoryId the repository_id
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -241,7 +242,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
      *
      * @param org the org
      * @param name the name
-     * @param repositoryId the repository_id
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -285,8 +286,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
-                LIST_REPO_ORGANIZATION_VARIABLES, Map.of(), request, ACTIONS_VARIABLES_MAX_30_SPEC, owner, repo);
+        return list(LIST_REPO_ORGANIZATION_VARIABLES, Map.of(), request, ACTIONS_VARIABLES_MAX_30_SPEC, owner, repo);
     }
 
     /**
@@ -321,7 +321,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_REPO_VARIABLES, Map.of(), request, ACTIONS_VARIABLES_MAX_30_SPEC, owner, repo);
+        return list(LIST_REPO_VARIABLES, Map.of(), request, ACTIONS_VARIABLES_MAX_30_SPEC, owner, repo);
     }
 
     /**
@@ -406,7 +406,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws IOException if the transport fails
@@ -422,7 +422,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
@@ -437,7 +437,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ENVIRONMENT_VARIABLES,
                 Map.of(),
                 request,
@@ -452,7 +452,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @param payload the request body
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -477,7 +477,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @param name the name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo}, {@code environmentName} or {@code name} is blank
@@ -500,7 +500,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @param name the name
      * @param payload the request body
      * @throws IllegalArgumentException if {@code owner}, {@code repo}, {@code environmentName} or {@code name} is blank
@@ -529,7 +529,7 @@ public final class GitHubActionsVariablesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @param name the name
      * @throws IllegalArgumentException if {@code owner}, {@code repo}, {@code environmentName} or {@code name} is blank
      * @throws IOException if the transport fails

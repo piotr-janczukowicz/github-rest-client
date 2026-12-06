@@ -4,16 +4,17 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubDeploymentsBranchPoliciesApi extends GitHubResourceApi {
     private static final String PARAM_ENVIRONMENTNAME = "environmentName";
@@ -25,7 +26,7 @@ public final class GitHubDeploymentsBranchPoliciesApi extends GitHubResourceApi 
             "/repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies/{branch_policy_id}");
     private static final GitHubListSpec<GitHubDeploymentBranchPolicy> DEPLOYMENT_BRANCH_POLICIES_PAGE_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubDeploymentBranchPoliciesPage.class,
                     GitHubDeploymentBranchPoliciesPage::branchPolicies,
                     GitHubDeploymentBranchPoliciesPage::totalCount);
@@ -40,7 +41,7 @@ public final class GitHubDeploymentsBranchPoliciesApi extends GitHubResourceApi 
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws IOException if the transport fails
@@ -57,7 +58,7 @@ public final class GitHubDeploymentsBranchPoliciesApi extends GitHubResourceApi 
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
@@ -72,7 +73,7 @@ public final class GitHubDeploymentsBranchPoliciesApi extends GitHubResourceApi 
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(environmentName, PARAM_ENVIRONMENTNAME);
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_DEPLOYMENT_BRANCH_POLICIES,
                 Map.of(),
                 request,
@@ -88,7 +89,7 @@ public final class GitHubDeploymentsBranchPoliciesApi extends GitHubResourceApi 
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
@@ -117,8 +118,8 @@ public final class GitHubDeploymentsBranchPoliciesApi extends GitHubResourceApi 
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
-     * @param branchPolicyId the branch_policy_id
+     * @param environmentName the environment name
+     * @param branchPolicyId the branch policy id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws IOException if the transport fails
@@ -141,8 +142,8 @@ public final class GitHubDeploymentsBranchPoliciesApi extends GitHubResourceApi 
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
-     * @param branchPolicyId the branch_policy_id
+     * @param environmentName the environment name
+     * @param branchPolicyId the branch policy id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
@@ -172,8 +173,8 @@ public final class GitHubDeploymentsBranchPoliciesApi extends GitHubResourceApi 
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
-     * @param branchPolicyId the branch_policy_id
+     * @param environmentName the environment name
+     * @param branchPolicyId the branch policy id
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

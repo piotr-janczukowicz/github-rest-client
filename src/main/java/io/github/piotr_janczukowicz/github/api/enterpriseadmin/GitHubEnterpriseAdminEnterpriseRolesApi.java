@@ -7,9 +7,9 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubEnterpriseTeam;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -65,7 +65,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      */
     @Flavors(GitHubFlavor.GHEC)
     public GitHubEnterpriseRoleList listEnterpriseRoles(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/list-enterprise-roles", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(get(LIST_ENTERPRISE_ROLES, enterprise), GitHubEnterpriseRoleList.class);
     }
@@ -74,7 +74,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      * Revoke all enterprise roles team ({@code DELETE /enterprises/{enterprise}/enterprise-roles/teams/{team_slug}}).
      *
      * @param enterprise the enterprise
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @throws IllegalArgumentException if {@code enterprise} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -82,7 +82,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      */
     @Flavors(GitHubFlavor.GHEC)
     public void revokeAllEnterpriseRolesTeam(final String enterprise, final String teamSlug) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/revoke-all-enterprise-roles-team", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         caller.send(delete(REVOKE_ALL_ENTERPRISE_ROLES_TEAM, enterprise, teamSlug));
@@ -93,8 +93,8 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      * /enterprises/{enterprise}/enterprise-roles/teams/{team_slug}/{role_id}}).
      *
      * @param enterprise the enterprise
-     * @param teamSlug the team_slug
-     * @param roleId the role_id
+     * @param teamSlug the team slug
+     * @param roleId the role id
      * @throws IllegalArgumentException if {@code enterprise} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -103,7 +103,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
     @Flavors(GitHubFlavor.GHEC)
     public void assignTeamToEnterpriseRole(final String enterprise, final String teamSlug, final long roleId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/assign-team-to-enterprise-role", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         caller.send(put(ASSIGN_TEAM_TO_ENTERPRISE_ROLE, enterprise, teamSlug, roleId));
@@ -114,8 +114,8 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      * /enterprises/{enterprise}/enterprise-roles/teams/{team_slug}/{role_id}}).
      *
      * @param enterprise the enterprise
-     * @param teamSlug the team_slug
-     * @param roleId the role_id
+     * @param teamSlug the team slug
+     * @param roleId the role id
      * @throws IllegalArgumentException if {@code enterprise} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -124,7 +124,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
     @Flavors(GitHubFlavor.GHEC)
     public void revokeEnterpriseRoleTeam(final String enterprise, final String teamSlug, final long roleId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/revoke-enterprise-role-team", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         caller.send(delete(ASSIGN_TEAM_TO_ENTERPRISE_ROLE, enterprise, teamSlug, roleId));
@@ -143,7 +143,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      */
     @Flavors(GitHubFlavor.GHEC)
     public void removeAllEnterpriseRolesFromUser(final String enterprise, final String username) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/remove-all-enterprise-roles-from-user", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(username, PARAM_USERNAME);
         caller.send(delete(REMOVE_ALL_ENTERPRISE_ROLES_FROM_USER, enterprise, username));
@@ -155,7 +155,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      *
      * @param enterprise the enterprise
      * @param username the username
-     * @param roleId the role_id
+     * @param roleId the role id
      * @throws IllegalArgumentException if {@code enterprise} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -164,7 +164,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
     @Flavors(GitHubFlavor.GHEC)
     public void assignEnterpriseRoleToUser(final String enterprise, final String username, final long roleId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/assign-enterprise-role-to-user", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(username, PARAM_USERNAME);
         caller.send(put(ASSIGN_ENTERPRISE_ROLE_TO_USER, enterprise, username, roleId));
@@ -176,7 +176,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      *
      * @param enterprise the enterprise
      * @param username the username
-     * @param roleId the role_id
+     * @param roleId the role id
      * @throws IllegalArgumentException if {@code enterprise} or {@code username} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -185,7 +185,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
     @Flavors(GitHubFlavor.GHEC)
     public void removeEnterpriseUserRoleAssignment(final String enterprise, final String username, final long roleId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/remove-enterprise-user-role-assignment", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(username, PARAM_USERNAME);
         caller.send(delete(ASSIGN_ENTERPRISE_ROLE_TO_USER, enterprise, username, roleId));
@@ -195,7 +195,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      * Get enterprise role ({@code GET /enterprises/{enterprise}/enterprise-roles/{role_id}}).
      *
      * @param enterprise the enterprise
-     * @param roleId the role_id
+     * @param roleId the role id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
@@ -205,7 +205,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubEnterpriseRole> getEnterpriseRole(final String enterprise, final long roleId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/get-enterprise-role", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.find(get(GET_ENTERPRISE_ROLE, enterprise, roleId), GitHubEnterpriseRole.class);
     }
@@ -214,7 +214,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      * List enterprise role teams ({@code GET /enterprises/{enterprise}/enterprise-roles/{role_id}/teams}).
      *
      * @param enterprise the enterprise
-     * @param roleId the role_id
+     * @param roleId the role id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
@@ -231,7 +231,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      * List enterprise role teams ({@code GET /enterprises/{enterprise}/enterprise-roles/{role_id}/teams}).
      *
      * @param enterprise the enterprise
-     * @param roleId the role_id
+     * @param roleId the role id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
@@ -243,17 +243,17 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
     @Flavors(GitHubFlavor.GHEC)
     public GitHubPage<GitHubEnterpriseTeam> listEnterpriseRoleTeams(
             final String enterprise, final long roleId, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/list-enterprise-role-teams", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, "request");
-        return pageList(LIST_ENTERPRISE_ROLE_TEAMS, Map.of(), request, ENTERPRISE_TEAM_SPEC, enterprise, roleId);
+        return list(LIST_ENTERPRISE_ROLE_TEAMS, Map.of(), request, ENTERPRISE_TEAM_SPEC, enterprise, roleId);
     }
 
     /**
      * List enterprise role users ({@code GET /enterprises/{enterprise}/enterprise-roles/{role_id}/users}).
      *
      * @param enterprise the enterprise
-     * @param roleId the role_id
+     * @param roleId the role id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
@@ -270,7 +270,7 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
      * List enterprise role users ({@code GET /enterprises/{enterprise}/enterprise-roles/{role_id}/users}).
      *
      * @param enterprise the enterprise
-     * @param roleId the role_id
+     * @param roleId the role id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code enterprise} is blank
@@ -282,10 +282,10 @@ public final class GitHubEnterpriseAdminEnterpriseRolesApi extends GitHubResourc
     @Flavors(GitHubFlavor.GHEC)
     public GitHubPage<GitHubEnterpriseUserRoleAssignment> listEnterpriseRoleUsers(
             final String enterprise, final long roleId, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/list-enterprise-role-users", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_ENTERPRISE_ROLE_USERS,
                 Map.of(),
                 request,

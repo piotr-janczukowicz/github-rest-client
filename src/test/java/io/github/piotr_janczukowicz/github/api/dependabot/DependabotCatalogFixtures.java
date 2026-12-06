@@ -11,7 +11,9 @@ import java.util.List;
 
 public final class DependabotCatalogFixtures {
 
-    private DependabotCatalogFixtures() {}
+    private DependabotCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCreateDismissalRequestPayload createDismissalRequestPayload() {
         return GitHubCreateDismissalRequestPayloadBuilder.builder()
@@ -69,7 +71,7 @@ public final class DependabotCatalogFixtures {
 
     public static GitHubDependabotAlertDependency dependabotAlertDependency() {
         return GitHubDependabotAlertDependencyBuilder.builder()
-                .dependencyPackage(dependabotAlertPackage())
+                .packageValue(dependabotAlertPackage())
                 .manifestPath("manifest_path")
                 .versionRequirement("version_requirement")
                 .scope(GitHubDependabotAlertDependencyScope.DEVELOPMENT)
@@ -156,7 +158,7 @@ public final class DependabotCatalogFixtures {
 
     public static GitHubDependabotAlertSecurityVulnerability dependabotAlertSecurityVulnerability() {
         return GitHubDependabotAlertSecurityVulnerabilityBuilder.builder()
-                .vulnerablePackage(dependabotAlertPackage())
+                .packageValue(dependabotAlertPackage())
                 .severity(GitHubDependabotAlertSeverity.LOW)
                 .vulnerableVersionRange("vulnerable_version_range")
                 .firstPatchedVersion(dependabotAlertFirstPatchedVersion())
@@ -294,7 +296,7 @@ public final class DependabotCatalogFixtures {
                 .state("state")
                 .severity("severity")
                 .ecosystem("ecosystem")
-                .packages("package")
+                .packageValue("package")
                 .epssPercentage("epss_percentage")
                 .has(List.of("patch"))
                 .assignee("assignee")
@@ -311,7 +313,7 @@ public final class DependabotCatalogFixtures {
                 .state("state")
                 .severity("severity")
                 .ecosystem("ecosystem")
-                .packages("package")
+                .packageValue("package")
                 .epssPercentage("epss_percentage")
                 .artifactRegistryUrl("artifact_registry_url")
                 .artifactRegistry("artifact_registry")
@@ -325,13 +327,13 @@ public final class DependabotCatalogFixtures {
                 .build();
     }
 
-    public static GitHubListAlertsForRepoFilter listAlertsForRepoFilter() {
-        return GitHubListAlertsForRepoFilterBuilder.builder()
+    public static GitHubListDependabotAlertsForRepoFilter listDependabotAlertsForRepoFilter() {
+        return GitHubListDependabotAlertsForRepoFilterBuilder.builder()
                 .classification("classification")
                 .state("state")
                 .severity("severity")
                 .ecosystem("ecosystem")
-                .packages("package")
+                .packageValue("package")
                 .manifest("manifest")
                 .epssPercentage("epss_percentage")
                 .has(List.of("patch"))

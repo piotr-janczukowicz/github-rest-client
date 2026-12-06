@@ -1,14 +1,11 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.rejectBlank;
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubCreatePullRequestPayload(
         @Nullable String title,
         String head,
@@ -19,9 +16,8 @@ public record GitHubCreatePullRequestPayload(
         @Nullable Boolean draft,
         @Nullable Long issue) {
     public GitHubCreatePullRequestPayload {
-        rejectBlank(title, "title");
-        requireNotBlank(head, "head");
-        requireNotBlank(base, "base");
+        requireNonNull(head, "head");
+        requireNonNull(base, "base");
         if (title == null && issue == null) {
             throw new IllegalArgumentException("at least one of title or issue is required");
         }

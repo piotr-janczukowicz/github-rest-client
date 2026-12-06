@@ -12,7 +12,7 @@ class GitHubRateLimitResourcesTest {
     @Test
     void constructor_shouldRefuseNull_whenCoreIsNull() {
         final GitHubRateLimitResourcesBuilder builder = GitHubRateLimitResourcesBuilder.builder(
-                        RatelimitCatalogFixtures.rateLimitResources())
+                        RateLimitCatalogFixtures.rateLimitResources())
                 .core(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -23,7 +23,7 @@ class GitHubRateLimitResourcesTest {
     @Test
     void constructor_shouldRefuseNull_whenSearchIsNull() {
         final GitHubRateLimitResourcesBuilder builder = GitHubRateLimitResourcesBuilder.builder(
-                        RatelimitCatalogFixtures.rateLimitResources())
+                        RateLimitCatalogFixtures.rateLimitResources())
                 .search(null);
 
         final Throwable thrown = catchThrowable(builder::build);

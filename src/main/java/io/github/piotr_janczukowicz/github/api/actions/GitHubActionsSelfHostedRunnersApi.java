@@ -6,18 +6,19 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @SuppressWarnings("PMD.LinguisticNaming")
 public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
@@ -86,12 +87,9 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
     private static final JsonType<List<GitHubRunnerApplication>> RUNNER_APPLICATION_LIST_TYPE =
             JsonTypes.listOf(GitHubRunnerApplication.class);
     private static final GitHubListSpec<GitHubRunner> RUNNERS_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
-            GitHubRunners.class,
-            GitHubRunners::runners,
-            GitHubRunners::totalCount);
+            Set.of(GitHubPageRequestKind.PAGE), GitHubRunners.class, GitHubRunners::runners, GitHubRunners::totalCount);
     private static final GitHubListSpec<GitHubRunner> RUNNERS_FOR_ENTERPRISE_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubRunnersForEnterprise.class,
             GitHubRunnersForEnterprise::runners,
             GitHubRunnersForEnterprise::totalCount);
@@ -164,7 +162,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_SELF_HOSTED_RUNNERS_FOR_ORG, filter.toQueryParameters(), request, RUNNERS_SPEC, org);
+        return list(LIST_SELF_HOSTED_RUNNERS_FOR_ORG, filter.toQueryParameters(), request, RUNNERS_SPEC, org);
     }
 
     /**
@@ -182,7 +180,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubRunnerVersionDeprecation> getRunnerVersionDeprecationForOrg(
             final String org, final String version) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/get-runner-version-deprecation-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(version, PARAM_VERSION);
         return caller.find(
@@ -254,7 +252,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * Get self hosted runner for org ({@code GET /orgs/{org}/actions/runners/{runner_id}}).
      *
      * @param org the org
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -269,7 +267,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * Delete self hosted runner from org ({@code DELETE /orgs/{org}/actions/runners/{runner_id}}).
      *
      * @param org the org
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -283,7 +281,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * List labels for self hosted runner for org ({@code GET /orgs/{org}/actions/runners/{runner_id}/labels}).
      *
      * @param org the org
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -299,7 +297,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * Add custom labels to self hosted runner for org ({@code POST /orgs/{org}/actions/runners/{runner_id}/labels}).
      *
      * @param org the org
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -321,7 +319,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * Set custom labels for self hosted runner for org ({@code PUT /orgs/{org}/actions/runners/{runner_id}/labels}).
      *
      * @param org the org
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -344,7 +342,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * /orgs/{org}/actions/runners/{runner_id}/labels}).
      *
      * @param org the org
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -361,7 +359,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * /orgs/{org}/actions/runners/{runner_id}/labels/{name}}).
      *
      * @param org the org
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @param name the name
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
@@ -450,8 +448,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
-                LIST_SELF_HOSTED_RUNNERS_FOR_REPO, filter.toQueryParameters(), request, RUNNERS_SPEC, owner, repo);
+        return list(LIST_SELF_HOSTED_RUNNERS_FOR_REPO, filter.toQueryParameters(), request, RUNNERS_SPEC, owner, repo);
     }
 
     /**
@@ -471,7 +468,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubRunnerVersionDeprecation> getRunnerVersionDeprecationForRepo(
             final String owner, final String repo, final String version) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/get-runner-version-deprecation-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(version, PARAM_VERSION);
@@ -559,7 +556,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -577,7 +574,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -595,7 +592,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -615,7 +612,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -643,7 +640,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -671,7 +668,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -691,7 +688,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @param name the name
      * @return the resource
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code name} is blank
@@ -784,11 +781,11 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
             final GitHubListSelfHostedRunnersForEnterpriseFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/list-self-hosted-runners-for-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_SELF_HOSTED_RUNNERS_FOR_ENTERPRISE,
                 filter.toQueryParameters(),
                 request,
@@ -811,7 +808,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubRunnerVersionDeprecationForEnterprise> getRunnerVersionDeprecationForEnterprise(
             final String enterprise, final String version) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/get-runner-version-deprecation-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(version, PARAM_VERSION);
         return caller.find(
@@ -833,7 +830,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public List<GitHubRunnerApplication> listRunnerApplicationsForEnterprise(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/list-runner-applications-for-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(get(LIST_RUNNER_APPLICATIONS_FOR_ENTERPRISE, enterprise), RUNNER_APPLICATION_LIST_TYPE);
     }
@@ -856,7 +853,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
     public GitHubRunnerJitConfigForEnterprise generateRunnerJitconfigForEnterprise(
             final String enterprise, final GitHubGenerateRunnerJitconfigForEnterprisePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("actions/generate-runner-jitconfig-for-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -878,7 +875,8 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubAuthenticationToken createRegistrationTokenForEnterprise(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/create-registration-token-for-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 post(CREATE_REGISTRATION_TOKEN_FOR_ENTERPRISE, enterprise), GitHubAuthenticationToken.class);
@@ -897,7 +895,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubAuthenticationToken createRemoveTokenForEnterprise(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/create-remove-token-for-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(post(CREATE_REMOVE_TOKEN_FOR_ENTERPRISE, enterprise), GitHubAuthenticationToken.class);
     }
@@ -906,7 +904,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * Get self hosted runner for enterprise ({@code GET /enterprises/{enterprise}/actions/runners/{runner_id}}).
      *
      * @param enterprise the enterprise
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
@@ -917,7 +915,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubRunner> getSelfHostedRunnerForEnterprise(final String enterprise, final long runnerId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-self-hosted-runner-for-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.find(get(GET_SELF_HOSTED_RUNNER_FOR_ENTERPRISE, enterprise, runnerId), GitHubRunner.class);
     }
@@ -926,7 +924,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * Delete self hosted runner from enterprise ({@code DELETE /enterprises/{enterprise}/actions/runners/{runner_id}}).
      *
      * @param enterprise the enterprise
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -935,7 +933,8 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void deleteSelfHostedRunnerFromEnterprise(final String enterprise, final long runnerId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/delete-self-hosted-runner-from-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         caller.send(delete(GET_SELF_HOSTED_RUNNER_FOR_ENTERPRISE, enterprise, runnerId));
     }
@@ -945,7 +944,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/actions/runners/{runner_id}/labels}).
      *
      * @param enterprise the enterprise
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
@@ -956,7 +955,10 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubRunnerLabelsForEnterprise> listLabelsForSelfHostedRunnerForEnterprise(
             final String enterprise, final long runnerId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/list-labels-for-self-hosted-runner-for-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.find(
                 get(LIST_LABELS_FOR_SELF_HOSTED_RUNNER_FOR_E, enterprise, runnerId),
@@ -968,7 +970,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/actions/runners/{runner_id}/labels}).
      *
      * @param enterprise the enterprise
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
@@ -984,7 +986,10 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
             final long runnerId,
             final GitHubAddCustomLabelsToSelfHostedRunnerForEnterprisePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/add-custom-labels-to-self-hosted-runner-for-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -997,7 +1002,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/actions/runners/{runner_id}/labels}).
      *
      * @param enterprise the enterprise
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
@@ -1013,7 +1018,10 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
             final long runnerId,
             final GitHubSetCustomLabelsForSelfHostedRunnerForEnterprisePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/set-custom-labels-for-self-hosted-runner-for-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -1026,7 +1034,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/actions/runners/{runner_id}/labels}).
      *
      * @param enterprise the enterprise
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
@@ -1037,7 +1045,10 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubRunnerLabelsForEnterprise removeAllCustomLabelsFromSelfHostedRunnerForEnterprise(
             final String enterprise, final long runnerId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/remove-all-custom-labels-from-self-hosted-runner-for-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 delete(LIST_LABELS_FOR_SELF_HOSTED_RUNNER_FOR_E, enterprise, runnerId),
@@ -1049,7 +1060,7 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/actions/runners/{runner_id}/labels/{name}}).
      *
      * @param enterprise the enterprise
-     * @param runnerId the runner_id
+     * @param runnerId the runner id
      * @param name the name
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code name} is blank
@@ -1061,7 +1072,10 @@ public final class GitHubActionsSelfHostedRunnersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubRunnerLabelsForEnterprise removeCustomLabelFromSelfHostedRunnerForEnterprise(
             final String enterprise, final long runnerId, final String name) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/remove-custom-label-from-self-hosted-runner-for-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(name, PARAM_NAME);
         return caller.fetch(

@@ -7,7 +7,9 @@ import java.util.List;
 
 public final class GitDatabaseCatalogFixtures {
 
-    private GitDatabaseCatalogFixtures() {}
+    private GitDatabaseCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubBlob blob() {
         return GitHubBlobBuilder.builder()

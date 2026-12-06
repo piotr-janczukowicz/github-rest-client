@@ -27,32 +27,32 @@ class GitHubRepositoriesApiTest {
 
         final List<Object> first = List.of(
                 target.repository(),
+                target.attestations(),
+                target.autolinks(),
+                target.bypassRequests(),
+                target.contents(),
+                target.customProperties(),
                 target.forks(),
                 target.issueTypes(),
+                target.lfs(),
                 target.planningStatuses(),
-                target.autolinks(),
-                target.contents(),
-                target.webhooks(),
-                target.rules(),
                 target.ruleSuites(),
-                target.attestations(),
-                target.customProperties(),
-                target.bypassRequests(),
-                target.lfs());
+                target.rules(),
+                target.webhooks());
         final List<Object> second = List.of(
                 target.repository(),
+                target.attestations(),
+                target.autolinks(),
+                target.bypassRequests(),
+                target.contents(),
+                target.customProperties(),
                 target.forks(),
                 target.issueTypes(),
+                target.lfs(),
                 target.planningStatuses(),
-                target.autolinks(),
-                target.contents(),
-                target.webhooks(),
-                target.rules(),
                 target.ruleSuites(),
-                target.attestations(),
-                target.customProperties(),
-                target.bypassRequests(),
-                target.lfs());
+                target.rules(),
+                target.webhooks());
 
         assertThat(second)
                 .usingElementComparator((left, right) -> left == right ? 0 : 1)

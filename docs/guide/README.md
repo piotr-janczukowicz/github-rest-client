@@ -9,10 +9,9 @@ Configuration, authentication, rate limiting and exception handling belong to th
 | Chapter | What it covers |
 |---|---|
 | 1. [Performance](performance.md) | Per-call overhead, pagination, concurrency and throughput, memory, client lifecycle, with the measurements and the methodology |
-| 2. [Live smoke tests](smoke-tests.md) | Running the opt-in tests against api.github.com with a fine-grained token and a sandbox repository, what they cover and how to read a failure |
-| 3. [Flavors and GitHub Enterprise](flavors.md) | The three flavors, the `@Flavors` markers, fail-fast, data residency, Enterprise Server releases and the management console |
-| 4. [Pagination](pagination.md) | Pages, `Link` headers, walking with `all()`, `stream()` and `forEachPage(...)`, page size and the page cap |
-| 5. [Immutability](immutability.md) | What a response guarantees and how your inputs are copied |
-| 6. [Good to know](good-to-know.md) | Newer GitHub data, file uploads, deprecated operations, threads and logging, and the caveats of the schema descriptions |
-| 7. [Generic API](generic-api.md) | The escape hatch for a broken or missing typed method: describing a call, what it keeps from the client, what it refuses and its limits |
-| 8. [Known issues](known-issues.md) | Where GitHub's API description is wrong or ambiguous, what this library does about it and what you see |
+| 2. [Flavors and GitHub Enterprise](flavors.md) | The three flavors, the `@Flavors` markers, fail-fast, data residency, Enterprise Server releases and the management console |
+| 3. [Pagination](pagination.md) | Pages, `Link` headers, walking with `all()`, `stream()` and `forEachPage(...)`, page size and the page cap |
+| 4. [Immutability](immutability.md) | What a response guarantees and how your inputs are copied |
+| 5. [Good to know](good-to-know.md) | Newer GitHub data, file uploads, deprecated operations, threads and logging, and the caveats of the schema descriptions |
+| 6. [Generic API](generic-api.md) | The escape hatch for a broken or missing typed method: describing a call, what it keeps from the client, what it refuses and its limits |
+| 7. [Known issues](known-issues.md) | Where GitHub's API description is wrong or ambiguous, what this library does about it and what you see |

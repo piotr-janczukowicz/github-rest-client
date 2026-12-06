@@ -12,17 +12,18 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubListAttestationsBulk
 import io.github.piotr_janczukowicz.github.api.common.GitHubListAttestationsFilter;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 
 public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi {
     private static final String PARAM_ORG = "org";
@@ -40,9 +41,9 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
     private static final JsonType<List<GitHubAttestationRepository>> ATTESTATION_REPOSITORY_LIST_TYPE =
             JsonTypes.listOf(GitHubAttestationRepository.class);
     private static final GitHubListSpec<GitHubAttestationRepository> ATTESTATION_REPOSITORY_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, ATTESTATION_REPOSITORY_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.CURSOR), ATTESTATION_REPOSITORY_LIST_TYPE);
     private static final GitHubListSpec<GitHubAttestation> ATTESTATIONS_CURSOR_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.CURSOR, GitHubAttestations.class, GitHubAttestations::attestations, null);
+            Set.of(GitHubPageRequestKind.CURSOR), GitHubAttestations.class, GitHubAttestations::attestations, null);
 
     public GitHubOrganizationsAttestationsApi(final GitHubCaller caller) {
         super(caller);
@@ -85,14 +86,14 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
     public GitHubAttestationsBulk listAttestationsBulk(
             final String org, final GitHubListAttestationsBulkPayload payload, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-attestations-bulk", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, "payload");
         requireNonNull(request, PARAM_REQUEST);
         return caller.fetch(
                 caller.json(
                         caller.pageParameters(
-                                post(LIST_ATTESTATIONS_BULK, org), request, GitHubPageRequestKindValidators.CURSOR),
+                                post(LIST_ATTESTATIONS_BULK, org), request, Set.of(GitHubPageRequestKind.CURSOR)),
                         payload),
                 GitHubAttestationsBulk.class);
     }
@@ -112,7 +113,7 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteAttestationsBulk(final String org, final GitHubDeleteAttestationsBulkPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/delete-attestations-bulk", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, "payload");
         caller.send(caller.json(post(DELETE_ATTESTATIONS_BULK, org), payload));
@@ -122,7 +123,7 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
      * Delete attestations by subject digest ({@code DELETE /orgs/{org}/attestations/digest/{subject_digest}}).
      *
      * @param org the org
-     * @param subjectDigest the subject_digest
+     * @param subjectDigest the subject digest
      * @throws IllegalArgumentException if {@code org} or {@code subjectDigest} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -131,7 +132,7 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteAttestationsBySubjectDigest(final String org, final String subjectDigest) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/delete-attestations-by-subject-digest", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(subjectDigest, "subjectDigest");
         caller.send(delete(DELETE_ATTESTATIONS_BY_SUBJECT_DIGEST, org, subjectDigest));
@@ -209,11 +210,11 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
     public GitHubPage<GitHubAttestationRepository> listAttestationRepositories(
             final String org, final GitHubListAttestationsFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-attestation-repositories", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ATTESTATION_REPOSITORIES,
                 filter.toQueryParameters(),
                 request,
@@ -225,7 +226,7 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
      * Delete attestations by id ({@code DELETE /orgs/{org}/attestations/{attestation_id}}).
      *
      * @param org the org
-     * @param attestationId the attestation_id
+     * @param attestationId the attestation id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -234,7 +235,7 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteAttestationsById(final String org, final long attestationId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/delete-attestations-by-id", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(DELETE_ATTESTATIONS_BY_ID, org, attestationId));
     }
@@ -243,7 +244,7 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
      * List attestations ({@code GET /orgs/{org}/attestations/{subject_digest}}).
      *
      * @param org the org
-     * @param subjectDigest the subject_digest
+     * @param subjectDigest the subject digest
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code subjectDigest} is blank
      * @throws IOException if the transport fails
@@ -261,7 +262,7 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
      * List attestations ({@code GET /orgs/{org}/attestations/{subject_digest}}).
      *
      * @param org the org
-     * @param subjectDigest the subject_digest
+     * @param subjectDigest the subject digest
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code subjectDigest} is blank
@@ -281,7 +282,7 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
      * List attestations ({@code GET /orgs/{org}/attestations/{subject_digest}}).
      *
      * @param org the org
-     * @param subjectDigest the subject_digest
+     * @param subjectDigest the subject digest
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code subjectDigest} is blank
@@ -302,7 +303,7 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
      * List attestations ({@code GET /orgs/{org}/attestations/{subject_digest}}).
      *
      * @param org the org
-     * @param subjectDigest the subject_digest
+     * @param subjectDigest the subject digest
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -320,12 +321,12 @@ public final class GitHubOrganizationsAttestationsApi extends GitHubResourceApi 
             final GitHubListAttestationsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-attestations", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(subjectDigest, "subjectDigest");
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ATTESTATIONS, filter.toQueryParameters(), request, ATTESTATIONS_CURSOR_SPEC, org, subjectDigest);
     }
 }

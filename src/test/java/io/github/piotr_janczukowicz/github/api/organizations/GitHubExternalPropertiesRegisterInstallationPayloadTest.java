@@ -34,6 +34,18 @@ class GitHubExternalPropertiesRegisterInstallationPayloadTest {
     }
 
     @Test
+    void constructor_shouldAccept_whenDisplayNameHasTheMinimumLength() {
+        final GitHubExternalPropertiesRegisterInstallationPayloadBuilder builder =
+                GitHubExternalPropertiesRegisterInstallationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload())
+                        .displayName("x".repeat(1));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
     void constructor_shouldRefuse_whenDisplayNameIsTooLong() {
         final GitHubExternalPropertiesRegisterInstallationPayloadBuilder builder =
                 GitHubExternalPropertiesRegisterInstallationPayloadBuilder.builder(
@@ -43,6 +55,18 @@ class GitHubExternalPropertiesRegisterInstallationPayloadTest {
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldAccept_whenDisplayNameHasTheMaximumLength() {
+        final GitHubExternalPropertiesRegisterInstallationPayloadBuilder builder =
+                GitHubExternalPropertiesRegisterInstallationPayloadBuilder.builder(
+                                OrganizationsCatalogFixtures.externalPropertiesRegisterInstallationPayload())
+                        .displayName("x".repeat(15));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isNull();
     }
 
     @Test

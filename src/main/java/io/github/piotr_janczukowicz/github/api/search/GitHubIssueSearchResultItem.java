@@ -3,12 +3,12 @@ package io.github.piotr_janczukowicz.github.api.search;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorAssociation;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIntegration;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueComment;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueDependenciesSummary;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueFieldValue;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssueState;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueType;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMilestone;
 import io.github.piotr_janczukowicz.github.api.common.GitHubReactionRollup;
@@ -20,7 +20,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubIssueSearchResultItem(
         @Nullable GitHubIssueSearchResultItemStatus status,
         String url,
@@ -42,7 +41,7 @@ public record GitHubIssueSearchResultItem(
         @Nullable String parentIssueUrl,
         @Nullable GitHubIssueDependenciesSummary issueDependenciesSummary,
         @Nullable List<GitHubIssueFieldValue> issueFieldValues,
-        String state,
+        GitHubIssueState state,
         @Nullable String stateReason,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubMilestone milestone,
         int comments,
